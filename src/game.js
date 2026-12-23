@@ -517,7 +517,7 @@ if(k=='friend'){const b=sheet(`<h2>Contra un amigo</h2><p class="note">Jugá la 
 
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const avgO=pl=>Math.round(pl.reduce((a,p)=>a+p.o,0)/pl.length);
-const band=o=>o>=72?'hi':o>=62?'md':o>=52?'lo':'xl';
+const band=o=>{const a=AVG(S.lg?S.lg.d:0);return o>=a+8?'hi':o>=a?'md':o>=a-6?'lo':'xl'};
 const ovTag=o=>`<span class="ov ${band(o)}">${o}</span>`;
 const lastN=n=>{const w=n.split(' ');return w.length>1?w.slice(1).join(' '):n};
 const POSN={ARQ:'Arquero',DEF:'Defensor',MED:'Mediocampista',DEL:'Delantero'};
@@ -596,7 +596,7 @@ addEventListener('pointerup',e=>{if(!sqDrag||e.pointerId!==sqDrag.pid)return;con
 addEventListener('pointercancel',e=>{if(sqDrag&&e.pointerId===sqDrag.pid)sqDragEnd()});
 function renderSquad(){$('#money').textContent=fmt(S.money);$('#scoutBtn').textContent='Probar un juvenil · '+fmt(scoutCost());if(sqSel&&!sqGet(sqSel))sqSel=null;
 const sel=sqSel&&sqGet(sqSel);$('#sqHint').textContent=sel?`Elegiste a ${lastN(sel.n)}. Tocá otro titular o uno del banco para cambiarlos de lugar; tocalo de nuevo para ver su ficha.`:`Tocá dos jugadores para cambiarlos de lugar. Fuera de su puesto rinden menos.${innerWidth<=700?' El banco está en Lista.':''} Media ${xiO()}.`;
-$('#pitch').innerHTML='<i class="ln bx"></i><i class="ln sx"></i><i class="ln ar"></i>'+S.squad.map((p0,i)=>{const p=atSlot(p0,i);const[x,y]=FM(S.tac).slots[i];return`<button class="tk${sqSel=='s'+i?' sel':''}${p.off?' off':''}" data-p="s${i}" style="left:${(y/64*100).toFixed(1)}%;top:${(8+(1-x/50)*82).toFixed(1)}%" aria-label="${esc(p.n)}, ${p.off?POSN[p.off]+' jugando de '+POSN[p.pos].toLowerCase():POSN[p.pos]}, media ${p.o}, estado ${CNDN[(p.cnd||0)+2]}"><i>${p.num}</i><b>${esc(lastN(p.n))}${cndTag(p.cnd||0)}</b><span class="tko"><em>${p.off?p.off+' en '+p.pos:p.pos}</em> ${p.o}</span></button>`}).join('');
+$('#pitch').innerHTML='<i class="ln bx"></i><i class="ln sx"></i><i class="ln ar"></i>'+S.squad.map((p0,i)=>{const p=atSlot(p0,i);const[x,y]=FM(S.tac).slots[i];return`<button class="tk${sqSel=='s'+i?' sel':''}${p.off?' off':''}" data-p="s${i}" style="left:${(y/64*100).toFixed(1)}%;top:${(7+(1-x/50)*82).toFixed(1)}%" aria-label="${esc(p.n)}, ${p.off?POSN[p.off]+' jugando de '+POSN[p.pos].toLowerCase():POSN[p.pos]}, media ${p.o}, estado ${CNDN[(p.cnd||0)+2]}"><i>${p.num}</i><b>${esc(lastN(p.n))}${cndTag(p.cnd||0)}</b><span class="tko"><em>${p.off?p.off+' en '+p.pos:p.pos}</em> ${p.o}</span></button>`}).join('');
 $('#pitch').onclick=e=>{if(e.target===$('#pitch')&&sqSel){sqSel=null;renderSquad()}};
 $('#xiAvg').textContent='Media '+xiO();
 $('#tacS').innerHTML=['31','22','13'].map(k=>[k,FORMS[k]]).map(([k,f])=>`<button data-t="${k}" aria-pressed="${S.tac==k}"><b>${f.name}</b><small>${f.note}</small></button>`).join('');
@@ -738,8 +738,8 @@ let libSel=S.st;
 const stShort=st=>st.name.replace(' y Deportivo','').replace('Estadio ','');
 function renderLib(){const strip=$('#strip');if(!strip.children.length){strip.innerHTML=ST.map((s,i)=>`<button class="thumb" data-i="${i}" aria-pressed="false"><canvas></canvas><div><b>${stShort(s)}</b><small></small></div></button>`).join('');
 strip.querySelectorAll('.thumb').forEach(t=>t.onclick=()=>{libSel=+t.dataset.i;renderLib()});
-requestAnimationFrame(()=>strip.querySelectorAll('.thumb').forEach((t,i)=>preview(t.querySelector('canvas'),ST[i],ST[i].maxG*.85,.7)))}
-strip.querySelectorAll('.thumb').forEach(t=>{const i=+t.dataset.i;t.setAttribute('aria-pressed',i==libSel);t.querySelector('small').textContent=num(ST[i].cap)+' lugares, '+(i==S.st?'tu cancha':i<S.st?'más chica que la tuya':fmt(ST[i].cost))});
+requestAnimationFrame(()=>strip.querySelectorAll('.thumb').forEach((t,i)=>preview(t.querySelector('canvas'),ST[i],ST[i].maxG*.85,.7,true)))}
+strip.querySelectorAll('.thumb').forEach(t=>{const i=+t.dataset.i;t.setAttribute('aria-pressed',i==libSel);t.querySelector('small').innerHTML=num(ST[i].cap)+' lugares<br>'+(i==S.st?'Tu cancha':i<S.st?'Más chica':fmt(ST[i].cost))});
 const st=ST[libSel];const mine=libSel==S.st;const g=mine?S.grass:st.maxG*.85,c=crowdOf(st,mine?S.grass:st.maxG*.85,S.fans);const dem=demandOf(mine?S.grass:st.maxG*.85,S.fans),cur=ST[S.st],gNow=gateOf(cur,crowdOf(cur,S.grass,S.fans)),gHere=gateOf(st,c);
 $('#sName').textContent=st.name;$('#sDesc').textContent=st.desc;$('#sCap').textContent=num(st.cap);$('#sPress').textContent=['baja','media','alta','muy alta'][clamp(Math.round(st.press*2.2)-1,0,3)];
 $('#sMine').hidden=!mine;

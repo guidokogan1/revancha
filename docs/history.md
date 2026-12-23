@@ -292,3 +292,13 @@ Zoorito's method brought over: a handbook of rules with reasons and checks, the 
 1. Turn-based key moments vs real-time control closer to Bola.
 2. Standalone or shared accounts, streak and shop with Zoorito.
 3. Name.
+
+## Screens one by one (23/12/2026)
+
+- Menu: full-height ink rail on the left, the pitch fills the rest, the main action is the largest item.
+- Hub: the four club tiles moved from ink to paper on desktop, so Jugar is the only heavy thing on screen (R3).
+- Plantel: shirt chips in the club colour, name and position on a dark plate so the pitch lines never cross the text, keeper kept inside the pitch on phones, bench buttons of equal width. Selected chip turns paper.
+- Mercado: the media colour bands are relative to the current division (green above the average, red well below), Comprar aligned to the right edge.
+- Estadio: cover-scaled thumbnails, four per row on desktop, capacity and price on two clean lines.
+- Novedades: sponsors in one row, each with its Firmar on the same line.
+- QA: screens 0 in all 7 checks at 320/390/1440, flow 76/76, ds-check unchanged.
