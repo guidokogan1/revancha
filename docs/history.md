@@ -305,3 +305,9 @@ Zoorito's method brought over: a handbook of rules with reasons and checks, the 
 - Match: the pause tactic control is the same segmented control as everywhere else (it was inverted, black boxes with grey text); no "Empezar de cero" and no repeated gesture help inside a match; setting labels got their own style (they had none); the keyboard bar hides while the first-match hint shows the same keys; "Piernas" readable on the dark tactic bar; the gesture tip sits on a dark plate so it reads over any grass.
 - Desktop camera pulled back: zoom 1.3 instead of 1.6 when the canvas is 1000px wide or more (about 85 of the 108 metres in view at 1440). Phones unchanged.
 - Event: both choices carry the same weight (a dilemma is not a call to action), the cash in hand shows under the text, an option you cannot pay reads "Te faltan $X" and is disabled instead of failing after the tap, and the transfer offer no longer promises a bench player when the bench is empty.
+
+## Economy test (23/12/2026)
+
+- New `qa/econ.mjs` (`npm run econ`): a bot plays whole careers with the game's own Simular, signs a sponsor, sells the bench when it fills, buys upgrades leaving two result pays in hand, reseeds under 60%, moves up when the next stadium is paid with margin. Report in `qa/econ-report.md`.
+- First run lied: the bot never sold the bench, so the representative's kids filled it and it could not buy; the squad aged to 21 against a division average of 30 and every career fell back to the first division with $600k unspent. Not a game bug; a lesson that an unmanaged squad dies of old age.
+- Second run, three careers: champion of the top division after 160 to 180 matches, promoted almost every season, money above $1M from division 5 and $25M to $33M at the end after spending $16M to $22M on players. Fans reach 100% in the second season and stay there. The early game (division 1 to 3) is the only stretch where money is a decision.
