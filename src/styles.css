@@ -753,7 +753,7 @@ main{padding:12px}
 @media(max-width:700px){.hub{grid-template-rows:minmax(0,1fr) 128px}.hub>.hmatch{overflow:hidden}.tiles{height:128px;grid-template-rows:60px 60px}}
 .hgo .seg button{white-space:nowrap}
 @media(min-width:701px){#pvMentS button{flex:0 0 auto;min-width:0;padding:0 18px}}
-@media(min-width:701px){.hgo{display:flex;flex-wrap:wrap;gap:12px 16px}.hgo>.hment{flex:0 0 auto}.hgo>.hbtns{flex:1 1 380px}.hgo>.hodds{flex:1 0 100%}.hgo>#pvOdds{text-align:right}}
+@media(min-width:701px){.hgo{display:flex;flex-wrap:wrap;gap:12px 16px}.hgo>.hment{flex:0 0 auto}.hgo>.hbtns{flex:1 1 380px}.hgo>.hodds{flex:1 0 100%}.hgo>#pvOdds{text-align:right}.mcol{height:100%;width:min(460px,100%);padding:56px 48px 36px;background:color-mix(in srgb,var(--bar) 94%,transparent)}.mcol .mlist2{margin-top:auto}.mcol .mm{background:transparent}.mcol .mm.main{min-height:72px;margin-bottom:6px}.mcol .mm.main b{font-size:var(--t-l)}.mcol .mhelp{min-height:0;margin-top:20px}#menuCv{filter:saturate(.9) brightness(.8)}.tile{background:var(--bg2);color:var(--ink)}.tile small{color:var(--ink3)}.tile svg{color:var(--ink2)}.tile:hover svg,.tile:focus-visible svg{color:inherit}}
 .news{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:16px}
 .nspon{display:flex;align-items:center;gap:28px;padding:16px 22px}
 .nspon h3{margin:0;flex:0 0 auto}
