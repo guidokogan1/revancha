@@ -588,6 +588,7 @@ header{background:var(--bar);color:var(--paper);height:60px}
 .splogo{width:120px;height:36px;box-shadow:inset 0 0 0 1px var(--line)}
 .spon .note{margin:0 0 6px}
 .mk .pr{font:700 var(--t-b) var(--px);color:var(--ink);white-space:nowrap}
+.mk .wg{display:block;font:500 var(--t-xs) var(--tx);color:var(--ink3)}
 .mk .up{display:block;font:600 var(--t-xs) var(--tx);color:var(--win)}
 .mk .nm{font:600 var(--t-b) var(--tx);color:var(--ink)}
 .mk td{height:52px}

@@ -16,7 +16,7 @@ const source = bundle();
 if (!source.includes(hook)) throw new Error('prototype boot line changed; update the econ hook');
 const work = mkdtempSync(join(tmpdir(), 'revancha-econ-'));
 const page = join(work, 'index.html');
-writeFileSync(page, source.replace(hook, `${hook}window.__t={get S(){return S},ST,AVG,PRICE,RPAY,DEM,simulate,matchOpts,doSwap,swapTarget,demandOf,seedCost,closeSheet};`));
+writeFileSync(page, source.replace(hook, `${hook}window.__t={get S(){return S},ST,AVG,PRICE,RPAY,DEM,simulate,matchOpts,doSwap,wageBill,swapTarget,demandOf,seedCost,closeSheet};`));
 
 const browser = await chromium.launch();
 const all = [];
@@ -43,6 +43,7 @@ for (let run = 0; run < runs; run++) {
         if (opts.length) {
           const S = window.__t.S, from = sh.querySelector('.cfrom')?.textContent || '';
           const live = opts.filter(b => !b.disabled);
+          if (!live.length) { window.__stuck = (window.__stuck || []).concat(from + ' ' + sh.textContent.slice(0, 120)); window.__t.closeSheet(); return 'stuck:' + from + ':' + window.__t.S.money }
           let pick = live[live.length - 1];
           if (pol !== 'tight' && /Representante|Preparador|Municipalidad/.test(from) && !live[0].disabled) pick = live[0];
           if (pol === 'loans' && /Banco/.test(from)) pick = live[0];
@@ -78,8 +79,8 @@ for (let run = 0; run < runs; run++) {
       for (let k = 0; k < 4; k++) {
         const rows = [...document.querySelectorAll('#mkT tbody tr')].filter(r => r.querySelector('.up') && !r.querySelector('[data-b]').disabled);
         if (!rows.length || S.youth.length >= 8) break;
-        const price = r => +r.querySelector('.pr').textContent.replace(/\D/g, '');
-        const reserve = t.RPAY[S.car.d] * 2;
+        const price = r => +r.querySelector('.pr').firstChild.textContent.replace(/\D/g, '');
+        const reserve = t.RPAY[S.car.d] * 2 + t.wageBill() * 6;
         const row = rows.filter(r => price(r) <= S.money - reserve).sort((a, b) => +b.querySelector('.ov').textContent - +a.querySelector('.ov').textContent)[0];
         if (!row) break;
         const before = S.money;
@@ -136,7 +137,8 @@ for (let run = 0; run < runs; run++) {
     await clearSheets();
     if (row.d >= 9 && /ampe/i.test(row.endText)) break;
   }
-  all.push({ run, log, spend, errors: errors.slice(0, 5) });
+  const stuck = await tab.evaluate(() => window.__stuck || []);
+  all.push({ run, log, spend, errors: errors.slice(0, 5), stuck: stuck.slice(0, 3) });
   await tab.close();
 }
 await browser.close();
@@ -154,6 +156,7 @@ for (const r of all) {
     lines.push(`| ${d + 1} | ${L.indexOf(xs[0]) + 1}-${L.indexOf(xs[xs.length - 1]) + 1} | ${fmt(z.money)} | ${fmt(e)} | ${fmt(g)} | ${z.st + 1} | ${z.xi} vs ${z.avg} | ${z.grass}% | ${z.fans}% |`);
   });
   if (r.errors.length) lines.push('', 'Page errors: ' + r.errors.join(' · '));
+  if (r.stuck.length) lines.push('', 'Sheets with every choice disabled: ' + r.stuck.join(' · '));
   lines.push('');
 }
 writeFileSync(join(here, 'econ-report.md'), lines.join('\n'));
