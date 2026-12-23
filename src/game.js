@@ -391,7 +391,7 @@ puff(x,y,n){for(let i=0;i<n;i++)this.parts.push({x,y,vx:(Math.random()-.5)*6,vy:
 say(m){this.o.onSay&&this.o.onSay(m)}
 draw(){const cv=this.cv,ctx=this.ctx;const {cw,ch,d}=sizeCanvas(cv);const por=ch>cw*1.15;const bd=BOUNDS[this.st.id];const B=this.ball;
 let s,cx,cy;if(this.demo){s=fitScale(cw,ch,bd,por)*(this.o.zoom||1);cx=50;cy=32}
-else{s=fitScale(cw,ch,[-4,-4,104,68],por)*(por?1.45:1.6);if(por)s=Math.min(s,cw/70);else if(this.o.assist)s=Math.min(s,ch/(TILT*70));const vl=(por?ch/TILT:cw)/s,vs=(por?cw:ch/TILT)/s;const sx=Math.max(0,((por?138:110)-vl)/2),sy=Math.max(0,(76-vs)/2);const own=B.owner?B.owner.t:B.last;const ahead=own===0?(por?8:4):(por?-3:-2);const fx=B.x+B.vx*.25+ahead,fy=B.y+B.vy*.25;this.cam.cx=lerp(this.cam.cx,clamp(fx,50-sx,50+sx),.07);this.cam.cy=lerp(this.cam.cy,clamp(fy,32-sy,32+sy),.07);cx=this.cam.cx;cy=this.cam.cy}
+else{s=fitScale(cw,ch,[-4,-4,104,68],por)*(por?1.45:cw>=1000?1.3:1.6);if(por)s=Math.min(s,cw/70);else if(this.o.assist)s=Math.min(s,ch/(TILT*70));const vl=(por?ch/TILT:cw)/s,vs=(por?cw:ch/TILT)/s;const sx=Math.max(0,((por?138:110)-vl)/2),sy=Math.max(0,(76-vs)/2);const own=B.owner?B.owner.t:B.last;const ahead=own===0?(por?8:4):(por?-3:-2);const fx=B.x+B.vx*.25+ahead,fy=B.y+B.vy*.25;this.cam.cx=lerp(this.cam.cx,clamp(fx,50-sx,50+sx),.07);this.cam.cy=lerp(this.cam.cy,clamp(fy,32-sy,32+sy),.07);cx=this.cam.cx;cy=this.cam.cy}
 if(this.shake>0){cx+=(Math.random()-.5)*this.shake*1.5;cy+=(Math.random()-.5)*this.shake*1.5}
 const key=[this.st.id,this.grass,this.crowd,Math.round(s*d)].join();if(key!==this.bakeKey){this.off=bake(this.st,this.grass,this.crowd,this.T[0],s*d);this.bakeKey=key}
 ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050c08';ctx.fillRect(0,0,cv.width,cv.height);
