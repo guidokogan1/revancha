@@ -689,6 +689,9 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width
 #fxH,#fx{display:none}
 .cfrom{margin:0 0 4px;font:600 var(--t-s) var(--tx);color:var(--ink3)}
 .cbody{margin:8px 0 4px;font:400 var(--t-b)/1.5 var(--tx);color:var(--ink2);max-width:52ch}
+.cmoney{margin:12px 0 0;font:500 var(--t-s) var(--tx);color:var(--ink3)}
+.cmoney b{color:var(--ink);font-weight:600}
+.acts .b2:disabled{background:transparent;color:var(--ink3)}
 .endbox .spl{margin-top:10px}
 @media(max-width:700px){
 main{padding:12px}
