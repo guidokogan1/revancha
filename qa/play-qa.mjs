@@ -1,0 +1,494 @@
+import { bundle } from '../tools/bundle.mjs';
+import { createRequire } from 'node:module';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const { chromium } = createRequire(import.meta.url)('playwright');
+const source = bundle();
+const hook = 'route();if(!S.onb)showOnb();requestAnimationFrame(loop);';
+if (!source.includes(hook)) throw new Error('prototype boot line changed; update the QA hook');
+const work = mkdtempSync(join(tmpdir(), 'revancha-qa-'));
+const page = join(work, 'index.html');
+writeFileSync(page, source.replace(hook, `${hook}window.__qa={Match,ST,homeTeam,rivalOf,cpuRival,W,H,G0,G1,CH,chOpts};`));
+
+const matchesPerCase = Number(process.argv[2] || 6);
+
+const TARGETS = {
+  goalsPerMatch: [2, 6],
+  shotsPerMatch: [8, 24],
+  onTargetRate: [0.35, 0.7],
+  passCompletion: [0.65, 0.9],
+  botPossession: [0.35, 0.65],
+  bunchingNearBall: [0, 4],
+  stuckBalls: [0, 0],
+  autoSwitchesPerMinute: [0, 10],
+  restartsPerMatch: [0, 14],
+  secondsToFirstShot: [0, 25],
+  msPerStep: [0, 0.6],
+};
+
+const browser = await chromium.launch();
+const tab = await browser.newPage();
+const errors = [];
+tab.on('pageerror', (error) => errors.push(error.message));
+await tab.goto('file://' + page);
+await tab.waitForFunction(() => window.__qa);
+
+const results = await tab.evaluate(({ matchesPerCase }) => {
+  const { Match, ST, homeTeam, rivalOf, cpuRival, W, H, G0, G1, CH, chOpts } = window.__qa;
+  const hyp = Math.hypot;
+
+  const runMatch = (stadiumIndex, rivalIndex, mentality, botPlays, away) => {
+    const canvas = document.createElement('canvas');
+    const stadium = ST[stadiumIndex];
+    const match = new Match(canvas, { demo: !botPlays, st: stadium, grass: stadium.maxG, crowd: 0.6, home: homeTeam(), away: away || rivalOf(rivalIndex), len: 120 });
+    match.ment[0] = mentality;
+    const stats = { shots: [0, 0], onTarget: [0, 0], passes: [0, 0], completed: [0, 0], possession: [0, 0], bunching: 0, samples: 0, stuck: 0, switches: 0, restarts: 0, firstShot: null, saves: 0, tackles: 0, tacklesWon: 0, avgX: [0, 0] };
+    let pending = null;
+    let previousOwner = null;
+    let previousCtrl = null;
+    let looseStill = 0;
+    let botState = { charging: false, releaseAt: 0, tapAt: -1, tackleCooldown: 0 };
+
+    const originalPass = match.pass.bind(match);
+    match.pass = (from, to) => { if (from.wind) return originalPass(from, to); stats.passes[from.t]++; pending = { team: from.t, time: match.time }; originalPass(from, to); };
+    const originalShoot = match.shoot.bind(match);
+    match.shoot = (from, aimY, power) => {
+      if (from.wind) return originalShoot(from, aimY, power);
+      stats.shots[from.t]++;
+      if (stats.firstShot === null) stats.firstShot = match.time;
+      originalShoot(from, aimY, power);
+      const ball = match.ball;
+      const goalX = from.t ? 0 : W;
+      const [vx, vy] = from.wind ? from.wind.a : [ball.vx, ball.vy];
+      const reachY = ball.y + vy * ((goalX - ball.x) / (vx || 1e-6));
+      if (reachY > G0 && reachY < G1) stats.onTarget[from.t]++;
+    };
+    const originalHeader = match.header.bind(match);
+    match.header = (from) => {
+      const done = originalHeader(from);
+      if (done && match.ball.header) {
+        stats.shots[from.t]++;
+        if (stats.firstShot === null) stats.firstShot = match.time;
+        const ball = match.ball; const goalX = from.t ? 0 : W;
+        const reachY = ball.y + ball.vy * ((goalX - ball.x) / (ball.vx || 1e-6));
+        if (reachY > G0 && reachY < G1) stats.onTarget[from.t]++;
+      }
+      return done;
+    };
+    const originalTackle = match.tackle.bind(match);
+    match.tackle = (...args) => { stats.tackles++; const won = originalTackle(...args); if (won) stats.tacklesWon++; return won; };
+    match.say = (message) => { if (/atajada|arquero/i.test(message)) stats.saves++; };
+
+    const drive = (dt) => {
+      const ctrl = match.ctrl;
+      const ball = match.ball;
+      const input = match.inp;
+      if (!ctrl) return;
+      botState.tackleCooldown -= dt;
+      if (ball.owner === ctrl) {
+        const toGoal = hyp(W - ctrl.x, 32 - ctrl.y);
+        const opponents = match.team(1).filter((p) => !p.gk);
+        let nearest = null; let nearestDistance = 1e9;
+        opponents.forEach((p) => { const d = hyp(p.x - ctrl.x, p.y - ctrl.y); if (d < nearestDistance) { nearestDistance = d; nearest = p; } });
+        let dx = W - ctrl.x; let dy = 32 - ctrl.y;
+        if (nearest && nearestDistance < 6) { dx += (ctrl.x - nearest.x) * 1.5; dy += (ctrl.y - nearest.y) * 2.5; }
+        const length = hyp(dx, dy) || 1;
+        input.x = dx / length; input.y = dy / length;
+        if (botState.charging) {
+          botState.aimY ??= 32 + (Math.random() - 0.5) * 11;
+          const aimLength = hyp(W + 1 - ctrl.x, botState.aimY - ctrl.y) || 1;
+          input.x = (W + 1 - ctrl.x) / aimLength; input.y = (botState.aimY - ctrl.y) / aimLength;
+          if (match.time >= botState.releaseAt) { input.down = false; input.release = 1; botState.charging = false; botState.aimY = undefined; }
+        } else if (botState.tapAt >= 0) {
+          input.down = false; input.release = 1; botState.tapAt = -1;
+        } else if (toGoal < 24 && Math.abs(ctrl.y - 32) < 14) {
+          input.down = true; input.press = 1; botState.charging = true; botState.releaseAt = match.time + 0.45 + Math.random() * 0.3;
+        } else if (nearestDistance < 3.4 && Math.random() < 0.12) {
+          input.down = true; input.press = 1; botState.tapAt = match.time;
+        }
+      } else {
+        botState.charging = false;
+        const owner = ball.owner;
+        const tx = owner ? owner.x + owner.vx * 0.2 : ball.x + ball.vx * 0.3;
+        const ty = owner ? owner.y + owner.vy * 0.2 : ball.y + ball.vy * 0.3;
+        const dx = tx - ctrl.x; const dy = ty - ctrl.y; const length = hyp(dx, dy) || 1;
+        input.x = dx / length; input.y = dy / length;
+        if (owner && owner.t === 1 && length < 3 && botState.tackleCooldown <= 0) { input.press = 1; botState.tackleCooldown = 0.9; }
+      }
+    };
+
+    const dt = 1 / 60;
+    const started = performance.now();
+    let steps = 0;
+    while (!match.over && steps < 60 * 200) {
+      if (botPlays) drive(dt);
+      match.step(dt);
+      steps++;
+      if (match.pause > 0 || match.cele > 0) continue;
+      const ball = match.ball;
+      const owner = ball.owner;
+      if (owner !== previousOwner && owner) {
+        if (pending && match.time - pending.time < 4) { if (owner.t === pending.team) stats.completed[pending.team]++; pending = null; }
+        if (Math.abs(owner.y - 0.6) < 0.01 || Math.abs(owner.y - (H - 0.6)) < 0.01 || (owner.gk && Math.abs(owner.x - (owner.t ? W - 3 : 3)) < 0.01)) stats.restarts++;
+      }
+      previousOwner = owner;
+      if (match.ctrl !== previousCtrl) { if (match.ctrl && match.ctrl !== owner && match.ctrl !== ball.target) stats.switches++; previousCtrl = match.ctrl; }
+      const team = owner ? owner.t : ball.last;
+      stats.possession[team]++;
+      let near = 0;
+      match.ps.forEach((p) => { if (!p.gk && hyp(p.x - ball.x, p.y - ball.y) < 8) near++; stats.avgX[p.t] += p.t ? W - p.x : p.x; });
+      stats.bunching += near; stats.samples++;
+      if (!owner && hyp(ball.vx, ball.vy) < 2) { looseStill += dt; if (looseStill > 2) { stats.stuck++; looseStill = -1e9; } } else looseStill = 0;
+      if (!botPlays && match.time > 119.9) break;
+    }
+    const msPerStep = (performance.now() - started) / steps;
+    const minutes = match.time / 60 || 1;
+    return {
+      stadium: stadium.id, rival: rivalIndex, mentality, botPlays,
+      score: match.score.slice(),
+      goals: match.score[0] + match.score[1],
+      shots: stats.shots[0] + stats.shots[1],
+      onTargetRate: (stats.onTarget[0] + stats.onTarget[1]) / Math.max(1, stats.shots[0] + stats.shots[1]),
+      passCompletion: (stats.completed[0] + stats.completed[1]) / Math.max(1, stats.passes[0] + stats.passes[1]),
+      botPassCompletion: stats.completed[0] / Math.max(1, stats.passes[0]),
+      possession0: stats.possession[0] / Math.max(1, stats.possession[0] + stats.possession[1]),
+      bunching: stats.bunching / Math.max(1, stats.samples),
+      stuck: stats.stuck,
+      switchesPerMinute: stats.switches / minutes,
+      restarts: stats.restarts,
+      firstShot: stats.firstShot ?? 120,
+      saves: stats.saves,
+      tackleWinRate: stats.tacklesWon / Math.max(1, stats.tackles),
+      avgDepth0: stats.avgX[0] / Math.max(1, stats.samples * 5),
+      msPerStep,
+    };
+  };
+
+  const scenarios = () => {
+    const out = {};
+    const make = () => new Match(document.createElement('canvas'), { st: ST[2], grass: 0.75, crowd: 0.5, home: homeTeam(), away: rivalOf(1), len: 120 });
+    const settle = (match) => { while (match.pause > 0) match.step(1 / 60); };
+
+    let match = make(); settle(match);
+    const opponentsNearCenter = match.team(1).filter((p) => hyp(p.x - 50, p.y - 32) < 9.5).length;
+    out.kickoffSpacing = { ok: opponentsNearCenter === 0, detail: `${opponentsNearCenter} rivals inside 9.5 m at kickoff` };
+
+    let passOk = 0;
+    for (let i = 0; i < 20; i++) {
+      match = make(); settle(match); match.human(1 / 60);
+      const passer = match.ctrl;
+      match.inp.x = -1; match.inp.y = 0; match.inp.press = 1; match.inp.down = true; match.step(1 / 60);
+      match.inp.down = false; match.inp.release = 1;
+      for (let k = 0; k < 120; k++) { match.step(1 / 60); if (match.ball.owner && match.ball.owner !== passer) break; }
+      if (match.ball.owner && match.ball.owner.t === 0 && match.ball.owner !== passer) passOk++;
+    }
+    out.tapPassReachesTeammate = { ok: passOk >= 16, detail: `${passOk}/20 taps reached a teammate` };
+
+    let shotsAtGoal = 0;
+    for (let i = 0; i < 20; i++) {
+      match = make(); settle(match); match.human(1 / 60);
+      const shooter = match.ctrl;
+      shooter.x = 80; shooter.y = 32; match.ball.x = 81; match.ball.y = 32;
+      match.ps.filter((p) => p.t === 1 && !p.gk).forEach((p) => { p.x = 20; });
+      match.inp.x = 1; match.inp.y = 0; match.inp.press = 1; match.inp.down = true;
+      for (let k = 0; k < 36; k++) match.step(1 / 60);
+      match.inp.down = false; match.inp.release = 1;
+      let reached = false;
+      match.say = () => { reached = true; };
+      for (let k = 0; k < 90 && !reached; k++) { match.step(1 / 60); if (match.cele > 0 || match.ball.x > W - 2 || (match.ball.owner && match.ball.owner.gk)) reached = true; }
+      if (reached) shotsAtGoal++;
+    }
+    out.heldShotReachesGoal = { ok: shotsAtGoal >= 17, detail: `${shotsAtGoal}/20 held shots from 20 m reached the goal line or the keeper` };
+
+    let followsAim = 0;
+    for (let i = 0; i < 20; i++) {
+      match = make(); settle(match); match.human(1 / 60);
+      const kicker = match.ctrl;
+      kicker.x = 42; kicker.y = 32; match.ball.x = 43; match.ball.y = 32;
+      match.ps.filter((p) => p.t === 1 && !p.gk).forEach((p) => { p.x = 15; });
+      const aimUp = i % 2 === 0;
+      match.inp.x = 0; match.inp.y = aimUp ? -1 : 1; match.inp.press = 1; match.inp.down = true;
+      for (let k = 0; k < 36; k++) match.step(1 / 60);
+      match.inp.down = false; match.inp.release = 1;
+      const startY = match.ball.y;
+      for (let k = 0; k < 30; k++) match.step(1 / 60);
+      const moved = match.ball.y - startY;
+      if (aimUp ? moved < -3 : moved > 3) followsAim++;
+    }
+    out.heldKickFollowsAim = { ok: followsAim >= 17, detail: `${followsAim}/20 held kicks aimed sideways in midfield went that way instead of at goal` };
+
+    let attackShots = 0;
+    for (let i = 0; i < 20; i++) {
+      match = make(); settle(match); match.human(1 / 60);
+      const striker = match.ctrl; striker.x = 70; striker.y = i % 2 ? 20 : 44; match.ball.x = 71; match.ball.y = striker.y;
+      match.ps.filter((p) => p.t === 1 && !p.gk).forEach((p) => { p.x = 15; });
+      let shot = false; const original = match.shoot.bind(match); match.shoot = (...args) => { shot = true; original(...args); };
+      match.inp.x = 0; match.inp.y = i % 2 ? -1 : 1; match.inp.press = 1; match.inp.down = true;
+      for (let k = 0; k < 40; k++) match.step(1 / 60);
+      match.inp.down = false; match.inp.release = 1; match.step(1 / 60);
+      if (shot) attackShots++;
+    }
+    out.holdInTheirHalfShoots = { ok: attackShots >= 19, detail: `${attackShots}/20 holds in the rival half shot at goal even when aimed sideways` };
+
+    let clearances = 0;
+    for (let i = 0; i < 20; i++) {
+      match = make(); settle(match); match.human(1 / 60);
+      const defender = match.ctrl; defender.x = 18; defender.y = 32; match.ball.x = 19; match.ball.y = 32;
+      const startX = match.ball.x;
+      match.inp.x = 0; match.inp.y = 0; match.inp.press = 1; match.inp.down = true;
+      for (let k = 0; k < 40; k++) match.step(1 / 60);
+      match.inp.down = false; match.inp.release = 1;
+      let peak = 0; for (let k = 0; k < 50; k++) { match.step(1 / 60); peak = Math.max(peak, match.ball.z); }
+      if (match.ball.x - startX > 15 && peak > 1.5) clearances++;
+    }
+    out.holdInOwnHalfClears = { ok: clearances >= 17, detail: `${clearances}/20 holds in the own half sent a high clearance upfield` };
+
+    let lofted = 0;
+    for (let i = 0; i < 20; i++) {
+      match = make(); settle(match); match.human(1 / 60);
+      const kicker = match.ctrl;
+      kicker.x = 40; kicker.y = 32; match.ball.x = 41; match.ball.y = 32;
+      const mate = match.ps.find((p) => p.t === 0 && !p.gk && p !== kicker);
+      mate.x = 40; mate.y = 6;
+      match.inp.x = 0; match.inp.y = -1; match.inp.press = 1; match.inp.down = true;
+      for (let k = 0; k < 70; k++) match.step(1 / 60);
+      match.inp.down = false; match.inp.release = 1;
+      let peak = 0;
+      for (let k = 0; k < 60; k++) { match.step(1 / 60); peak = Math.max(peak, match.ball.z); }
+      if (peak > 2) lofted++;
+    }
+    out.longHoldLiftsTheBall = { ok: lofted >= 17, detail: `${lofted}/20 long holds sent the ball above 2 m` };
+
+    let switched = 0;
+    for (let i = 0; i < 20; i++) {
+      match = make(); settle(match); match.human(1 / 60);
+      const rival = match.ps.find((p) => p.t === 1 && !p.gk);
+      rival.x = 30; rival.y = 20; match.ball.owner = rival; match.ball.x = 31; match.ball.y = 20;
+      const far = match.ctrl; far.x = 70; far.y = 50;
+      const helper = match.ps.find((p) => p.t === 0 && !p.gk && p !== far); helper.x = 34; helper.y = 22;
+      match.inp.press = 1; match.inp.down = true; match.step(1 / 60);
+      match.inp.down = false; match.inp.release = 1; match.step(1 / 60);
+      if (match.ctrl !== far && hyp(match.ctrl.x - rival.x, match.ctrl.y - rival.y) < hyp(far.x - rival.x, far.y - rival.y)) switched++;
+    }
+    out.spaceSwitchesWhenDefending = { ok: switched >= 18, detail: `${switched}/20 Space presses far from the carrier switched to a closer teammate` };
+
+    let passButton = 0, passSwitch = 0, shotButton = 0, assisted = 0;
+    for (let i = 0; i < 20; i++) {
+      match = make(); settle(match); match.human(1 / 60);
+      const passer = match.ctrl;
+      match.inp.passPress = 1;
+      for (let k = 0; k < 120; k++) { match.step(1 / 60); if (match.ball.owner && match.ball.owner !== passer) break; }
+      if (match.ball.owner && match.ball.owner.t === 0 && match.ball.owner !== passer) passButton++;
+
+      match = make(); settle(match); match.human(1 / 60);
+      const rival = match.ps.find((p) => p.t === 1 && !p.gk);
+      rival.x = 30; rival.y = 20; match.ball.owner = rival; match.ball.x = 31; match.ball.y = 20;
+      const far = match.ctrl; far.x = 70; far.y = 50;
+      match.inp.passPress = 1; match.step(1 / 60);
+      if (match.ctrl !== far) passSwitch++;
+
+      match = make(); settle(match); match.human(1 / 60);
+      const shooter = match.ctrl; shooter.x = 80; shooter.y = 32; match.ball.x = 80.6; match.ball.y = 32; match.ball.owner = shooter;
+      match.team(1).filter((p) => !p.gk).forEach((p) => { p.x = 20; });
+      match.inp.press = 1; match.inp.down = true; match.inp.force = 1; match.step(1 / 60);
+      match.inp.down = false; match.inp.release = 1;
+      for (let k = 0; k < 12; k++) match.step(1 / 60);
+      if (match.ball.shot) shotButton++;
+
+      match = make(); match.o.assist = true; settle(match); match.human(1 / 60);
+      const carrier = match.ps.find((p) => p.t === 1 && !p.gk);
+      carrier.x = 40; carrier.y = 30; match.ball.owner = carrier; match.ball.x = 40.5; match.ball.y = 30;
+      const me = match.ctrl; me.x = 55; me.y = 40;
+      const before = hyp(me.x - carrier.x, me.y - carrier.y);
+      for (let k = 0; k < 45; k++) { carrier.vx = 0; carrier.vy = 0; match.human(1 / 60); match.physics(1 / 60, false); }
+      if (match.ctrl === me && hyp(me.x - carrier.x, me.y - carrier.y) < before - 3) assisted++;
+    }
+    out.passButtonPasses = { ok: passButton >= 16, detail: `${passButton}/20 PASE taps reached a teammate` };
+    out.passButtonSwitches = { ok: passSwitch >= 18, detail: `${passSwitch}/20 PASE presses without the ball switched player` };
+    out.shotButtonTapShoots = { ok: shotButton >= 18, detail: `${shotButton}/20 quick TIRO taps in the rival half shot instead of passing` };
+    out.idleStickMarksTheCarrier = { ok: assisted >= 16, detail: `${assisted}/20 times the player closed on the carrier with the stick released (touch assist)` };
+
+    let heldThrough = 0;
+    for (let i = 0; i < 20; i++) {
+      match = make(); settle(match); match.human(1 / 60);
+      const receiver = match.ctrl; receiver.x = 60; receiver.y = 32;
+      match.ps.filter((p) => p.t === 1 && !p.gk).forEach((p) => { p.x = 15; });
+      match.ball.owner = null; match.ball.x = 66; match.ball.y = 32; match.ball.vx = -12; match.ball.vy = 0; match.ball.z = 0; match.ball.vz = 0;
+      match.inp.x = 1; match.inp.y = 0; match.inp.press = 1; match.inp.down = true;
+      let kicked = false; const original = match.kick.bind(match); match.kick = (...args) => { kicked = true; original(...args); };
+      for (let k = 0; k < 60; k++) match.step(1 / 60);
+      match.inp.down = false; match.inp.release = 1;
+      for (let k = 0; k < 3; k++) match.step(1 / 60);
+      if (kicked) heldThrough++;
+    }
+    out.holdBeforeTheBallStillKicks = { ok: heldThrough >= 18, detail: `${heldThrough}/20 holds started before receiving still kicked on release` };
+
+    const depth = (mentality) => {
+      const m = new Match(document.createElement('canvas'), { demo: true, st: ST[2], grass: 0.75, crowd: 0.5, home: homeTeam(), away: rivalOf(1), len: 120, rivalMent: 0, homeMent: mentality });
+      let sum = 0; let n = 0;
+      for (let k = 0; k < 60 * 60; k++) { m.ment[0] = mentality; m.step(1 / 60); if (k % 10 === 0) { m.team(0).forEach((p) => { if (!p.gk) { sum += p.x; n++; } }); } }
+      return sum / n;
+    };
+    const defend = depth(-1); const attack = depth(1);
+    out.mentalityChangesShape = { ok: attack - defend > 6, detail: `average team depth ${defend.toFixed(1)} m defending vs ${attack.toFixed(1)} m attacking` };
+
+    const steps = (m, n) => { for (let k = 0; k < n; k++) m.step(1 / 60); };
+    let windup = 0, corner = 0, throwIn = 0, header = 0, slide = 0, dive = 0, through = 0, swipeShot = 0, tapPass = 0, gestDefend = 0;
+    for (let i = 0; i < 20; i++) {
+      match = make(); settle(match); match.human(1 / 60);
+      const kicker = match.ctrl; match.inp.passPress = 1; match.step(1 / 60);
+      const heldAfterOne = match.ball.owner === kicker && kicker.wind;
+      steps(match, 8);
+      if (heldAfterOne && match.ball.owner !== kicker) windup++;
+
+      match = make(); settle(match);
+      const defender = match.ps.find((p) => p.t === 0 && !p.gk);
+      Object.assign(match.ball, { owner: null, x: 0.4, y: 18, vx: -20, vy: 0, z: 0, vz: 0, last: 0, target: null, shot: false });
+      match.step(1 / 60); match.step(1 / 60);
+      if (match.ball.owner && match.ball.owner.t === 1 && match.ball.owner.set === 'corner') corner++;
+
+      match = make(); settle(match);
+      Object.assign(match.ball, { owner: null, x: 50, y: 1, vx: 0, vy: -20, z: 0, vz: 0, last: 1, target: null, shot: false });
+      match.step(1 / 60); steps(match, 40);
+      const thrower = match.ball.owner;
+      if (thrower && thrower.t === 0 && thrower.set === 'throw' && match.ball.z > 2) throwIn++;
+
+      match = make(); settle(match);
+      match.ps.filter((p) => p.t === 1 && !p.gk).forEach((p) => { p.x = 20; });
+      const crosser = match.ps.find((p) => p.t === 0 && p.i === 3); crosser.x = 88; crosser.y = 58;
+      const striker = match.ps.find((p) => p.t === 0 && p.i === 4); striker.x = 90; striker.y = 33;
+      Object.assign(match.ball, { owner: crosser, x: 88.5, y: 58, z: 0 });
+      match.cross(crosser, striker);
+      let headed = false;
+      for (let k = 0; k < 120 && !headed; k++) { match.step(1 / 60); if (match.ball.header || (match.ps.some((p) => p.act && p.act.k === 'head'))) headed = true; }
+      if (headed) header++;
+
+      match = make(); settle(match); match.human(1 / 60);
+      const carrier = match.ps.find((p) => p.t === 1 && !p.gk); carrier.x = 40; carrier.y = 30;
+      Object.assign(match.ball, { owner: carrier, x: 40.6, y: 30, z: 0 });
+      const me = match.ctrl; me.x = 43.2; me.y = 30; me.cool = 0;
+      match.inp.press = 1; match.inp.force = 1; match.inp.down = true; match.step(1 / 60);
+      match.inp.down = false; match.inp.release = 1;
+      let lost = false; for (let k = 0; k < 40 && !lost; k++) { carrier.vx = carrier.vy = 0; carrier.think = 99; match.step(1 / 60); if (match.ball.owner !== carrier) lost = true; }
+      if (lost) slide++;
+
+      match = make(); settle(match);
+      match.ps.filter((p) => p.t === 1 && !p.gk).forEach((p) => { p.x = 20; });
+      const shooter = match.ps.find((p) => p.t === 0 && p.i === 4); shooter.x = 84; shooter.y = 32;
+      Object.assign(match.ball, { owner: null, x: 85, y: 32, z: 0.3, vx: 45, vy: (i % 2 ? 1 : -1) * 9.5, vz: 1, last: 0, shot: true, target: null, lock: shooter, lockT: 0.3 });
+      const gk = match.ps.find((p) => p.t === 1 && p.gk);
+      let dived = false; for (let k = 0; k < 30 && !dived; k++) { match.step(1 / 60); if (gk.act && gk.act.k === 'dive') dived = true; }
+      if (dived) dive++;
+
+      match = make(); settle(match); match.human(1 / 60);
+      match.ps.filter((p) => p.t === 1 && !p.gk).forEach((p) => { p.x = 20; });
+      const passer = match.ctrl; const runner = match.ps.find((p) => p.t === 0 && p.i === 3);
+      runner.x = passer.x + 12; runner.y = passer.y + 3;
+      match.inp.x = 1; match.inp.y = 0; match.inp.thru = 1; match.inp.passPress = 1;
+      steps(match, 8);
+      if (match.ball.target === runner && !match.ball.owner && match.ball.x + match.ball.vx * 1.2 > runner.x + 3) through++;
+
+      const g = new Match(document.createElement('canvas'), { st: ST[2], grass: 0.75, crowd: 0.5, home: homeTeam(), away: rivalOf(1), len: 120, scheme: 'gest' });
+      settle(g);
+      g.ps.filter((p) => p.t === 1 && !p.gk).forEach((p) => { p.x = 20; });
+      const f = g.ps.find((p) => p.t === 0 && p.i === 4); f.x = 78; f.y = 32;
+      Object.assign(g.ball, { owner: f, x: 78.6, y: 32, z: 0 });
+      g.gIn = { type: 'swipe', dir: { x: 1, y: (i % 2 ? 0.08 : -0.08) }, pow: 0.8, len: 220 };
+      steps(g, 12);
+      if (g.ball.shot) swipeShot++;
+
+      const h = new Match(document.createElement('canvas'), { st: ST[2], grass: 0.75, crowd: 0.5, home: homeTeam(), away: rivalOf(1), len: 120, scheme: 'gest' });
+      settle(h);
+      const own = h.ball.owner; const mate = h.ps.find((p) => p.t === 0 && !p.gk && p !== own && p.i === (own.i === 4 ? 3 : 4));
+      h.gIn = { type: 'tap', x: mate.x + 0.5, y: mate.y };
+      let reached = false; for (let k = 0; k < 150 && !reached; k++) { h.step(1 / 60); if (h.ball.owner === mate) reached = true; }
+      if (reached) tapPass++;
+
+      const d = new Match(document.createElement('canvas'), { st: ST[2], grass: 0.75, crowd: 0.5, home: homeTeam(), away: rivalOf(1), len: 120, scheme: 'gest' });
+      settle(d);
+      const rc = d.ps.find((p) => p.t === 1 && !p.gk); rc.x = 40; rc.y = 30; Object.assign(d.ball, { owner: rc, x: 40.6, y: 30, z: 0 });
+      const near = d.ps.find((p) => p.t === 0 && !p.gk); near.x = 44; near.y = 31; near.cool = 0;
+      d.gIn = { type: 'swipe', dir: { x: -1, y: 0 }, pow: 0.7, len: 160 };
+      d.step(1 / 60);
+      if (d.ps.some((p) => p.t === 0 && p.act && p.act.k === 'slide')) gestDefend++;
+    }
+    out.kickHasAWindup = { ok: windup >= 18, detail: `${windup}/20 passes left the foot a few frames after the press, not on it` };
+    out.defenderTouchGivesCorner = { ok: corner >= 19, detail: `${corner}/20 balls a defender put over his own goal line gave a corner` };
+    out.sidelineGivesThrowIn = { ok: throwIn >= 19, detail: `${throwIn}/20 balls over the sideline gave a throw-in with the ball over the thrower's head` };
+    out.crossesGetHeaded = { ok: header >= 12, detail: `${header}/20 crosses to an unmarked striker were headed` };
+    out.slideTackleRuns = { ok: slide >= 8, detail: `${slide}/20 TIRO presses 3 m from the carrier slid in and won or knocked the ball loose` };
+    out.keeperDivesToTheCorner = { ok: dive >= 16, detail: `${dive}/20 shots to a corner made the keeper dive` };
+    out.heldPassGoesThrough = { ok: through >= 16, detail: `${through}/20 held passes went into the space ahead of the runner` };
+    out.swipeTowardsGoalShoots = { ok: swipeShot >= 18, detail: `${swipeShot}/20 swipes at goal (gestures) shot` };
+    out.tapOnTeammatePasses = { ok: tapPass >= 16, detail: `${tapPass}/20 taps on a teammate (gestures) reached him` };
+    out.swipeWithoutBallSlides = { ok: gestDefend >= 18, detail: `${gestDefend}/20 swipes while defending (gestures) sent a player into a slide` };
+
+    let chRuns = 0;
+    CH.forEach((c) => {
+      const o = chOpts(c);
+      const m = new Match(document.createElement('canvas'), Object.assign(o, { home: homeTeam() }));
+      let ended = false; m.o.onEnd = () => { ended = true; };
+      for (let k = 0; k < 60 * (c.len + 60) && !ended; k++) m.step(1 / 60);
+      if (ended && c.judge(m) >= 0) chRuns++;
+    });
+    out.challengesRunToTheEnd = { ok: chRuns === CH.length, detail: `${chRuns}/${CH.length} challenges set up, ran without input and ended` };
+    return out;
+  };
+
+  const runs = [];
+  for (const stadiumIndex of [0, 2, 5]) {
+    for (let i = 0; i < matchesPerCase; i++) runs.push(runMatch(stadiumIndex, i, 0, true));
+    for (let i = 0; i < Math.ceil(matchesPerCase / 2); i++) runs.push(runMatch(stadiumIndex, i, 0, false));
+  }
+  for (const mentality of [-1, 1]) for (let i = 0; i < matchesPerCase; i++) runs.push(runMatch(2, i, mentality, true));
+  const ladder = [[0, 0], [9, 4]].map(([d, k]) => {
+    let diff = 0;
+    for (let i = 0; i < matchesPerCase; i++) { const run = runMatch(0, i, 0, true, cpuRival(d, k)); diff += run.score[0] - run.score[1]; }
+    return diff / matchesPerCase;
+  });
+  const out = scenarios();
+  out.cpuGetsHarder = { ok: ladder[0] - ladder[1] > 1, detail: `bot goal difference ${ladder[0].toFixed(1)} against the first CPU vs ${ladder[1].toFixed(1)} against the last` };
+  return { runs, scenarios: out };
+}, { matchesPerCase });
+
+await browser.close();
+
+const average = (list, key) => list.reduce((sum, run) => sum + run[key], 0) / Math.max(1, list.length);
+const botRuns = results.runs.filter((run) => run.botPlays && run.mentality === 0);
+const metrics = {
+  goalsPerMatch: average(botRuns, 'goals'),
+  shotsPerMatch: average(botRuns, 'shots'),
+  onTargetRate: average(botRuns, 'onTargetRate'),
+  passCompletion: average(botRuns, 'passCompletion'),
+  botPossession: average(botRuns, 'possession0'),
+  bunchingNearBall: average(botRuns, 'bunching'),
+  stuckBalls: botRuns.reduce((sum, run) => sum + run.stuck, 0),
+  autoSwitchesPerMinute: average(botRuns, 'switchesPerMinute'),
+  restartsPerMatch: average(botRuns, 'restarts'),
+  secondsToFirstShot: average(botRuns, 'firstShot'),
+  msPerStep: average(results.runs, 'msPerStep'),
+};
+const format = (value) => (Math.abs(value) < 1 && value !== 0 ? value.toFixed(2) : value.toFixed(1));
+const lines = ['# Revancha gameplay QA', '', `Bot plays as the user, ${botRuns.length} matches at three stadiums, plus AI-only matches and scripted scenarios.`, '', '| Metric | Value | Target | Result |', '|---|---|---|---|'];
+Object.entries(TARGETS).forEach(([key, [low, high]]) => {
+  const value = metrics[key];
+  lines.push(`| ${key} | ${format(value)} | ${low} to ${high} | ${value >= low && value <= high ? 'pass' : 'FAIL'} |`);
+});
+lines.push('', '## Scenarios', '');
+Object.entries(results.scenarios).forEach(([name, { ok, detail }]) => lines.push(`- ${ok ? 'pass' : 'FAIL'} · ${name}: ${detail}`));
+lines.push('', '## By case', '', '| Stadium | Mode | Mentality | Goals | Bot score | Shots | Pass % | Bot possession | Bunching | Tackle win | Depth |', '|---|---|---|---|---|---|---|---|---|---|---|');
+const groups = {};
+results.runs.forEach((run) => { const key = `${run.stadium}|${run.botPlays ? 'bot' : 'ai'}|${run.mentality}`; (groups[key] ||= []).push(run); });
+Object.entries(groups).forEach(([key, list]) => {
+  const [stadium, mode, mentality] = key.split('|');
+  const botScore = list.map((run) => run.score.join('-')).join(' ');
+  lines.push(`| ${stadium} | ${mode} | ${mentality} | ${format(average(list, 'goals'))} | ${botScore} | ${format(average(list, 'shots'))} | ${Math.round(average(list, 'passCompletion') * 100)} | ${Math.round(average(list, 'possession0') * 100)} | ${format(average(list, 'bunching'))} | ${Math.round(average(list, 'tackleWinRate') * 100)} | ${format(average(list, 'avgDepth0'))} |`);
+});
+if (errors.length) lines.push('', '## Page errors', '', ...errors.map((error) => `- ${error}`));
+const report = lines.join('\n') + '\n';
+writeFileSync(join(here, 'report.md'), report);
+process.stdout.write(report);

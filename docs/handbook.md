@@ -1,0 +1,119 @@
+---
+status: active
+---
+# Revancha UI handbook
+
+This file rules every screen. When the code and a rule disagree, the rule wins. It is the Zoorito handbook's method carried over to Revancha (`guidokogan1/zoorito`, `docs/ui-handbook.md`), started on 23/12/2026.
+
+Each rule has three parts:
+- **Why:** the reason, so it can be argued.
+- **Status:**
+  - **Guido**, when he said or picked it (his words quoted);
+  - **Zoorito**, when he decided it for Zoorito and it is carried over here until he says otherwise;
+  - **proposal**, Claude's reading, waiting for his yes.
+- **Check:** how it is verified without remembering it. A script, a `ds-check` metric or a screenshot.
+
+Rules are added one at a time. When a new rule clashes with an old one, ask which wins and delete the other.
+
+## Checks that run on every change
+
+| Script | What it guards |
+|---|---|
+| `node qa/flow-qa.mjs` | The whole game flow: onboarding, practice, league, cups, events, squad, market, stadium, inbox, wipe |
+| `node qa/play-qa.mjs` | The match engine: 11 metrics and 26 scenarios |
+| `node qa/screens-qa.mjs` | 15 states at 320, 390 and 1440: sideways scroll, touch targets under 44, labels that wrap, clipped text, contrast, overlapping buttons. Writes `qa/screens-report.md`. `SHOTS=<dir>` saves the screenshots |
+| `node qa/ds-check.mjs` | A ratchet on the CSS: `:root` blocks, `!important`, font sizes, radii, colour literals, media queries, inline styles, native tooltips, CSS bytes. Fails when any count rises above `qa/ds-baseline.json`; after lowering one, run `--ratchet`. Never raise the baseline |
+
+## Bar
+
+**R0. The bar is a console football game from the barrio, not a software dashboard.**
+- **Why:** three looks were tried and dropped. NES: "me bajo de la estética NES, la siento quemada y muy IA". Football Manager dark panels: "me arrepiento de lo de Football Manager, se siente más IA todavía". The one he kept is console + barrio: cream paper, ink bars, the club colour as the cursor, a condensed italic title per screen.
+- **Status:** Guido, 14/12.
+- **Check:** each new screen is shown beside the menu and the hub, and has to look like the same game.
+
+**R1. Nothing feels made by AI.**
+- **Why:** it was the reason behind every change of direction.
+- **Status:** Guido, 14/12.
+- **Check:** the tells in `memory/feedback_anti_ai_visual_tells.md`, and the agency check in `taste/canon.md` before showing.
+
+**R2. It is a game, not a web: the hub screens never scroll the page.**
+- **Why:** "está muy complejo; tiene que ser fácil de jugar y entender qué hacer; no tanto scroll, es un juego, no una web".
+- **Status:** Guido, 14/12.
+- **Check:** `screens-qa` has no sideways scroll. Page height per screen was measured at 0 extra heights in v14; keep it there.
+
+**R3. One thing to do per screen, and it is the biggest.**
+- **Why:** the same quote: easy to understand what to do. On the hub that is Jugar; on a cartel, its first option.
+- **Status:** Guido, 14/12 (through the v14 plan, "Sí, todo").
+- **Check:** one `.b1` per visible surface.
+
+## System
+
+**R4. One system. Old layers are deleted, never overridden by a new one.**
+- **Why:** the prototype grew five skins in a row (dark grass, NES, slate, FM, cream), each pasted on top of the last. Whatever the newest one did not override kept the old face. It is the same failure Zoorito had in v18.
+- **Status:** Zoorito ("falta todo ser más un sistema"), 21/12.
+- **Check:** `ds-check` `rootBlocks` = 1 and `important` going down to 0. Dead and overridden CSS is found by `qa/prune.mjs`, which deletes a rule only if no computed style changes in any captured state.
+
+**R5. Two families with fixed jobs: Barlow Condensed italic for titles, numbers and buttons; Barlow for text.**
+- **Why:** the condensed italic is the voice of a sports broadcast and of the club's cartel. Text in the same face is hard to read.
+- **Status:** Guido kept it through v13 and v14. The size scale is a proposal: titles 40/28/20, text 16/14/12 and 11 for table headers.
+- **Check:** `ds-check` `fontSizes` only goes down.
+
+**R6. Numbers are the heroes: tabular figures, in the condensed face.**
+- **Why:** ratings, money and the score are what the player reads most; a counter should not jump in width.
+- **Status:** Zoorito (R15), 21/12.
+- **Check:** `font-variant-numeric: tabular-nums` on the number token.
+
+**R7. Every colour has one job.**
+
+| Colour | Job |
+|---|---|
+| Paper (cream) | Every surface |
+| Ink | Bars, titles, the menu |
+| Club colour | The cursor, the primary action, your team |
+| Gold | Prizes, trophies, stars |
+| Green | A win, a rise |
+| Red | A loss, a fall, danger |
+
+- **Why:** colour should say what a thing is before you read it.
+- **Status:** proposal, from the v13 palette Guido approved.
+- **Check:** colour literals only in `:root` (`ds-check` `colorLiterals` goes down).
+
+**R8. Everything tappable is 44 px or more on a phone.**
+- **Why:** it is played on a phone.
+- **Status:** Zoorito (R9), 21/12.
+- **Check:** `screens-qa` `small`.
+
+**R9. A one-line label never wraps.**
+- **Why:** a button whose word breaks in two looks broken.
+- **Status:** Zoorito (R5), 21/12.
+- **Check:** `screens-qa` `wrapped`.
+
+**R10. Text reaches 4.5:1 (3:1 when large).**
+- **Status:** proposal (`taste/canon.md` § 3).
+- **Check:** `screens-qa` `contrast`.
+
+**R11. No native browser tooltips.**
+- **Status:** Zoorito (R8), 21/12.
+- **Check:** `ds-check` `nativeTooltips` goes to 0.
+
+## Moments
+
+**R12. The big moments are ceremonies in beats, and they are kept for big moments.**
+- **Which:** champion of a division, promotion, relegation, a cup won, the Mundialito.
+- **Beats:** darken, the trophy or the crest emerges, the title lands, numbers count up (prize, new division), then the button. About 3 seconds; a tap skips; reduced motion shows the last frame.
+- **Why:** the prize is the reward of a whole season. A text line in the end screen wastes it.
+- **Status:** proposal, from `taste/refs/ohwhen-level-reveal.md` and `taste/refs/game-feel-interface-games.md`, and Zoorito's R22 ("Grande, de a pasos").
+- **Check:** a frame-by-frame capture of each ceremony.
+
+## Content
+
+**R13. Parody names only. No real brand, club or player.**
+- **Status:** Guido, 14/12 ("Parodia cercana"). Sponsors: VASA, Santardes, McRondal, Berton, Grabarido.
+
+## Process
+
+**R14. No loose visual patches: a fix goes in a token or the shared rule, not on one screen.**
+- **Status:** Zoorito (R13), 21/12.
+
+**R15. Review where Guido looks: the artifact link and screenshots at 390 and 1440.**
+- **Status:** Guido, 21/12 ("Abrimelo en un artifact... no puedo verlo desde el celu").

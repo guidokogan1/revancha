@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revancha: estrategia del juego</title>
+<meta name="claude:search" content="Estrategia de un juego de fútbol web y mobile donde armás un equipo de jugadores inventados, jugás partidos cortos y desafiás a amigos con una serie de ida y vuelta. Incluye una calculadora interactiva de la revancha, el loop diario, la monetización, el stack y el alcance del MVP. Género manager de fútbol social, parecido a los juegos de Facebook de 2010.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f2,#0e1a12);--ink:light-dark(#121a14,#eef3ec);--mute:light-dark(#4a564c,#a9b8ab);--grass:#1d7a3c;--grass2:#22893f;--chalk:#ffffff;--red:#e0352b;--line:light-dark(#d5dbd1,#26392b);--panel:light-dark(#ffffff,#15251a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(40px,7vw,64px)}
+h2{font-size:clamp(30px,4.4vw,44px)}
+h3{font-size:24px}
+p{margin:0 0 1em;max-width:68ch}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--grass);color:var(--chalk)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p{color:#e4f3e7;font-size:18px}
+.verdict{font-size:20px;font-weight:600;color:#fff}
+.nav{display:flex;gap:18px;overflow-x:auto;padding:12px max(5vw,16px);background:#155f2e;font-weight:600}
+.nav a{flex:none;color:#d9efdd;text-decoration:none}
+.nav a:hover{color:#fff;text-decoration:underline}
+svg.pitch{width:100%;height:auto;display:block}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(20px,3vw,40px)}
+.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:2px;background:var(--line);border:2px solid var(--line)}
+.steps li{background:var(--panel);padding:16px}
+.steps b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:22px;color:var(--grass)}
+:root[data-theme=dark] .steps b{color:#5fd081}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .steps b{color:#5fd081}}
+.alt{background:light-dark(#e9eee5,#12211a)}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.score{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 16px}
+.score label{font-weight:600}
+.score input{width:64px;font:700 22px "Barlow Condensed",sans-serif;padding:8px;border:2px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);text-align:center}
+.score input:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.notif{background:#10331c;color:#fff;border-radius:14px;padding:18px 20px;box-shadow:0 1px 0 #0003}
+.notif small{color:#9fd3ad;font-size:14px}
+.notif strong{font-family:"Barlow Condensed",sans-serif;font-size:26px;display:block;line-height:1.1;margin:4px 0}
+.notif .need{font-size:18px;color:#ffe27a;font-weight:600}
+.bars{display:grid;gap:10px;margin-top:8px}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px}
+.bar span.t{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--grass)}
+.bar i.r{background:var(--red)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Barlow Condensed",sans-serif;font-size:20px}
+.yes{color:var(--grass);font-weight:600}
+.no{color:var(--red);font-weight:600}
+:root[data-theme=dark] .yes{color:#5fd081}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .yes{color:#5fd081}}
+.faces{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 18px}
+.face{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 6px;font-size:15px}
+.face svg{width:34px;height:34px;flex:none}
+ul.tight{padding-left:1.1em;margin:0 0 1em}
+ul.tight li{margin-bottom:.45em;max-width:68ch}
+.open{background:var(--red);color:#fff}
+.open ol{margin:0;padding-left:1.2em;font-size:18px}
+.open li{margin-bottom:.6em;max-width:70ch}
+.src{font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+@media(max-width:760px){.hero .wrap,.calc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.ball{animation:roll 3.2s ease-in-out infinite alternate}
+@keyframes roll{from{transform:translate(0,0)}to{transform:translate(118px,-22px)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band hero">
+<div class="wrap">
+<div>
+<h1>Revancha</h1>
+<p class="verdict">Sí se puede, y es más simple que el zoo: los partidos son por turnos de a uno, así que no hace falta jugar en vivo contra nadie.</p>
+<p>Armás un equipo de jugadores inventados, jugás un partido de dos minutos contra el equipo de un amigo y le llega el desafío por WhatsApp. Él juega la vuelta y tiene que remontar la serie. Es ida y vuelta, como la Libertadores, y siempre queda una revancha pendiente.</p>
+<p style="font-size:15px;color:#bfe3c8">Nombre de trabajo. El juego toma la mecánica del género, no el nombre, el arte ni la marca de Bola.</p>
+</div>
+<svg class="pitch" viewBox="0 0 560 380" role="img" aria-label="Cancha vista desde arriba con jugadores y una notificación de desafío">
+<rect x="0" y="0" width="560" height="380" rx="14" fill="#22893f"/>
+<g fill="#1d7a3c"><rect x="0" y="0" width="70" height="380"/><rect x="140" y="0" width="70" height="380"/><rect x="280" y="0" width="70" height="380"/><rect x="420" y="0" width="70" height="380"/></g>
+<g fill="none" stroke="#e9f7ec" stroke-width="3" opacity=".9">
+<rect x="20" y="20" width="520" height="340" rx="2"/><line x1="280" y1="20" x2="280" y2="360"/><circle cx="280" cy="190" r="46"/>
+<rect x="20" y="110" width="70" height="160"/><rect x="470" y="110" width="70" height="160"/>
+<path d="M90 160 a32 32 0 0 1 0 60"/><path d="M470 160 a32 32 0 0 0 0 60"/>
+</g>
+<rect x="8" y="160" width="12" height="60" fill="#fff" opacity=".8"/><rect x="540" y="160" width="12" height="60" fill="#fff" opacity=".8"/>
+<g id="home"></g><g id="away"></g>
+<path d="M300 236 C 350 210, 390 205, 420 214" fill="none" stroke="#ffe27a" stroke-width="3" stroke-dasharray="7 7"/>
+<g class="ball"><circle cx="302" cy="236" r="8" fill="#fff" stroke="#163" stroke-width="2"/><circle cx="302" cy="236" r="3" fill="#163"/></g>
+<g transform="translate(300 24)">
+<rect width="240" height="86" rx="12" fill="#10331c"/>
+<text x="16" y="26" fill="#9fd3ad" font-family="Barlow" font-size="14">Desafío nuevo · Ida</text>
+<text x="16" y="52" fill="#fff" font-family="Barlow Condensed" font-weight="800" font-size="22">Martín te ganó 3 a 0</text>
+<text x="16" y="74" fill="#ffe27a" font-family="Barlow" font-weight="600" font-size="15">Revancha: ganá por 4 para pasar</text>
+</g>
+</svg>
+</div>
+</section>
+
+<nav class="nav scroll" aria-label="Secciones">
+<a href="#bola">Qué era Bola</a><a href="#loop">El loop</a><a href="#partido">El partido</a><a href="#serie">La revancha</a><a href="#equipo">Equipo y caritas</a><a href="#diario">Premio diario</a><a href="#plata">Plata</a><a href="#stack">Stack</a><a href="#mvp">MVP</a><a href="#decisiones">Decisiones</a>
+</nav>
+
+<section class="band" id="bola">
+<div class="wrap cols">
+<div>
+<h2>Qué era Bola, lo que se pudo confirmar</h2>
+<ul class="tight">
+<li>Lo hizo Three Melons, un estudio argentino, y Playdom lo compró en 2010. Llegó a cerca de 2 millones de usuarios activos por mes en Facebook.</li>
+<li>Los partidos se jugaban de verdad: controlabas a tu equipo en tiempo real, no era una simulación de números. Duraban 1:30, y las reseñas decían que era poco.</li>
+<li>Tenía práctica, torneo y partidos sociales. En los sociales desafiabas a un amigo, que tenía siete días para aceptar o perdía por abandono, o a un jugador cualquiera de tu nivel.</li>
+<li>Disney lo relanzó en 2014 en iOS y Android como Disney Bola Soccer. Hoy ninguna de las dos versiones está disponible.</li>
+</ul>
+<p class="src">No pude leer las reseñas completas: los sitios están bloqueados en esta sesión. Esto sale de los extractos de búsqueda. El sistema de energía, el entrenamiento y la monetización exacta no los pude confirmar.</p>
+</div>
+<div>
+<h2>Qué tomamos y qué cambiamos</h2>
+<ul class="tight">
+<li><b>Tomamos</b> que el partido lo jugás vos, el desafío a un amigo con plazo y el rival de tu nivel cuando no hay amigos conectados.</li>
+<li><b>Cambiamos</b> el tiempo real por jugadas clave por turnos. Así funciona igual de bien en el celular, con una mano en el colectivo, y sin pelear con el lag.</li>
+<li><b>Agregamos</b> la serie de ida y vuelta. En Bola ganabas o perdías y listo. Acá el resultado de la ida le pone una meta concreta al otro, y eso es lo que lo hace volver.</li>
+<li><b>Cambiamos el canal.</b> Facebook ya no sirve para juegos: el desafío viaja como link por WhatsApp, y el que lo recibe juega sin instalar nada.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="loop">
+<div class="wrap">
+<h2>El loop: siempre queda una revancha pendiente</h2>
+<ol class="steps">
+<li><b>1 · Armás</b>Once jugadores inventados, una formación y una camiseta. Sale en un minuto.</li>
+<li><b>2 · Jugás la ida</b>Dos minutos, unas ocho jugadas clave contra el equipo de tu amigo, que lo maneja la computadora.</li>
+<li><b>3 · Mandás el link</b>“Te gané 3 a 0, tenés 3 días para la vuelta”, por WhatsApp.</li>
+<li><b>4 · Él juega la vuelta</b>Contra tu equipo, que también maneja la computadora. Sabe cuántos goles necesita.</li>
+<li><b>5 · Se define</b>Gana la serie el que hizo más goles en total. Si empatan, penales con el dedo.</li>
+<li><b>6 · Premio y revancha</b>El ganador sube puntos en la tabla de amigos y el perdedor tiene un botón: “Pedí revancha”.</li>
+</ol>
+<p style="margin-top:18px">Nadie espera a nadie conectado. Cada uno juega cuando puede, y el plazo de tres días mantiene viva la conversación sin volverla una obligación.</p>
+</div>
+</section>
+
+<section class="band" id="partido">
+<div class="wrap cols">
+<div>
+<h2>Cómo se juega un partido</h2>
+<p>El partido corre solo, con la cancha vista desde arriba, y se frena en los momentos que importan. En cada uno tenés un gesto de un dedo y un par de segundos.</p>
+<ul class="tight">
+<li><b>Pase en ataque.</b> Elegís a quién se la das, tocando a un compañero. Uno con marca encima falla más.</li>
+<li><b>Remate.</b> Arrastrás para apuntar y soltás con una barra de potencia. Al ángulo vale más pero se va afuera más fácil.</li>
+<li><b>Atajada.</b> Cuando patea el rival, deslizás hacia el lado donde tirás al arquero.</li>
+<li><b>Penales.</b> Sólo si la serie empata: cinco y cinco, apuntar y atajar.</li>
+</ul>
+<p>Lo que define cada jugada es una mezcla: <b>los números de tus jugadores ponen las chances y tu dedo decide el resto.</b> Un equipo mejor te perdona más errores, pero un equipo flojo bien jugado le gana a uno bueno mal jugado.</p>
+</div>
+<div>
+<h3>Cuánto pesa cada cosa en un remate</h3>
+<div class="bars" id="weights"></div>
+<p class="src" style="margin-top:12px">Pesos de partida para el MVP, se ajustan probando. La idea es que tu habilidad pese más que el equipo, para que comprar no alcance para ganar.</p>
+<h3 style="margin-top:24px">Por qué no tiempo real</h3>
+<p>Un partido en vivo entre dos personas necesita servidores de juego, sincronizar posiciones 20 veces por segundo y que los dos estén conectados a la vez. Con jugadas por turnos, cada partido es una semilla más los toques del jugador: el servidor lo puede repetir para verificar que nadie hizo trampa.</p>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="serie">
+<div class="wrap calc">
+<div>
+<h2>La revancha, probala</h2>
+<p>Poné el resultado de la ida y mirá lo que le llega a Martín en el celular. Cuando hay empate en el global, va a penales; no hay gol de visitante.</p>
+<div class="score">
+<label for="g1">Guido</label><input id="g1" type="number" min="0" max="15" value="3" inputmode="numeric">
+<label for="g2">Martín</label><input id="g2" type="number" min="0" max="15" value="0" inputmode="numeric">
+</div>
+<p class="src">Guido juega la ida; Martín es un rival de ejemplo.</p>
+</div>
+<div class="notif" aria-live="polite">
+<small id="nTop">Desafío nuevo · Vuelta en 3 días</small>
+<strong id="nHead"></strong>
+<div class="need" id="nNeed"></div>
+<p id="nBody" style="margin:10px 0 0;color:#d6ecdc;font-size:16px"></p>
+</div>
+</div>
+</section>
+
+<section class="band" id="equipo">
+<div class="wrap cols">
+<div>
+<h2>Tu equipo, y cómo sabés si lo estás armando bien</h2>
+<p>Es lo mismo que las caritas del zoo, pasado a la cancha. Cada jugador tiene una posición natural y un par de afinidades. Cuando lo movés en la formación, reacciona arriba de la cabeza:</p>
+<div class="faces" id="faces"></div>
+<ul class="tight">
+<li>Un 9 puesto de lateral pone cara triste y rinde menos. Lo devolvés al área y sonríe.</li>
+<li>Dos jugadores del mismo “barrio” juntos en el medio se entienden: aparece un hilo entre los dos.</li>
+<li>Tres delanteros con un solo volante: el medio entero pone cara de cansado. Te pasaste.</li>
+</ul>
+<p>Nadie te explica la táctica: la encontrás probando, igual que el balance de hielo y agua de los pingüinos.</p>
+</div>
+<div>
+<h3>Jugadores inventados, infinitos</h3>
+<p>Cada jugador sale de combinar nombre, apellido, apodo, cara, pelo, posición y cuatro números (pegada, pase, velocidad y aguante, más reflejos para los arqueros). Un “Tano” Ferreyra de 19 años, enganche, con pase 78. No hay jugadores reales, así que no hay licencias.</p>
+<h3>Cómo crece</h3>
+<ul class="tight">
+<li>Cada partido da experiencia a los que jugaron. Suben de nivel al momento, sin esperar.</li>
+<li>Divisiones como el ascenso argentino: Primera C, B, Nacional, Primera. Cada dos semanas se sube o se baja.</li>
+<li>Los rivales al azar salen de tu división, así nadie de nivel uno le juega a un equipo armado.</li>
+<li>Los jugadores envejecen por temporada. Un crack de 34 se retira y te deja un juvenil con su apellido: siempre hay algo que mejorar.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="diario">
+<div class="wrap cols">
+<div>
+<h2>El sobre del día, que vale más cuanto más venís</h2>
+<p>Cada día que entrás abrís un sobre. Igual que en el zoo:</p>
+<ul class="tight">
+<li><b>Racha blanda.</b> Si faltás un día, bajás tres días de racha, no a cero. Un día libre por semana.</li>
+<li><b>Días totales que nunca se pierden,</b> bordados en la camiseta como una estrella cada 50.</li>
+<li><b>Ciclos de 30 días.</b> Después del día 30 empieza otro ciclo en un nivel más alto: sobres con mejores juveniles y cosméticos más raros.</li>
+<li><b>Lo que hay adentro es mayormente cosmético:</b> camisetas, escudos, festejos de gol, pelotas, tribunas y banderas. Uno de cada siete sobres trae un juvenil.</li>
+</ul>
+</div>
+<div>
+<h3>Por qué no se acaba nunca</h3>
+<div class="bars" id="combos"></div>
+<p style="margin-top:14px">Combinados dan <b id="total"></b> camisetas distintas antes de sumar escudos, festejos o temporadas. Se generan por código, no se dibujan una por una.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="plata">
+<div class="wrap">
+<h2>La plata: un poquito de ventaja, con techo</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Qué</th><th>Se vende</th><th>Por qué</th></tr></thead>
+<tbody id="money"></tbody>
+</table>
+</div>
+<p style="margin-top:16px">La regla de techo: lo que se compra con plata te acerca al tope de tu división, nunca lo pasa. Contra alguien de tu nivel que juega bien, vas a perder igual.</p>
+</div>
+</section>
+
+<section class="band alt" id="stack">
+<div class="wrap cols">
+<div>
+<h2>Con qué se hace</h2>
+<ul class="tight">
+<li><b>Phaser</b> para la cancha: dibuja, anima y toma los toques en compu y celular. Es la misma base que propuse para el zoo, así que lo que aprendamos en uno sirve para el otro.</li>
+<li><b>HTML y CSS encima</b> para menús, formación, sobres y desafíos. Es más rápido de iterar que dibujar la interfaz en el canvas.</li>
+<li><b>Los jugadores en la cancha son fichas redondas con la camiseta,</b> como en los juegos de fútbol de mesa. Se ven bien y no necesitan ilustración.</li>
+<li><b>Las caras se generan con DiceBear</b>, una librería de avatares por combinación. Antes de usarla hay que revisar la licencia de cada estilo.</li>
+<li><b>Backend: Cloudflare Workers con D1</b> para cuentas, desafíos, tabla de amigos y verificar partidos. Hosting en Cloudflare Pages, instalable como app desde el navegador.</li>
+<li>No Next.js con Supabase: un juego es todo canvas en el cliente y no necesita render en servidor.</li>
+</ul>
+<p class="src">Versiones de librerías y la licencia de DiceBear sin verificar todavía.</p>
+</div>
+<div>
+<h3>Lo difícil, dicho antes</h3>
+<ul class="tight">
+<li><b>Trampa.</b> Si el resultado lo manda el celular, alguien lo va a inventar. Solución: el servidor da la semilla del partido, el celular manda sólo los toques y el servidor repite el partido para sacar el resultado. En el MVP entre amigos se puede confiar y dejarlo para después.</li>
+<li><b>Que se sienta fútbol.</b> Lo más riesgoso no es técnico: es que ocho jugadas por turnos den la emoción de un partido. Es lo primero que hay que probar, antes de cualquier otra cosa.</li>
+<li><b>Arranque en frío.</b> Si tus amigos no juegan, no hay a quién desafiar. Por eso existen los rivales al azar de tu división desde el primer día.</li>
+<li><b>Arte.</b> Yo no puedo dibujar jugadores, escudos ni ilustraciones. Las fichas y los avatares por combinación lo resuelven para el MVP; para algo más lindo hace falta un generador de imágenes o un ilustrador.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="band" id="mvp">
+<div class="wrap cols">
+<div>
+<h2>El MVP: un partido y un link</h2>
+<ul class="tight">
+<li>Un equipo generado al azar, con tres formaciones para elegir y las caritas al mover jugadores.</li>
+<li>Un partido de ocho jugadas: pase, remate y atajada. Penales si hace falta.</li>
+<li>Al terminar, un botón “Desafiá a un amigo” que arma un link. Quien lo abre juega la vuelta contra tu equipo y ve el resultado global.</li>
+<li>El sobre del día con racha blanda y camisetas generadas.</li>
+<li>Se guarda en el navegador. Afuera quedan cuentas, divisiones, tabla, pagos y verificación de partidos.</li>
+</ul>
+<p>El link lleva adentro tu equipo y el resultado de la ida, así que para el MVP alcanza con un Worker mínimo que guarde el desafío. No hace falta registrarse.</p>
+</div>
+<div>
+<h3>Cómo sabemos si funciona</h3>
+<p>Mandarlo a 20 o 30 personas por WhatsApp y mirar dos números:</p>
+<div class="bars" id="test"></div>
+<p class="src" style="margin-top:12px">Metas propuestas por mí, no son referencias de la industria. Si casi nadie contesta el desafío, el problema es el partido o el link, y se arregla eso antes de sumar nada.</p>
+</div>
+</div>
+</section>
+
+<section class="band open" id="decisiones">
+<div class="wrap">
+<h2>Lo que tenés que decidir vos</h2>
+<ol>
+<li>¿Jugadas por turnos, como propongo, o querés probar algo más cercano a Bola, con control en tiempo real del jugador que tiene la pelota? Lo segundo es más emocionante y bastante más difícil en el celular.</li>
+<li>¿Lo armamos como juego aparte o comparte cuentas, racha diaria y tienda con el zoo? Compartir es más trabajo al principio y te deja una plataforma de juegos.</li>
+<li>¿“Revancha” como nombre de trabajo, u otro?</li>
+</ol>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap src">
+<p>Fuentes: <a href="https://www.adweek.com/2010/05/07/facebook-soccer-game-bola-scores-but-needs-to-train-more/">Adweek, mayo 2010</a> · <a href="https://www.gamezebo.com/reviews/bola-review/">Gamezebo, reseña</a> · <a href="https://www.prnewswire.com/news-releases/playdom-announces-acquisition-of-three-melons-89614502.html">PR Newswire, compra de Three Melons</a> · <a href="https://appadvice.com/appnn/2014/07/gooaaaal-disney-revives-popular-bola-facebook-soccer-game-on-ios">AppAdvice, Disney Bola en 2014</a></p>
+</div>
+</section>
+
+<script>
+{
+const pl=(g,pts,col,num)=>{document.getElementById(g).innerHTML=pts.map(([x,y],i)=>`<g><ellipse cx="${x}" cy="${y+12}" rx="13" ry="4" fill="#0004"/><circle cx="${x}" cy="${y}" r="13" fill="${col}" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y+5}" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="14" fill="${num}">${i+1}</text></g>`).join('')};
+pl('home',[[46,190],[130,100],[130,280],[190,150],[190,230],[250,110],[250,270],[300,236],[360,170]],'#e0352b','#fff');
+pl('away',[[514,190],[440,130],[440,250],[400,190],[420,214],[350,300],[470,320]],'#f4f1e6','#163');
+
+const bars=(id,rows,max,red)=>{document.getElementById(id).innerHTML=rows.map(([l,v,s])=>`<div class="bar"><span>${l}</span><span class="t"><i class="${red&&red(l)?'r':''}" style="width:${v/max*100}%"></i></span><span>${s??v}</span></div>`).join('')};
+bars('weights',[['Tu puntería',45,'45%'],['Tu timing',20,'20%'],['Pegada del jugador',20,'20%'],['Arquero rival',15,'15%']],45);
+const parts=[['Colores base',24],['Diseños',18],['Cuellos y mangas',8],['Sponsors falsos',30]];
+bars('combos',parts,30);
+document.getElementById('total').textContent=parts.reduce((a,[,v])=>a*v,1).toLocaleString('es-AR');
+bars('test',[['Contestan el desafío',40,'40%'],['Piden revancha',25,'25%']],50);
+
+const faceSvg=(c,mouth)=>`<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="${c}"/><circle cx="12" cy="14" r="2.2" fill="#122"/><circle cx="22" cy="14" r="2.2" fill="#122"/><path d="${mouth}" stroke="#122" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
+document.getElementById('faces').innerHTML=[['#7fd38f','M10 20 Q17 27 24 20','En su puesto'],['#ffd75e','M11 23 L23 23','Puede jugar ahí'],['#ff8a7a','M10 25 Q17 18 24 25','Fuera de lugar'],['#9ec3ff','M11 22 Q14 20 17 22 Q20 24 23 22','Cansado']].map(([c,m,t])=>`<span class="face">${faceSvg(c,m)}${t}</span>`).join('');
+
+const money=[
+['Camisetas, escudos, festejos, tribunas','sí','Es lo que la gente muestra. No cambia el partido.'],
+['Pase de temporada','sí','Más sobres y cosméticos de la temporada. Lo gratis sigue siendo bueno.'],
+['Ojeo de juveniles','sí, con techo','Te trae un juvenil mejor antes. Nunca pasa el tope de tu división.'],
+['Revancha extra el mismo día','sí, barato','El primer pedido de revancha del día es gratis.'],
+['Energía o partidos limitados','no','Cortar al que quiere jugar es lo que odiás de los juegos de celular.'],
+['Esperas para entrenar','no','Los jugadores suben al momento.'],
+['Sobres pagos con chances ocultas','no','Si se vende un sobre, se muestra qué puede salir y con qué chance.']
+];
+document.getElementById('money').innerHTML=money.map(([a,b,c])=>`<tr><td>${a}</td><td class="${b==='no'?'no':'yes'}">${b}</td><td>${c}</td></tr>`).join('');
+
+const g1=document.getElementById('g1'),g2=document.getElementById('g2');
+const head=document.getElementById('nHead'),need=document.getElementById('nNeed'),body=document.getElementById('nBody');
+const clamp=v=>Math.max(0,Math.min(15,parseInt(v,10)||0));
+const goles=n=>n===1?'1 gol':n+' goles';
+const draw=()=>{
+const a=clamp(g1.value),b=clamp(g2.value),d=a-b;
+head.textContent=d>0?`Guido te ganó ${a} a ${b}`:d<0?`Le ganaste a Guido ${b} a ${a}`:`Empataste ${a} a ${a} con Guido`;
+if(d>0){need.textContent=`Ganá por ${d+1} para pasar · por ${d} van a penales`;body.textContent=`Necesitás ${goles(d+1)} de diferencia en la vuelta. Si perdés o ganás por menos de ${d}, la serie es de Guido.`}
+else if(d<0){need.textContent=`Te alcanza con perder por ${-d-1} o menos`;body.textContent=`Vas ${-d} arriba en el global. Guido tiene que ganarte por ${-d+1} para dar vuelta la serie.`}
+else{need.textContent='Cualquier victoria te da la serie';body.textContent='El global está igualado. Si la vuelta también termina empatada, se define por penales.'}
+};
+g1.addEventListener('input',draw);g2.addEventListener('input',draw);draw();
+}
+</script>
+</body>
+</html>
