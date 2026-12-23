@@ -39,7 +39,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 **R2. It is a game, not a web: the hub screens never scroll the page.**
 - **Why:** "está muy complejo; tiene que ser fácil de jugar y entender qué hacer; no tanto scroll, es un juego, no una web".
 - **Status:** Guido, 14/12.
-- **Check:** `screens-qa` has no sideways scroll. Page height per screen was measured at 0 extra heights in v14; keep it there.
+- **Check:** `screens-qa` `scroll` is 0: neither the page nor the open view scrolls, in any of the 15 states at 320×640, 390×844 and 1440×900. When a screen does not fit on a phone, split it into tabs (Carrera: Liga, Camino, Copas) or drop what repeats (the big stadium view on short phones), never let it scroll.
 
 **R3. One thing to do per screen, and it is the biggest.**
 - **Why:** the same quote: easy to understand what to do. On the hub that is Jugar; on a cartel, its first option.
@@ -51,12 +51,12 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 **R4. One system. Old layers are deleted, never overridden by a new one.**
 - **Why:** the prototype grew five skins in a row (dark grass, NES, slate, FM, cream), each pasted on top of the last. Whatever the newest one did not override kept the old face. It is the same failure Zoorito had in v18.
 - **Status:** Zoorito ("falta todo ser más un sistema"), 21/12.
-- **Check:** `ds-check` `rootBlocks` = 1 and `important` going down to 0. Dead and overridden CSS is found by `qa/prune.mjs`, which deletes a rule only if no computed style changes in any captured state.
+- **Check:** `ds-check` `rootBlocks` = 1 and `important` = 4, each one an override that has to win over everything by design: the keyboard focus ring, the two `animation:none` that skip the ceremony (tap and reduced motion) and the grabbing cursor during a drag. Anything else wins by specificity, never by `!important`. Dead and overridden CSS is found by `qa/prune.mjs`, which deletes a rule only if no computed style changes in any captured state.
 
 **R5. Two families with fixed jobs: Barlow Condensed italic for titles, numbers and buttons; Barlow for text.**
 - **Why:** the condensed italic is the voice of a sports broadcast and of the club's cartel. Text in the same face is hard to read.
-- **Status:** Guido kept it through v13 and v14. The size scale is a proposal: titles 40/28/20, text 16/14/12 and 11 for table headers.
-- **Check:** `ds-check` `fontSizes` only goes down.
+- **Status:** Guido kept the families through v13 and v14. The scale is a proposal (23/12): seven steps, `--t-xs` 12, `--t-s` 14, `--t-b` 16, `--t-m` 20, `--t-l` 24, `--t-xl` 32, `--t-2xl` 48, plus two fluid exceptions, `--t-hero` for the logotype and ceremony titles and `--t-flash` for the goal flash. Nothing under 12 px.
+- **Check:** `ds-check` `fontSizes` is 0: every size is a token.
 
 **R6. Numbers are the heroes: tabular figures, in the condensed face.**
 - **Why:** ratings, money and the score are what the player reads most; a counter should not jump in width.
@@ -76,7 +76,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 
 - **Why:** colour should say what a thing is before you read it.
 - **Status:** proposal, from the v13 palette Guido approved.
-- **Check:** colour literals only in `:root` (`ds-check` `colorLiterals` goes down).
+- **Check:** `ds-check` `colorLiterals` is 0: a colour is written once, in `:root`. Transparent versions are `color-mix(in srgb,var(--token) N%,transparent)`. On dark surfaces use the `-on-ink` versions (`--gold-on-ink`, `--win-on-ink`, `--red-on-ink`). Hover on the primary action is `--club-hi`, the club colour darkened, never another colour.
 
 **R8. Everything tappable is 44 px or more on a phone.**
 - **Why:** it is played on a phone.

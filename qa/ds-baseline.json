@@ -1,9 +1,9 @@
 {
   "rootBlocks": 1,
-  "important": 20,
-  "fontSizes": 31,
-  "radii": 6,
-  "colorLiterals": 147,
+  "important": 4,
+  "fontSizes": 0,
+  "radii": 0,
+  "colorLiterals": 0,
   "mediaQueries": 34,
   "inlineStyles": 38,
   "nativeTooltips": 2

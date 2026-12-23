@@ -6,7 +6,7 @@ Five-a-side football career game. Plain HTML, CSS and one classic script, no bui
 
 - Play: `npm run serve`, open `http://127.0.0.1:3000/`.
 - Bundle: `npm run build` writes `dist/index.html` (styles and scripts inlined). Every QA script builds it in memory with `tools/bundle.mjs`, so tests always run the current `src/`.
-- Before calling any change done: `npm run ds`, `npm run qa:flow`, `npm run qa:screens`, and `npm run qa:play` when the match engine changed. `mentalityChangesShape` in play-qa sits on its threshold and fails about one run in three; rerun before reading it as a regression.
+- Before calling any change done: `npm run ds`, `npm run qa:flow`, `npm run qa:screens` (seven checks, all must stay at 0, including `scroll`: no hub screen scrolls), and `npm run qa:play` when the match engine changed. `mentalityChangesShape` in play-qa sits on its threshold and fails about one run in three; rerun before reading it as a regression.
 - `ds-check` is a ratchet. Lower a metric, then run `node qa/ds-check.mjs --ratchet`. Never raise the baseline.
 - Dead or overridden CSS: capture states with `SNAP=<dir> node qa/screens-qa.mjs` and `SNAP=<dir> node qa/flow-qa.mjs`, then `node qa/prune.mjs dist/index.html <dir> src/styles.css`. It deletes a rule or declaration only if no computed style changes in any captured state; hover and focus rules are never touched.
 
