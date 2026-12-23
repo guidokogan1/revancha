@@ -302,3 +302,4 @@ Zoorito's method brought over: a handbook of rules with reasons and checks, the 
 - Estadio: cover-scaled thumbnails, four per row on desktop, capacity and price on two clean lines.
 - Novedades: sponsors in one row, each with its Firmar on the same line.
 - QA: screens 0 in all 7 checks at 320/390/1440, flow 76/76, ds-check unchanged.
+- Match: the pause tactic control is the same segmented control as everywhere else (it was inverted, black boxes with grey text); no "Empezar de cero" and no repeated gesture help inside a match; setting labels got their own style (they had none); the keyboard bar hides while the first-match hint shows the same keys; "Piernas" readable on the dark tactic bar; the gesture tip sits on a dark plate so it reads over any grass.
