@@ -367,14 +367,16 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       for (let k = 0; k < 120 && !headed; k++) { match.step(1 / 60); if (match.ball.header || (match.ps.some((p) => p.act && p.act.k === 'head'))) headed = true; }
       if (headed) header++;
 
-      match = make(); settle(match); match.human(1 / 60);
-      const carrier = match.ps.find((p) => p.t === 1 && !p.gk); carrier.x = 40; carrier.y = 30;
-      Object.assign(match.ball, { owner: carrier, x: 40.6, y: 30, z: 0 });
-      const me = match.ctrl; me.x = 43.2; me.y = 30; me.cool = 0;
-      match.inp.press = 1; match.inp.force = 1; match.inp.down = true; match.step(1 / 60);
-      match.inp.down = false; match.inp.release = 1;
-      let lost = false; for (let k = 0; k < 40 && !lost; k++) { carrier.vx = carrier.vy = 0; carrier.think = 99; match.step(1 / 60); if (match.ball.owner !== carrier) lost = true; }
-      if (lost) slide++;
+      for (let round = 0; round < 5; round++) {
+        match = make(); settle(match); match.human(1 / 60);
+        const carrier = match.ps.find((p) => p.t === 1 && !p.gk); carrier.x = 40; carrier.y = 30;
+        Object.assign(match.ball, { owner: carrier, x: 40.6, y: 30, z: 0 });
+        const me = match.ctrl; me.x = 43.2; me.y = 30; me.cool = 0;
+        match.inp.press = 1; match.inp.force = 1; match.inp.down = true; match.step(1 / 60);
+        match.inp.down = false; match.inp.release = 1;
+        let lost = false; for (let k = 0; k < 40 && !lost; k++) { carrier.vx = carrier.vy = 0; carrier.think = 99; match.step(1 / 60); if (match.ball.owner !== carrier) lost = true; }
+        if (lost) slide++;
+      }
 
       match = make(); settle(match);
       match.ps.filter((p) => p.t === 1 && !p.gk).forEach((p) => { p.x = 20; });
@@ -443,7 +445,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.defenderTouchGivesCorner = { ok: corner >= 19, detail: `${corner}/20 balls a defender put over his own goal line gave a corner` };
     out.sidelineGivesThrowIn = { ok: throwIn >= 19, detail: `${throwIn}/20 balls over the sideline gave a throw-in with the ball over the thrower's head` };
     out.crossesGetHeaded = { ok: header >= 12, detail: `${header}/20 crosses to an unmarked striker were headed` };
-    out.slideTackleRuns = { ok: slide >= 8, detail: `${slide}/20 TIRO presses 3 m from the carrier slid in and won or knocked the ball loose` };
+    out.slideTackleRuns = { ok: slide >= 40, detail: `${slide}/100 TIRO presses 3 m from the carrier slid in and won or knocked the ball loose` };
     out.keeperDivesToTheCorner = { ok: dive >= 16, detail: `${dive}/20 shots to a corner made the keeper dive` };
     out.heldPassGoesThrough = { ok: through >= 16, detail: `${through}/20 held passes went into the space ahead of the runner` };
     out.playStopsToDecide = { ok: frozen === 20, detail: `${frozen}/20 plays stood still for a second while waiting for the choice` };

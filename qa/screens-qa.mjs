@@ -26,9 +26,9 @@ const audit = () => {
   const name = el => (el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className == 'string' ? '.' + el.className.trim().split(/\s+/)[0] : '')) + ' «' + (el.textContent || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24) + '»';
   const parse = c => { const m = c.match(/[\d.]+/g); if (!m) return [0, 0, 0, 0]; const n = m.map(Number); return c.startsWith('color(') ? [n[0] * 255, n[1] * 255, n[2] * 255, ...n.slice(3)] : n };
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b) };
-  const bgOf = el => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage != 'none') return null; const c = parse(s.backgroundColor); if (c.length < 4 || c[3] > .9) return c } return [255, 255, 255] };
+  const bgOf = el => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage != 'none') return null; const c = parse(s.backgroundColor); if (c.length < 4 || c[3] > .9) return c } return null };
   const top = el => { const r = el.getBoundingClientRect(); const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)); const t = document.elementFromPoint(x, y); return t && (el === t || el.contains(t) || t.contains(el)) };
-  const overArt = el => { const r = el.getBoundingClientRect(); return document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).some(e => e.tagName == 'CANVAS' || e.tagName == 'IMG' || (e.tagName == 'svg' && !el.contains(e))) };
+  const overArt = el => { const r = el.getBoundingClientRect(); return document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).some(e => e.tagName == 'CANVAS' && !e.closest('#world') || e.tagName == 'IMG' || (e.tagName == 'svg' && !el.contains(e))) };
   const out = { overflowX: 0, small: [], wrapped: [], clipped: [], contrast: [], overlap: [], scroll: [] };
   const view = document.querySelector('.view.on');
   if (view && view.scrollHeight > view.clientHeight + 1) out.scroll.push(name(view) + ' ' + view.clientHeight + '/' + view.scrollHeight);
@@ -44,7 +44,8 @@ const audit = () => {
     if (own && (s.overflow == 'hidden' || s.overflowX == 'hidden') && s.textOverflow != 'ellipsis' && el.scrollWidth > el.clientWidth + 1) out.clipped.push(name(el));
     if (own && el.tagName != 'CANVAS' && !overArt(el)) { const bg = bgOf(el); if (bg) { const fg = parse(s.color); const a = fg[3] ?? 1; const mix = fg.slice(0, 3).map((v, i) => v * a + bg[i] * (1 - a)); const L1 = lum(mix), L2 = lum(bg); const ratio = (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05); const big = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.6 && +s.fontWeight >= 700); if (ratio < (big ? 3 : 4.5)) out.contrast.push(name(el) + ' ' + ratio.toFixed(1)) } }
   });
-  const rects = taps.map(el => [el, el.getBoundingClientRect()]);
+  const cut = el => { const r = el.getBoundingClientRect(), box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; for (let e = el.parentElement; e; e = e.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(e).overflowY)) { const c = e.getBoundingClientRect(); box.top = Math.max(box.top, c.top); box.bottom = Math.min(box.bottom, c.bottom) } return box };
+  const rects = taps.map(el => [el, cut(el)]);
   rects.forEach(([a, ra], i) => rects.slice(i + 1).forEach(([b, rb]) => { if (a.contains(b) || b.contains(a)) return; const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top); if (w > 4 && h > 4) out.overlap.push(name(a) + ' ⟂ ' + name(b)) }));
   return out;
 };
@@ -53,7 +54,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const errors = [];
 const report = [];
 const sizes = process.env.SIZES ? JSON.parse(process.env.SIZES) : [[320, 640], [390, 844], [1440, 900]];
-for (const [w, h] of sizes) {
+await Promise.all(sizes.map(async ([w, h]) => {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 700, isMobile: w < 700 });
   const tab = await ctx.newPage();
   tab.on('pageerror', e => errors.push(`${w}: ${e.message}`));
@@ -72,7 +73,7 @@ for (const [w, h] of sizes) {
     await snap(v);
   }
   await tab.evaluate(() => { location.hash = '#plantel' }); await tab.waitForTimeout(250); await calm();
-  const lst = await tab.$('[data-sq="lst"],#sqLst,.sqtabs button:last-child');
+  const lst = w < 700 && await tab.$('#sqView [data-v="l"]');
   if (lst) { await lst.click(); await snap('plantel-lista') }
   const chip = await tab.$('.bchip,[data-p]');
   if (chip) { await tab.evaluate(() => { const c = document.querySelector('.squad2 [data-p]'); c && c.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })) }); }
@@ -84,14 +85,15 @@ for (const [w, h] of sizes) {
   await calm(); await tab.evaluate(() => { window.__t.S.ev = null; window.__t.save() });
   await tab.evaluate(() => { location.hash = '#jugar' }); await tab.waitForTimeout(300); await calm();
   await tab.click('#pvPlay').catch(() => {});
-  await tab.waitForTimeout(2500);
+  await tab.waitForTimeout(2900);
   await snap('partido');
   await tab.evaluate(() => { const m = window.__t.M; if (m) { m.score = [2, 1]; m.o.onEnd(m) } });
   await tab.waitForTimeout(400);
   await snap('final');
   await covStop(tab);
   await ctx.close();
-}
+}));
+report.sort((a, b) => a.w - b.w);
 await browser.close();
 
 const sum = k => report.reduce((n, r) => n + (k == 'overflowX' ? (r.overflowX > 0 ? 1 : 0) : r[k].length), 0);

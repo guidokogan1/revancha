@@ -316,6 +316,7 @@ export class Player {
     this.push = 0;
     this.gaze = 0;
     this.move = null;
+    this.moves = 0;
     this.dress(look, kit, number);
     this.body.material.tones.uSeed.value = this.seed * 0.71;
     this.look3 = [0, 0];
@@ -347,17 +348,17 @@ export class Player {
 
   follow(state, dt) {
     const { act, stun } = state;
-    if (stun > 0 && !(this.move && this.move.k == 'fall')) this.move = { k: 'fall', t: 0 };
+    if (stun > LENGTH.rise * 0.6 && !(this.move && this.move.k == 'fall')) this.move = { k: 'fall', t: 0, id: this.moves++ };
     else if (act && act !== this.acted) {
       const { k, w = 0.07, t = 0, how = 'poke', power = 0.5 } = act, planted = this.cycle - Math.floor(this.cycle) < 0.5;
       this.acted = act;
-      this.move = { k, t: Math.min(t, 0.06), w: Math.max(w, 0.05), how, power, speed: this.speed, left: this.speed > 3 ? !planted : this.seed % 5 < 1, high: clamp(0.35 + (state.ballZ || 0.6) * 0.5, 0.45, 1.25) };
+      this.move = { id: this.moves++, k, t: Math.min(t, 0.06), w: Math.max(w, 0.05), how, power, speed: this.speed, left: this.speed > 3 ? !planted : this.seed % 5 < 1, high: clamp(0.35 + (state.ballZ || 0.6) * 0.5, 0.45, 1.25) };
       if (k == 'dive') this.move.side = Math.sign(Math.cos(this.face) * act.dx - Math.sin(this.face) * act.dy) || 1;
     }
     const { move } = this;
     if (!move) return;
     move.t += dt;
-    if (move.k == 'fall') { if (stun < LENGTH.rise * 0.6 || !(stun > 0)) this.move = { k: 'rise', t: 0 }; return; }
+    if (move.k == 'fall') { if (stun < LENGTH.rise * 0.6 || !(stun > 0)) this.move = { k: 'rise', t: 0, id: this.moves++ }; return; }
     const done = move.k == 'kick' ? move.w + strikeTime(move.how, this.speed) : (move.k == 'throw' ? move.w : 0) + LENGTH[move.k];
     if (move.t <= done) return;
     if (move.k == 'kick') this.cycle = Math.floor(this.cycle) + (move.left ? 0.92 : 0.42);
@@ -373,7 +374,7 @@ export class Player {
     tones.uSweat.value = sweat;
   }
 
-  receive() { if (!this.move && this.speed < 3) this.move = { k: 'trap', t: 0, left: this.seed % 2 > 0 }; }
+  receive() { if (!this.move && this.speed < 3) this.move = { id: this.moves++, k: 'trap', t: 0, left: this.seed % 2 > 0 }; }
 
   pose(state, dt, now) {
     const speed = state.speed / 1.2;
@@ -398,7 +399,7 @@ export class Player {
     this.gaze = lerp(this.gaze, state.gaze || 0, dt > 0 ? 1 - Math.exp(-dt * 7) : 1);
     const { move } = this;
     const target = compose({ ...state, now, speed: this.speed, cycle: this.cycle, local: this.local, bank: this.bank, push: this.push, gaze: this.gaze, seed: this.seed, keeper: this.keeper, move: state.cock != null ? { k: 'kick', t: 0.12 * lerp(0.2, 0.62, state.cock), w: 0.12, how: 'shot', power: lerp(0.3, 1, state.cock), left: this.seed % 5 < 1 } : move });
-    const label = state.cock != null ? 'cock' : move && !state.cheer ? move.k + (move.how || '') : state.cheer ? 'cheer' : state.stance ? `${state.stance}${state.stance == 'juggle' ? state.side : ''}` : state.hold ? 'hold' : state.carry ? 'carry' : 'move';
+    const label = state.cock != null ? 'cock' : move && !state.cheer ? move.k + (move.how || '') + move.id : state.cheer ? 'cheer' : state.stance ? `${state.stance}${state.stance == 'juggle' ? state.side : ''}` : state.hold ? 'hold' : state.carry ? 'carry' : `move${state.mood || ''}${state.alert > 0.5 ? 'on' : ''}`;
     const { tones } = this.body.material, lively = clamp(this.speed / 9, 0, 1);
     tones.uSway.value = Math.sin(this.cycle * Math.PI * 2) * lively + now * 0.02;
     tones.uLift.value.set(clamp(-this.bones.legL.rotation.x, 0, 1.3) / 1.3, clamp(-this.bones.legR.rotation.x, 0, 1.3) / 1.3);
@@ -429,6 +430,11 @@ export class Player {
     gap = Math.atan2(Math.sin(gap), Math.cos(gap));
     this.face += gap * (dt > 0 ? 1 - Math.exp(-dt * 13) : 1);
     this.group.rotation.y = this.face;
+  }
+
+  crown() {
+    this.group.updateMatrixWorld(true);
+    return this.bones.head.getWorldPosition(new T.Vector3());
   }
 
   remove() {

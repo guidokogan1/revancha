@@ -325,4 +325,16 @@ Guido: "se siente rara en mobile sobre todo [...] En gestos se siente como que v
 - The match runs at 4x with a caption line until your team attacks past x=52 or the rival enters your half. Then it slows down, and on the ball it stops and darkens: two taps on a teammate pass, a drag runs, a hold aims and shoots on release. In defence the team marks alone and one tap slides; the ring turns gold when the slide can win the ball.
 - After every choice the action plays out at normal speed with its trail on the grass, and the result is written on screen before the match speeds up again. `plays-qa.mjs` fails if a shot ends without a result.
 - On an upright phone the match is drawn sideways (`#match.rot`), attacking left to right, with the camera on the ball (`keyCam`: 38 m tall in attack, 42 in defence, 52 in the fast part). Pointer positions go through `loc()`.
-- Measured with bots (12 matches): about 11 separate plays and 3 minutes per match; sensible choices score 3 goals, random ones 1. "Contragolpe" is the hardest challenge for the bot (1 to 3 of 12).
+- Measured with bots (12 matches): about 11 separate plays and 3 minutes per match; sensible choices score 3 goals, random ones 1. "Contragolpe" was the hardest challenge for the bot (see the film pass below).
+
+## Film pass (2026-12-24)
+
+Guido: "La película Metegol", "Me parecen medio truchengues los jugadores", "No me gusta el de ahora [the interface], tiene que ser mucho mejor, más relacionado a los gráficos", "que los movimientos se sientan naturales, anatómicamente correctos [...] mucho hard testeo".
+
+- Interface rebuilt: a live 3D scene behind every screen, ink plates, cream panels, one yellow action, Archivo self-hosted. Landscape phones get their own layout. The champion ceremony is a live scene with the trophy and four players celebrating; relegation keeps the dark one.
+- Textures: grass, skin, knit shirts, leather balls, city around each ground.
+- Motion: walking, jogging, running and sprinting have their own curves; the foot rolls heel to toe; a floor solver keeps the soles on the grass; short pass, strong pass, lob, cross and shot have their own backswing and follow-through.
+- New `qa/motion-qa.mjs` found what the eye missed: a leg whip at sprint, knees crossing, the kicking foot 0.18 under the grass, pops when the mood changed, a repeated kick that did not blend and a freeze before getting up.
+- Bugs found by looking: the Carrera trophy stayed on the pitch during matches, a black strip above the goal band and a dark block in Carrera (both a browser compositing artefact over the WebGL canvas), the bloom bleaching the players.
+- "Contragolpe" was close to impossible: 6 goals in 100 bot attempts and almost no shots. The play now starts further up the pitch and scores about 1 in 4, from 18% to 45% depending on the squad the career starts with. `plays-qa` tries each challenge 60 times instead of 12, and the slide checks use bigger samples because the small ones failed by chance.
+- Not verified: a physical phone. Frame rate has only been measured with software rendering.

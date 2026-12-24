@@ -391,6 +391,9 @@ class Engine {
     this.build(match);
     const people = this.cast(match);
     this.place.near.visible = false;
+    this.trophy.visible = false;
+    this.scene.fog.near = 120;
+    this.scene.fog.far = 460;
     this.aimCamera(match, plan, dt);
     const paused = match.paused ? 0 : dt;
     this.act(match, people, paused, now);
@@ -444,7 +447,7 @@ class Engine {
       actor.group.position.set(x, 0, z);
       actor.face = face;
       actor.group.rotation.y = face;
-      actor.pose({ speed: 0, stance, beat, side, top: 1 / 1.2, look: clamp(0.35 - height * 0.12, -0.3, 0.25), gaze: 0 }, dt, now);
+      actor.pose({ speed: 0, stance: pose == 'party' ? null : stance, cheer: pose == 'party' ? 1 : 0, lead: 0, beat, side, top: 1 / 1.2, look: clamp(0.35 - height * 0.12, -0.3, 0.25), gaze: 0 }, dt, now);
       if (stance == 'boot' && !this.ball.visible) { this.ball.visible = true; this.ball.position.set(x + Math.sin(face) * 1.0 - Math.cos(face) * 0.36, 0.5, z + Math.cos(face) * 1.0 + Math.sin(face) * 0.36); }
       if (stance == 'juggle') { this.ball.visible = true; this.ball.position.set(x - side * 0.3 * (1 - beat) + side * 0.3 * beat, height, z + 1.5); this.ball.skin.rotation.x += dt * 7; }
     });
@@ -456,13 +459,16 @@ class Engine {
     this.smoke.update(dt, this.place.night ? 0.5 : 0, scene.teams[0].c1);
     this.place.crowds.forEach((crowd) => { crowd.uniforms.time.value = calm ? 0 : now; crowd.uniforms.hype.value = 0.3; });
     this.place.flags.forEach((cloth) => { cloth.uniforms.time.value = calm ? 0 : now; });
-    const shot = shotOf(scene.kind, this.width, this.height, now), { travel } = this;
+    const shot = shotOf(scene.kind, this.width, this.height, now, scene.room), { travel } = this;
     if (travel) {
       const t = (time - travel.at) / 620;
       ['x', 'z', 'y', 'dist', 'tilt', 'yaw', 'sx', 'sy'].forEach((key) => { this.view[key] = ease(travel.from[key] || 0, shot[key], t); });
       if (t >= 1) this.travel = null;
     } else Object.assign(this.view, shot);
     this.fresh = true;
+    const haze = scene.kind == 'ground' ? this.view.dist : 0;
+    this.scene.fog.near = 120 + haze;
+    this.scene.fog.far = 460 + haze * 2.4;
     this.place3(this.view, 0);
     this.camera.setViewOffset(this.width, this.height, -this.view.sx * this.width, this.view.sy * this.height, this.width, this.height);
     this.camera.updateMatrixWorld();
@@ -571,12 +577,12 @@ class Engine {
     actor.face = options.face ?? 0.32;
     actor.seed = look.seed % 97;
     actor.group.rotation.y = actor.face;
-    actor.pose({ speed: 0, phase: 0 }, 0, look.seed % 7);
+    actor.pose({ speed: 0, phase: 0, stance: 'arms', top: 1, look: 0, gaze: 0 }, 0, look.seed % 7);
     if (options.full) actor.pose({ speed: 0, phase: 0, cheer: options.cheer }, 0, 0.26);
     scene.add(sun, fill, actor.group);
-    const camera = new T.PerspectiveCamera(22, width / height, 0.1, 50), [eye, far] = options.full ? [2.75, 16.5] : [4.15, 5.6];
-    camera.position.set(0, eye + 0.25, far);
-    camera.lookAt(0, eye, 0);
+    const camera = new T.PerspectiveCamera(22, width / height, 0.1, 50), head = actor.crown(), [eye, far] = options.full ? [2.75, 16.5] : [head.y + 0.42, 5.9], middle = options.full ? 0 : head.x;
+    camera.position.set(middle, eye + 0.25, far);
+    camera.lookAt(middle, eye, 0);
     const warm = rim.value.getHexString();
     rim.value.set('#fff0d0');
     this.shoot(scene, camera, width, height, canvas);

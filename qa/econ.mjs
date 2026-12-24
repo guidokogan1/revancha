@@ -77,14 +77,17 @@ for (let run = 0; run < runs; run++) {
       const t = window.__t, S = t.S;
       let paid = 0;
       for (let k = 0; k < 4; k++) {
-        const rows = [...document.querySelectorAll('#mkT tbody tr')].filter(r => r.querySelector('.up') && !r.querySelector('[data-b]').disabled);
+        const rows = [...document.querySelectorAll('#mkT tbody tr')].filter(r => r.querySelector('.up'));
         if (!rows.length || S.youth.length >= 8) break;
         const price = r => +r.querySelector('.pr').firstChild.textContent.replace(/\D/g, '');
         const reserve = t.RPAY[S.car.d] * 2 + t.wageBill() * 6;
         const row = rows.filter(r => price(r) <= S.money - reserve).sort((a, b) => +b.querySelector('.ov').textContent - +a.querySelector('.ov').textContent)[0];
         if (!row) break;
         const before = S.money;
-        row.querySelector('[data-b]').click();
+        (row.querySelector('.who[data-i]') || row).click();
+        const buy = document.querySelector('#mkBuy');
+        if (!buy || buy.disabled) break;
+        buy.click();
         paid += before - S.money;
         t.doSwap(S.youth.length - 1);
       }

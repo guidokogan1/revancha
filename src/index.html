@@ -3,155 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Revancha prototipo</title>
+<title>Revancha</title>
 <meta name="claude:search" content="Prototipo jugable de un juego de fútbol con jugadores dibujados de pie en una vista de transmisión inclinada: manejás a tu equipo en tiempo real con joystick y un botón en el celular o flechas y espacio en la compu, en seis estadios que van del potrero a un megaestadio. El estado del pasto y la cantidad de hinchas cambian cómo rueda la pelota y cuánto rinde cada equipo. Incluye club con plata, plantel de jugadores inventados con ojeo de juveniles y una librería de elementos de interfaz. Parecido a los juegos sociales de fútbol de Facebook.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="world"><canvas id="menuCv" aria-hidden="true"></canvas></div>
 <header>
 <a class="logo" href="#menu" aria-label="Menú principal"><span class="crest" id="crest" aria-hidden="true"></span><span class="cl"><b id="clName">Revancha FC</b><small id="clSub"></small></span></a>
-
-<div class="hr"><div class="money" id="money">$0</div><button class="opt" id="optBtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button><button class="cont" id="cont">Al partido</button></div>
+<h1 class="vt" id="vt"></h1>
+<div class="hr"><div class="money" id="money">$0</div><button class="opt" id="optBtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2.6h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9L3.3 6.9l2.4-2.4 2.2 1.5 1.9-.8zM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z" fill-rule="evenodd"/></svg></button></div>
 </header>
 <main>
-<div class="vbar" id="vbar"><a class="vback" href="#jugar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>Volver</a><h1 class="vt" id="vt"></h1></div>
 <div class="view" data-v="menu">
 <div class="menu">
-<canvas id="menuCv" aria-hidden="true"></canvas>
-<div class="mcol">
-<h1 class="title">Revancha</h1>
-<p class="msub" id="mSub"></p>
+<p class="title" role="heading" aria-level="1">Revancha</p>
 <div class="mlist2" role="navigation" aria-label="Menú principal">
-<a class="mm main" href="#jugar"><b id="mCar">Seguir la carrera</b><span id="mCarS"></span></a>
-<button class="mm" data-mode="quick"><b>Partido rápido</b><span>Un partido suelto, en la cancha que quieras</span></button>
+<a class="mm main b1" href="#jugar"><b id="mCar">Seguir la carrera</b><span id="mCarS"></span></a>
+<button class="mm" data-mode="quick"><b>Partido rápido</b><span>Uno suelto, en la cancha que quieras</span></button>
 <button class="mm" data-mode="ch"><b>Desafíos</b><span id="mCh"></span></button>
 <button class="mm" data-mode="friend"><b>Contra un amigo</b><span>Jugá la ida y mandale el resultado</span></button>
 <button class="mm" data-mode="opts"><b>Ajustes</b><span>Controles, sonido y velocidad</span></button>
-</div>
-<p class="mhelp" id="mHelp" aria-hidden="true"></p>
 </div>
 </div>
 </div>
 
 <div class="view" data-v="jugar">
-<div class="hub">
-<section class="hmatch" aria-label="Próximo partido">
+<section class="hub" aria-label="Próximo partido">
 <a class="hpath" id="hPath" href="#carrera"></a>
 <h2 class="hvs" id="pvVs"></h2>
-<p class="hneed" id="pvNeed"></p>
-<div class="stage" id="stage"><canvas id="demo" aria-label="Tu estadio antes del partido"></canvas></div>
 <div class="hgo">
+<p class="hneed" id="pvNeed"></p>
 <div class="hment"><div id="pvMent"></div><span id="pvMentN" hidden></span></div>
-<div class="hbtns"><button class="b1 go" id="pvPlay">Jugar</button><button class="b2" id="pvSim">Simular</button></div>
-<p class="hodds" id="pvOdds"></p>
+<button class="b1 go" id="pvPlay">Jugar</button>
+<div class="hsim"><button class="b3" id="pvSim">Simular</button><p class="hodds" id="pvOdds"></p></div>
 </div>
 </section>
-<nav class="tiles" aria-label="El club">
-<a class="tile" href="#plantel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4.5-3c-.8 1.4-2 2-3.5 2s-2.7-.6-3.5-2z"/></svg><b>Plantel</b><small id="tPl"></small></a>
-<a class="tile" href="#mercado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 12.5V4h8.5l8.5 8.5-8 8z"/><circle cx="8" cy="8.5" r="1.5"/></svg><b>Mercado</b><small id="tMk"></small></a>
-<a class="tile" href="#estadios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6"/><ellipse cx="12" cy="12" rx="5" ry="3"/></svg><b>Estadio</b><small id="tSt"></small></a>
-<a class="tile" href="#novedades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 13h5l1.5 2.5h5L16 13h5M3 13l2.5-8h13l2.5 8v7H3z"/></svg><b>Novedades</b><small id="tNw"></small><em class="bdg" id="bdg"></em></a>
-</nav>
-</div>
 </div>
 
 <div class="view" data-v="carrera">
 <div class="career" data-tab="lg">
 <div class="seg ctabs" id="carTab" role="group" aria-label="Carrera"><button data-v="lg" aria-pressed="true">Liga</button><button data-v="road" aria-pressed="false">Camino</button><button data-v="cups" aria-pressed="false">Copas</button></div>
-<div class="panel lgp">
+<section class="panel lgp"><div class="scrolls">
 <h2 id="lgName"></h2>
 <p class="note" id="lgNote"></p>
 <table class="ltab" id="ltab"></table>
 <h3>Tus fechas</h3>
 <ol class="lfix" id="lfix"></ol>
-</div>
-<div class="side">
-<div class="panel"><h3>Camino a Primera</h3><ol class="ladder" id="ladder"></ol></div>
-<div class="panel cups"><h3>Copas</h3><div id="cupsBox"></div></div>
-</div>
+</div></section>
+<section class="panel side"><div class="scrolls"><div class="road"><h3>Camino a Primera</h3><ol class="ladder" id="ladder"></ol></div><div class="cups"><h3>Copas</h3><div id="cupsBox"></div></div></div></section>
 </div>
 </div>
 
 <div class="view" data-v="estadios">
 <div class="lib">
-<div><div class="big"><canvas id="bigcv" aria-label="Vista del estadio elegido"></canvas></div><div class="strip" id="strip"></div></div>
-<div class="panel">
+<div class="strip" id="strip"></div>
+<section class="panel">
+<div class="scrolls">
 <h2 id="sName"></h2>
 <p id="sDesc" class="note"></p>
 <div class="row"><span>Capacidad</span><b id="sCap"></b></div>
 <div class="row"><span>Presión de la hinchada</span><b id="sPress"></b></div>
 <div id="sMine">
-<div class="row" style="display:block"><span>Pasto</span> <b id="cGrassT" style="float:right"></b><div class="meter"><i id="cGrass"></i></div></div>
-<div class="row" style="display:block"><span>Hinchada</span> <b id="cFansT" style="float:right"></b><div class="meter fans"><i id="cFans"></i></div></div>
+<div class="row bar"><span>Pasto</span><b id="cGrassT"></b><div class="meter"><i id="cGrass"></i></div></div>
+<div class="row bar"><span>Hinchada</span><b id="cFansT"></b><div class="meter fans"><i id="cFans"></i></div></div>
 <div class="row"><span>Quieren venir</span><b id="cDem"></b></div>
 <div class="row"><span>Recaudación por partido</span><b id="cGate"></b></div>
 </div>
-<h3 id="fxH" style="margin:16px 0 0"></h3>
+<h3 id="fxH"></h3>
 <ul class="fx" id="fx"></ul>
-<div class="acts"><button class="b2" id="seed"></button><button class="b3" id="build"></button><button class="b2" id="playHere">Amistoso acá</button></div>
-<p class="note" id="sFoot" style="margin-top:10px"></p>
+<p class="note" id="sFoot"></p>
 </div>
+<div class="acts"><button class="b1" id="build"></button><button class="b2" id="seed"></button><button class="b2" id="playHere">Amistoso acá</button></div>
+</section>
 </div>
 </div>
 
 <div class="view" data-v="plantel">
-<div class="seg sqview" id="sqView" role="group" aria-label="Vista"><button data-v="c" aria-pressed="true">Cancha</button><button data-v="l" aria-pressed="false">Lista</button></div>
 <div class="squad2" id="squad2">
-<section class="sqboard"><div class="seg tacs" id="tacS" role="group" aria-label="Táctica"></div><div class="pitch" id="pitch"></div><p class="sqhint" id="sqHint"></p></section>
-<section class="sqbench"><div class="xiwrap"><h3>Titulares <small id="xiAvg"></small></h3><div class="sqhead" aria-hidden="true"><span>Pos</span><span>Jugador</span><span></span><span>VEL</span><span>PAS</span><span>TIR</span><span>DEF</span><span>Med</span></div><div class="bchips xi" id="tXI"></div></div><h3>Banco <small id="bnCount"></small></h3><div class="bchips" id="tBench"></div><div class="scout"><button class="b2" id="scoutBtn">Probar un juvenil</button><span class="note" id="scoutMsg"></span></div></section>
+<div class="seg sqview" id="sqView" role="group" aria-label="Vista"><button data-v="c" aria-pressed="true">Cancha</button><button data-v="l" aria-pressed="false">Lista</button></div>
+<section class="panel sqboard"><div class="seg tacs" id="tacS" role="group" aria-label="Táctica"></div><div class="pitch" id="pitch"></div><p class="sqhint" id="sqHint"></p></section>
+<section class="panel sqbench"><div class="scrolls"><div class="xiwrap"><h3>Titulares <small id="xiAvg"></small></h3><div class="sqhead" aria-hidden="true"><span>Pos</span><span>Jugador</span><span></span><span>VEL</span><span>PAS</span><span>TIR</span><span>DEF</span><span>Med</span></div><div class="bchips xi" id="tXI"></div></div><h3>Banco <small id="bnCount"></small></h3><div class="bchips" id="tBench"></div><div class="scout"><button class="b2" id="scoutBtn">Probar un juvenil</button><span class="note" id="scoutMsg"></span></div></div></section>
 </div>
 </div>
 
 <div class="view" data-v="mercado">
 <div class="market">
-<div class="mkmain">
+<section class="mkhero" id="mkHero" aria-live="polite"></section>
+<section class="panel mkmain">
 <div class="seg" id="mkPos" role="group" aria-label="Posición"></div>
-<table class="tbl mk" id="mkT"></table>
-<p class="note" id="mkMsg"></p>
-<p class="note mkfoot">Se renueva cada tres fechas. Lo que comprás va al banco.</p>
-</div>
-<aside class="mkside"><h3>Tu once <small id="mkCash"></small></h3><ul class="mkxi" id="mkXI"></ul><p class="note" id="mkWeak"></p></aside>
+<div class="scrolls"><table class="tbl mk" id="mkT"></table></div>
+<p class="note" id="mkMsg" role="status"></p>
+</section>
 </div>
 </div>
 
 <div class="view" data-v="novedades">
 <div class="news">
-<section class="nspon"><h3>Sponsor</h3><div id="spon"></div></section>
-<section class="ninbox"><div class="nlist"><h3>Mensajes <small id="unread"></small></h3><ul class="msgs" id="msgs"></ul></div><article class="nread" id="nread" aria-live="polite"></article></section>
+<section class="panel ninbox"><div class="nlist"><h3>Mensajes <small id="unread"></small></h3><ul class="msgs" id="msgs"></ul></div><article class="nread" id="nread" aria-live="polite"></article></section>
+<section class="panel nspon"><h3>Sponsor</h3><div id="spon"></div></section>
 </div>
-</div>
-
-<div class="view" data-v="kit">
-<h2>Librería de interfaz</h2>
-<p class="note">Todas las piezas del juego en un lugar, con los mismos estilos que usa el prototipo. Los estadios están en su propia pestaña.</p>
-<div class="kit" id="kitroot">
-<section><h3>Botones</h3><div class="demo"><button class="b1">Jugar partido</button><button class="b2">Resembrar</button><button class="b3">Ampliar estadio</button><button class="b1" disabled>Sin plata</button></div></section>
-<section><h3>Marcador</h3><div class="demo"><div class="board"><span><i class="sw" style="background:#e8322b"></i>REV</span><span class="sc">2 - 1</span><span>HAL<i class="sw" style="background:#f4efe2"></i></span><span class="mn">67'</span></div></div></section>
-<section><h3>Desafío de ida</h3><div class="chal"><small>Desafío nuevo · Vuelta en 3 días</small><b>Revancha FC te ganó 3 a 0</b><div class="need">Ganá por 4 para pasar · por 3 van a penales</div><div class="acts"><button class="b1">Jugar la vuelta</button><button class="b2">Más tarde</button></div></div></section>
-<section><h3>Serie definida</h3><div class="chal"><small>Vuelta · Global 4 a 4</small><b>Pasaste por penales</b><div class="need">5 a 4 · atajó el Muro Yasin</div><div class="acts"><button class="b3">Pedí revancha</button></div></div></section>
-<section><h3>Cromos</h3><div class="demo" id="kitCards"></div></section>
-<section><h3>Medidores</h3><div style="max-width:320px"><span class="note">Pasto 62%</span><div class="meter"><i style="width:62%"></i></div><span class="note">Hinchada 81%</span><div class="meter fans"><i style="width:81%"></i></div></div></section>
-<section><h3>Caritas de la formación</h3><div class="demo" id="kitFaces"></div></section>
-<section><h3>Sobre del día</h3><div class="demo"><div class="pack"><span>DÍA 12<small>Racha 9 · 3 para el ciclo</small></span></div><div class="pack" style="background:#1f4fd1"><span>DÍA 30<small>Ciclo nuevo</small></span></div></div></section>
-<section><h3>Avisos</h3><div class="demo" style="flex-direction:column;align-items:flex-start"><div class="toastk">Martín aceptó tu desafío</div><div class="toastk red">¡Gol de Don Aldo! 3 - 1</div></div></section>
-<section><h3>Fichas de estado</h3><div class="demo"><span class="chip"><i></i>El Tambor</span><span class="chip"><i style="background:#6fe08f"></i>Pasto 90%</span><span class="chip"><i style="background:var(--red)"></i>48.000 hinchas</span></div></section>
-<section><h3>Jugadores en la cancha</h3><div class="demo"><canvas id="kitPl" width="320" height="90" style="width:320px;height:90px;max-width:100%"></canvas></div></section>
-</div>
-<section class="credits"><h3>Créditos del arte</h3><p class="note" id="credits"></p></section>
 </div>
 </main>
 
-<div class="onb" id="onb"><div class="endbox" id="onbBox"></div></div>
-<div class="onb" id="sheet" role="dialog" aria-modal="true"><div class="endbox" id="sheetBox"></div></div>
+<nav class="tiles" id="nav" aria-label="El club">
+<a class="tile" href="#plantel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 3 2.5 6.2 4.8 12l2.4-.9V21h9.6v-9.9l2.4.9 2.3-5.8L15.8 3c-.7 1.5-2 2.3-3.8 2.3S8.9 4.5 8.2 3z"/></svg><b>Plantel</b><small id="tPl"></small></a>
+<a class="tile" href="#mercado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h9.2l9 9-9.2 9.2-9-9zM7.6 5.7a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8z" fill-rule="evenodd"/></svg><b>Mercado</b><small id="tMk"></small></a>
+<a class="mid" href="#jugar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.2 2.3 1.7v2.5L12 11 9.7 9.4V6.9zM6 9l2 .8.9 2.8-1.7 2.3-2.5-.1A8 8 0 0 1 6 9zm12 0a8 8 0 0 1 1.3 5.8l-2.5.1-1.7-2.3L16 9.8zM10 13.9h4l1.4 2.3-.9 2.9a8 8 0 0 1-5 0l-.9-2.9z" fill-rule="evenodd"/></svg><b>Partido</b></a>
+<a class="tile" href="#estadios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5C2 6.5 6.5 4.5 12 4.5s10 2 10 5V15c0 3-4.5 5-10 5S2 18 2 15zm10 3c3.6 0 6.5-1.2 6.5-2.6S15.6 7.3 12 7.3 5.5 8.5 5.5 9.9s2.9 2.6 6.5 2.6z" fill-rule="evenodd"/></svg><b>Estadio</b><small id="tSt"></small></a>
+<a class="tile" href="#novedades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5h19v2L12 13 2.5 7zM2.5 9.3 12 15.3l9.5-6V19h-19z"/></svg><b>Novedades</b><small id="tNw"></small><em class="bdg" id="bdg"></em></a>
+</nav>
+
+<div class="onb" id="onb"><div class="box" id="onbBox"></div></div>
+<div class="onb" id="sheet" role="dialog" aria-modal="true"><div class="box" id="sheetBox"></div></div>
 
 <div id="match" aria-label="Partido">
 <canvas id="mcv"></canvas>
-<div class="hud"><div class="board" id="hud"></div></div>
+<div class="board" id="hud"></div>
 <div class="crowdchip" id="crowdchip"></div>
-<button class="x b2" id="pauseBtn" aria-label="Pausa">II</button>
-<div class="tac" id="tac" role="group" aria-label="Táctica"><span id="legs" class="legs"></span><button data-m="-1">Defender</button><button data-m="0" aria-pressed="true">Equilibrado</button><button data-m="1">Atacar</button></div>
+<button class="opt" id="pauseBtn" aria-label="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg></button>
+<div class="tac" id="tac" role="group" aria-label="Táctica"><button data-m="-1">Defender</button><button data-m="0" aria-pressed="true">Equilibrado</button><button data-m="1">Atacar</button><span id="legs" class="legs"></span></div>
 <div class="joy" id="joy"><div class="knob" id="knob"><i></i></div></div>
 <div class="btns"><button class="pass" id="bPass" aria-label="Pase. Sin la pelota cambia de jugador">PASE</button><button class="shot" id="bKick" aria-label="Tiro. Mantenelo para cargar. Sin la pelota sale a quitar">TIRO</button></div>
 <div class="keys">Mover <kbd>flechas</kbd> · <kbd>Espacio</kbd> tocá pase, mantené tiro, centro o despeje · Sin pelota, <kbd>Espacio</kbd> quita, barre o cambia · <kbd>Z</kbd> mantenida, al hueco · <kbd>P</kbd> pausa</div>
@@ -160,16 +131,17 @@
 <div class="coach" id="coach"></div>
 <div class="flash" id="flash">¡GOL!</div>
 <div class="sub2" id="flashSub"></div>
-<div class="end" id="pause"><div class="endbox">
+<div class="curtain" id="curtain" aria-hidden="true"></div>
+<div class="end" id="pause"><div class="box">
 <h2>Pausa</h2>
 <div class="row"><span>Piernas del equipo</span><b id="pLegs"></b></div>
-<h3 style="margin:16px 0 8px">Táctica</h3>
-<div class="tacm" id="tacm" role="group" aria-label="Táctica"><button data-m="-1">Defender</button><button data-m="0" aria-pressed="true">Equilibrado</button><button data-m="1">Atacar</button></div>
-<p class="note" id="pHelp" style="margin-top:12px"></p>
+<label class="sheetlbl">Táctica</label>
+<div class="seg tacm" id="tacm" role="group" aria-label="Táctica"><button data-m="-1">Defender</button><button data-m="0" aria-pressed="true">Equilibrado</button><button data-m="1">Atacar</button></div>
+<p class="note" id="pHelp"></p>
 <div id="pOpts"></div>
 <div class="acts"><button class="b1" id="resume">Seguir jugando</button><button class="b2" id="quit">Salir del partido</button></div>
 </div></div>
-<div class="end" id="end"><div class="endbox" id="endbox"></div></div>
+<div class="end" id="end"><div class="box" id="endbox"></div></div>
 </div>
 
 <script src="lpc.js"></script>

@@ -84,7 +84,7 @@ const report = await tab.evaluate(({ matches }) => {
     return out;
   };
   const challenges = CH.map((c) => {
-    const list = Array.from({ length: 12 }, () => play('sensible', 1, chOpts(c)));
+    const list = Array.from({ length: 60 }, () => play('sensible', 1, chOpts(c)));
     return { id: c.id, scored: list.filter((item) => item.gf > (c.score ? c.score[0] : 0)).length, stuck: list.filter((item) => item.stuck).length };
   });
   return { sensible: summarise('sensible', 0), random: summarise('random', 0), harder: summarise('sensible', 2), challenges };
@@ -104,7 +104,7 @@ check('a well timed slide wins the ball at least four times in ten', s.won / (s.
 check('a stronger rival wins more', report.harder.wins <= s.wins, `${report.harder.wins} vs ${s.wins} wins of ${matches}`);
 check('every shot ends with its result on screen', s.silent + r.silent === 0, `${s.silent} silent of ${s.shots}, random ${r.silent} of ${r.shots}`);
 check('no match gets stuck', s.stuck + r.stuck + report.harder.stuck === 0 && report.challenges.every((c) => !c.stuck), JSON.stringify(report.challenges.map((c) => c.stuck)));
-check('every challenge can be scored in', report.challenges.every((c) => c.scored > 0), report.challenges.map((c) => `${c.id} ${c.scored}/12`).join(', '));
+check('every challenge can be scored in', report.challenges.every((c) => c.scored > 1), report.challenges.map((c) => `${c.id} ${c.scored}/60`).join(', '));
 check('the simulated stretches are told', s.lines >= 8, `${s.lines} lines per match`);
 check('no page errors', !errors.length, errors.join(' | '));
 console.log(JSON.stringify(report, null, 1));

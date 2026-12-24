@@ -301,7 +301,10 @@ check('dragging from the list onto the board swaps them back', (await tab.evalua
 await tab.evaluate(() => { window.__t.S.money = 5000000; window.__t.S.youth = window.__t.S.youth.slice(0, 2); location.hash = 'mercado' });
 await tab.waitForTimeout(250);
 const bench0 = await tab.evaluate(() => window.__t.S.youth.length);
-await tab.click('#mkT [data-b]');
+await tab.click('#mkT tbody tr:nth-child(2)');
+await tab.waitForTimeout(80);
+check('picking a player in the market shows him with his numbers', (await text('#mkHero h2')) === (await text('#mkT tbody tr.on .who b')) && (await tab.$$('#mkHero .meter')).length === 4);
+await tab.click('#mkBuy');
 await tab.waitForTimeout(150);
 check('buying from the market puts the player on the bench and charges', (await tab.evaluate(() => window.__t.S.youth.length)) === bench0 + 1 && (await tab.evaluate(() => window.__t.S.money)) < 5000000);
 await tab.evaluate(() => location.hash = 'novedades');

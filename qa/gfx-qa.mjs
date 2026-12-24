@@ -56,8 +56,14 @@ const pages = async () => {
   for (const hash of ['menu', 'jugar']) {
     await tab.evaluate((to) => { location.hash = `#${to}`; }, hash);
     await tab.waitForTimeout(900);
-    check(`${hash} shows the live scene`, await tab.evaluate(() => { const gl = document.querySelector('canvas.gl'); return !!gl && gl.clientWidth > 100 && !!gl.closest('.view.on'); }));
+    check(`${hash} shows the live scene`, await tab.evaluate(() => { const gl = document.querySelector('canvas.gl'); return !!gl && gl.clientWidth > 100 && !!gl.closest('#world'); }));
   }
+  await tab.evaluate(() => { location.hash = '#carrera'; });
+  await tab.waitForTimeout(900);
+  check('carrera shows the trophy', await tab.evaluate(() => __t.gfx().trophy.visible));
+  await tab.evaluate(() => { __t.startMatch({ ...__t.matchOpts() }); });
+  await tab.waitForTimeout(900);
+  check('the trophy stays out of the match', await tab.evaluate(() => !__t.gfx().trophy.visible));
   check('no errors in the pages', !errors.length, errors[0]);
 };
 

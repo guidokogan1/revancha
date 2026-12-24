@@ -22,14 +22,17 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 | `node qa/flow-qa.mjs` | The whole game flow: onboarding, practice, league, cups, events, squad, market, stadium, inbox, wipe |
 | `node qa/play-qa.mjs` | The match engine: 11 metrics and 26 scenarios |
 | `node qa/screens-qa.mjs` | 15 states at 320, 390 and 1440: sideways scroll, touch targets under 44, labels that wrap, clipped text, contrast, overlapping buttons. Writes `qa/screens-report.md`. `SHOTS=<dir>` saves the screenshots |
+| `node qa/motion-qa.mjs` | The bodies: feet slipping or sinking in the grass, air time, knees, lean and arms from walk to sprint, joint limits, jumps between poses, kicks that differ from each other. `TABLE=1` prints the numbers |
+| `node qa/gfx-qa.mjs` | The 3D engine: draw calls, triangles, page errors, scenes that leave something behind in the match |
+| `node qa/plays-qa.mjs 40` | Bots play whole matches and the six challenges: nothing gets stuck, every shot shows its result, every challenge can be won |
 | `node qa/ds-check.mjs` | A ratchet on the CSS: `:root` blocks, `!important`, font sizes, radii, colour literals, media queries, inline styles, native tooltips, CSS bytes. Fails when any count rises above `qa/ds-baseline.json`; after lowering one, run `--ratchet`. Never raise the baseline |
 
 ## Bar
 
-**R0. The bar is a console football game from the barrio, not a software dashboard.**
-- **Why:** three looks were tried and dropped. NES: "me bajo de la estética NES, la siento quemada y muy IA". Football Manager dark panels: "me arrepiento de lo de Football Manager, se siente más IA todavía". The one he kept is console + barrio: cream paper, ink bars, the club colour as the cursor, a condensed italic title per screen.
-- **Status:** Guido, 14/12.
-- **Check:** each new screen is shown beside the menu and the hub, and has to look like the same game.
+**R0. The bar is an animated film you can play, set in the barrio.**
+- **Why:** Guido: "La película Metegol. Ese universo puede estar bien a nivel estética donde podemos ir". The interface has to belong to that world: "tiene que ser mucho mejor, más relacionado a los gráficos". The live 3D scene is the background of every screen; menus are ink plates and cream panels on top of it. Earlier looks were dropped: NES, Football Manager panels, flat paper.
+- **Status:** Guido, 24/12.
+- **Check:** each screen is shown beside the menu and a match, and has to look like the same game. No outlines on the figures.
 
 **R1. Nothing feels made by AI.**
 - **Why:** it was the reason behind every change of direction.
@@ -53,9 +56,9 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Status:** Zoorito ("falta todo ser más un sistema"), 21/12.
 - **Check:** `ds-check` `rootBlocks` = 1 and `important` = 4, each one an override that has to win over everything by design: the keyboard focus ring, the two `animation:none` that skip the ceremony (tap and reduced motion) and the grabbing cursor during a drag. Anything else wins by specificity, never by `!important`. Dead and overridden CSS is found by `qa/prune.mjs`, which deletes a rule only if no computed style changes in any captured state.
 
-**R5. Two families with fixed jobs: Barlow Condensed italic for titles, numbers and buttons; Barlow for text.**
+**R5. One family, Archivo, with two widths: condensed heavy italic for titles, normal width for text and numbers.**
 - **Why:** the condensed italic is the voice of a sports broadcast and of the club's cartel. Text in the same face is hard to read.
-- **Status:** Guido kept the families through v13 and v14. The scale is a proposal (23/12): seven steps, `--t-xs` 12, `--t-s` 14, `--t-b` 16, `--t-m` 20, `--t-l` 24, `--t-xl` 32, `--t-2xl` 48, plus two fluid exceptions, `--t-hero` for the logotype and ceremony titles and `--t-flash` for the goal flash. Nothing under 12 px.
+- **Status:** the family is a proposal (24/12), self-hosted so the game never waits for a font server. The scale is a proposal (23/12): seven steps, `--t-xs` 12, `--t-s` 14, `--t-b` 16, `--t-m` 20, `--t-l` 24, `--t-xl` 32, `--t-2xl` 48, plus two fluid exceptions, `--t-hero` for the logotype and ceremony titles and `--t-flash` for the goal flash. Nothing under 12 px.
 - **Check:** `ds-check` `fontSizes` is 0: every size is a token.
 
 **R6. Numbers are the heroes: tabular figures, in the condensed face.**
@@ -67,10 +70,10 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 
 | Colour | Job |
 |---|---|
-| Paper (cream) | Every surface |
-| Ink | Bars, titles, the menu |
-| Club colour | The cursor, the primary action, your team |
-| Gold | Prizes, trophies, stars |
+| Cream | Panels you read |
+| Ink | Plates and bars over the 3D scene |
+| Yellow | The one main action, money and prizes |
+| Club colour | Your team, the current row, your goal |
 | Green | A win, a rise |
 | Red | A loss, a fall, danger |
 
@@ -104,6 +107,11 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Why:** the prize is the reward of a whole season. A text line in the end screen wastes it.
 - **Status:** proposal, from `taste/refs/ohwhen-level-reveal.md` and `taste/refs/game-feel-interface-games.md`, and Zoorito's R22 ("Grande, de a pasos").
 - **Check:** a frame-by-frame capture of each ceremony.
+
+**R16. A body moves like a body.**
+- **Why:** Guido: "que los movimientos se sientan naturales, anatómicamente correctos [...] que se entienda cuando uno trota, cuando uno corre, cuando le pega fuerte, le pega despacito, hace un pase, le manda un centro".
+- **Status:** Guido, 24/12.
+- **Check:** `motion-qa`: the planted foot stays put, no sole goes under the grass, knees and elbows stay inside human limits, no pose jumps from one frame to the next, and each kick reads differently.
 
 ## Content
 

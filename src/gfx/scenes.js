@@ -10,7 +10,7 @@ const SETS = {
   },
   duel: {
     spots: [[48.9, 32, 0.8, 'boot'], [53.1, 32, -0.8, 'arms']],
-    wide: [[51, 32, 8, 6.2], [51, 32, 6.6, 6.2]], area: [[0.22, 0.1, 0.78, 0.76], [0, 0.23, 1, 0.68]], yaw: 0, tilt: 0.06,
+    wide: [[51, 32, 8, 6.2], [51, 32, 6.7, 4.5, 3.5]], area: [[0.22, 0.17, 0.78, 0.78], [0, 0.23, 1, 0.68]], yaw: 0, tilt: 0.06,
   },
   team: {
     spots: [[72, 24, 0, 'arms'], [66.4, 24.6, 0.12, 'boot'], [69.2, 23.4, 0.06, 'arms'], [74.8, 23.4, -0.06, 'arms'], [77.6, 24.6, -0.12, 'arms']],
@@ -18,27 +18,31 @@ const SETS = {
   },
   star: {
     spots: [[30, 28, 0.22, 'boot']],
-    wide: [[30, 28, 4.4, 6.5], [30, 28, 3.4, 4.1, 3.7]], area: [[0.01, 0.1, 0.33, 0.88], [0, 0.075, 0.5, 0.36]], yaw: 0.3, tilt: 0.04,
+    wide: [[30, 28, 4.6, 6.4], [30, 28, 3.6, 3.7, 4]], area: [[0.01, 0.1, 0.33, 0.88], [0, 0.075, 0.5, 0.36]], yaw: 0.3, tilt: 0.04,
   },
   cup: {
     spots: [[20.4, 33.4, 0.3, 'arms']], prop: [17.4, 34],
-    wide: [[18.6, 34, 7, 7], [18, 34, 8, 6.6]], area: [[0.41, 0.12, 0.69, 0.86], [0.1, 0.04, 0.9, 0.28]], yaw: -0.3, tilt: 0.05,
+    wide: [[18.6, 34, 7, 7], [18.6, 34, 6.6, 4.4, 4]], area: [[0.41, 0.12, 0.69, 0.86], [0.1, 0.04, 0.9, 0.28]], yaw: -0.3, tilt: 0.05,
+  },
+  podium: {
+    spots: [[46.9, 31.2, 0.3, 'party'], [53.3, 31.2, -0.3, 'party'], [44.6, 28.6, 0.4, 'party'], [55.6, 28.6, -0.4, 'party']], prop: [50.1, 32],
+    wide: [[50.1, 32, 15, 8.2], [50.1, 32, 9, 8.2]], area: [[0.05, 0.05, 0.95, 0.6], [0, 0.08, 1, 0.55]], yaw: 0, tilt: 0.03,
   },
   mail: {
     spots: [[86, 30, -0.34, 'arms']],
-    wide: [[86, 30, 4, 6.6], [86, 30, 4, 6.6]], area: [[0.75, 0.1, 0.99, 0.9], [0.1, 0.04, 0.9, 0.3]], yaw: 0.36, tilt: 0.05,
+    wide: [[86, 30, 4, 6.6], [86, 30, 4, 5, 3.6]], area: [[0.75, 0.1, 0.99, 0.9], [0.1, 0.04, 0.9, 0.3]], yaw: 0.36, tilt: 0.05,
   },
   kit: {
     spots: [[50, 34, 0.1, 'juggle']],
     wide: [[50, 34, 4.4, 6.6], [50, 34, 4.4, 6.4]], area: [[0.04, 0.05, 0.5, 0.97], [0, 0.02, 1, 0.36]], yaw: 0, tilt: 0.05,
   },
-  ground: { spots: [], wide: [[50, 30, 118, 52], [50, 30, 104, 60]], area: [[0, 0.1, 0.62, 0.92], [0, 0.07, 1, 0.42]], yaw: 0.3, tilt: 0.42 },
+  ground: { spots: [], wide: [[50, 30, 118, 52], [50, 32, 76, 34]], area: [[0, 0.1, 0.62, 0.92], [0, 0.07, 1, 0.42]], yaw: 0.3, tilt: 0.42 },
 };
 
 export const setOf = (kind) => SETS[kind];
 
-export function shotOf(kind, width, height, now) {
-  const set = SETS[kind], tall = height > width ? 1 : 0, [x, z, wide, high, middle] = set.wide[tall], [left, top, right, bottom] = set.area[tall];
+export function shotOf(kind, width, height, now, room) {
+  const set = SETS[kind], tall = height > width ? 1 : 0, [x, z, wide, high, middle] = set.wide[tall], [left, top, right, bottom] = room && room[2] - room[0] > 0.15 && room[3] - room[1] > 0.1 ? room : set.area[tall];
   const dist = Math.max(high / ((bottom - top) * VIEW), wide / ((right - left) * VIEW * (width / height)));
   const slow = kind == 'ground' ? now * 0.05 : Math.sin(now * 0.24) * 0.07;
   return {
