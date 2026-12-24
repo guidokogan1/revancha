@@ -21,13 +21,13 @@ export const FACE = `
     vec3 ray = normalize(q - vec3(side * ${n(EYE.x)}, ${n(EYE.y)}, ${n(EYE.z)}));
     vec2 look = ray.xy - uGaze;
     float far = asin(clamp(length(look), 0.0, 1.0)), ease_ = max(soft * 5.0, 0.012), turn = atan(look.y, look.x), glow = smoothstep(0.2, -0.36, look.y);
-    float fibre = 0.9 + 0.1 * sin(turn * 21.0 + sin(turn * 6.0) * 2.0) * smoothstep(0.24, 0.34, far);
-    vec3 iris = uIris * fibre * mix(0.8, 2.3, glow) * mix(1.0, 0.16, smoothstep(0.34, 0.485, far));
+    float away = smoothstep(0.005, 0.016, soft), fibre = 0.9 + 0.1 * sin(turn * 21.0 + sin(turn * 6.0) * 2.0) * smoothstep(0.24, 0.34, far);
+    vec3 iris = uIris * fibre * mix(0.8, mix(2.3, 1.0, away), glow) * mix(1.0, 0.16, smoothstep(0.34, 0.485, far));
     vec3 eye = mix(vec3(0.9, 0.875, 0.86) * mix(0.8, 1.0, smoothstep(0.95, 0.35, length(ray.xy))), iris, smoothstep(0.495 + ease_, 0.495 - ease_, far));
-    eye = mix(eye, vec3(0.012, 0.009, 0.011), smoothstep(0.285 + ease_ * 1.6, 0.285 - ease_ * 1.6, far));
+    eye = mix(eye, vec3(0.012, 0.009, 0.011), smoothstep(0.285 + away * 0.09 + ease_ * 1.6, 0.285 + away * 0.09 - ease_ * 1.6, far));
     eye *= mix(0.34, 1.0, smoothstep(0.0, 0.075, top - q.y)) * mix(0.8, 1.0, smoothstep(0.0, 0.03, q.y - low)) * mix(0.72, 1.0, smoothstep(1.0, 0.7, abs(a)));
-    eye = mix(eye, vec3(1.0), smoothstep(0.1 + ease_, 0.1 - ease_, distance(look, vec2(0.15, 0.17))) + 0.7 * smoothstep(0.045 + ease_, 0.045 - ease_, distance(look, vec2(-0.14, -0.17))));
-    float wing = clamp(a, -1.0, 1.0), tip = 0.0, thick = mix(0.007, 0.018, smoothstep(-0.9, 0.5, a)) * smoothstep(1.04, 0.86, a) * smoothstep(-1.03, -0.8, a);
+    eye = mix(eye, vec3(1.0), smoothstep(0.1 + ease_, 0.1 - ease_, distance(look, vec2(0.15, 0.17))) + (0.7 - 0.7 * away) * smoothstep(0.045 + ease_, 0.045 - ease_, distance(look, vec2(-0.14, -0.17))));
+    float wing = clamp(a, -1.0, 1.0), tip = 0.0, thick = (mix(0.007, 0.018, smoothstep(-0.9, 0.5, a)) + 0.008 * away) * smoothstep(1.04, 0.86, a) * smoothstep(-1.03, -0.8, a);
     float rise = top + tip * 0.024, lash = band(q.y, rise - 0.004, rise + thick, soft) * step(-1.03, a) * step(a, 1.04);
     float rim = band(q.y, low - 0.008, low + 0.001, soft) * smoothstep(1.02, 0.7, abs(a)), crease = band(q.y, openTop + 0.034, openTop + 0.039, soft + 0.003) * smoothstep(0.95, 0.3, abs(a - 0.08)) * (1.0 - shut * 0.6);
     tone = mix(tone, uWarm * 0.5, crease * 0.5);

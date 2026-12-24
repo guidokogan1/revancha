@@ -45,7 +45,6 @@ const bunch = (base, locks, k = 0.022) => (x, y, z) => { let d = base(x, y, z); 
 const on = (a, up, out = 0.02) => { const c = Math.cos(up), r = 1 + out / 0.44; return [Math.sin(a) * c * 0.425 * r, 0.7 + Math.sin(up) * 0.43 * r, -0.05 + Math.cos(a) * c * 0.485 * r]; };
 
 export const HAIR = {
-  buzz: () => { const base = cap(edge(0.915), () => 0.014, 0, 0.002); return (x, y, z) => base(x, y, z) - 0.0022 * noise(x * 60, y * 60, z * 60); },
   crop: () => {
     const locks = [];
     [-0.95, -0.62, -0.28, 0.08, 0.44, 0.8].forEach((a, i) => locks.push(clump([on(a * 0.4 - 0.5, 1.34, 0.05), on(a * 0.8 - 0.22, 0.98, 0.075), on(a, 0.68, 0.075), on(a + 0.26, 0.4 + (i % 2) * 0.07 + a * 0.05, 0.05)], 0.135, 0.004)));

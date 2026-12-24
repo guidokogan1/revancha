@@ -161,27 +161,36 @@ const CLOTH = `
     return 0.0;
   }`;
 
+const SHORN = `
+  vec2 shorn(vec3 h){
+    float t = abs(atan(h.x, h.z + 0.05)), line = 0.925;
+    line = mix(line, 0.905, smoothstep(0.35, 0.72, t)); line = mix(line, 0.74, smoothstep(0.72, 1.0, t)); line = mix(line, 0.62, smoothstep(0.96, 1.1, t)); line = mix(line, 0.36, smoothstep(1.12, 1.4, t)); line = mix(line, 0.5, smoothstep(1.55, 1.8, t)); line = mix(line, 0.22, smoothstep(1.85, 2.3, t)); line = mix(line, 0.14, smoothstep(2.3, 3.1, t));
+    float over = h.y - line, side = smoothstep(0.9, 1.3, t);
+    return vec2(smoothstep(-0.012, 0.016, over), mix(1.0, smoothstep(-0.05, 0.42, over), side));
+  }`;
+
 const ROUGH = [0.52, 0.5, 0.82, 0.8, 0.84, 0.8, 0.9, 0.28, 0.4, 0.8, 0.6, 0.08, 0.85, 0.6];
 function figureMaterial() {
   const material = new T.MeshStandardMaterial({ roughness: 1, metalness: 0 });
-  const uniforms = { uTone: { value: ROUGH.map(() => new T.Color()) }, uRough: { value: ROUGH }, uShirt: { value: null }, uLip: { value: new T.Color() }, uWarm: { value: new T.Color() }, uIris: { value: new T.Color() }, uStubble: { value: 0 }, uRim: rim, uHead: { value: TABLE.head }, uLift: { value: new T.Vector2() }, uSway: { value: 0 }, uSeed: { value: 0 }, uGrime: { value: 0 }, uSweat: { value: 0 }, uSoil: { value: new T.Color('#7a5532') }, uFace: { value: new T.Vector4() }, uWide: { value: 1 }, uGlow: glow, uLid: { value: new T.Vector3() }, uMouth: { value: new T.Vector3(1, 1, 1) }, uGaze: { value: new T.Vector2() } };
+  const uniforms = { uTone: { value: ROUGH.map(() => new T.Color()) }, uRough: { value: ROUGH }, uShirt: { value: null }, uLip: { value: new T.Color() }, uWarm: { value: new T.Color() }, uIris: { value: new T.Color() }, uShort: { value: 0 }, uStubble: { value: 0 }, uRim: rim, uHead: { value: TABLE.head }, uLift: { value: new T.Vector2() }, uSway: { value: 0 }, uSeed: { value: 0 }, uGrime: { value: 0 }, uSweat: { value: 0 }, uSoil: { value: new T.Color('#7a5532') }, uFace: { value: new T.Vector4() }, uWide: { value: 1 }, uGlow: glow, uLid: { value: new T.Vector3() }, uMouth: { value: new T.Vector3(1, 1, 1) }, uGaze: { value: new T.Vector2() } };
   material.tones = uniforms;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aux; uniform vec2 uLift; uniform vec4 uFace; uniform float uHead; varying vec4 vAux; varying vec3 vRest; varying vec3 vRestNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAux = aux; vRest = position; vRestNormal = normal;\nif (aux.x > 3.5 && aux.x < 5.5) { float lift = position.x > 0.0 ? uLift.x : uLift.y, loose = smoothstep(1.75, 1.2, position.y); transformed.x += (sign(position.x) * 0.24 - position.x) * 0.4 * lift * loose; transformed.z -= max(0.0, position.z) * 0.34 * lift * loose; transformed.z -= max(0.0, -position.z) * 0.25 * lift * loose; }\nif (aux.x > 0.5 && aux.x < 1.5 && aux.w > 0.99) { float inner = 1.0 - smoothstep(0.06, 0.24, abs(position.x)); transformed.y += uFace.y * 0.045 + uFace.z * 0.075 * (inner - 0.4); }\nif (aux.x < 0.5) { vec3 q = position - vec3(0.0, uHead, 0.0); float corner = exp(-(pow((abs(q.x) - 0.1) / 0.05, 2.0) + pow((q.y - 0.207) / 0.05, 2.0))) * step(0.15, q.z), puff = exp(-(pow((abs(q.x) - 0.22) / 0.09, 2.0) + pow((q.y - 0.285) / 0.08, 2.0))) * step(0.1, q.z), chin = smoothstep(0.19, 0.06, q.y) * smoothstep(0.0, 0.25, q.z) * smoothstep(-0.1, 0.05, q.y); transformed.y += uFace.x * (corner * 0.012 + puff * 0.02) - uFace.w * chin * 0.045; transformed.z += max(uFace.x, 0.0) * puff * 0.016; }');
+      .replace('#include <common>', '#include <common>\nattribute vec4 aux; uniform float uShort; ' + SHORN + ' uniform vec2 uLift; uniform vec4 uFace; uniform float uHead; varying vec4 vAux; varying vec3 vRest; varying vec3 vRestNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAux = aux; vRest = position; vRestNormal = normal;\nif (uShort > 0.5 && aux.x < 0.5 && position.y > uHead) transformed += normal * 0.026 * shorn(position - vec3(0.0, uHead, 0.0)).x;\nif (aux.x > 3.5 && aux.x < 5.5) { float lift = position.x > 0.0 ? uLift.x : uLift.y, loose = smoothstep(1.75, 1.2, position.y); transformed.x += (sign(position.x) * 0.24 - position.x) * 0.4 * lift * loose; transformed.z -= max(0.0, position.z) * 0.34 * lift * loose; transformed.z -= max(0.0, -position.z) * 0.25 * lift * loose; }\nif (aux.x > 0.5 && aux.x < 1.5 && aux.w > 0.99) { float inner = 1.0 - smoothstep(0.06, 0.24, abs(position.x)); transformed.y += uFace.y * 0.045 + uFace.z * 0.075 * (inner - 0.4); }\nif (aux.x < 0.5) { vec3 q = position - vec3(0.0, uHead, 0.0); float corner = exp(-(pow((abs(q.x) - 0.1) / 0.05, 2.0) + pow((q.y - 0.207) / 0.05, 2.0))) * step(0.15, q.z), puff = exp(-(pow((abs(q.x) - 0.22) / 0.09, 2.0) + pow((q.y - 0.285) / 0.08, 2.0))) * step(0.1, q.z), chin = smoothstep(0.19, 0.06, q.y) * smoothstep(0.0, 0.25, q.z) * smoothstep(-0.1, 0.05, q.y); transformed.y += uFace.x * (corner * 0.012 + puff * 0.02) - uFace.w * chin * 0.045; transformed.z += max(uFace.x, 0.0) * puff * 0.016; }');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec4 vAux; varying vec3 vRest; varying vec3 vRestNormal;
-        uniform vec3 uTone[14]; uniform float uRough[14]; uniform sampler2D uShirt; uniform vec3 uLip, uWarm, uIris, uRim; uniform float uStubble, uHead, uSway, uSeed, uGrime, uSweat; uniform vec3 uSoil; uniform vec4 uFace; uniform float uWide, uGlow; uniform vec3 uLid, uMouth; uniform vec2 uGaze;
+        uniform vec3 uTone[14]; uniform float uRough[14]; uniform sampler2D uShirt; uniform vec3 uLip, uWarm, uIris, uRim; uniform float uShort, uStubble, uHead, uSway, uSeed, uGrime, uSweat; uniform vec3 uSoil; uniform vec4 uFace; uniform float uWide, uGlow; uniform vec3 uLid, uMouth; uniform vec2 uGaze;
+        ${SHORN}
         ${CLOTH}
         ${FACE}`)
       .replace('#include <color_fragment>', `
         int region = int(vAux.x + 0.5);
         vec3 tone = uTone[region];
         vec3 restN = normalize(vRestNormal);
-        float wet = 0.0;
+        float wet = 0.0, crop = 0.0, nap = 0.0;
         if (region == 0) {
           tone = mix(tone, uWarm, vAux.w * 0.62);
           vec3 h = vRest - vec3(0.0, uHead, 0.0);
@@ -189,6 +198,12 @@ function figureMaterial() {
           float side = smoothstep(0.16, 0.4, abs(h.x));
           float jaw = smoothstep(0.03, -0.05, h.y - mix(0.23, 0.38, side)) * smoothstep(-0.1, 0.02, h.y + max(0.0, 0.2 - h.z) * 0.3) * smoothstep(-0.12, 0.02, h.z);
           tone = mix(tone, uTone[1], jaw * uStubble );
+          if (uShort > 0.5) {
+            vec2 cut = shorn(h); float dots = mist(h * 70.0) * 0.55 + mist(h * 130.0) * 0.45, tiny = 1.0 - smoothstep(0.003, 0.012, fwidth(h.y) + fwidth(h.x));
+            crop = cut.x * mix(1.0, smoothstep(0.2, 0.62, cut.y + (dots - 0.5) * 0.55 * tiny), 0.94);
+            nap = (dots - 0.5) * tiny * crop;
+            tone = mix(tone, uTone[1] * 1.12 * (1.0 + nap * 1.1), crop * 0.95);
+          }
           paintMouth(tone, h);
           wet = paintEyes(tone, h);
         } else if (region == 2) {
@@ -230,7 +245,7 @@ function figureMaterial() {
         diffuseColor.rgb = tone;
         float occlusion = mix(min(vAux.y, 1.0), 1.0, wet);`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(uRough[region], region == 0 ? 0.26 : 0.6, damp);
-        roughnessFactor = mix(roughnessFactor, 0.34, wet);
+        roughnessFactor = mix(mix(roughnessFactor, 0.72, crop), 0.34, wet);
         if (region == 1) roughnessFactor += (strand - 0.5) * 0.3;`)
       .replace('#include <normal_fragment_maps>', `
         float relief = fold * 0.45;
@@ -240,6 +255,7 @@ function figureMaterial() {
           else if (region == 6) relief += 0.006 * grainy * strand;
         }
         if (region == 1) relief += 0.017 * strand;
+        relief += 0.006 * nap;
         vec3 acrossX = dFdx(-vViewPosition), acrossY = dFdy(-vViewPosition), sideX = cross(acrossY, normal), sideY = cross(normal, acrossX);
         float area = dot(acrossX, sideX) * faceDirection;
         normal = normalize(abs(area) * normal - sign(area) * (dFdx(relief) * sideX + dFdy(relief) * sideY) * 1.2);`)
@@ -352,6 +368,7 @@ export class Player {
     tones.uMouth.value.fromArray(TABLE.mouths[look.face]);
     tones.uWide.value = TABLE.faces[look.face];
     tones.uIris.value.set(look.iris);
+    tones.uShort.value = look.style == 'buzz' ? 1 : 0;
     tones.uStubble.value = look.beard == 1 ? 0.34 : look.beard == 3 ? 0.2 : look.beard == 2 ? 0.5 : 0;
     tones.uShirt.value = shirtTexture(kit, number);
   }

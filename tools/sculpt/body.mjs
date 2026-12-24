@@ -51,15 +51,23 @@ export const shorts = (x0, y, z) => {
 export const hem = (x, y, z) => { const r = Math.hypot(x - 0.277, z - 0.014), py = y - 1.19 - (x - 0.27) * 0.12; return Math.hypot((r - 0.264) * 1.25, py * 0.55) - 0.024; };
 
 const finger = (x, y, z, k, grow) => {
-  const fz = -0.052 + k * 0.042, long = [0.085, 0.1, 0.098, 0.08][k], a = [0.625, 1.7, fz], b = [0.606, 1.7 - long * 0.8, fz * 1.1], c = [0.552, 1.7 - long * 1.25, fz * 1.06];
-  return Math.min(rod(x, y, z, a, b, 0.0245 + grow, 0.0225 + grow), rod(x, y, z, b, c, 0.0225 + grow, 0.019 + grow));
+  const curl = [1.15, 0.95, 0.8, 0.6][k], long = [0.098, 0.12, 0.128, 0.114][k], spread = (k - 1.5) * 0.1;
+  let from = [0.622, [1.728, 1.716, 1.712, 1.72][k], -0.062 + k * 0.0425], d = 9;
+  [[0.3, 0.44, 0.0285, 0.0275], [0.95, 0.32, 0.0275, 0.0265], [1.6, 0.26, 0.0265, 0.0235]].forEach(([turn, part, r0, r1]) => {
+    const a = curl * turn, step = long * part, to = [from[0] - Math.sin(a) * step, from[1] - Math.cos(a) * step, from[2] + spread * step];
+    d = Math.min(d, rod(x, y, z, from, to, r0 + grow, r1 + grow));
+    from = to;
+  });
+  return d;
 };
 export const hand = (x0, y0, z0, grow = 0) => {
   const x = 0.63 + (x0 - 0.63) / 1.42, y = 1.9 + (y0 - 1.9) / 1.42, z = z0 / 1.42;
-  let d = slab(x, y, z, 0.63, 1.775, 0.01, 0.038 + grow, 0.095 + grow, 0.078 + grow, 0.036 + grow);
-  for (let k = 0; k < 4; k++) d = join(d, finger(x, y, z, k, grow), 0.016);
-  const thumb = Math.min(rod(x, y, z, [0.615, 1.81, 0.06], [0.596, 1.735, 0.118], 0.03 + grow, 0.026 + grow), rod(x, y, z, [0.596, 1.735, 0.118], [0.58, 1.665, 0.122], 0.026 + grow, 0.021 + grow));
-  return join(d, thumb, 0.025);
+  let palm = slab(x, y, z, 0.63, 1.785, 0.002, 0.036 + grow, 0.08 + grow, 0.078 + grow, 0.036 + grow);
+  palm = join(palm, egg(x, y, z, 0.608, 1.8, 0.052, 0.04 + grow, 0.062 + grow, 0.042 + grow), 0.03);
+  let d = palm;
+  for (let k = 0; k < 4; k++) d = Math.min(d, join(palm, finger(x, y, z, k, grow), 0.014));
+  const thumb = Math.min(rod(x, y, z, [0.606, 1.806, 0.066], [0.588, 1.742, 0.108], 0.034 + grow, 0.03 + grow), rod(x, y, z, [0.588, 1.742, 0.108], [0.566, 1.682, 0.112], 0.03 + grow, 0.0245 + grow));
+  return join(d, thumb, 0.02);
 };
 export const arm = (x, y, z) => {
   let d = rod(x, y, z, [0.6, 2.75, 0], [0.63, 2.36, -0.005], 0.13, 0.112);
@@ -78,7 +86,7 @@ export const thigh = (x, y, z) => {
   d = join(d, egg(x, y, z, 0.262, 1.22, 0.06, 0.13, 0.22, 0.125), 0.07);
   d = join(d, egg(x, y, z, 0.24, 0.965, 0.075, 0.082, 0.092, 0.07), 0.04);
   d = join(d, rod(x, y, z, [0.24, 0.96, 0], [0.24, 0.7, -0.01], 0.122, 0.115), 0.05);
-  return Math.max(d, 0.7 - y, y - 1.36);
+  return Math.max(d, 0.7 - y, y - 1.36) + 0.06 * smooth(1.24, 1.38, y);
 };
 export const sock = (x, y, z) => {
   let d = rod(x, y, z, [0.24, 0.86, 0], [0.24, 0.24, -0.01], 0.128, 0.09);

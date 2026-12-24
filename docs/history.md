@@ -362,3 +362,14 @@ Guido: "No tienen por qué tener tanta forma, pueden ser más redondeados", then
 - Black specks on the match grass: blades thinner than a pixel had their colour computed outside the triangle. `centroid varying` fixes it. The previous version had them too.
 - `mentalityChangesShape` in `play-qa` averages 10 matches per mentality, same threshold: with one it failed by chance. `shotsPerMatch` failed once at 7.6 (minimum 8) and passed the next three runs; the simulation did not change.
 - Not verified: a physical phone. Frame rate has only been measured with software rendering.
+
+## Balls, hands, short hair and the match picture (2026-12-24)
+
+Guido: "Dale si seguí y también con pelota y todo, todo tiene que ser súper pro".
+
+- The six balls are drawn again in `src/gfx/ball.js` with real relief: the rag ball is strips of cloth wound over each other and tied with string, the leather one has 18 stitched panels and laces, the others have inflated panels.
+- Hands sculpted again: curled fingers of three segments, a palm with volume, a thick thumb (`finger`, `hand` in `tools/sculpt/body.mjs`).
+- The buzz cut is no longer a cap. It is painted on the scalp with a clean front line and a fade on the sides (`shorn` in `src/gfx/players.js`), slightly raised.
+- Match picture: denser far bodies, more light on the faces, more exposure and colour, a softer vignette, a ball 18% bigger to the eye only, and simpler eyes at a distance (`away` in `src/gfx/eyes.js`) because the fine detail turned grey. About 90,000 more triangles per match frame, 9% to 22% depending on the ground.
+- The top of the thigh is thinner under the shorts, it came through them when the knee went up.
+- Not verified: a physical phone. Frame rate has only been measured with software rendering.

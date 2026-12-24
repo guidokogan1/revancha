@@ -390,8 +390,9 @@ class Engine {
     if (this.lost) return null;
     const time = performance.now(), dt = clamp((time - this.clock) / 1000, 0, 0.05), now = time / 1000;
     this.clock = time;
-    glow.value = 0.12;
-    this.lights.halo.intensity = 0.7;
+    glow.value = 0.26;
+    this.ball.plain(true);
+    this.lights.halo.intensity = 0.9;
     this.attach(target);
     this.build(match);
     const people = this.cast(match);
@@ -440,6 +441,7 @@ class Engine {
     this.marks.end();
     this.place.near.visible = false;
     glow.value = 0.3;
+    this.ball.plain(false);
     this.lights.halo.intensity = 3.2;
     const period = 0.92, turn = calm ? 0 : now / period, beat = turn % 1, side = Math.floor(turn) % 2 ? 1 : -1, height = calm ? 0.5 : 1.28 + 4 * 1.9 * beat * (1 - beat);
     this.ball.visible = false;
@@ -516,7 +518,7 @@ class Engine {
       Object.assign(scene, { fog, background });
     } else renderer.render(this.marks.scene, camera);
     const party = match.cele > 0;
-    cinema.end(camera, { nooks: touch ? 0 : 0.85, bloom: 0.45, blur: match.deciding ? 0 : party ? 0.9 : 0.75, focus: this.view.dist, span: this.view.dist * (party ? 0.3 : 0.52), edge: this.place.place.edge, flash: this.flash });
+    cinema.end(camera, { nooks: touch ? 0 : 0.85, bloom: 0.45, blur: match.deciding ? 0 : party ? 0.9 : 0.75, focus: this.view.dist, span: this.view.dist * (party ? 0.3 : 0.52), edge: this.place.place.edge * 0.6, lift: 1.2, vivid: 1.16, flash: this.flash });
   }
 
   project(x, y, height = 0) {

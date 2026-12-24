@@ -63,7 +63,7 @@ export class Cinema {
     this.bright = pass('varying vec2 vUv; uniform sampler2D map; uniform vec2 texel; void main(){ vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) c += min(texture2D(map, vUv + texel * (vec2(i & 1, i >> 1) * 2.0 - 1.0)).rgb, vec3(12.0)); c *= 0.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(1.25, 2.8, l), 1.0); }', { map: { value: null }, texel: { value: new T.Vector2() } });
     this.gather = pass(`varying vec2 vUv; uniform sampler2D map; ${DEPTH} void main(){ float s = softness(vUv); gl_FragColor = vec4(min(texture2D(map, vUv).rgb, vec3(6.0)) * (s + 0.002), s + 0.002); }`, { map: { value: null }, ...lens });
     this.blur = pass(`varying vec2 vUv; uniform sampler2D map; uniform vec2 step1; void main(){ vec4 c = texture2D(map, vUv) * 0.2041; c += (texture2D(map, vUv + step1 * 1.4) + texture2D(map, vUv - step1 * 1.4)) * 0.3041 * 0.93; c += (texture2D(map, vUv + step1 * 3.3) + texture2D(map, vUv - step1 * 3.3)) * 0.1246; gl_FragColor = c; }`, { map: { value: null }, step1: { value: new T.Vector2() } });
-    this.finish = pass(`varying vec2 vUv; uniform sampler2D map, glow1, glow2, glow3, softMap, nookMap; uniform float nooks, bloom, blurred, edge, flash, grain, cut, ratio; uniform vec3 tint; ${DEPTH}
+    this.finish = pass(`varying vec2 vUv; uniform sampler2D map, glow1, glow2, glow3, softMap, nookMap; uniform float nooks, bloom, blurred, edge, flash, grain, cut, ratio, lift, vivid; uniform vec3 tint; ${DEPTH}
       vec3 film(vec3 c){ float x = min(c.r, min(c.g, c.b)), o = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= o; float p = max(c.r, max(c.g, c.b)); if (p < 0.72) return c; float d = 0.28, n = 1.0 - d * d / (p + d - 0.72); c *= n / p; return mix(c, vec3(n), 1.0 - 1.0 / (0.15 * (p - n) + 1.0)); }
       void main(){
         vec4 base = texture2D(map, vUv); vec3 c = base.rgb;
@@ -74,13 +74,13 @@ export class Cinema {
         vec2 q = (vUv - 0.5) * vec2(mix(1.0, ratio, 0.35), 1.0);
         c *= 1.0 - edge * smoothstep(0.3, 0.95, length(q));
         c = mix(c, vec3(1.6), flash);
-        c = film(max(c * tint, 0.0));
-        float l = dot(c, vec3(0.21, 0.72, 0.07)); c = mix(vec3(l), c, 1.1);
+        c = film(max(c * tint * lift, 0.0));
+        float l = dot(c, vec3(0.21, 0.72, 0.07)); c = mix(vec3(l), c, vivid);
         c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.16);
         c = mix(c * 12.92, 1.055 * pow(max(c, 0.0031308), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
         c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5) - 0.5) * grain;
         gl_FragColor = vec4(c, cut > 0.5 ? base.a : 1.0);
-      }`, { map: { value: null }, glow1: { value: null }, glow2: { value: null }, glow3: { value: null }, softMap: { value: null }, nookMap: { value: null }, nooks: { value: 0 }, bloom: { value: 0 }, blurred: { value: 0 }, edge: { value: 0.3 }, flash: { value: 0 }, grain: { value: 0.012 }, cut: { value: 0 }, ratio: { value: 1 }, tint: { value: new T.Color('#ffffff') }, ...lens });
+      }`, { map: { value: null }, glow1: { value: null }, glow2: { value: null }, glow3: { value: null }, softMap: { value: null }, nookMap: { value: null }, nooks: { value: 0 }, bloom: { value: 0 }, blurred: { value: 0 }, edge: { value: 0.3 }, flash: { value: 0 }, grain: { value: 0.012 }, cut: { value: 0 }, ratio: { value: 1 }, lift: { value: 1 }, vivid: { value: 1.1 }, tint: { value: new T.Color('#ffffff') }, ...lens });
   }
 
   resize(width, height) {
@@ -148,7 +148,7 @@ export class Cinema {
       this.smear(soft, soft[0], 2.1 * wide);
     }
     finish.uniforms.ratio.value = main.width / main.height;
-    this.draw(finish, { map: main.texture, glow1: small[0][0].texture, glow2: small[1][0].texture, glow3: small[2][0].texture, softMap: soft[0].texture, nookMap: this.touch[0].texture, nooks, bloom, blurred: reach ? 1 : 0, edge: look.edge ?? 0.3, flash: look.flash ?? 0, grain: look.cut ? 0 : 0.014, cut: look.cut ? 1 : 0 }, look.cut ? to : this.plain);
+    this.draw(finish, { map: main.texture, glow1: small[0][0].texture, glow2: small[1][0].texture, glow3: small[2][0].texture, softMap: soft[0].texture, nookMap: this.touch[0].texture, nooks, bloom, blurred: reach ? 1 : 0, edge: look.edge ?? 0.3, lift: look.lift ?? 1, vivid: look.vivid ?? 1.1, flash: look.flash ?? 0, grain: look.cut ? 0 : 0.014, cut: look.cut ? 1 : 0 }, look.cut ? to : this.plain);
     if (!look.cut) this.draw(this.even, { map: this.plain.texture }, to);
     this.renderer.setRenderTarget(null);
   }
