@@ -426,3 +426,12 @@ Guido: "Seguir con la defensa".
 - Keyboard: Space tackles; up, Space and down choose the dive.
 - `qa/ball-qa.mjs` plays 40 rounds instead of 10. With 80 kicks its contact check failed by chance one run in three, also on the published version; with 330 it reads 92%.
 - The numbers come from simulated players. Not verified: a physical phone.
+
+## Glowing lines on the phone (2026-12-24)
+
+Guido, with a capture from a phone: "Ta raro esos círculos que aparecen alrededor no?"
+
+- **Cause (from the capture and the code):** at the edge of the floodlight cones the phone can compute a coordinate just below zero, and the shader raised it to a power. That gives an invalid pixel, drawn black, and the bloom spread it as a white haze.
+- **Fix:** every power in the 3D shaders gets a value in range, and the final picture replaces any invalid or negative pixel with its neighbours before the bloom and the blur read it.
+- **Check:** `gfx-qa.mjs light` breaks some 8,000 pixels on purpose. Before, 249,344 pixels changed and thousands turned black, though that first count also held some movement; now 1,516 change and none is black.
+- The invalid pixel itself does not happen in this container's renderer. Not verified: the same phone.

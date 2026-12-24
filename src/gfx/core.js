@@ -17,7 +17,7 @@ export function clay(options = {}) {
     shader.uniforms.uGlow = { value: glow };
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uRim;\nuniform float uGlow;')
-      .replace('#include <opaque_fragment>', `float edge = 1.0 - max(dot(normalize(vViewPosition), normal), 0.0);
+      .replace('#include <opaque_fragment>', `float edge = clamp(1.0 - dot(normalize(vViewPosition), normal), 0.0001, 1.0);
         outgoingLight += uRim * diffuseColor.rgb * uGlow * pow(edge, 3.0) * smoothstep(-0.2, 0.8, normal.y);
         #include <opaque_fragment>`);
   };

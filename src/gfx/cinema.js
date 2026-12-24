@@ -11,6 +11,15 @@ const pass = (fragmentShader, uniforms, extra = {}) => {
 };
 const target = (options) => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false, ...options });
 
+const SOUND = `bool broken(vec4 v){ uvec4 bits = floatBitsToUint(v) & 0x7f800000u; return any(equal(bits, uvec4(0x7f800000u))) || min(v.r, min(v.g, v.b)) < -0.01; }
+  vec4 sound(sampler2D from, vec2 uv){ vec4 v = texture2D(from, uv); return broken(v) ? vec4(0.0) : v; }
+  vec4 healed(sampler2D from, vec2 uv){
+    vec4 v = texture2D(from, uv); if (!broken(v)) return v;
+    ivec2 size = textureSize(from, 0), here = ivec2(uv * vec2(size)); vec4 sum = vec4(0.0); float all = 0.0;
+    for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { vec4 near = texelFetch(from, clamp(here + ivec2(x, y), ivec2(0), size - 1), 0); if (!broken(near)) { sum += near; all += 1.0; } }
+    return sum / max(all, 1.0);
+  }`;
+
 const DEPTH = `uniform sampler2D depthMap; uniform float nearZ, farZ, focus, span, reach;
   float distanceAt(vec2 uv){ float z = texture2D(depthMap, uv).x * 2.0 - 1.0; return 2.0 * nearZ * farZ / (farZ + nearZ - z * (farZ - nearZ)); }
   float blurAt(vec2 uv){ float far = distanceAt(uv); return reach * smoothstep(0.0, 1.0, (abs(far - focus) - span) / (span * 2.2)); }
@@ -60,13 +69,13 @@ export class Cinema {
       }`, { depthMap: { value: depth }, back: { value: new T.Matrix4() }, forth: { value: new T.Matrix4() }, texel: { value: new T.Vector2() }, wide: { value: 0.5 } });
     this.calmly = pass(`varying vec2 vUv; uniform sampler2D map; uniform vec2 step1; ${DEPTH}
       void main(){ float mid = distanceAt(vUv), sum = 0.0, all = 0.0; for (int i = -3; i <= 3; i++) { vec2 uv = vUv + step1 * float(i); float w = exp(-float(i * i) * 0.14) * max(0.0, 1.0 - abs(distanceAt(uv) - mid) * 3.0) + 0.0001; sum += texture2D(map, uv).r * w; all += w; } gl_FragColor = vec4(vec3(sum / all), 1.0); }`, { map: { value: null }, step1: { value: new T.Vector2() }, ...lens });
-    this.bright = pass('varying vec2 vUv; uniform sampler2D map; uniform vec2 texel; void main(){ vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) c += min(texture2D(map, vUv + texel * (vec2(i & 1, i >> 1) * 2.0 - 1.0)).rgb, vec3(12.0)); c *= 0.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(1.25, 2.8, l), 1.0); }', { map: { value: null }, texel: { value: new T.Vector2() } });
-    this.gather = pass(`varying vec2 vUv; uniform sampler2D map; ${DEPTH} void main(){ float s = softness(vUv); gl_FragColor = vec4(min(texture2D(map, vUv).rgb, vec3(6.0)) * (s + 0.002), s + 0.002); }`, { map: { value: null }, ...lens });
+    this.bright = pass(SOUND + 'varying vec2 vUv; uniform sampler2D map; uniform vec2 texel; void main(){ vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) c += min(sound(map, vUv + texel * (vec2(i & 1, i >> 1) * 2.0 - 1.0)).rgb, vec3(12.0)); c *= 0.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(1.25, 2.8, l), 1.0); }', { map: { value: null }, texel: { value: new T.Vector2() } });
+    this.gather = pass(`varying vec2 vUv; uniform sampler2D map; ${SOUND} ${DEPTH} void main(){ float s = softness(vUv); gl_FragColor = vec4(min(healed(map, vUv).rgb, vec3(6.0)) * (s + 0.002), s + 0.002); }`, { map: { value: null }, ...lens });
     this.blur = pass(`varying vec2 vUv; uniform sampler2D map; uniform vec2 step1; void main(){ vec4 c = texture2D(map, vUv) * 0.2041; c += (texture2D(map, vUv + step1 * 1.4) + texture2D(map, vUv - step1 * 1.4)) * 0.3041 * 0.93; c += (texture2D(map, vUv + step1 * 3.3) + texture2D(map, vUv - step1 * 3.3)) * 0.1246; gl_FragColor = c; }`, { map: { value: null }, step1: { value: new T.Vector2() } });
-    this.finish = pass(`varying vec2 vUv; uniform sampler2D map, glow1, glow2, glow3, softMap, nookMap; uniform float nooks, bloom, blurred, edge, flash, grain, cut, ratio, lift, vivid; uniform vec3 tint; ${DEPTH}
+    this.finish = pass(`varying vec2 vUv; uniform sampler2D map, glow1, glow2, glow3, softMap, nookMap; uniform float nooks, bloom, blurred, edge, flash, grain, cut, ratio, lift, vivid; uniform vec3 tint; ${SOUND} ${DEPTH}
       vec3 film(vec3 c){ float x = min(c.r, min(c.g, c.b)), o = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= o; float p = max(c.r, max(c.g, c.b)); if (p < 0.72) return c; float d = 0.28, n = 1.0 - d * d / (p + d - 0.72); c *= n / p; return mix(c, vec3(n), 1.0 - 1.0 / (0.15 * (p - n) + 1.0)); }
       void main(){
-        vec4 base = texture2D(map, vUv); vec3 c = base.rgb;
+        vec4 base = healed(map, vUv); vec3 c = base.rgb;
         if (cut > 0.5) c /= max(base.a, 0.001);
         if (nooks > 0.0) { float dark = mix(1.0, texture2D(nookMap, vUv).r, nooks); c *= pow(vec3(dark), vec3(0.8, 1.12, 1.2)); }
         if (blurred > 0.5) { vec4 s = texture2D(softMap, vUv); c = mix(c, s.rgb / max(s.a, 0.001), clamp(max(softness(vUv), 0.0) * 1.6, 0.0, 1.0)); }

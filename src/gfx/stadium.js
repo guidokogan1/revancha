@@ -98,7 +98,7 @@ function shafts(beams, tone) {
     const mesh = new T.Mesh(geometry, new T.ShaderMaterial({
       transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { tone: { value: new T.Color(tone) } },
       vertexShader: 'varying vec2 vUv; varying vec3 vN, vV; void main(){ vUv = uv; vN = normalize(normalMatrix * normal); vec4 v = modelViewMatrix * vec4(position, 1.0); vV = normalize(-v.xyz); gl_Position = projectionMatrix * v; }',
-      fragmentShader: 'varying vec2 vUv; varying vec3 vN, vV; uniform vec3 tone; void main(){ float soft = pow(abs(dot(normalize(vN), normalize(vV))), 2.2); gl_FragColor = vec4(tone * soft * pow(vUv.y, 1.6) * 0.16, 1.0); }',
+      fragmentShader: 'varying vec2 vUv; varying vec3 vN, vV; uniform vec3 tone; void main(){ float soft = pow(clamp(abs(dot(normalize(vN), normalize(vV))), 0.0001, 1.0), 2.2); gl_FragColor = vec4(tone * soft * pow(clamp(vUv.y, 0.0001, 1.0), 1.6) * 0.16, 1.0); }',
     }));
     mesh.position.copy(from);
     mesh.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), to.sub(from).normalize());

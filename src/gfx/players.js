@@ -264,7 +264,7 @@ function figureMaterial() {
         vec3 bleed = region == 0 ? pow(vec3(shut), vec3(0.62, 1.15, 1.3)) : vec3(shut);
         reflectedLight.indirectDiffuse *= bleed; reflectedLight.directDiffuse *= mix(vec3(1.0), bleed, 0.55); reflectedLight.indirectSpecular *= shut * shut; reflectedLight.directSpecular *= 1.0 - wet * 0.85;`)
       .replace('#include <opaque_fragment>', `
-        float edge = 1.0 - max(dot(normalize(vViewPosition), normal), 0.0);
+        float edge = clamp(1.0 - dot(normalize(vViewPosition), normal), 0.0001, 0.9999);
         float lit = smoothstep(-0.25, 0.75, normal.y) * occlusion;
         outgoingLight += diffuseColor.rgb * (region == 0 ? vec3(1.12, 0.96, 0.88) : vec3(1.0)) * uGlow * pow(1.0 - edge, 1.4) * mix(0.35, 1.0, occlusion);
         if (region == 0) outgoingLight += diffuseColor.rgb * vec3(0.5, 0.16, 0.08) * pow(edge, 2.0) * 0.55 * (1.0 - wet);

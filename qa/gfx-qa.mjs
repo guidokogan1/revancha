@@ -67,6 +67,48 @@ const pages = async () => {
   check('no errors in the pages', !errors.length, errors[0]);
 };
 
-await Promise.all([stadiums(), pages()]);
+const light = async () => {
+  const { tab, errors } = await open(phone);
+  await tab.evaluate(() => {
+    const half = (bits) => (bits & 0x7c00) === 0x7c00;
+    window.look = () => {
+      const engine = __t.gfx(), { main, plain } = engine.cinema, { width, height } = main, raw = new Uint16Array(width * height * 4), shown = new Uint8Array(width * height * 4);
+      engine.renderer.readRenderTargetPixels(main, 0, 0, width, height, raw);
+      engine.renderer.readRenderTargetPixels(plain, 0, 0, width, height, shown);
+      let broken = 0, sum = 0;
+      for (let i = 0; i < raw.length; i += 4) { if (half(raw[i]) || half(raw[i + 1]) || half(raw[i + 2])) broken++; sum += shown[i] + shown[i + 1] + shown[i + 2]; }
+      return { broken, shown, width, height, mean: sum / (width * height * 3) };
+    };
+  });
+  for (let i = 0; i < 6; i++) {
+    const seen = await tab.evaluate(async (at) => {
+      __t.startMatch({ ...__t.matchOpts(), st: __t.ST[at], grass: 0.8, crowd: 0.8 });
+      const { M } = __t; M.paused = true; let broken = 0;
+      for (let shot = 0; shot < 8; shot++) { for (let k = 0; k < 90; k++) M.step(1 / 60); M.draw(); broken += look().broken; }
+      return { id: M.st.id, broken };
+    }, i);
+    check(`${seen.id} has no broken pixels`, !seen.broken, `${seen.broken} in 8 pictures`);
+  }
+  const spill = await tab.evaluate(() => {
+    const engine = __t.gfx(), { M } = __t; let cone;
+    engine.scene.traverse((one) => { if (!cone && one.material && one.material.uniforms && one.material.uniforms.tone && one.geometry.type === 'CylinderGeometry') cone = one; });
+    const mine = cone.material, bad = mine.clone();
+    bad.uniforms.zero = { value: 0 }; bad.uniforms.on = { value: 0 };
+    bad.fragmentShader = 'uniform float zero, on; void main(){ if (on < 0.5 || fract(gl_FragCoord.x / 60.0) > 0.03) discard; gl_FragColor = vec4(vec3(zero / zero), 1.0); }';
+    cone.material = bad;
+    const now = performance.now.bind(performance), still = now(); performance.now = () => still;
+    const shoot = (on) => { bad.uniforms.on.value = on; M.draw(); return look(); };
+    shoot(0);
+    const clean = shoot(0), again = shoot(0), hurt = shoot(1);
+    performance.now = now; cone.material = mine;
+    const gaps = (one, two) => { let changed = 0, black = 0; for (let i = 0; i < one.shown.length; i += 4) { const gap = Math.max(...[0, 1, 2].map((c) => Math.abs(one.shown[i + c] - two.shown[i + c]))); if (gap > 24) changed++; if (two.shown[i] + two.shown[i + 1] + two.shown[i + 2] < 6 && one.shown[i] + one.shown[i + 1] + one.shown[i + 2] > 60) black++; } return { changed, black }; };
+    return { broken: hurt.broken, ...gaps(clean, hurt), control: gaps(clean, again) };
+  });
+  check('a broken pixel does not spread or turn black', spill.broken > 100 && spill.changed < spill.broken * 0.5 && !spill.black, `${spill.broken} broken on purpose, ${spill.changed} visible, ${spill.black} black, ${spill.control.changed} without any`);
+  check('no errors in the light check', !errors.length, errors[0]);
+};
+
+const only = process.argv[2];
+await Promise.all([['stadiums', stadiums], ['pages', pages], ['light', light]].filter(([name]) => !only || name === only).map(([, run]) => run()));
 await browser.close();
 process.exit(failed ? 1 : 0);

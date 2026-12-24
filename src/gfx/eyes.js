@@ -5,7 +5,7 @@ export const lidTop = (a) => EYE.y + 0.01 * a + 0.126 * arch(a + 0.05 * (1 - a *
 export const lidLow = (a) => EYE.y + 0.01 * a - 0.098 * arch(a - 0.05 * (1 - a * a), 0.52);
 const n = (v) => v.toFixed(4);
 export const FACE = `
-  float arch(float v, float power){ return pow(max(0.0, 1.0 - pow(abs(v), 2.3)), power); }
+  float arch(float v, float power){ return pow(max(0.0001, 1.0 - pow(max(abs(v), 0.0001), 2.3)), power); }
   float lidTop(float a){ return ${n(EYE.y)} + 0.01 * a + 0.126 * arch(a + 0.05 * (1.0 - a * a), 0.5); }
   float lidLow(float a){ return ${n(EYE.y)} + 0.01 * a - 0.098 * arch(a - 0.05 * (1.0 - a * a), 0.52); }
   float band(float v, float a, float b, float soft){ return smoothstep(a - soft, a + soft, v) * smoothstep(b + soft, b - soft, v); }
@@ -39,7 +39,7 @@ export const FACE = `
   void paintMouth(inout vec3 tone, vec3 p){
     vec2 q = vec2(p.x / uWide, p.y);
     if (p.z < 0.15 || abs(q.x) > 0.24 || abs(q.y - ${n(MOUTH)}) > 0.18) return;
-    float soft = max(length(vec2(dFdx(q.y), dFdy(q.y))) * 0.75, 0.0012), gape = uFace.w, wide = (0.09 + 0.034 * max(uFace.x, 0.0) + 0.018 * gape) * uMouth.x, r = clamp(q.x / wide, -1.0, 1.0), curve = 1.0 - r * r;
+    float soft = max(length(vec2(dFdx(q.y), dFdy(q.y))) * 0.75, 0.0012), gape = uFace.w, wide = (0.09 + 0.034 * max(uFace.x, 0.0) + 0.018 * gape) * uMouth.x, r = clamp(q.x / wide, -1.0, 1.0), curve = max(1.0 - r * r, 0.0001);
     float bend = (0.016 + 0.018 * uFace.x) * uMouth.y, line = ${n(MOUTH)} - bend * curve + bend * 0.6, inside = smoothstep(1.0, 0.96, abs(q.x) / wide);
     float drop = gape * 0.098 * pow(curve, 0.42), low = line - drop, plump = 0.021 * uMouth.z * pow(curve, 0.7);
     float lips = band(q.y, low - plump, line + plump * 0.55, soft + 0.004) * smoothstep(1.0, 0.8, abs(q.x) / wide);
