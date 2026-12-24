@@ -4,17 +4,17 @@ Bot plays as the user, 18 matches at three stadiums, plus AI-only matches and sc
 
 | Metric | Value | Target | Result |
 |---|---|---|---|
-| goalsPerMatch | 2.8 | 2 to 6 | pass |
-| shotsPerMatch | 9.1 | 8 to 24 | pass |
-| onTargetRate | 0.49 | 0.35 to 0.7 | pass |
-| passCompletion | 0.89 | 0.65 to 0.9 | pass |
-| botPossession | 0.63 | 0.35 to 0.65 | pass |
+| goalsPerMatch | 2.0 | 2 to 6 | pass |
+| shotsPerMatch | 8.1 | 8 to 24 | pass |
+| onTargetRate | 0.51 | 0.35 to 0.7 | pass |
+| passCompletion | 0.87 | 0.65 to 0.9 | pass |
+| botPossession | 0.64 | 0.35 to 0.65 | pass |
 | bunchingNearBall | 1.8 | 0 to 4 | pass |
 | stuckBalls | 0.0 | 0 to 0 | pass |
-| autoSwitchesPerMinute | 5.2 | 0 to 10 | pass |
-| restartsPerMatch | 3.0 | 0 to 14 | pass |
-| secondsToFirstShot | 15.2 | 0 to 25 | pass |
-| msPerStep | 0.04 | 0 to 0.6 | pass |
+| autoSwitchesPerMinute | 4.5 | 0 to 10 | pass |
+| restartsPerMatch | 2.7 | 0 to 14 | pass |
+| secondsToFirstShot | 19.9 | 0 to 25 | pass |
+| msPerStep | 0.05 | 0 to 0.6 | pass |
 
 ## Scenarios
 
@@ -31,36 +31,36 @@ Bot plays as the user, 18 matches at three stadiums, plus AI-only matches and sc
 - pass · shotButtonTapShoots: 20/20 quick TIRO taps in the rival half shot instead of passing
 - pass · idleStickMarksTheCarrier: 20/20 times the player closed on the carrier with the stick released (touch assist)
 - pass · holdBeforeTheBallStillKicks: 20/20 holds started before receiving still kicked on release
-- pass · mentalityChangesShape: average team depth 31.0 m defending vs 42.5 m attacking
+- pass · mentalityChangesShape: average team depth 32.7 m defending vs 41.8 m attacking
 - pass · kickHasAWindup: 20/20 passes left the foot a few frames after the press, not on it
 - pass · defenderTouchGivesCorner: 20/20 balls a defender put over his own goal line gave a corner
 - pass · sidelineGivesThrowIn: 20/20 balls over the sideline gave a throw-in with the ball over the thrower's head
 - pass · crossesGetHeaded: 20/20 crosses to an unmarked striker were headed
-- pass · slideTackleRuns: 60/100 TIRO presses 3 m from the carrier slid in and won or knocked the ball loose
+- pass · slideTackleRuns: 66/100 TIRO presses 3 m from the carrier slid in and won or knocked the ball loose
 - pass · keeperDivesToTheCorner: 20/20 shots to a corner made the keeper dive
 - pass · heldPassGoesThrough: 20/20 held passes went into the space ahead of the runner
 - pass · playStopsToDecide: 20/20 plays stood still for a second while waiting for the choice
-- pass · tapGoalOnlyAims: 20/20 taps on the goal aimed and waited, without shooting
-- pass · kickButtonShoots: 20/20 taps on Patear shot
-- pass · releaseNeverShoots: 20/20 drags released on the goal kept aiming, and a tap on the grass went back
+- pass · holdingTheGoalOnlyAims: 20/20 held presses on the goal kept aiming, without shooting
+- pass · longerHoldKicksHarder: 20/20 releases shot, and holding half a second and a second made the ball clearly faster each time
+- pass · leavingTheGoalCancels: 20/20 presses that left the goal did nothing, and coming back started the power again
 - pass · runReachesThePoint: 20/20 runs of 38 m ended on the chosen spot with a rival alongside
 - pass · tapStopsTheRun: 20/20 taps during a run stopped it to decide
-- pass · twoTapsPass: 20/20 first taps chose a teammate and second taps reached him
+- pass · oneTapPasses: 20/20 taps passed to the teammate, and a press that slid off him did nothing
 - pass · dragRuns: 20/20 drags ran with the ball to where the finger was lifted
 - pass · shortDragCancels: 20/20 drags brought back to the player did nothing
 - pass · tapInDefenceSlides: 20/20 taps while defending sent a player into a slide
 - pass · challengesRunToTheEnd: 6/6 challenges set up, ran without input and ended
-- pass · cpuGetsHarder: bot goal difference 0.7 against the first CPU vs -3.5 against the last
+- pass · cpuGetsHarder: bot goal difference 2.2 against the first CPU vs -4.0 against the last
 
 ## By case
 
 | Stadium | Mode | Mentality | Goals | Bot score | Shots | Pass % | Bot possession | Bunching | Tackle win | Depth |
 |---|---|---|---|---|---|---|---|---|---|---|
-| potrero | bot | 0 | 3.7 | 1-2 2-3 0-3 1-2 1-3 1-3 | 9.2 | 89 | 59 | 1.9 | 17 | 30.3 |
-| potrero | ai | 0 | 1.7 | 0-1 0-4 0-0 | 8.0 | 92 | 48 | 1.9 | 19 | 32.3 |
-| municipal | bot | 0 | 2.5 | 1-2 1-2 1-2 1-1 0-1 1-2 | 8.0 | 90 | 65 | 1.8 | 17 | 31.2 |
-| municipal | ai | 0 | 1.7 | 1-1 0-1 1-1 | 9.0 | 92 | 51 | 1.9 | 27 | 27.9 |
-| coloso | bot | 0 | 2.3 | 3-2 1-1 0-0 1-1 1-3 0-1 | 10.2 | 87 | 64 | 1.8 | 22 | 28.0 |
-| coloso | ai | 0 | 2.7 | 0-3 1-2 0-2 | 8.7 | 90 | 43 | 2.0 | 27 | 33.2 |
-| municipal | bot | -1 | 2.0 | 1-0 0-2 1-3 0-1 0-1 1-2 | 6.7 | 88 | 66 | 1.8 | 17 | 28.2 |
-| municipal | bot | 1 | 2.2 | 2-2 0-0 0-0 2-2 0-3 0-2 | 8.7 | 82 | 53 | 2.0 | 24 | 33.3 |
+| potrero | bot | 0 | 1.3 | 1-2 1-1 0-1 0-0 0-0 1-1 | 6.8 | 90 | 70 | 1.8 | 22 | 29.1 |
+| potrero | ai | 0 | 0.33 | 0-0 0-0 0-1 | 7.0 | 86 | 42 | 1.9 | 31 | 29.8 |
+| municipal | bot | 0 | 1.3 | 1-0 1-3 0-2 0-0 0-1 0-0 | 7.8 | 87 | 62 | 1.8 | 18 | 28.2 |
+| municipal | ai | 0 | 3.3 | 0-1 1-3 1-4 | 8.7 | 87 | 41 | 2.0 | 29 | 31.8 |
+| coloso | bot | 0 | 3.3 | 2-3 1-2 0-2 1-3 0-3 1-2 | 9.5 | 82 | 60 | 1.8 | 19 | 28.5 |
+| coloso | ai | 0 | 2.3 | 0-2 1-2 0-2 | 10.3 | 92 | 46 | 1.9 | 29 | 35.5 |
+| municipal | bot | -1 | 1.8 | 0-1 1-1 0-1 0-3 1-2 0-1 | 8.2 | 85 | 62 | 1.8 | 20 | 25.2 |
+| municipal | bot | 1 | 4.5 | 2-2 3-4 1-1 2-3 2-4 0-3 | 9.5 | 88 | 57 | 2.0 | 18 | 33.8 |

@@ -89,7 +89,23 @@ const report = await tab.evaluate(({ matches }) => {
     const list = Array.from({ length: 60 }, () => play('sensible', 1, chOpts(c)));
     return { id: c.id, scored: list.filter((item) => item.gf > (c.score ? c.score[0] : 0)).length, stuck: list.filter((item) => item.stuck).length };
   });
-  return { sensible: summarise('sensible', 0), random: summarise('random', 0), harder: summarise('sensible', 2), challenges };
+  const strike = (aim, pow) => {
+    let goals = 0;
+    for (let n = 0; n < 200; n++) {
+      const match = new Match(document.createElement('canvas'), { st: ST[1], grass: 0.7, crowd: 0.5, home: homeTeam(), away: cpuRival(0, n % 5), len: 120, scheme: 'jug' });
+      match.pause = 0;
+      match.ps.forEach((p, i) => { if (!p.gk) { p.x = 30; p.y = 5 + i * 5; } });
+      const shooter = match.ps.find((p) => p.t === 0 && p.r === 'DEL');
+      shooter.x = 84; shooter.y = 32;
+      Object.assign(match.ball, { owner: shooter, x: 84.6, y: 32, z: 0 });
+      match.startPlay('atk'); match.decide(shooter); match.playShot(aim, pow);
+      for (let k = 0; k < 200 && !match.score[0] && match.mode === 'atk'; k++) match.step(frame);
+      goals += match.score[0];
+    }
+    return goals / 200;
+  };
+  const strikes = { softMiddle: strike(32, 0.25), hardMiddle: strike(32, 0.8), softCorner: strike(28.6, 0.25), hardCorner: strike(28.6, 0.8), wildCorner: strike(28.6, 1) };
+  return { strikes, sensible: summarise('sensible', 0), random: summarise('random', 0), harder: summarise('sensible', 2), challenges };
 }, { matches });
 await browser.close();
 
@@ -101,6 +117,8 @@ check('a match has between 6 and 13 separate key plays', between(s.atk + s.def -
 check('a match takes two to four minutes with 1.6 s of thinking', between(s.real, 100, 240), `${Math.round(s.real)} s`);
 check('sensible choices score 1.5 to 4.5 goals', between(s.gf, 1.5, 4.5), `${s.gf} for, ${s.ga} against`);
 check('random choices score less than half as much', r.gf < s.gf * 0.5, `${r.gf} vs ${s.gf}`);
+const { strikes } = report;
+check('a hard shot to the corner scores most, and a soft one down the middle is easy to save', strikes.hardCorner > 0.5 && strikes.softMiddle < 0.35 && strikes.hardCorner > strikes.hardMiddle * 1.4 && strikes.hardCorner > strikes.softCorner * 1.15 && strikes.wildCorner < strikes.hardCorner + 0.05, JSON.stringify(strikes));
 check('a defence gives at least one chance to slide, and the window is not always open', s.slides / s.def >= 1 && s.windowShare < 0.6, `${(s.slides / s.def).toFixed(1)} chances per defence, open ${Math.round(s.windowShare * 100)}% of the time`);
 check('a well timed slide wins the ball at least four times in ten', s.won / (s.slides || 1) >= 0.4, `${s.won} won of ${s.slides} slides per match`);
 check('a stronger rival wins more', report.harder.wins <= s.wins, `${report.harder.wins} vs ${s.wins} wins of ${matches}`);

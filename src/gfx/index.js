@@ -242,7 +242,7 @@ class Engine {
       actor.group.visible = !person.out;
       if (person.out) return;
       actor.group.position.set(person.x, 0, person.y);
-      const { act } = person, aiming = frozen && person === match.ctrl && match.aim && match.aim.on;
+      const { act } = person, aiming = frozen && person === match.ctrl && !!match.aim;
       if (frozen && !aiming && !this.fresh && actor.posed) { actor.posed = true; return; }
       if (aiming) actor.turn(W - person.x, match.aim.y - person.y, clock);
       else if (act && act.k == 'slide') actor.turn(act.dx, act.dy, dt * 3);
@@ -444,16 +444,17 @@ class Engine {
         marks.ring(other.x, other.y, picked ? 2.1 + pulse : 1.8, picked ? GOLD : '#ffffff', picked ? 0.34 : 0.2, picked ? 1 : 0.85);
       });
       if (match.sel) {
-        const risk = match.laneRisk(player, match.sel);
-        marks.arrow(player.x, player.y, match.sel.x, match.sel.y, risk > 0.6 ? '#ff6b5e' : GOLD, { thick: 0.26, dash: risk > 0.6 ? 1.6 : 0 });
+        const lead = match.passPower(), risk = match.laneRisk(player, match.sel, lead), spot = match.leadSpot(player, match.sel, lead);
+        if (lead) marks.ring(spot.x, spot.y, 1.5, GOLD, 0.26);
+        marks.arrow(player.x, player.y, spot.x, spot.y, risk > 0.6 ? '#ff6b5e' : GOLD, { thick: 0.26, dash: risk > 0.6 ? 1.6 : 0 });
       }
-      if (match.press && match.press.moved && !player.set && !match.aim) {
+      if (match.press && match.press.moved && !match.press.mate && match.press.from == 'grass' && !player.set) {
         const to = match.runEnd(match.press.x, match.press.y);
         marks.arrow(player.x, player.y, to.x, to.y, GOLD, { thick: 0.28, dash: 1.8, shift: calm ? 0 : now * 5 });
         marks.ring(to.x, to.y, 1.8, GOLD, 0.26);
       }
-      if (match.canAim(player)) marks.goal(match.aim ? 0.3 : calm ? 0.45 : 0.36 + Math.sin(now * 5) * 0.2);
-      if (match.aim && match.aim.on) {
+      if (match.canAim(player)) marks.goal(match.aim ? 0.3 : match.goalOn ? 0.75 : calm ? 0.45 : 0.36 + Math.sin(now * 5) * 0.2);
+      if (match.aim) {
         const spread = match.aimError(player, match.aimPower()), far = W - player.x;
         marks.cone(player.x, player.y, W, match.aim.y - far * spread, W, match.aim.y + far * spread, GOLD);
       }

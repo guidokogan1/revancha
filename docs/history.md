@@ -401,3 +401,16 @@ Guido: "el motor tiene que ser realmente increíble, tiene que andar muy sólido
 - Engine: the camera, the turn of a player, the slide after a tackle and the pause before a restart advanced per frame. They now advance by time, and the match runs in steps of at most 1/90 s, so a slow phone and a fast one play the same (`qa/rate-qa.mjs`).
 - `qa/screens-qa.mjs` also measures 844×390, text or buttons that leave their panel, and a main button below the fold.
 - Not verified: a physical phone. Frame rate has only been measured with software rendering.
+
+## Hold to kick harder (2026-12-24)
+
+Guido: "un poquito raro el partido [...] ¿cómo le pego con más potencia o menos potencia? [...] Le pegué 2 veces y me atajó los dos tiros el arquero. Y después me cagaron a goles".
+
+- **Measured first.** Six of ten shots of a random player were saved and one of four went in: the rival keeper had a hidden bonus in key plays. On a computer the default was the full keyboard scheme, where a new player won 1 of 40 matches and the mouse did nothing.
+- **The shot:** hold the goal, let go. Strength goes from Suave to Bombazo; past the white mark it can fly over or wide. The Patear panel and its swinging bar are gone.
+- **The pass:** one tap instead of two. Holding sends it into space.
+- **The keeper:** corner and speed beat him. From 16 m with no defenders in the way, hard to the corner scores about two of three and soft down the middle about one of six. He decides at the kick, so a beaten keeper is late or guesses wrong.
+- **A shot that misses** keeps flying before the goal kick, with its reason on screen.
+- **Key plays are the default everywhere;** the full keyboard scheme is still in the options and its first divisions are softer.
+- **Mouse:** the pointer shows what a click would do.
+- The numbers come from simulated players, not from people.

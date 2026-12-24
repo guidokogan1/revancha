@@ -21,7 +21,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 |---|---|
 | `node qa/flow-qa.mjs` | The whole game flow: onboarding, practice, league, cups, events, squad, market, stadium, inbox, wipe |
 | `node qa/play-qa.mjs` | The match engine: 11 metrics and the scenarios of the match and the key plays |
-| `node qa/touch-qa.mjs` | Key plays with real taps and clicks at 3 sizes: aiming waits, Volver, Patear, runs that reach the spot, braking, page errors |
+| `node qa/touch-qa.mjs` | Key plays with real taps and clicks at 3 sizes: holding the goal fills the power, leaving it cancels, letting go shoots, one tap passes, runs that reach the spot, braking, page errors |
 | `node qa/rate-qa.mjs` | The camera, a slide, a turn and the ball give the same result at 30, 60 and 120 fps. |
 | `node qa/screens-qa.mjs` | 16 states at 320, 390, 844×390 and 1440: sideways scroll, touch targets under 44, labels that wrap, clipped text, contrast, overlapping buttons. Writes `qa/screens-report.md`. `SHOTS=<dir>` saves the screenshots |
 | `node qa/motion-qa.mjs` | The bodies: feet slipping or sinking in the grass, air time, knees, lean and arms from walk to sprint, joint limits, jumps between poses, kicks that differ from each other. `TABLE=1` prints the numbers |
@@ -139,3 +139,10 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 
 **R15. Review where Guido looks: the artifact link and screenshots at 390 and 1440.**
 - **Status:** Guido, 21/12 ("Abrimelo en un artifact... no puedo verlo desde el celu").
+
+**R19. One rule for every kick: hold longer, kick harder.**
+- **What:** press the goal, a teammate, or X, Space and TIRO; the time held is the strength. Letting go kicks, sliding off cancels. The strength, the path of the ball and the risk are drawn before letting go.
+- **Why:** Guido: "¿cómo le pego con más potencia o menos potencia a la pelota? [...] Tiene que sentirse natural cada clic, cada tapeo".
+- **Also:** strength and corner decide the goal, and the message says why a shot failed ("Al medio, la atajó", "Muy despacio, la atajó", "Muy fuerte, se fue"). A beaten keeper dives late or the wrong way.
+- **Status:** the request is Guido's, 24/12; the gesture is a proposal.
+- **Check:** `plays-qa` (strikes), `play-qa` (`longerHoldKicksHarder`, `leavingTheGoalCancels`, `oneTapPasses`), `touch-qa`.

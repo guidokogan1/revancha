@@ -81,7 +81,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     };
     const originalTackle = match.tackle.bind(match);
     match.tackle = (...args) => { stats.tackles++; const won = originalTackle(...args); if (won) stats.tacklesWon++; return won; };
-    match.say = (message) => { if (/atajada|arquero/i.test(message)) stats.saves++; };
+    match.say = (message) => { if (/atajada|ataj|sacó el arquero/i.test(message)) stats.saves++; };
 
     const drive = (dt) => {
       const ctrl = match.ctrl;
@@ -409,16 +409,17 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       };
       const g = plays(); const aimer = holdBall(g, 78, 32);
       const lane = i % 2 ? 34 : 30, wait = (m, count) => { for (let k = 0; k < count; k++) m.step(1 / 60); };
-      g.keyDown(W - 1, lane); g.keyUp(4); wait(g, 90);
+      const strike = (hold) => { const m = plays(); holdBall(m, 78, 32); m.keyDown(W - 1, lane); wait(m, hold); const waited = m.deciding && !!m.aim && !m.ball.shot; m.keyUp(); for (let k = 0; k < 40 && !m.ball.shot; k++) m.step(1 / 60); return [waited, m.ball.shot ? hyp(m.ball.vx, m.ball.vy) : 0]; };
+      g.keyDown(W - 1, lane); wait(g, 90);
       if (g.deciding && g.aim && !g.ball.shot) heldFire++;
-      g.kickNow(); for (let k = 0; k < 40 && !g.ball.shot; k++) g.step(1 / 60);
-      if (g.ball.shot) tapShot++;
+      const speeds = [0, 30, 60].map(strike);
+      if (speeds.every(([waited, speed]) => waited && speed) && speeds[1][1] > speeds[0][1] * 1.25 && speeds[2][1] > speeds[1][1] * 1.2) tapShot++;
 
       const dg = plays(); const dragger = holdBall(dg, 72, 32);
-      dg.keyDown(dragger.x, dragger.y); dg.keyMove(85, 32, true); dg.keyMove(W - 1, lane, true); wait(dg, 30); dg.keyUp(4); wait(dg, 60);
-      const safe = dg.deciding && dg.aim && !dg.ball.shot;
-      dg.keyDown(dragger.x, dragger.y); wait(dg, 90); dg.keyUp(4);
-      if (safe && dg.deciding && !dg.aim && !dragger.run) dragAim++;
+      dg.keyDown(W - 1, lane); wait(dg, 30); dg.keyMove(80, 32, true); dg.keyUp(); wait(dg, 60);
+      const safe = dg.deciding && !dg.aim && !dg.ball.shot && !dragger.run;
+      dg.keyDown(W - 1, lane); dg.keyMove(80, 32, true); dg.keyMove(W - 1, lane, true); wait(dg, 5);
+      if (safe && dg.deciding && dg.aim && dg.aim.t < 0.1) dragAim++;
 
       const far = plays(); const back = holdBall(far, 30, 32);
       far.keyDown(66, 20); far.keyUp(4);
@@ -434,8 +435,8 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       const mate = h.ps.find((p) => p.t === 0 && !p.gk && p !== own); mate.x = 66; mate.y = 26;
       const time = h.time; for (let k = 0; k < 60; k++) h.step(1 / 60);
       if (h.time === time) frozen++;
-      h.keyDown(mate.x, mate.y); h.keyUp(5); const waited = h.deciding && h.sel === mate;
-      h.keyDown(mate.x, mate.y); h.keyUp(5);
+      h.keyDown(mate.x, mate.y); h.keyMove(50, 50, true); h.keyUp(); const waited = h.deciding && !h.sel && !own.run;
+      h.keyDown(mate.x, mate.y); h.keyUp();
       let reached = false; for (let k = 0; k < 150 && !reached; k++) { h.step(1 / 60); if (h.ball.owner === mate) reached = true; }
       if (waited && reached) tapPass++;
 
@@ -461,12 +462,12 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.keeperDivesToTheCorner = { ok: dive >= 16, detail: `${dive}/20 shots to a corner made the keeper dive` };
     out.heldPassGoesThrough = { ok: through >= 16, detail: `${through}/20 held passes went into the space ahead of the runner` };
     out.playStopsToDecide = { ok: frozen === 20, detail: `${frozen}/20 plays stood still for a second while waiting for the choice` };
-    out.tapGoalOnlyAims = { ok: heldFire === 20, detail: `${heldFire}/20 taps on the goal aimed and waited, without shooting` };
-    out.kickButtonShoots = { ok: tapShot === 20, detail: `${tapShot}/20 taps on Patear shot` };
-    out.releaseNeverShoots = { ok: dragAim === 20, detail: `${dragAim}/20 drags released on the goal kept aiming, and a tap on the grass went back` };
+    out.holdingTheGoalOnlyAims = { ok: heldFire === 20, detail: `${heldFire}/20 held presses on the goal kept aiming, without shooting` };
+    out.longerHoldKicksHarder = { ok: tapShot === 20, detail: `${tapShot}/20 releases shot, and holding half a second and a second made the ball clearly faster each time` };
+    out.leavingTheGoalCancels = { ok: dragAim === 20, detail: `${dragAim}/20 presses that left the goal did nothing, and coming back started the power again` };
     out.runReachesThePoint = { ok: fullRun === 20, detail: `${fullRun}/20 runs of 38 m ended on the chosen spot with a rival alongside` };
     out.tapStopsTheRun = { ok: braked === 20, detail: `${braked}/20 taps during a run stopped it to decide` };
-    out.twoTapsPass = { ok: tapPass >= 16, detail: `${tapPass}/20 first taps chose a teammate and second taps reached him` };
+    out.oneTapPasses = { ok: tapPass >= 16, detail: `${tapPass}/20 taps passed to the teammate, and a press that slid off him did nothing` };
     out.dragRuns = { ok: dragRun >= 17, detail: `${dragRun}/20 drags ran with the ball to where the finger was lifted` };
     out.shortDragCancels = { ok: cancelled === 20, detail: `${cancelled}/20 drags brought back to the player did nothing` };
     out.tapInDefenceSlides = { ok: gestDefend >= 18, detail: `${gestDefend}/20 taps while defending sent a player into a slide` };

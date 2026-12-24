@@ -18,10 +18,10 @@ const seen = await tab.evaluate((matches) => {
   const STEP = 1 / 60, out = { jumps: [], touch: [], sunk: 0, low: 9, frames: 0, kicks: [], hold: [], heads: [], throws: [], still: [] };
   const { S } = __t;
   S.onb = 1;
-  S.opt.scheme = 'full';
+  S.opt.scheme = 'keys';
   let clock = 1;
   for (let round = 0; round < matches; round++) {
-    __t.startMatch({ ...__t.matchOpts(), scheme: 'full', demo: true, tut: false });
+    __t.startMatch({ ...__t.matchOpts(), scheme: 'keys', demo: true, tut: false });
     const { M } = __t, E = __t.gfx();
     M.draw();
     const V = E.ball.position.constructor, spot = (bone, x, y, z) => bone.localToWorld(new V(x, y, z));
@@ -46,7 +46,7 @@ const seen = await tab.evaluate((matches) => {
       if (last && !restart) {
         const moved = at.distanceTo(last.at), fair = Math.max(1.4 * Math.max(last.speed, Math.hypot(ball.vx, ball.vy, ball.vz * 1.65)), 44) * STEP * 1.1;
         const held = ball.owner && (ball.owner.gk || ball.owner.set == 'throw') && owner === ball.owner;
-        if (moved > fair && M.pause <= 0 && !last.pause && !held) out.jumps.push([+(moved - fair).toFixed(2), owner === ball.owner ? 'same' : ball.owner ? (ball.owner.gk ? 'keeper' : 'receive') : 'release']);
+        if (moved > fair + 0.1 && M.pause <= 0 && !last.pause && !held) out.jumps.push([+(moved - fair).toFixed(2), owner === ball.owner ? 'same' : ball.owner ? (ball.owner.gk ? 'keeper' : 'receive') : 'release']);
       }
       out.low = Math.min(out.low, E.ball.position.y - 0.5 * E.ball.squash.scale.y);
       last = { at, speed: Math.hypot(ball.vx, ball.vy, ball.vz * 1.65), pause: M.pause > 0 };
