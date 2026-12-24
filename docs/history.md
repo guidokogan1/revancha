@@ -316,3 +316,13 @@ Zoorito's method brought over: a handbook of rules with reasons and checks, the 
 - Second economy run, three careers: still champion of the top division after 162 to 173 matches, but the cash at the end is $7M to $9M instead of $25M to $33M, it never goes red, and fans sit between 30% and 80% instead of a flat 100%. Money still stops binding around division 5. Promotion pace did not change; that is the rivals' strength, not the economy.
 - Stronger tops of the table, approved by Guido: a rival's offset over the division average grows with the division, `roff(d,o) = o + (o>0 ? o·d·0.12 : 0) + d·0.3`. Division 1 stays as it was (offsets −4 to +4); in the top division they run from −1 to +11. Third economy run: champion of the top division after 202, 202 and 252 matches (it was 162 to 173), about two seasons per division from the middle on, first division still won in one or two.
 - `vercel.json` added for a personal Vercel import of `guidokogan1/revancha`: build `node tools/bundle.mjs`, output `dist`, no install step.
+
+## Key plays (2026-12-24)
+
+Guido: "se siente rara en mobile sobre todo [...] En gestos se siente como que va automático" and "no jugar literalmente todo el partido sino las jugadas clave [...] Y lo demás se simula pero te va contando y mostrando en velocidad rápida". Then: "se tiene que ver btw la decision eh [...] le pegué al arco y ? Fue gol?".
+
+- The old gestures are gone. "Jugadas clave" is the default on touch and optional on desktop; the joystick and the keyboard still play the whole match. A saved `gest` option opens as key plays.
+- The match runs at 4x with a caption line until your team attacks past x=52 or the rival enters your half. Then it slows down, and on the ball it stops and darkens: two taps on a teammate pass, a drag runs, a hold aims and shoots on release. In defence the team marks alone and one tap slides; the ring turns gold when the slide can win the ball.
+- After every choice the action plays out at normal speed with its trail on the grass, and the result is written on screen before the match speeds up again. `plays-qa.mjs` fails if a shot ends without a result.
+- On an upright phone the match is drawn sideways (`#match.rot`), attacking left to right, with the camera on the ball (`keyCam`: 38 m tall in attack, 42 in defence, 52 in the fast part). Pointer positions go through `loc()`.
+- Measured with bots (12 matches): about 11 separate plays and 3 minutes per match; sensible choices score 3 goals, random ones 1. "Contragolpe" is the hardest challenge for the bot (1 to 3 of 12).

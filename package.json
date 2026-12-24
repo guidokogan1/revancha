@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node tools/bundle.mjs",
     "serve": "python3 -m http.server 3000 --directory src --bind 127.0.0.1",
-    "qa": "node qa/ds-check.mjs && node qa/flow-qa.mjs && node qa/screens-qa.mjs && node qa/play-qa.mjs",
+    "qa": "node qa/ds-check.mjs && node qa/flow-qa.mjs && node qa/screens-qa.mjs && node qa/play-qa.mjs && node qa/plays-qa.mjs 12",
+    "qa:plays": "node qa/plays-qa.mjs 12",
     "qa:flow": "node qa/flow-qa.mjs",
     "qa:screens": "node qa/screens-qa.mjs",
     "qa:play": "node qa/play-qa.mjs",
