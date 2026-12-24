@@ -338,7 +338,8 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.mentalityChangesShape = { ok: attack - defend > 6, detail: `average team depth ${defend.toFixed(1)} m defending vs ${attack.toFixed(1)} m attacking` };
 
     const steps = (m, n) => { for (let k = 0; k < n; k++) m.step(1 / 60); };
-    let windup = 0, corner = 0, throwIn = 0, header = 0, slide = 0, dive = 0, through = 0, tapPass = 0, keeperPick = 0, frozen = 0, cancelled = 0, dragAim = 0, dragRun = 0, tapShot = 0, heldFire = 0, fullRun = 0, braked = 0;
+    const seen = [];
+    let windup = 0, corner = 0, throwIn = 0, header = 0, slide = 0, dive = 0, through = 0, tapPass = 0, keeperPick = 0, hugged = 0, skipped = 0, frozen = 0, cancelled = 0, dragAim = 0, dragRun = 0, tapShot = 0, heldFire = 0, fullRun = 0, braked = 0;
     for (let i = 0; i < 20; i++) {
       match = make(); settle(match); match.human(1 / 60);
       const kicker = match.ctrl; match.inp.passPress = 1; match.step(1 / 60);
@@ -447,6 +448,18 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       const goalX = runner2.x + 12; for (let k = 0; k < 240 && !r.deciding; k++) r.step(1 / 60);
       if (r.deciding && hyp(runner2.x - goalX, runner2.y - 28) < 1.5) dragRun++;
 
+      const joy = plays(); joy.pause = 0;
+      const scorer = joy.ps.filter((p) => p.t === 0 && !p.gk)[i % 4]; joy.ps.filter((p) => p.t === 0 && !p.gk).forEach((p, n) => { p.x = 46 + n * 8; p.y = 10 + ((i * 7 + n * 17) % 45); }); scorer.x = 70 + (i % 5) * 6; scorer.y = 6 + (i * 13) % 52;
+      Object.assign(joy.ball, { owner: null, x: 101, y: 32, z: 0, vx: 0, vy: 0, vz: 0, lock: scorer, inGoal: 1 });
+      joy.goalScored(0);
+      while (joy.cele > 1) joy.step(1 / 60);
+      const close = joy.ps.filter((p) => p.t === 0 && !p.gk && p !== scorer && hyp(p.x - scorer.x, p.y - scorer.y) < 4).length;
+      seen.push(close);
+      if (joy.hero === scorer && close >= 3 && !joy.ps.some((p) => p !== scorer && p.y > scorer.y + 1.2 && Math.abs(p.x - scorer.x) < 1.5 && p.y < scorer.y + 6)) hugged++;
+      const brief = plays(); brief.pause = 0; Object.assign(brief.ball, { owner: null, lock: brief.ps.find((p) => p.t === 0 && !p.gk), inGoal: 1 }); brief.goalScored(0);
+      for (let k = 0; k < 60; k++) brief.step(1 / 60);
+      brief.keyDown(50, 50); for (let k = 0; k < 30; k++) brief.step(1 / 60);
+      if (brief.cele <= 0) skipped++;
       const e = plays(); e.pause = 0; e.time = 30; e.startPlay('def');
       const striker = e.ps.find((p) => p.t === 1 && p.r === 'DEL'), up = i % 2 ? 1 : -1;
       e.ps.forEach((p) => { if (!p.gk) p.x = 50; }); striker.x = 20; striker.y = 32;
@@ -473,6 +486,8 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.oneTapPasses = { ok: tapPass >= 16, detail: `${tapPass}/20 taps passed to the teammate, and a press that slid off him did nothing` };
     out.dragRuns = { ok: dragRun >= 17, detail: `${dragRun}/20 drags ran with the ball to where the finger was lifted` };
     out.shortDragCancels = { ok: cancelled === 20, detail: `${cancelled}/20 drags brought back to the player did nothing` };
+    out.goalsAreCelebrated = { ok: hugged >= 18, detail: `${hugged}/20 scorers ended with three mates around and nobody in front, ${seen.join(' ')}` };
+    out.aTapEndsTheParty = { ok: skipped === 20, detail: `${skipped}/20 taps went on to the kick-off` };
     out.chosenSideDecidesTheSave = { ok: keeperPick >= 16, detail: `${keeperPick}/20 shots were saved on the right side and went in on the wrong one` };
 
     let chRuns = 0;

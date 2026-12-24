@@ -455,3 +455,12 @@ Guido: "Lo probé y se sigue sintiendo muy complejo como que juego un partido y 
 - **Turns:** never more than two rival plays in a row.
 - **After:** about 21 choices, 110 s, 2.2 goals for (`plays-qa`, 24 matches). Handbook R20 rewritten, R22 new.
 - **Not known yet:** whether it feels lighter to a person. Only Guido can tell.
+
+## Goals worth scoring (2026-12-24)
+
+Guido, on the lighter match: "Mucho mejor, seguí".
+
+- **Celebration** (handbook R23): run, hug, close camera, wipe to the kick-off. 4.8 s for ours, 3 s for theirs, one tap skips it.
+- **Shots from far** were too good: a random shot from 42 m went in 16% of the time (12% after). Random choices now score about a quarter of what sensible ones do; before it was about half.
+- **Every shot says how it ended.** One in about a hundred ended silent, when the rebound fell to a mate behind.
+- **Ball at the feet:** a cap on how far it can move between two frames. The longest jump seen went from 0.4 m to 0.16 m.

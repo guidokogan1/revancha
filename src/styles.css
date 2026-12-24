@@ -457,6 +457,8 @@ kbd{font:700 var(--t-xs)/1 var(--tx);background:var(--ink3);color:var(--white);b
 .goal small{font:700 var(--t-m)/1.1 var(--tx)}
 .curtain{position:absolute;inset:0;z-index:4;pointer-events:none;display:none;overflow:hidden}
 .curtain.on{display:block}
+.wipe{position:absolute;inset:0 -30%;background:var(--club);border-inline:14px solid var(--ink);animation:wipe .68s cubic-bezier(.6,0,.4,1) both}
+@keyframes wipe{0%{transform:translateX(-115%) skewX(-12deg)}42%,56%{transform:translateX(0) skewX(-12deg)}100%{transform:translateX(115%) skewX(-12deg)}}
 .half{position:absolute;top:0;bottom:0;width:58%;display:grid;place-content:center;justify-items:center;gap:var(--sp3);text-align:center}
 .half .crest{width:clamp(72px,22vh,150px);animation:pop .4s var(--pop) .25s both}
 .half b{font:italic 900 var(--t-xl)/.95 var(--tx);font-stretch:76%;max-width:9em;text-wrap:balance}

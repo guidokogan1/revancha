@@ -172,9 +172,12 @@ class Engine {
     if (match.demo) {
       const sway = calm ? 0.2 : Math.sin(performance.now() / 9000) * 0.42;
       goal = { x: 50, z: portrait ? 24 : 26, y: portrait ? 4 : 5, dist: portrait ? 150 : 112, tilt: portrait ? 0.44 : 0.36, yaw: sway };
+    } else if (match.cele > 0 && match.hero && match.scene && match.party > 0.95) {
+      const { hero } = match;
+      goal = { x: hero.x, z: hero.y - 0.6, y: 2.2, dist: 27, tilt: 0.2, yaw: calm ? 0 : (hero.x > 50 ? -1 : 1) * clamp(0.34 - (match.party - 0.95) * 0.09, 0, 0.34) };
     } else if (match.cele > 0) {
-      const side = match.ball.x > 50 ? 1 : -1, turn = calm ? 0.35 : 0.2 + (2.4 - match.cele) * 0.16;
-      const hero = match.ps.find((p) => p === match.ball.lock) || match.ps.find((p) => p.t === match.celeTeam && !p.gk);
+      const side = match.ball.x > 50 ? 1 : -1, turn = calm ? 0.35 : 0.2 + (match.party || 0) * 0.16;
+      const hero = match.hero || match.ps.find((p) => p === match.ball.lock) || match.ps.find((p) => p.t === match.celeTeam && !p.gk);
       goal = { x: lerp(hero ? hero.x : match.ball.x, side > 0 ? 96 : 4, 0.35), z: lerp(hero ? hero.y : 32, 32, 0.3), y: 3.4, dist: 54, tilt: 0.24, yaw: -side * turn };
     } else {
       const dist = this.height / (2 * Math.tan((FOV * Math.PI) / 360) * plan.s);
@@ -185,6 +188,7 @@ class Engine {
       const { x, z, ...rest } = this.frameChoice(match, goal);
       goal = { ...rest, x: x + match.peek.x, z: z + match.peek.y };
     }
+    if (match.cut) { match.cut = false; this.fresh = true; this.confetti.uniforms.age.value = 99; }
     const ease = this.fresh || calm && match.cele <= 0 ? 1 : 1 - Math.exp(-dt * (match.cele > 0 ? 2.6 : 6));
     ['x', 'z', 'y', 'dist', 'tilt', 'yaw'].forEach((key) => { view[key] = lerp(view[key], goal[key], ease); });
     this.fresh = false;
@@ -256,8 +260,8 @@ class Engine {
       const party = match.cele > 0 && !person.ref;
       actor.pose({
         speed: Math.hypot(vx, vy), velocity: { x: vx, y: vy }, act: person.act, stun: person.stun, ballZ: ball.z,
-        gaze: Math.abs(wanted) > 9 ? 0 : gaze, nod: near < 1.6 && ball.owner === person ? 0.28 : 0, alert: person.ref ? 0.1 : clamp(1.25 - near / 34, 0.15, 1),
-        cheer: party && person.t === match.celeTeam && !(match.cele > 2.05 && person === ball.lock), lead: person === ball.lock, mood: party && person.t !== match.celeTeam ? 'sad' : '',
+        gaze: party && person.t === match.celeTeam || Math.abs(wanted) > 9 ? 0 : gaze, nod: near < 1.6 && ball.owner === person ? 0.28 : 0, alert: person.ref ? 0.1 : clamp(1.25 - near / 34, 0.15, 1),
+        cheer: party && person.t === match.celeTeam && !(match.party < 0.4 && person === match.hero), lead: person === match.hero, mood: party && person.t !== match.celeTeam ? 'sad' : '',
         hold: person.set == 'throw', carry: person.gk && ball.owner === person, cock: aiming ? match.aimPower() : null, punt: !!person.gk, ballAt: this.seat && { x: this.seat.x, y: this.seat.y, z: this.seat.z, r: 0.5 * this.ball.steady.scale.x }, ...this.jumpFor(match, person),
       }, aiming ? clock : dt, now);
       actor.posed = true;
@@ -361,6 +365,8 @@ class Engine {
     this.push.lerp(round.sub(seat), 1 - Math.exp(-clock * 26));
     seat.add(this.push);
     seat.y = Math.max(seat.y, 0.5);
+    const most = Math.max(1.4 * speed, 44) * clock * 1.1 + 0.06, leap = seat.distanceTo(this.seat);
+    if (mode == 'feet' && !event && !placed && clock > 0 && leap > most && leap < 3) seat.lerpVectors(this.seat, seat, most / leap);
     const step = seat.clone().sub(this.seat), along = Math.hypot(step.x, step.z);
     if (along > 0.0005 && along < 6 && clock > 0) {
       if (seat.y < 0.75) this.spin.set(step.z, 0, -step.x).multiplyScalar(1 / size); else if (mode == 'keeper' || mode == 'throw') this.spin.set(0, 0, 0);

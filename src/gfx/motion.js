@@ -281,6 +281,13 @@ function planted(out, side, back, state) {
   solveLeg(out, side, [side * 0.36, LEG.ankle + Math.sin(heel) * LEG.toe, z], heel, 0.12);
 }
 
+function gallop(out, state, idle) {
+  locomotion(out, { ...state, keeper: false }, idle);
+  const sway = Math.sin(TAU * state.cycle) * 0.16;
+  if (state.lead) Object.assign(out, { armLx: -0.15, armLy: 0, armLz: 1.5 + sway, foreLx: -0.12, foreLz: 0, armRx: -0.15, armRy: 0, armRz: -1.5 + sway, foreRx: -0.12, foreRz: 0, spinex: -0.08, headx: -0.22 });
+  else Object.assign(out, { armRx: -2.75 + sway, armRy: 0, armRz: -0.3, foreRx: -0.35, foreRz: 0, headx: -0.12 });
+}
+
 const JUMP = 0.66;
 function cheering(out, state) {
   const { now, seed, lead } = state, style = lead ? 3 + (Math.floor(seed) % 2) : Math.floor(seed) % 3;
@@ -365,6 +372,7 @@ export function compose(state) {
   const idle = standing(state.carry || state.hold ? { ...state, keeper: false, alert: 0.12, mood: null } : state), out = blank(), { move } = state;
   if (move && move.k == 'fall') FALL(move.t, out);
   else if (move && move.k == 'rise') RISE(move.t / LENGTH.rise, out);
+  else if (state.cheer && state.speed > 1.2) gallop(out, state, idle);
   else if (state.cheer) cheering(out, state);
   else if (state.stance) stance(out, state);
   else if (move && move.k == 'kick') {

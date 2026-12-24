@@ -167,3 +167,10 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Also:** at most three mates are marked. Help text goes away after eight choices. A new mechanic has to replace one, not join them.
 - **Status:** the problem is Guido's, 24/12; the numbers are a proposal.
 - **Check:** `plays-qa` (choices, length, lines told).
+
+**R23. A goal is the best moment of the match.**
+- **What:** the scorer runs with open arms, the mates chase and gather around, the rivals walk away, and the camera goes close to the faces. A wipe covers the jump to the kick-off.
+- **Why:** before, everybody stood still for two seconds looking at the net.
+- **Also:** it asks for nothing. A tap or any play key skips it. Nobody stands between the scorer and the camera.
+- **Status:** a proposal, 24/12.
+- **Check:** `play-qa` (`goalsAreCelebrated`, `aTapEndsTheParty`).

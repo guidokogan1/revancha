@@ -80,9 +80,9 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   const side = await tab.evaluate(() => { const { M } = __t, [x, y] = M.at(M.ctrl.x, M.ctrl.y), turn = document.querySelector('#match').classList.contains('rot') || M.cv.getBoundingClientRect().height > M.cv.getBoundingClientRect().width; return [[x - 40, y + 60], [12, y + 60]].map(([a, b]) => (turn ? [innerWidth - b, a] : [a, b])); });
   await down(side[0]);
   await slide(side[1]);
-  await tab.waitForFunction(() => __t.M.peek.x < -8, null, { timeout: 12000 }).catch(() => {});
+  await tab.waitForFunction(() => __t.M.peek.x < -14, null, { timeout: 12000 }).catch(() => {});
   const pan = await tab.evaluate(() => ({ peek: __t.M.peek.x, x: __t.M.press && __t.M.press.x }));
-  check(`${name}: dragging a run to the edge moves the camera on`, pan.peek < -8 && pan.x < left - 3, `${left.toFixed(0)} m to ${pan.x && pan.x.toFixed(0)} m`);
+  check(`${name}: dragging a run to the edge moves the camera on`, pan.peek < -14 && pan.x < left - 5, `${left.toFixed(0)} m to ${pan.x && pan.x.toFixed(0)} m`);
   await tab.evaluate(() => __t.M.keyCancel());
   await lift();
   await setup();
