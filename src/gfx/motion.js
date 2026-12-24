@@ -310,7 +310,7 @@ function stance(out, state) {
     const up = beat < 0.3 ? Math.sin((beat / 0.3) * Math.PI) : 0, ready = beat > 0.72 ? smooth(0.72, 1, beat) : 0;
     const rest = side > 0 ? -1 : 1, lead = -rest;
     Object.assign(out, { hipX: rest * 0.17, hipY: -0.1 - ready * 0.03, hipsz: rest * 0.06, spinex: 0.1 + up * 0.05, spinez: -rest * 0.1, spiney: rest * up * 0.14, headx: state.look,
-      armLx: -0.25 - up * 0.1, armLz: 0.72 + up * 0.22, foreLx: -0.7, armRx: -0.25 - up * 0.1, armRz: -0.72 - up * 0.22, foreRx: -0.7 });
+      armLx: -0.12 - up * 0.1, armLz: 0.52 + up * 0.2, foreLx: -0.85, foreLz: 0.12, armRx: -0.12 - up * 0.1, armRz: -0.52 - up * 0.2, foreRx: -0.85, foreRz: -0.12 });
     solveLeg(out, rest, [rest * 0.2, LEG.ankle, 0], 0, 0.14);
     solveLeg(out, lead, [lead * 0.24, LEG.ankle + 0.08 + up * 0.62, 0.3 + up * 0.42], -up * 0.15 + (1 - up) * 0.25, 0.05);
     return;
@@ -322,10 +322,12 @@ function stance(out, state) {
     solveLeg(out, -1, [-0.3, state.top + LEG.ankle - 0.03, 0.72], 0.06, 0.12);
     return;
   }
-  Object.assign(out, { hipY: -0.04, hipX: Math.sin(now * 0.5 + seed) * 0.03 * (calm ? 0 : 1), spinex: -0.05 + breath * 0.018, headx: 0.02, heady: calm ? 0 : Math.sin(now * 0.43 + seed) * 0.16,
-armLx: -0.4, armLy: 0.31, armLz: -0.18 + breath * 0.012, foreLx: -0.16, foreLz: -1.45, armRx: -0.46, armRy: -0.42, armRz: 0.22 - breath * 0.012, foreRx: -0.19, foreRz: 1.4 });
-  solveLeg(out, 1, [0.36, LEG.ankle, 0.04], 0, 0.28);
-  solveLeg(out, -1, [-0.36, LEG.ankle, -0.02], 0, 0.28);
+  const flip = Math.floor(seed) % 2 ? 1 : -1, sway = calm ? 0 : Math.sin(now * 0.5 + seed) * 0.02;
+  Object.assign(out, { hipY: -0.05, hipX: flip * 0.13 + sway, hipsz: flip * 0.07, spinex: -0.05 + breath * 0.018, spinez: -flip * 0.11, spiney: flip * 0.06, headx: 0.02, headz: flip * 0.05, heady: calm ? 0 : Math.sin(now * 0.43 + seed) * 0.16 });
+  const bent = flip > 0 ? 'L' : 'R', loose = flip > 0 ? 'R' : 'L';
+  Object.assign(out, { [`arm${bent}x`]: 0.34, [`arm${bent}z`]: flip * (0.8 + breath * 0.012), [`fore${bent}x`]: -1.1, [`fore${bent}z`]: -flip * 1.3, [`arm${loose}x`]: 0.04, [`arm${loose}z`]: -flip * (0.24 + breath * 0.012), [`fore${loose}x`]: -0.34, [`fore${loose}z`]: flip * 0.06 });
+  solveLeg(out, flip, [flip * 0.27, LEG.ankle, -0.03], 0, 0.16);
+  solveLeg(out, -flip, [-flip * 0.4, LEG.ankle, 0.14], 0, 0.42);
 }
 
 function mirror(out) {

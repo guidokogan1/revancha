@@ -3,18 +3,17 @@ import { clamp, lerp, canvasTexture, seeded, rim, glow, calm } from './core.js';
 import { LEG, LENGTH, Blend, compose, strideOf, strikeTime } from './motion.js';
 import { TABLE, DATA } from './bodies.js';
 
-import { EYE as EYES, slitTop } from './eyes.js';
+import { FACE } from './eyes.js';
 const BONES = [
   ['hips', null, 0, LEG.hip, 0], ['spine', 'hips', 0, 0.15, 0], ['head', 'spine', 0, 1.34, 0],
   ['armL', 'spine', 0.58, 1.02, 0], ['foreL', 'armL', 0.05, -0.6, 0],
   ['armR', 'spine', -0.58, 1.02, 0], ['foreR', 'armR', -0.05, -0.6, 0],
   ['legL', 'hips', LEG.out, 0, 0], ['shinL', 'legL', 0, -LEG.thigh, 0], ['footL', 'shinL', 0, -LEG.shin, 0],
   ['legR', 'hips', -LEG.out, 0, 0], ['shinR', 'legR', 0, -LEG.thigh, 0], ['footR', 'shinR', 0, -LEG.shin, 0],
-  ['eyeL', 'head', EYES.x, EYES.y, EYES.z], ['eyeR', 'head', -EYES.x, EYES.y, EYES.z], ['lidL', 'head', EYES.x, EYES.y, EYES.z], ['lidR', 'head', -EYES.x, EYES.y, EYES.z],
 ];
 const boneId = Object.fromEntries(BONES.map(([name], i) => [name, i]));
 const REGION = { skin: 0, hair: 1, shirt: 2, trim: 3, shorts: 4, hem: 5, socks: 6, boots: 7, sole: 8, laces: 9, glove: 10, eye: 11, band: 12, lash: 13 };
-const PART = { shirt: 'shirt', collar: 'trim', cuff: 'trim', shorts: 'shorts', hem: 'hem', arm: 'skin', glove: 'glove', thigh: 'skin', sock: 'socks', band: 'trim', boot: 'boots', sole: 'sole', laces: 'laces' };
+const PART = { shirt: 'shirt', sleeve: 'shirt', collar: 'trim', cuff: 'trim', shorts: 'shorts', hem: 'hem', arm: 'skin', glove: 'glove', thigh: 'skin', sock: 'socks', band: 'trim', boot: 'boots', sole: 'sole', laces: 'laces' };
 
 let bytes;
 const view = (Type, at, length) => {
@@ -22,7 +21,7 @@ const view = (Type, at, length) => {
   return new Type(bytes.buffer, at, length);
 };
 
-export const HAIRS = ['quiff', 'buzz', 'mullet', 'curls', 'spikes', 'crop', 'long', 'buzz', 'mullet', 'afro', 'crop', 'curls', 'bald', 'buzz', 'spikes', 'mullet', 'bun', 'quiff', 'curls'];
+export const HAIRS = ['quiff', 'crop', 'mullet', 'curls', 'spikes', 'crop', 'long', 'quiff', 'mullet', 'afro', 'crop', 'curls', 'bald', 'buzz', 'spikes', 'mullet', 'bun', 'quiff', 'curls'];
 export const SKINS = ['#f6cfae', '#efc09a', '#e6ad82', '#f2c6a0', '#d99a6c', '#c98658', '#e9b48a', '#a9693f', '#7f4d30', '#5f3823'];
 export const MANES = ['#1d1719', '#2b1d1a', '#3f271d', '#5a3a26', '#6b4527', '#d9a445', '#8f4a2c', '#f2e2a0'];
 export const maneOf = (skin, seed) => { const tone = SKINS.indexOf(skin), dark = tone > 6, tan = tone == 4 || tone == 5; return dark ? (seed % 11 == 0 ? '#e8cf8a' : MANES[seed % 2]) : tan ? MANES[seed % 4] : MANES[seed % MANES.length]; };
@@ -69,24 +68,6 @@ function bodyGeometry(look, keeper, fine) {
     if (name == 'glove' && !keeper) return;
     add(levels[level], REGION[PART[name]], false);
     if (TABLE.pairs.includes(name)) add(levels[level], REGION[PART[name]], false, -1);
-  });
-  [1, -1].forEach((side) => {
-    const s = side > 0 ? 'L' : 'R', at = [side * EYES.x * wide, TABLE.head + EYES.y, EYES.z];
-    shape(new T.SphereGeometry(EYES.r, fine ? 28 : 12, fine ? 20 : 8), `eye${s}`, REGION.eye, at);
-    const lid = new T.SphereGeometry(EYES.r + 0.0075, fine ? 24 : 10, fine ? 10 : 5, 0, Math.PI * 2, 0, 1.16);
-    lid.rotateX(Math.PI / 2);
-    shape(lid, `lid${s}`, REGION.skin, at, 1.5);
-    const steps = fine ? 22 : 9, spots = Array.from({ length: steps + 1 }, (_, i) => {
-      const across = lerp(-0.97, 1.09, i / steps), x = EYES.mid + across * EYES.half - EYES.x, y = slitTop(Math.min(across, 1)) - EYES.y + 0.004 + Math.max(0, across - 0.95) * 0.12;
-      return new T.Vector3(side * x, y, Math.sqrt(Math.max(0.0001, (EYES.r + 0.016) ** 2 - x * x - y * y)));
-    });
-    if (side < 0) spots.reverse();
-    const rounds = fine ? 6 : 4, lash = new T.TubeGeometry(new T.CatmullRomCurve3(spots), steps, 1, rounds), place = lash.attributes.position, normals = lash.attributes.normal;
-    for (let i = 0; i <= steps; i++) {
-      const t = side > 0 ? i / steps : 1 - i / steps, thick = 0.0035 + 0.0095 * Math.sin(Math.min(1, t * 1.12) * Math.PI * 0.72) * (t > 0.86 ? (1 - t) / 0.14 : 1);
-      for (let k = 0; k <= rounds; k++) { const at = i * (rounds + 1) + k; place.setXYZ(at, place.getX(at) + normals.getX(at) * (thick - 1), place.getY(at) + normals.getY(at) * (thick - 1), place.getZ(at) + normals.getZ(at) * (thick - 1)); }
-    }
-    shape(lash, 'head', REGION.lash, at);
   });
   const puff = { curls: 1.08, mullet: 1.09, crop: 1.07 }[look.style] || 1;
   if (look.band) shape(new T.TorusGeometry(1, 0.075, 8, fine ? 48 : 20).rotateX(Math.PI / 2).scale(0.468 * wide * puff, 0.6, 0.525 * puff).rotateX(-0.2), 'head', REGION.band, [0, TABLE.head + 0.86, -0.045]);
@@ -138,8 +119,8 @@ function shirtTexture(kit, number) {
       };
       if (number != null) { if (back) { if (kit.stripe && !['sash', 'half'].includes(kit.design)) { ctx.fillStyle = kit.shirt; ctx.fillRect(166, 150, 180, 190); } write(number, 256, 316, 172); } else write(number, 196, 232, 44); }
       if (!back && number != null) {
-        ctx.fillStyle = kit.stripe || kit.collar;
-        ctx.strokeStyle = ink;
+        ctx.fillStyle = '#1b1824';
+        ctx.strokeStyle = '#f6f1e4';
         ctx.lineWidth = 5;
         ctx.beginPath();
         ctx.moveTo(300, 188);
@@ -183,70 +164,58 @@ const CLOTH = `
 const ROUGH = [0.52, 0.5, 0.82, 0.8, 0.84, 0.8, 0.9, 0.28, 0.4, 0.8, 0.6, 0.08, 0.85, 0.6];
 function figureMaterial() {
   const material = new T.MeshStandardMaterial({ roughness: 1, metalness: 0 });
-  const uniforms = { uTone: { value: ROUGH.map(() => new T.Color()) }, uRough: { value: ROUGH }, uShirt: { value: null }, uLip: { value: new T.Color() }, uWarm: { value: new T.Color() }, uIris: { value: new T.Color() }, uStubble: { value: 0 }, uRim: rim, uHead: { value: TABLE.head }, uLift: { value: new T.Vector2() }, uSway: { value: 0 }, uSeed: { value: 0 }, uGrime: { value: 0 }, uSweat: { value: 0 }, uSoil: { value: new T.Color('#7a5532') }, uFace: { value: new T.Vector4() }, uWide: { value: 1 }, uGlow: glow };
+  const uniforms = { uTone: { value: ROUGH.map(() => new T.Color()) }, uRough: { value: ROUGH }, uShirt: { value: null }, uLip: { value: new T.Color() }, uWarm: { value: new T.Color() }, uIris: { value: new T.Color() }, uStubble: { value: 0 }, uRim: rim, uHead: { value: TABLE.head }, uLift: { value: new T.Vector2() }, uSway: { value: 0 }, uSeed: { value: 0 }, uGrime: { value: 0 }, uSweat: { value: 0 }, uSoil: { value: new T.Color('#7a5532') }, uFace: { value: new T.Vector4() }, uWide: { value: 1 }, uGlow: glow, uLid: { value: new T.Vector3() }, uMouth: { value: new T.Vector3(1, 1, 1) }, uGaze: { value: new T.Vector2() } };
   material.tones = uniforms;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aux; uniform vec2 uLift; uniform vec4 uFace; uniform float uHead; varying vec4 vAux; varying vec3 vRest; varying vec3 vRestNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAux = aux; vRest = position; vRestNormal = normal;\nif (aux.x > 3.5 && aux.x < 5.5) { float lift = position.x > 0.0 ? uLift.x : uLift.y, loose = smoothstep(1.75, 1.2, position.y); transformed.x += (sign(position.x) * 0.24 - position.x) * 0.4 * lift * loose; transformed.z -= max(0.0, position.z) * 0.34 * lift * loose; transformed.z -= max(0.0, -position.z) * 0.25 * lift * loose; }\nif (aux.x > 0.5 && aux.x < 1.5 && aux.w > 0.99) { float inner = 1.0 - smoothstep(0.06, 0.24, abs(position.x)); transformed.y += uFace.y * 0.045 + uFace.z * 0.05 * (inner - 0.45); }\nif (aux.x < 0.5) { vec3 q = position - vec3(0.0, uHead, 0.0); float corner = exp(-(pow((abs(q.x) - 0.1) / 0.045, 2.0) + pow((q.y - 0.215) / 0.05, 2.0))) * step(0.15, q.z), puff = exp(-(pow((abs(q.x) - 0.2) / 0.09, 2.0) + pow((q.y - 0.36) / 0.09, 2.0))) * step(0.1, q.z), chin = smoothstep(0.2, 0.09, q.y) * smoothstep(0.0, 0.25, q.z) * smoothstep(-0.1, 0.05, q.y); transformed.y += uFace.x * (corner * 0.024 + puff * 0.022) - uFace.w * chin * 0.055; transformed.z += max(uFace.x, 0.0) * puff * 0.016; }');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAux = aux; vRest = position; vRestNormal = normal;\nif (aux.x > 3.5 && aux.x < 5.5) { float lift = position.x > 0.0 ? uLift.x : uLift.y, loose = smoothstep(1.75, 1.2, position.y); transformed.x += (sign(position.x) * 0.24 - position.x) * 0.4 * lift * loose; transformed.z -= max(0.0, position.z) * 0.34 * lift * loose; transformed.z -= max(0.0, -position.z) * 0.25 * lift * loose; }\nif (aux.x > 0.5 && aux.x < 1.5 && aux.w > 0.99) { float inner = 1.0 - smoothstep(0.06, 0.24, abs(position.x)); transformed.y += uFace.y * 0.045 + uFace.z * 0.075 * (inner - 0.4); }\nif (aux.x < 0.5) { vec3 q = position - vec3(0.0, uHead, 0.0); float corner = exp(-(pow((abs(q.x) - 0.1) / 0.05, 2.0) + pow((q.y - 0.207) / 0.05, 2.0))) * step(0.15, q.z), puff = exp(-(pow((abs(q.x) - 0.22) / 0.09, 2.0) + pow((q.y - 0.285) / 0.08, 2.0))) * step(0.1, q.z), chin = smoothstep(0.19, 0.06, q.y) * smoothstep(0.0, 0.25, q.z) * smoothstep(-0.1, 0.05, q.y); transformed.y += uFace.x * (corner * 0.012 + puff * 0.02) - uFace.w * chin * 0.045; transformed.z += max(uFace.x, 0.0) * puff * 0.016; }');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec4 vAux; varying vec3 vRest; varying vec3 vRestNormal;
-        uniform vec3 uTone[14]; uniform float uRough[14]; uniform sampler2D uShirt; uniform vec3 uLip, uWarm, uIris, uRim; uniform float uStubble, uHead, uSway, uSeed, uGrime, uSweat; uniform vec3 uSoil; uniform vec4 uFace; uniform float uWide, uGlow;
-        ${CLOTH}`)
+        uniform vec3 uTone[14]; uniform float uRough[14]; uniform sampler2D uShirt; uniform vec3 uLip, uWarm, uIris, uRim; uniform float uStubble, uHead, uSway, uSeed, uGrime, uSweat; uniform vec3 uSoil; uniform vec4 uFace; uniform float uWide, uGlow; uniform vec3 uLid, uMouth; uniform vec2 uGaze;
+        ${CLOTH}
+        ${FACE}`)
       .replace('#include <color_fragment>', `
         int region = int(vAux.x + 0.5);
         vec3 tone = uTone[region];
         vec3 restN = normalize(vRestNormal);
+        float wet = 0.0;
         if (region == 0) {
-          tone = mix(tone, uWarm, vAux.w * 0.55);
+          tone = mix(tone, uWarm, vAux.w * 0.62);
           vec3 h = vRest - vec3(0.0, uHead, 0.0);
           if (abs(h.x) > 0.45 && h.y < -0.42 && h.y > -0.76) discard;
           float side = smoothstep(0.16, 0.4, abs(h.x));
-          float jaw = smoothstep(0.03, -0.05, h.y - mix(0.31, 0.5, side)) * smoothstep(-0.1, 0.02, h.y + max(0.0, 0.2 - h.z) * 0.3) * smoothstep(-0.12, 0.02, h.z);
-          tone = mix(tone, uTone[1], jaw * uStubble * (1.0 - vAux.z));
-          tone = mix(tone, uLip, vAux.z);
-          if (uFace.w > 0.02 && h.z > 0.2) {
-            float half_ = 0.055 + 0.05 * uFace.w, reach = clamp(h.x / half_, -1.0, 1.0), curve = 1.0 - reach * reach;
-            float top = 0.212 + 0.024 * reach * reach, low = top - (0.016 + 0.085 * uFace.w) * pow(curve, 0.55), edge = max(fwidth(h.y), 0.003);
-            float gap = smoothstep(-edge, edge, top - h.y) * smoothstep(-edge, edge, h.y - low) * step(abs(h.x), half_);
-            vec3 inside = mix(vec3(0.16, 0.025, 0.03), vec3(0.62, 0.17, 0.17), smoothstep(0.6, 0.95, (top - h.y) / 0.1 + 0.25 * (1.0 - curve)));
-            inside = mix(inside, vec3(0.93, 0.91, 0.87), smoothstep(-edge, edge, h.y - (top - 0.032 - 0.004 * curve)));
-            tone = mix(tone, inside, gap);
-          }
+          float jaw = smoothstep(0.03, -0.05, h.y - mix(0.23, 0.38, side)) * smoothstep(-0.1, 0.02, h.y + max(0.0, 0.2 - h.z) * 0.3) * smoothstep(-0.12, 0.02, h.z);
+          tone = mix(tone, uTone[1], jaw * uStubble );
+          paintMouth(tone, h);
+          wet = paintEyes(tone, h);
         } else if (region == 2) {
           float high = clamp((vRest.y - 1.6) / 1.65, 0.004, 0.996), across = vRest.x / 1.9;
           vec3 front = texture2D(uShirt, vec2(clamp(0.5 + across, 0.004, 0.996) * 0.5, high)).rgb, back = texture2D(uShirt, vec2(clamp(0.5 - across, 0.004, 0.996) * 0.5 + 0.5, high)).rgb;
           tone = mix(back, front, smoothstep(-0.02, 0.02, vRest.z));
-        } else if (region == 11) {
-          float far = acos(clamp(restN.z, -1.0, 1.0)), soft = max(fwidth(far), 0.014), turn = atan(restN.y, restN.x);
-          float fibre = 0.86 + 0.14 * sin(turn * 23.0 + sin(turn * 7.0) * 2.0) * smoothstep(0.24, 0.32, far), glow = smoothstep(0.22, -0.36, restN.y);
-          vec3 iris = uIris * fibre * mix(1.1, 2.7, glow);
-          iris *= mix(1.0, 0.3, smoothstep(0.385, 0.47, far));
-          tone = mix(vec3(0.95, 0.93, 0.91), iris, smoothstep(0.475 + soft, 0.475 - soft, far));
-          tone = mix(tone, vec3(0.012, 0.009, 0.01), smoothstep(0.255 + soft, 0.255 - soft, far));
-          tone *= mix(0.45, 1.0, smoothstep(0.47, 0.26, restN.y));
-          float shine = smoothstep(0.098, 0.08, distance(restN.xy, vec2(0.15, 0.2)));
-          tone = mix(tone, vec3(1.0), shine + 0.6 * smoothstep(0.045, 0.03, distance(restN.xy, vec2(-0.13, -0.19))));
         } else if (region == 1) tone *= 0.86 + 0.3 * smoothstep(-0.4, 0.9, restN.y);
         float fold = folds(vRest, region), grainy = 1.0 - smoothstep(0.004, 0.02, fwidth(vRest.y)), strand = 0.0, damp = 0.0;
         if ((region == 4 || region == 5) && vRest.y < 1.7 && dot(restN.xz, vRest.xz - vec2(sign(vRest.x) * 0.24, 0.0)) < -0.02) tone *= 0.3;
         if (region == 2 || region == 4) {
           float hemline = region == 2 ? near(vRest.y, 1.7, 0.012) + near(abs(vRest.z), 0.0, 0.012) * step(vRest.y, 2.42) * step(0.8, abs(restN.x)) : near(vRest.y, 1.84, 0.012);
           tone *= 1.0 - 0.28 * hemline * grainy;
-          tone *= 0.93 + fold * (region == 2 ? 4.2 : 3.2);
+          tone *= 0.97 + fold * 1.6;
           if (region == 4) tone = mix(tone, uTone[5], step(0.93, abs(restN.x)) * step(abs(vRest.z), 0.085) * step(vRest.y, 1.8));
           damp = uSweat * smoothstep(0.52, 0.7, mist(vec3(vRest.x * 3.0, vRest.y * 2.2, uSeed)) * (region == 2 ? smoothstep(1.9, 2.9, vRest.y) + 0.35 : 0.5));
           tone *= 1.0 - damp * 0.2;
+        } else if (region == 3 || region == 5) {
+          tone *= 1.0 - 0.16 * grainy * smoothstep(0.2, 0.9, sin(atan(vRest.x - (region == 5 || vRest.y < 2.7 ? sign(vRest.x) * (region == 5 ? 0.277 : 0.68) : 0.0), vRest.z + (vRest.y > 2.7 ? 0.055 : 0.0)) * (vRest.y > 2.7 ? 84.0 : 64.0)));
         } else if (region == 6) {
-          strand = sin(atan(restN.z, restN.x) * 26.0);
+          strand = sin(atan(vRest.x - sign(vRest.x) * 0.24, vRest.z) * 24.0) * smoothstep(0.24, 0.34, vRest.y);
           tone *= 0.95 + 0.06 * strand * grainy;
           tone = mix(tone, uTone[3], near(vRest.y, 0.74, 0.02) + near(vRest.y, 0.665, 0.02));
         } else if (region == 1) {
           vec3 crown = normalize(vRest - vec3(0.0, uHead + 0.55, -0.12)); float turn = atan(crown.x, crown.z);
-          strand = smoothstep(0.95, 0.75, crown.y) * (mist(vec3(turn * 8.0, crown.y * 2.0, uSeed)) * 0.7 + mist(vec3(turn * 17.0, crown.y * 3.0, uSeed)) * 0.3);
-          tone *= mix(1.0, 0.82 + strand * 0.38, 0.35 + grainy * 0.65);
+          strand = smoothstep(0.98, 0.8, crown.y) * (mist(vec3(turn * 8.0, crown.y * 2.0, uSeed)) * 0.45 + mist(vec3(turn * 22.0, crown.y * 2.4, uSeed)) * 0.33 + mist(vec3(turn * 44.0, crown.y * 2.6, uSeed)) * 0.22 * smoothstep(0.7, 0.2, fwidth(turn) * 44.0));
+          if (vAux.w > 0.99) strand = 0.5;
+          tone *= mix(1.0, 0.8 + strand * 0.42, 0.35 + grainy * 0.65);
         } else if (region == 0) {
           float blot = mist(vRest * 5.0 + uSeed);
           tone *= 0.985 + blot * 0.03;
@@ -259,31 +228,33 @@ function figureMaterial() {
           tone = mix(tone, uSoil * (0.8 + smudge * 0.4), smoothstep(1.02, 1.32, smudge + uGrime * low * 0.95) * 0.85);
         }
         diffuseColor.rgb = tone;
-        float occlusion = region == 11 ? 1.0 : min(vAux.y, 1.0);`)
+        float occlusion = mix(min(vAux.y, 1.0), 1.0, wet);`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(uRough[region], region == 0 ? 0.26 : 0.6, damp);
+        roughnessFactor = mix(roughnessFactor, 0.34, wet);
         if (region == 1) roughnessFactor += (strand - 0.5) * 0.3;`)
       .replace('#include <normal_fragment_maps>', `
-        float relief = fold;
+        float relief = fold * 0.45;
         if (grainy > 0.0) {
           if (region == 2) relief += 0.0007 * grainy * sin(vRest.x * 190.0) * sin(vRest.y * 190.0);
           else if (region == 4) relief += 0.0008 * grainy * sin((vRest.x + vRest.y) * 230.0);
           else if (region == 6) relief += 0.006 * grainy * strand;
         }
-        if (region == 1) relief += 0.02 * strand;
+        if (region == 1) relief += 0.017 * strand;
         vec3 acrossX = dFdx(-vViewPosition), acrossY = dFdy(-vViewPosition), sideX = cross(acrossY, normal), sideY = cross(normal, acrossX);
         float area = dot(acrossX, sideX) * faceDirection;
         normal = normalize(abs(area) * normal - sign(area) * (dFdx(relief) * sideX + dFdy(relief) * sideY) * 1.2);`)
       .replace('#include <aomap_fragment>', `
         float shut = mix(0.32, 1.0, occlusion);
         vec3 bleed = region == 0 ? pow(vec3(shut), vec3(0.62, 1.15, 1.3)) : vec3(shut);
-        reflectedLight.indirectDiffuse *= bleed; reflectedLight.directDiffuse *= mix(vec3(1.0), bleed, 0.55); reflectedLight.indirectSpecular *= shut * shut;`)
+        reflectedLight.indirectDiffuse *= bleed; reflectedLight.directDiffuse *= mix(vec3(1.0), bleed, 0.55); reflectedLight.indirectSpecular *= shut * shut; reflectedLight.directSpecular *= 1.0 - wet * 0.85;`)
       .replace('#include <opaque_fragment>', `
         float edge = 1.0 - max(dot(normalize(vViewPosition), normal), 0.0);
         float lit = smoothstep(-0.25, 0.75, normal.y) * occlusion;
         outgoingLight += diffuseColor.rgb * (region == 0 ? vec3(1.12, 0.96, 0.88) : vec3(1.0)) * uGlow * pow(1.0 - edge, 1.4) * mix(0.35, 1.0, occlusion);
-        if (region == 0) outgoingLight += diffuseColor.rgb * vec3(0.5, 0.16, 0.08) * pow(edge, 2.0) * 0.55;
-        else if (region != 11 && region != 1) outgoingLight += diffuseColor.rgb * pow(edge, 3.0) * 0.5 * occlusion;
-        outgoingLight += uRim * pow(edge, 4.0) * lit * (region == 11 ? 0.0 : region == 1 ? 0.12 : 0.32);
+        if (region == 0) outgoingLight += diffuseColor.rgb * vec3(0.5, 0.16, 0.08) * pow(edge, 2.0) * 0.55 * (1.0 - wet);
+        else if (region != 1) outgoingLight += diffuseColor.rgb * pow(edge, 3.0) * 0.5 * occlusion;
+        if (region == 0) { float shade = dot(outgoingLight, vec3(0.33)) / max(dot(diffuseColor.rgb, vec3(0.33)), 0.02); outgoingLight *= mix(mix(vec3(1.1, 0.95, 0.88), vec3(1.0, 1.0, 1.0), smoothstep(0.25, 1.0, shade)), vec3(1.0), wet); }
+        outgoingLight += uRim * pow(edge, 4.0) * lit * (1.0 - wet) * (region == 1 ? 0.12 : 0.32);
         #include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => 'figure';
@@ -291,24 +262,26 @@ function figureMaterial() {
 }
 
 const BOOTS = ['#1a1920', '#f4f2ec', '#ff4e2b', '#12c4b4', '#ffc52e', '#1a1920', '#e23a6e', '#3a7bff'];
-const IRIS = ['#5a3216', '#6b4220', '#3f2716', '#3f7a74', '#5c7a3e', '#4a2a14', '#4f86a8'];
+const IRIS = ['#5a3216', '#6b4220', '#3f2716', '#35564c', '#55602f', '#4a2a14', '#3d6078'];
 export const traitsOf = (seed) => ({ face: (seed >>> 2) % TABLE.heads.length, beard: [0, 1, 0, 0, 0, 1, 3, 0, 1, 2, 0][(seed >>> 5) % 11], iris: IRIS[(seed >>> 4) % IRIS.length], boots: BOOTS[(seed >>> 7) % BOOTS.length] });
 
 const moodOf = (state, { move, speed, seed }) => {
   if (state.cheer) return [1, 1, 0, 1];
   if (state.mood == 'sad') return [-1.1, 0, 1, 0];
+  if (state.stance && !move) return [0.62, 0.22, 0, 0];
   if (move && /fall|rise/.test(move.k)) return [-0.6, 0.3, 0.9, 0.35];
   if (move && /kick|header|dive|slide/.test(move.k)) return [-0.1, -0.3, -0.7, 0.3];
   if (speed > 6) return [0, 0.1, -0.25, 0.28];
   return [[0.15, 0, 0, 0], [0.5, 0.35, 0, 0], [0.1, -0.15, -0.3, 0]][seed % 3];
 };
 
-const BIG = 1.44;
+const BIG = 1.36;
 const JOINTS = BONES.map(([name]) => name).slice(0, 13);
 
 export class Player {
   constructor(look, kit, number, keeper, fine = false) {
     look = { ...traitsOf(look.seed), ...look };
+    if (SKINS.indexOf(look.skin) > 3) look.iris = IRIS[look.seed % 3];
     this.look = look;
     this.group = new T.Group();
     this.tilt = new T.Group();
@@ -324,12 +297,10 @@ export class Player {
     this.tilt.add(this.bones.hips);
     this.tilt.updateMatrixWorld(true);
     const skeleton = new T.Skeleton(list);
-    const wide = TABLE.faces[look.face];
-    ['eyeL', 'eyeR', 'lidL', 'lidR'].forEach((name) => { this.bones[name].position.x *= wide; });
     this.tilt.updateMatrixWorld(true);
     skeleton.calculateInverses();
     this.bones.head.scale.setScalar(BIG);
-    this.bones.head.position.y -= 0.12;
+    this.bones.head.position.y -= 0.05;
     ['footL', 'footR'].forEach((name) => this.bones[name].scale.set(1.16, 1, 1.04));
     this.body = new T.SkinnedMesh(bodyGeometry(look, keeper, fine), figureMaterial());
     this.body.bind(skeleton, new T.Matrix4());
@@ -362,7 +333,6 @@ export class Player {
 
   dress(look, kit, number) {
     const { tones } = this.body.material, set = (name, hex) => tones.uTone.value[REGION[name]].set(hex);
-    set('skin', look.skin);
     set('hair', look.hair);
     set('trim', kit.collar);
     set('shorts', kit.shorts);
@@ -375,8 +345,11 @@ export class Player {
     set('lash', '#1d1214');
     set('band', kit.collar);
     const skin = new T.Color(look.skin), deep = 1 - clamp((skin.r * 0.3 + skin.g * 0.6 + skin.b * 0.1) * 2.2, 0, 1);
+    skin.lerp(new T.Color('#b8703f'), deep * deep * 0.3).lerp(new T.Color('#f0a878'), (1 - deep) * 0.1);
+    tones.uTone.value[REGION.skin].copy(skin);
     tones.uLip.value.copy(skin).lerp(new T.Color('#8f2f2f'), lerp(0.42, 0.3, deep));
     tones.uWarm.value.copy(skin).lerp(new T.Color('#d8452e'), lerp(0.6, 0.22, deep));
+    tones.uMouth.value.fromArray(TABLE.mouths[look.face]);
     tones.uWide.value = TABLE.faces[look.face];
     tones.uIris.value.set(look.iris);
     tones.uStubble.value = look.beard == 1 ? 0.34 : look.beard == 3 ? 0.2 : look.beard == 2 ? 0.5 : 0;
@@ -468,10 +441,9 @@ export class Player {
     this.mien = this.mien.map((v, k) => lerp(v, this.want[k], 0.16));
     this.body.material.tones.uFace.value.fromArray(this.mien);
     const droop = (this.droop || 0.06) + this.lazy;
-    ['L', 'R'].forEach((s) => {
-      this.bones[`eye${s}`].rotation.set(-this.look3[1], this.look3[0], 0);
-      this.bones[`lid${s}`].rotation.x = lerp(-1.86 + droop, -0.05, blink);
-    });
+    const { uGaze, uLid } = this.body.material.tones;
+    uGaze.value.set(this.look3[0], this.look3[1]);
+    uLid.value.set(blink, clamp(this.mien[0], 0, 1) * 0.9, droop * 1.6);
   }
 
   turn(x, y, dt) {

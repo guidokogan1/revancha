@@ -198,7 +198,7 @@ export function turfBlades(map, stamp, count, tall, stems = 7) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aSpot; attribute float bend; uniform sampler2D uPlot, uStamp; uniform vec2 uAt; uniform float uTime, uTall; varying vec3 vTone;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aSpot; attribute float bend; uniform sampler2D uPlot, uStamp; uniform vec2 uAt; uniform float uTime, uTall; centroid varying vec3 vTone;')
       .replace('#include <begin_vertex>', `
         vec2 span = vec2(${spread[0]}.0, ${spread[1]}.0), root = mod(aSpot.xy - uAt + span * 0.5, span) + uAt - span * 0.5;
         vec2 plot = vec2((root.x + ${EDGE}.0) / ${WIDE}.0, 1.0 - (root.y + ${EDGE}.0) / ${DEEP}.0);
@@ -212,7 +212,7 @@ export function turfBlades(map, stamp, count, tall, stems = 7) {
         transformed.x += bend * size * (0.28 * gust + 0.12 + tread * 0.6);
         transformed += vec3(root.x, 0.0, root.y);
         vTone = mix(vec3(dot(ground, vec3(0.3, 0.6, 0.1))), ground, 0.86) * mix(0.66, 1.1 + aSpot.w * 0.26, bend) * mix(vec3(1.0), vec3(1.14, 1.02, 0.7), aSpot.z * aSpot.z * 0.6 * bend);`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTone;').replace('#include <color_fragment>', 'diffuseColor.rgb = vTone;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\ncentroid varying vec3 vTone;').replace('#include <color_fragment>', 'diffuseColor.rgb = vTone;')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); vec3 nonPerturbedNormal = normal;');
   };
   material.customProgramCacheKey = () => 'blades';

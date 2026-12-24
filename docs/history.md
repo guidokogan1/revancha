@@ -349,3 +349,16 @@ Guido: "tocas para correr a un punto y a veces se corta antes, y solté sin quer
 - Eyes: dark rim, light at the bottom of the iris, shadow of the lid, one catchlight. Skin without pore noise. A camera-side fill light (`glow`) lights the faces, stronger in the menus. Bodies stretch when they rise and squash when they land.
 - `qa/touch-qa.mjs` is new: real taps and clicks on an upright phone, a phone on its side and a desktop. It exists because a leftover line crashed the drawing while aiming, and the engine checks, which never draw, passed anyway.
 - Not verified: a physical phone. Frame rate has only been measured with software rendering.
+
+## Engine v2: tailored bodies and studio light (2026-12-24)
+
+Guido: "No tienen por qué tener tanta forma, pueden ser más redondeados", then "Ahora están re gorditos.. insisto, no edites, es rehacerlos", then "Mirá la remera, parece un poncho [...] tiene que ser como si el estudio Pixar hubiera laburado esto [...] un nivel versión 2 o versión 3 de salto de calidad gráfico".
+
+- Heads rebuilt from drawn profile curves (`HEIGHT/FRONT/FACE/NAPE` in `tools/sculpt/head.mjs`): a round skull, a soft jaw and one convex outline. A dent under the cheekbone reads as gaunt and a wide low cheek reads as chubby.
+- Eyes, lids and mouth are painted by the skin shader (`paintEyes`, `paintMouth` in `src/gfx/eyes.js`), so they blink and smile without separate meshes. Hair is made of flat tapered locks (`clump`).
+- The shirt is now a body with a separate set-in sleeve (`cloth` in `tools/sculpt/body.mjs`), with folds from the armpit and at the waist and a loose hem over the shorts. As one shape it stretched between arm and torso like a poncho.
+- Players stand with the weight on one leg and a hand on the hip. The crossed arms were removed because the hands went through each other.
+- Engine: ambient occlusion pass (`nook`, `calmly` in `src/gfx/cinema.js`), a cool light from behind, sharper shadows in menus, less bloom, and a final edge smoothing pass. On phones the occlusion pass is off during matches, and `pace()` drops it on any slow device.
+- Black specks on the match grass: blades thinner than a pixel had their colour computed outside the triangle. `centroid varying` fixes it. The previous version had them too.
+- `mentalityChangesShape` in `play-qa` averages 10 matches per mentality, same threshold: with one it failed by chance. `shotsPerMatch` failed once at 7.6 (minimum 8) and passed the next three runs; the simulation did not change.
+- Not verified: a physical phone. Frame rate has only been measured with software rendering.

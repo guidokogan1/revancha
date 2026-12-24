@@ -5,7 +5,7 @@ import { headField, headPaint, browField, FACES } from './head.mjs';
 import { HAIR, beardField } from './hair.mjs';
 import { PARTS } from './body.mjs';
 
-const BOX = { head: [[-0.6, -0.5, -0.65], [0.6, 1.2, 0.75]], brow: [[-0.4, 0.6, 0.15], [0.4, 0.9, 0.6]], beard: [[-0.6, -0.25, -0.3], [0.6, 0.65, 0.7]], hair: [[-0.8, -0.45, -0.85], [0.8, 1.6, 0.75]] };
+const BOX = { head: [[-0.6, -0.5, -0.65], [0.6, 1.2, 0.75]], brow: [[-0.4, 0.6, 0.12], [0.4, 0.8, 0.62]], beard: [[-0.6, -0.25, -0.3], [0.6, 0.65, 0.7]], hair: [[-0.8, -0.45, -0.85], [0.8, 1.6, 0.75]] };
 const jobs = {
   head: (i) => { const out = mesh(headField(FACES[i]), ...BOX.head, 0.0125), paint = headPaint(FACES[i]); out.tint = new Float32Array(out.position.length / 3 * 2); for (let k = 0; k < out.position.length / 3; k++) out.tint.set(paint(out.position[k * 3], out.position[k * 3 + 1], out.position[k * 3 + 2]), k * 2); return out; },
   brow: (i) => mesh(browField(FACES[i]), ...BOX.brow, 0.01),

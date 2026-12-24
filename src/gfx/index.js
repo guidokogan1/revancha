@@ -25,7 +25,10 @@ function lamps(place) {
   sun.shadow.radius = 2.4;
   sun.layers.enable(1);
   sun.aim = new T.Vector3(...place.sun[2]).normalize();
-  group.add(sun, sun.target);
+  const halo = new T.DirectionalLight(place.rim, 0);
+  halo.position.set(-Math.sign(sun.aim.x) * 0.75, 0.62, -1);
+  group.halo = halo;
+  group.add(sun, sun.target, halo);
   group.sun = sun;
   return group;
 }
@@ -211,7 +214,7 @@ class Engine {
   }
 
   light() {
-    const { sun } = this.lights, wide = Math.max(this.view.dist * 0.62, 24);
+    const { sun } = this.lights, wide = Math.max(this.view.dist * 0.62, this.world3 && !this.match ? 9 : 24);
     const reach = Math.min(wide, 74), step = (reach * 2) / 2048 * 8;
     const x = Math.round(this.view.x / step) * step, z = Math.round(this.view.z / step) * step;
     sun.target.position.set(x, 0, z);
@@ -387,7 +390,8 @@ class Engine {
     if (this.lost) return null;
     const time = performance.now(), dt = clamp((time - this.clock) / 1000, 0, 0.05), now = time / 1000;
     this.clock = time;
-    glow.value = 0.2;
+    glow.value = 0.12;
+    this.lights.halo.intensity = 0.7;
     this.attach(target);
     this.build(match);
     const people = this.cast(match);
@@ -435,7 +439,8 @@ class Engine {
     this.marks.begin(false);
     this.marks.end();
     this.place.near.visible = false;
-    glow.value = 0.52;
+    glow.value = 0.3;
+    this.lights.halo.intensity = 3.2;
     const period = 0.92, turn = calm ? 0 : now / period, beat = turn % 1, side = Math.floor(turn) % 2 ? 1 : -1, height = calm ? 0.5 : 1.28 + 4 * 1.9 * beat * (1 - beat);
     this.ball.visible = false;
     this.ball.wear(scene.ball || this.place.place.ball, 0);
@@ -484,7 +489,7 @@ class Engine {
     camera.layers.set(0);
     renderer.render(this.scene, camera);
     const wide = scene.kind == 'ground';
-    cinema.end(camera, { bloom: 0.5, blur: wide ? 0.35 : 1, focus: this.view.dist, span: wide ? 60 : 5.5, edge: this.place.place.edge });
+    cinema.end(camera, { nooks: 1, bloom: 0.32, blur: wide ? 0.35 : 1, focus: this.view.dist, span: wide ? 60 : 5.5, edge: this.place.place.edge });
     this.camera.clearViewOffset();
     this.pace(time);
     return true;
@@ -511,7 +516,7 @@ class Engine {
       Object.assign(scene, { fog, background });
     } else renderer.render(this.marks.scene, camera);
     const party = match.cele > 0;
-    cinema.end(camera, { bloom: 0.45, blur: match.deciding ? 0 : party ? 0.9 : 0.75, focus: this.view.dist, span: this.view.dist * (party ? 0.3 : 0.52), edge: this.place.place.edge, flash: this.flash });
+    cinema.end(camera, { nooks: touch ? 0 : 0.85, bloom: 0.45, blur: match.deciding ? 0 : party ? 0.9 : 0.75, focus: this.view.dist, span: this.view.dist * (party ? 0.3 : 0.52), edge: this.place.place.edge, flash: this.flash });
   }
 
   project(x, y, height = 0) {
@@ -586,9 +591,9 @@ class Engine {
     camera.position.set(middle, eye + 0.25, far);
     camera.lookAt(middle, eye, 0);
     const warm = rim.value.getHexString(), dim = glow.value;
-    glow.value = 0.3;
+    glow.value = 0.2;
     rim.value.set('#fff0d0');
-    this.shoot(scene, camera, width, height, canvas);
+    this.shoot(scene, camera, width, height, canvas, { nooks: 1 });
     rim.value.set(`#${warm}`);
     glow.value = dim;
     actor.remove();

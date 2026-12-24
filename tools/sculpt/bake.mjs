@@ -13,9 +13,9 @@ import { clamp } from './sdf.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), read = (name) => readFileSync(path(here, name), 'utf8');
 const BONES = ['hips', 'spine', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'];
-const PAIRED = ['cuff', 'hem', 'arm', 'glove', 'thigh', 'sock', 'band', 'boot', 'sole', 'laces'];
+const PAIRED = ['sleeve', 'cuff', 'hem', 'arm', 'glove', 'thigh', 'sock', 'band', 'boot', 'sole', 'laces'];
 const BUDGET = {
-  head: [9000, 1700], brow: [420, 70], beard: [2600, 520], tache: [500, 90], hair: [5200, 1250], shirt: [5200, 1150], collar: [700, 130], cuff: [420, 90], shorts: [2600, 560], hem: [420, 90],
+  head: [7600, 1300], brow: [640, 70], beard: [2600, 520], tache: [500, 90], hair: [8200, 1300], shirt: [7000, 900], sleeve: [2400, 340], collar: [700, 130], cuff: [420, 90], shorts: [3600, 560], hem: [420, 90],
   arm: [2700, 520], glove: [1900, 420], thigh: [1000, 240], sock: [1300, 240], band: [420, 90], boot: [1500, 300], sole: [1100, 190], laces: [620, 80],
 };
 await MeshoptSimplifier.ready;
@@ -24,8 +24,8 @@ const parts = Object.keys(PARTS), names = Object.keys(HAIR);
 const jobs = [...FACES.flatMap((_, i) => [['head', i], ['brow', i], ['beard', i], ['tache', i]]), ...names.map((name) => ['hair', name]), ...parts.map((name) => ['part', name])];
 const store = path(tmpdir(), 'revancha-sculpt');
 mkdirSync(store, { recursive: true });
-const source = { sdf: read('sdf.mjs'), head: read('head.mjs'), hair: read('hair.mjs'), body: read('body.mjs'), work: read('work.mjs') };
-const needs = { head: ['head'], brow: ['head'], beard: ['head', 'hair'], tache: ['head', 'hair'], hair: ['head', 'hair'], part: ['body'] };
+const source = { sdf: read('sdf.mjs'), head: read('head.mjs'), hair: read('hair.mjs'), eyes: read('../../src/gfx/eyes.js').split('const n =')[0], body: read('body.mjs'), work: read('work.mjs') };
+const needs = { head: ['head', 'eyes'], brow: ['head', 'eyes'], beard: ['head', 'hair', 'eyes'], tache: ['head', 'hair', 'eyes'], hair: ['head', 'hair', 'eyes'], part: ['body'] };
 const spot = (job) => path(store, createHash('sha1').update(JSON.stringify(job) + source.sdf + source.work + needs[job[0]].map((name) => source[name]).join('')).digest('hex'));
 const missing = jobs.filter((job) => !existsSync(spot(job)));
 const made = missing.length ? await run(missing) : [];
@@ -62,7 +62,7 @@ const pack = (shape, kind, occlusion, lift) => {
   }
   return [count, shape.index.length, put(position), put(other), put(extra), bones ? put(bones) : -1, put(new Uint16Array(shape.index))];
 };
-const table = { bones: BONES, scale: 8000, head: HEAD, faces: FACES.map((f) => f.wide), pairs: PAIRED, hair: {}, parts: {}, heads: [] };
+const table = { bones: BONES, scale: 8000, head: HEAD, faces: FACES.map((f) => f.wide), mouths: FACES.map((f) => [f.mouth, f.smile, f.lips]), pairs: PAIRED, hair: {}, parts: {}, heads: [] };
 let k = 0;
 const body = (x, y, z) => whole(x, y, z);
 FACES.forEach((f) => {

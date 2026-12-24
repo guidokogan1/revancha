@@ -333,7 +333,8 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       for (let k = 0; k < 60 * 60; k++) { m.ment[0] = mentality; m.step(1 / 60); if (k % 10 === 0) { m.team(0).forEach((p) => { if (!p.gk) { sum += p.x; n++; } }); } }
       return sum / n;
     };
-    const defend = depth(-1); const attack = depth(1);
+    const average = (mentality) => { let sum = 0; for (let k = 0; k < 10; k++) sum += depth(mentality); return sum / 10; };
+    const defend = average(-1); const attack = average(1);
     out.mentalityChangesShape = { ok: attack - defend > 6, detail: `average team depth ${defend.toFixed(1)} m defending vs ${attack.toFixed(1)} m attacking` };
 
     const steps = (m, n) => { for (let k = 0; k < n; k++) m.step(1 / 60); };
