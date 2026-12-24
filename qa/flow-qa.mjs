@@ -17,7 +17,7 @@ const work = mkdtempSync(join(tmpdir(), 'revancha-flow-'));
 const page = join(work, 'index.html');
 writeFileSync(page, source.replace(quiet, 'const rollEvent=(force)=>{if(!force||S.ev||').replace(hook, `${hook}window.__t={get M(){return M},get S(){return S},DIVS,ST,matchOpts,newLeague,EVP};`));
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--disable-3d-apis'] });
 const tab = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [];
 tab.on('pageerror', e => errors.push(e.message));
@@ -347,7 +347,7 @@ const drag = await ptab.evaluate(() => {
   const M = window.__t.M; while (M.pause > 0) M.step(1 / 60); for (let i = 0; i < 300 && !M.deciding; i++) M.step(1 / 60);
   for (let i = 0; i < 80; i++) M.draw();
   Element.prototype.setPointerCapture = () => {};
-  const p = M.ctrl, m = M.m, X = m[0] * p.x + m[4], Y = m[3] * p.y + m[5];
+  const p = M.ctrl, [X, Y] = M.at(p.x, p.y);
   const cv = document.querySelector('#mcv');
   const fire = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { pointerId: 3, clientX: innerWidth - y, clientY: x, bubbles: true, cancelable: true }));
   const from = p.x;

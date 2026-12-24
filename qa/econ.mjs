@@ -18,7 +18,7 @@ const work = mkdtempSync(join(tmpdir(), 'revancha-econ-'));
 const page = join(work, 'index.html');
 writeFileSync(page, source.replace(hook, `${hook}window.__t={get S(){return S},ST,AVG,PRICE,RPAY,DEM,simulate,matchOpts,doSwap,wageBill,swapTarget,demandOf,seedCost,closeSheet};`));
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--disable-3d-apis'] });
 const all = [];
 
 for (let run = 0; run < runs; run++) {

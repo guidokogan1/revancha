@@ -30,7 +30,7 @@ const TARGETS = {
   msPerStep: [0, 0.6],
 };
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--disable-3d-apis'] });
 const tab = await browser.newPage();
 const errors = [];
 tab.on('pageerror', (error) => errors.push(error.message));

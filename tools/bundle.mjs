@@ -1,16 +1,19 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildSync } from 'esbuild';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = name => readFileSync(join(root, 'src', name), 'utf8');
+
+const engine = () => buildSync({ entryPoints: [join(root, 'src/gfx/index.js')], bundle: true, minify: true, format: 'iife', globalName: 'GFX3D', target: 'es2021', write: false, legalComments: 'none' }).outputFiles[0].text.replaceAll('</script', '<\\/script');
 
 export const bundle = () => {
   const html = src('index.html');
   const css = '<link rel="stylesheet" href="styles.css">';
   const js = '<script src="lpc.js"></script>\n<script src="game.js"></script>';
   if (!html.includes(css) || !html.includes(js)) throw new Error('src/index.html lost its stylesheet or script tags');
-  return html.replace(css, () => `<style>\n${src('styles.css')}</style>`).replace(js, () => `<script>\n${src('lpc.js')}${src('game.js')}</script>`);
+  return html.replace(css, () => `<style>\n${src('styles.css')}</style>`).replace(js, () => `<script>\n${engine()}</script>\n<script>\n${src('lpc.js')}${src('game.js')}</script>`);
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

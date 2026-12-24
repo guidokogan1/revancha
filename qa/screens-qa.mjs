@@ -49,7 +49,7 @@ const audit = () => {
   return out;
 };
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errors = [];
 const report = [];
 const sizes = process.env.SIZES ? JSON.parse(process.env.SIZES) : [[320, 640], [390, 844], [1440, 900]];

@@ -12,7 +12,7 @@ const page = join(mkdtempSync(join(tmpdir(), 'revancha-plays-')), 'index.html');
 writeFileSync(page, source.replace(hook, `${hook}window.__qa={Match,ST,homeTeam,cpuRival,W,PLAY,CH,chOpts};`));
 
 const matches = Number(process.argv[2] || 24);
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--disable-3d-apis'] });
 const tab = await browser.newPage();
 const errors = [];
 tab.on('pageerror', (error) => errors.push(error.message));

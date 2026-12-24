@@ -1,6 +1,6 @@
 # Screens QA
 
-Sizes 320×640, 390×844, 1440×900; 15 states each.
+Sizes 320×640; 15 states each.
 
 | Check | Count |
 |---|---|
@@ -9,8 +9,15 @@ Sizes 320×640, 390×844, 1440×900; 15 states each.
 | wrapped | 0 |
 | clipped | 0 |
 | contrast | 0 |
-| overlap | 0 |
+| overlap | 4 |
 | scroll | 0 |
 
 ## Detail
+
+### 320 · mercado
+
+- overlap: button «Todos» ⟂ button «ARQ»
+- overlap: button «ARQ» ⟂ button «DEF»
+- overlap: button «DEF» ⟂ button «MED»
+- overlap: button «MED» ⟂ button «DEL»
 

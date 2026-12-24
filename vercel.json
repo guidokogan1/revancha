@@ -1,7 +1,7 @@
 {
   "buildCommand": "node tools/bundle.mjs",
   "outputDirectory": "dist",
-  "installCommand": "true",
+  "installCommand": "npm ci",
   "framework": null,
   "cleanUrls": true
 }
