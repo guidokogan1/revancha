@@ -1,17 +1,18 @@
 import * as T from 'three';
-import { W, H, G0, G1, BAR, Builder, toon, canvasTexture, seeded, clamp, lerp } from './core.js';
+import { W, H, G0, G1, BAR, Builder, clay, canvasTexture, seeded, clamp, lerp } from './core.js';
 import { PLACES } from './places.js';
+import { pitch } from './pitch.js';
+import { WALLS, Blocks, sign, tree, house, flats, cars, traffic, road, parking, garage, church, crane, lamp, birds } from './town.js';
 
-const EDGE = 9;
-const HOUSES = ['#e8604c', '#f2b63d', '#3aa6a0', '#f3e3c3', '#5b7fd1', '#e88fb0', '#9ccf6a', '#f08a3c'];
 const SIGNS = ['MATE COSIDO', 'FERRETERÍA TITO', 'PIZZA LA QUINTA', 'RADIO POTRERO', 'YERBA EL ABUELO', 'GASEOSA FÚLBO', 'KIOSCO 24', 'BOTINES PATADÓN'];
+const STONE = ['#d8b79a', '#c9a58c', '#e2d3bd', '#b7a6a0', '#c4b7c9', '#dcc6a2'];
 
 export const sky = (place) => {
   const material = new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new T.Color(place.sky[0]) }, low: { value: new T.Color(place.sky[1]) }, glow: { value: new T.Color(place.sky[2]) }, sun: { value: new T.Vector3(-0.72, 0.16, -0.68).normalize() }, stars: { value: place.stars } },
+    uniforms: { top: { value: new T.Color(place.sky[0]) }, low: { value: new T.Color(place.sky[1]) }, glow: { value: new T.Color(place.sky[2]) }, sun: { value: new T.Vector3(-0.72, 0.16, -0.68).normalize() }, stars: { value: place.stars }, land: { value: new T.Color(place.land) } },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 vDir; uniform vec3 top, low, glow, sun; uniform float stars;
+    fragmentShader: `varying vec3 vDir; uniform vec3 top, low, glow, sun; uniform vec3 land; uniform float stars;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
       void main(){
@@ -19,12 +20,15 @@ export const sky = (place) => {
         vec3 c = mix(low, top, smoothstep(0.0, 0.55, h));
         float s = max(dot(d, sun), 0.0);
         c = mix(c, glow, smoothstep(0.86, 1.0, s) * 0.55);
-        if (stars < 0.3) c = mix(c, glow, smoothstep(0.9965, 0.997, s));
+        if (stars < 0.3) c += glow * (smoothstep(0.996, 0.9985, s) * 3.0 + pow(s, 60.0) * 0.35);
         vec2 q = d.xz / (d.y + 0.18) * 2.4;
         float cloud = noise(q) * 0.6 + noise(q * 2.3) * 0.3 + noise(q * 5.0) * 0.1;
-        c = mix(c, mix(glow, low, 0.35), step(0.58, cloud) * 0.5 * smoothstep(0.02, 0.16, h) * (1.0 - stars * 0.75));
+        float thick = smoothstep(0.5, 0.72, cloud), side = noise(q * 2.3 + sun.xz * 0.5) * 0.3 + noise(q + sun.xz * 0.35) * 0.6;
+        vec3 puff = mix(glow * 1.08, mix(low, top, 0.35), clamp((side - cloud) * 2.2 + 0.5 + thick * 0.25, 0.0, 1.0));
+        c = mix(c, puff, thick * 0.82 * smoothstep(0.02, 0.2, h) * (1.0 - stars * 0.8));
         vec2 g = floor(d.xz / (d.y + 0.3) * 90.0);
         c += step(0.9972, hash(g)) * stars * smoothstep(0.1, 0.4, h) * 0.8;
+        if (d.y < 0.0) c = mix(c, land, smoothstep(0.0, -0.05, d.y));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -34,122 +38,37 @@ export const sky = (place) => {
   return mesh;
 };
 
-const lattice = new Float32Array(256 * 256);
-{
-  const random = seeded(77);
-  for (let i = 0; i < lattice.length; i++) lattice[i] = random();
-}
-const valueNoise = (x, y) => {
-  const ix = Math.floor(x), iy = Math.floor(y);
-  let fx = x - ix, fy = y - iy;
-  fx *= fx * (3 - 2 * fx);
-  fy *= fy * (3 - 2 * fy);
-  const a = (iy & 255) << 8, b = ((iy + 1) & 255) << 8, c = ix & 255, d = (ix + 1) & 255;
-  return lerp(lerp(lattice[a + c], lattice[a + d], fx), lerp(lattice[b + c], lattice[b + d], fx), fy);
-};
-
-function pitchTexture(id, grass, scale) {
-  const place = PLACES[id], spanX = W + EDGE * 2, spanY = H + EDGE * 2;
-  const width = Math.round(spanX * scale), height = Math.round(spanY * scale);
-  return canvasTexture(width, height, (ctx) => {
-    const image = ctx.createImageData(width, height), pixels = image.data;
-    const [g1, g2, d1] = [place.grass[0], place.grass[1], place.dirt].map((hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; });
-    const wear = clamp(1.08 - grass, 0.02, 1);
-    for (let py = 0; py < height; py++) {
-      const y = py / scale - EDGE;
-      for (let px = 0; px < width; px++) {
-        const x = px / scale - EDGE;
-        const big = valueNoise(x * 0.09 + 5, y * 0.09 + 9), mid = valueNoise(x * 0.34, y * 0.34), fine = valueNoise(x * 2.6, y * 2.6), grain = valueNoise(x * 7, y * 9);
-        const mouth = Math.max(0, 1 - Math.hypot((Math.min(x, W - x) - 2) / 13, (y - 32) / 10)), middle = Math.max(0, 1 - Math.hypot((x - 50) / 15, (y - 32) / 11));
-        const bare = big * 0.62 + mid * 0.25 + fine * 0.2 + (mouth * 0.6 + middle * 0.3) * (0.35 + wear * 0.6);
-        const cut = lerp(1.28, 0.6, wear);
-        const earth = clamp((bare - cut) * 9, 0, 1);
-        const band = Math.floor((x + 100) / 10) % 2 ? g1 : g2;
-        const light = 0.9 + mid * 0.1 + (grain - 0.5) * 0.16 + (fine - 0.5) * 0.1;
-        const crumb = 0.9 + mid * 0.12 + (grain - 0.5) * 0.12;
-        const rimmed = earth > 0.05 && earth < 0.6 ? 0.82 : 1;
-        const i = (py * width + px) * 4;
-        for (let k = 0; k < 3; k++) pixels[i + k] = lerp(band[k] * light, d1[k] * crumb, earth) * rimmed;
-        pixels[i + 3] = 255;
-      }
-    }
-    ctx.putImageData(image, 0, 0);
-    if (place.stars > 0.3) {
-      ctx.globalCompositeOperation = 'multiply';
-      const pool = ctx.createRadialGradient(width / 2, height / 2, height * 0.2, width / 2, height / 2, width * 0.58);
-      pool.addColorStop(0, '#ffffff');
-      pool.addColorStop(0.55, '#d8dcf2');
-      pool.addColorStop(1, '#6f74a8');
-      ctx.fillStyle = pool;
-      ctx.fillRect(0, 0, width, height);
-      ctx.globalCompositeOperation = 'source-over';
-    }
-    ctx.setTransform(scale, 0, 0, scale, EDGE * scale, EDGE * scale);
-    ctx.strokeStyle = ctx.fillStyle = place.line;
-    ctx.lineWidth = 0.42;
-    if (id == 'potrero') ctx.setLineDash([2.6, 0.5, 1.4, 0.7]);
-    ctx.strokeRect(0, 0, W, H);
-    ctx.beginPath();
-    ctx.moveTo(50, 0);
-    ctx.lineTo(50, H);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(50, 32, 8.5, 0, 7);
-    ctx.stroke();
-    [0, 1].forEach((side) => {
-      const x = side ? W : 0, k = side ? -1 : 1;
-      ctx.strokeRect(side ? W - 16 : 0, 14, 16, 36);
-      ctx.strokeRect(side ? W - 6 : 0, 23, 6, 18);
-      ctx.beginPath();
-      ctx.arc(x + k * 11, 32, 8.5, side ? Math.PI - 0.94 : -0.94, side ? Math.PI + 0.94 : 0.94);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x + k * 11, 32, 0.45, 0, 7);
-      ctx.fill();
-      [0, H].forEach((y) => { ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.stroke(); });
-    });
-    ctx.beginPath();
-    ctx.arc(50, 32, 0.5, 0, 7);
-    ctx.fill();
-  });
-}
-
-export function pitch(id, grass, scale) {
-  const mesh = new T.Mesh(new T.PlaneGeometry(W + EDGE * 2, H + EDGE * 2), toon({ map: pitchTexture(id, grass, scale), rimPower: 0 }));
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(50, 0, 32);
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
 export function goal(side) {
-  const group = new T.Group(), post = new Builder(), out = side ? 1 : -1, x = side ? W : 0, deep = 3.6, r = 0.2;
+  const group = new T.Group(), post = new Builder(), out = side ? 1 : -1, x = side ? W : 0, deep = 3.7, roof = 1.3, r = 0.2;
   [G0, G1].forEach((z) => {
-    post.tube(x, BAR / 2, z, r, r, BAR, '#ffffff', 10);
-    post.add(new T.CylinderGeometry(0.09, 0.09, Math.hypot(deep, BAR * 0.96), 6), x + (out * deep) / 2, BAR / 2, z, '#d9dce4', 0, 0, out * Math.atan2(deep, BAR * 0.96));
-    post.tube(x + (out * deep) / 2, 0.08, z, 0.08, 0.08, deep, '#d9dce4', 6, 0, Math.PI / 2);
+    post.tube(x, BAR / 2, z, r, r, BAR, '#ffffff', 16);
+    post.add(new T.CylinderGeometry(0.08, 0.08, roof, 8), x + (out * roof) / 2, BAR, z, '#e4e7ec', 0, 0, Math.PI / 2);
+    post.add(new T.CylinderGeometry(0.08, 0.08, Math.hypot(deep - roof, BAR), 8), x + out * (deep + roof) / 2, BAR / 2, z, '#e4e7ec', 0, 0, out * Math.atan2(deep - roof, BAR));
+    post.add(new T.CylinderGeometry(0.08, 0.08, deep, 8), x + (out * deep) / 2, 0.08, z, '#e4e7ec', 0, 0, Math.PI / 2);
   });
-  post.add(new T.CylinderGeometry(r, r, G1 - G0 + r * 2, 10), x, BAR, 32, '#ffffff', 0, Math.PI / 2);
-  post.add(new T.CylinderGeometry(0.08, 0.08, G1 - G0, 6), x + out * deep, 0.08, 32, '#d9dce4', 0, Math.PI / 2);
-  const frame = post.mesh();
-  const points = [], rows = 9, columns = 16;
-  const at = (u, v) => [x + out * deep * v, BAR * (1 - v), lerp(G0, G1, u)];
-  for (let i = 0; i <= columns; i++) for (let j = 0; j < rows; j++) points.push(...at(i / columns, j / rows), ...at(i / columns, (j + 1) / rows));
-  for (let j = 0; j <= rows; j++) for (let i = 0; i < columns; i++) points.push(...at(i / columns, j / rows), ...at((i + 1) / columns, j / rows));
-  [G0, G1].forEach((z) => {
-    for (let k = 1; k <= 7; k++) {
-      const v = k / 8;
-      points.push(x + out * deep * v, 0, z, x + out * deep * v, BAR * (1 - v), z);
-      points.push(x, BAR * (1 - v), z, x + out * deep * v, BAR * (1 - v), z);
-    }
-  });
+  post.add(new T.CylinderGeometry(r, r, G1 - G0 + r * 2, 16), x, BAR, 32, '#ffffff', 0, Math.PI / 2);
+  post.add(new T.CylinderGeometry(0.08, 0.08, G1 - G0, 8), x + out * deep, 0.08, 32, '#e4e7ec', 0, Math.PI / 2);
+  const frame = post.mesh({ rough: 0.35 }), points = [], uv = [], index = [];
+  const sheet = (columns, rows, at) => {
+    const start = points.length / 3;
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= columns; i++) { const [p, q] = at(i / columns, j / rows); points.push(...p); uv.push(...q); }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) { const a = start + j * (columns + 1) + i, b = a + columns + 1; index.push(a, a + 1, b, a + 1, b + 1, b); }
+  };
+  const long = Math.hypot(deep - roof, BAR);
+  sheet(20, 12, (u, v) => [[x + out * lerp(roof, deep, v), BAR * (1 - v), lerp(G0, G1, u)], [u * (G1 - G0), v * long]]);
+  sheet(20, 3, (u, v) => [[x + out * roof * v, BAR, lerp(G0, G1, u)], [u * (G1 - G0), v * roof]]);
+  [G0, G1].forEach((z) => sheet(6, 10, (u, v) => { const back = lerp(roof, deep, v); return [[x + out * back * u, BAR * (1 - v), z], [back * u, v * BAR]]; }));
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3));
-  const wave = { hit: { value: new T.Vector3(0, 0, 0) }, power: { value: 0 } };
-  const net = new T.LineSegments(geometry, new T.ShaderMaterial({
-    transparent: true, uniforms: wave, depthWrite: false,
-    vertexShader: `uniform vec3 hit; uniform float power; void main(){ vec3 p = position; float d = distance(p.yz, hit.yz); float free = smoothstep(0.0, 1.2, abs(p.x - ${x.toFixed(1)})); p.x += ${out.toFixed(1)} * power * exp(-d * d * 0.16) * free; p.y += power * 0.25 * exp(-d * d * 0.1) * free; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-    fragmentShader: 'void main(){ gl_FragColor = vec4(1.0, 1.0, 1.0, 0.62); }',
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(index);
+  const wave = { hit: { value: new T.Vector3(0, 0, 0) }, power: { value: 0 }, beat: { value: 0 } };
+  const net = new T.Mesh(geometry, new T.ShaderMaterial({
+    transparent: true, uniforms: wave, depthWrite: false, side: T.DoubleSide,
+    vertexShader: `uniform vec3 hit; uniform float power, beat; varying vec2 vUv; varying float vPush; void main(){ vUv = uv; vec3 p = position; float d = distance(p.yz, hit.yz); float free = smoothstep(0.0, 1.3, abs(p.x - ${x.toFixed(1)})) * smoothstep(0.0, 0.8, p.y); float ripple = exp(-d * d * 0.2) + 0.22 * sin(d * 3.0 - beat * 13.0) * exp(-d * 0.42); vPush = power * ripple * free; p.x += ${out.toFixed(1)} * vPush; p.y += power * 0.18 * ripple * free - free * 0.12 * sin(uv.x * 1.4); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `varying vec2 vUv; varying float vPush; void main(){ vec2 g = vUv * 2.4, w = max(fwidth(g), 0.0001), q = abs(fract(g - 0.5) - 0.5); float thick = 0.045; vec2 line = smoothstep(vec2(thick) + w, vec2(thick), q) * min(vec2(1.0), (thick * 2.0 + 0.1) / w); float a = max(line.x, line.y); gl_FragColor = vec4(vec3(1.0), clamp(a, 0.0, 1.0) * 0.8);
+      #include <colorspace_fragment>
+      }`,
   }));
   net.frustumCulled = false;
   group.add(frame, net);
@@ -159,78 +78,43 @@ export function goal(side) {
   return group;
 }
 
-const sign = (text, background, ink, w, h) => {
-  const material = new T.MeshBasicMaterial({ map: canvasTexture(512, Math.round((512 * h) / w), (ctx, cw, ch) => {
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, cw, ch);
-    ctx.fillStyle = ink;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    let size = ch * 0.78;
-    do { ctx.font = `italic 700 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; size *= 0.94; } while (ctx.measureText(text).width > cw * 0.92);
-    ctx.fillText(text, cw / 2, ch * 0.54);
-  }) });
-  return new T.Mesh(new T.PlaneGeometry(w, h), material);
-};
-
-function tree(build, x, z, size, green, random) {
-  build.tube(x, size * 0.7, z, size * 0.1, size * 0.16, size * 1.4, '#6b4630', 7);
-  for (let i = 0; i < 5; i++) {
-    const a = i * 1.26 + random();
-    build.ball(x + Math.cos(a) * size * 0.42, size * (1.45 + random() * 0.4), z + Math.sin(a) * size * 0.42, size * (0.44 + random() * 0.14), i % 2 ? green : '#3f7a3a', 0.85, 9);
+function floodlight(build, glows, beams, x, z, h, lookX, lookZ) {
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => build.add(new T.CylinderGeometry(0.14, 0.22, h, 6), x + a * 0.9, h / 2, z + b * 0.9, '#8d93a5'));
+  for (let y = 3; y < h; y += 4) build.slab(x, y, z - 0.9, 1.9, 0.16, 0.16, '#8d93a5').slab(x, y + 2, z + 0.9, 1.9, 0.16, 0.16, '#8d93a5').slab(x - 0.9, y + 1, z, 0.16, 0.16, 1.9, '#8d93a5');
+  const turn = Math.atan2(lookX - x, lookZ - z);
+  build.box(x, h + 2, z, 8.4, 5.2, 0.7, '#3d4256', turn, 0.3);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
+    const off = (i - 1.5) * 1.9;
+    glows.push([x + Math.cos(turn) * off + Math.sin(turn) * 0.8, h + 0.9 + j * 2.1, z - Math.sin(turn) * off + Math.cos(turn) * 0.8]);
   }
-  build.ball(x, size * 2, z, size * 0.5, green, 0.9, 9);
+  beams.push([x, h + 2, z, lookX, lookZ]);
 }
 
-function house(build, x, z, w, h, d, color, random, turn = 0) {
-  const cos = Math.cos(turn), sin = Math.sin(turn);
-  const at = (dx, dz) => [x + dx * cos + dz * sin, z - dx * sin + dz * cos];
-  const part = (dx, y, dz, pw, ph, pd, tone) => { const [px, pz] = at(dx, dz); build.box(px, y, pz, pw, ph, pd, tone, turn); };
-  part(0, h / 2, 0, w, h, d, color);
-  part(0, 0.7, d / 2 + 0.05, w + 0.05, 1.4, 0.12, '#7a5546');
-  part(0, h + 0.2, 0, w + 0.5, 0.45, d + 0.5, '#f0e6d2');
-  const front = d / 2 + 0.08, door = (random() - 0.5) * w * 0.3;
-  part(door, 1.9, front, 1.9, 3.8, 0.2, '#3a2a2e');
-  part(door, 1.85, front + 0.1, 1.5, 3.5, 0.12, HOUSES[(random() * HOUSES.length) | 0]);
-  [-1, 1].forEach((side) => {
-    const wx = door + side * w * 0.32;
-    if (Math.abs(wx) > w / 2 - 1.2) return;
-    part(wx, 3, front, 2.1, 2.2, 0.16, '#f7efdf');
-    part(wx, 3, front + 0.08, 1.6, 1.7, 0.12, random() < 0.5 ? '#ffd98a' : '#33415f');
-    part(wx, 1.75, front + 0.35, 2.3, 0.25, 0.6, '#f0e6d2');
+function shafts(beams, tone) {
+  const group = new T.Group();
+  beams.forEach(([x, y, z, lx, lz]) => {
+    const from = new T.Vector3(x, y, z), to = new T.Vector3(lx, 0, lz), long = from.distanceTo(to), geometry = new T.CylinderGeometry(3.2, 21, long, 28, 1, true);
+    geometry.translate(0, -long / 2, 0);
+    const mesh = new T.Mesh(geometry, new T.ShaderMaterial({
+      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { tone: { value: new T.Color(tone) } },
+      vertexShader: 'varying vec2 vUv; varying vec3 vN, vV; void main(){ vUv = uv; vN = normalize(normalMatrix * normal); vec4 v = modelViewMatrix * vec4(position, 1.0); vV = normalize(-v.xyz); gl_Position = projectionMatrix * v; }',
+      fragmentShader: 'varying vec2 vUv; varying vec3 vN, vV; uniform vec3 tone; void main(){ float soft = pow(abs(dot(normalize(vN), normalize(vV))), 2.2); gl_FragColor = vec4(tone * soft * pow(vUv.y, 1.6) * 0.16, 1.0); }',
+    }));
+    mesh.position.copy(from);
+    mesh.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), to.sub(from).normalize());
+    group.add(mesh);
   });
-  if (h > 7) [-0.28, 0.28].forEach((k) => { part(w * k, h - 2.4, front, 2, 2.3, 0.16, '#f7efdf'); part(w * k, h - 2.4, front + 0.08, 1.5, 1.8, 0.12, random() < 0.6 ? '#ffd98a' : '#33415f'); });
-  if (random() < 0.75) {
-    const [tx, tz] = at((random() - 0.5) * w * 0.5, -d * 0.1);
-    build.box(tx, h + 1, tz, 1.8, 1.2, 1.8, '#c9b9a0');
-    build.tube(tx, h + 2.7, tz, 1, 1, 2.1, random() < 0.5 ? '#3f6fae' : '#d9d2c0', 12);
-    build.tube(tx, h + 3.9, tz, 0.4, 1, 0.4, '#55606e', 12);
-  } else {
-    const [ax, az] = at(w * 0.25, 0);
-    build.tube(ax, h + 1.6, az, 0.05, 0.05, 3, '#33333b', 5);
-    build.box(ax, h + 2.8, az, 1.6, 0.06, 0.06, '#33333b');
-    build.box(ax, h + 2.4, az, 1.2, 0.06, 0.06, '#33333b');
-  }
+  return group;
 }
 
 function cables(points) {
   const list = [];
-  for (let i = 0; i < points.length - 1; i++) for (let line = 0; line < 3; line++) for (let k = 0; k < 10; k++) {
-    [k / 10, (k + 1) / 10].forEach((t) => { const [a, b] = [points[i], points[i + 1]]; list.push(lerp(a[0], b[0], t), lerp(a[1], b[1], t) - line * 0.5 - Math.sin(Math.PI * t) * 1.5, lerp(a[2], b[2], t) + line * 0.25); });
+  for (let i = 0; i < points.length - 1; i++) for (let line = 0; line < 3; line++) for (let k = 0; k < 14; k++) {
+    [k / 14, (k + 1) / 14].forEach((t) => { const [a, b] = [points[i], points[i + 1]]; list.push(lerp(a[0], b[0], t), lerp(a[1], b[1], t) - line * 0.5 - Math.sin(Math.PI * t) * 1.5, lerp(a[2], b[2], t) + line * 0.25); });
   }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(list, 3));
-  return new T.LineSegments(geometry, new T.LineBasicMaterial({ color: '#2a2230' }));
-}
-
-function floodlight(build, glows, x, z, h, lookX, lookZ) {
-  build.tube(x, h / 2, z, 0.35, 0.7, h, '#8d93a5', 8);
-  const turn = Math.atan2(lookX - x, lookZ - z);
-  build.box(x, h + 1.8, z, 7.5, 4.6, 0.8, '#4a4f63', turn);
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
-    const off = (i - 1.5) * 1.75;
-    glows.push([x + Math.cos(turn) * off + Math.sin(turn) * 0.5, h + 0.9 + j * 1.9, z - Math.sin(turn) * off + Math.cos(turn) * 0.5]);
-  }
+  return new T.LineSegments(geometry, new T.LineBasicMaterial({ color: '#3a3038' }));
 }
 
 const glowMap = () => canvasTexture(64, 64, (ctx) => {
@@ -242,19 +126,20 @@ const glowMap = () => canvasTexture(64, 64, (ctx) => {
   ctx.fillRect(0, 0, 64, 64);
 });
 
-const FAN_VERTEX = `attribute vec3 aShirt; attribute vec3 aSkin; attribute float aSeed; attribute float part; uniform float time, hype, night; varying vec3 vColor; varying float vLight;
+const FAN_VERTEX = `attribute vec3 aShirt; attribute vec3 aSkin; attribute vec3 aHair; attribute float aSeed; attribute float part; uniform float time, hype, night; varying vec3 vColor; varying vec3 vWorld;
   void main(){
-    vec3 p = position; float beat = time * (4.6 + aSeed * 1.6) + aSeed * 40.0;
-    float keen = step(aSeed, 0.25 + hype * 0.8);
-    float jump = abs(sin(beat)) * (0.1 + hype * 0.95) * keen;
-    if (part > 1.5) { float raise = clamp(keen * (0.25 + hype * 1.1), 0.0, 1.0); float a = -2.7 * raise + sin(beat * 1.4 + aSeed * 9.0) * 0.35 * raise; vec3 q = p - vec3(0.0, 1.55, 0.0); q.yz = mat2(cos(a), -sin(a), sin(a), cos(a)) * q.yz; p = q + vec3(0.0, 1.55, 0.0); }
-    p.x += sin(beat * 0.5) * 0.08; p.y += jump;
-    vColor = part < 0.5 ? aShirt : aSkin; if (part > 1.5) vColor = mix(aShirt, aSkin, step(1.62, abs(position.y - 1.55) + 1.0));
-    vec3 n = normalize(mat3(instanceMatrix) * normal);
-    vLight = 0.62 + 0.42 * step(0.15, dot(n, normalize(vec3(-0.5, 0.8, 0.45)))); vLight *= mix(1.0, mix(1.05, 0.3, clamp(instanceMatrix[3].y / 34.0, 0.0, 1.0)), night);
-    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0);
+    vec3 p = position, bent = normal; float beat = time * (4.6 + aSeed * 1.6) + aSeed * 40.0;
+    float keen = step(aSeed, 0.25 + hype * 0.8), jump = abs(sin(beat)) * (0.06 + hype * 0.95) * keen;
+    if (part > 2.5 && part < 3.5) { float raise = clamp(keen * (0.25 + hype * 1.1), 0.0, 1.0); float a = -2.7 * raise + sin(beat * 1.4 + aSeed * 9.0) * 0.35 * raise; mat2 m = mat2(cos(a), -sin(a), sin(a), cos(a)); vec3 q = p - vec3(0.0, 1.72, 0.0); q.yz = m * q.yz; bent.yz = m * bent.yz; p = q + vec3(0.0, 1.72, 0.0); }
+    p.x += sin(beat * 0.5) * 0.05 * max(p.y - 0.3, 0.0); p.y += jump;
+    vColor = part < 0.5 ? aShirt : part < 1.5 ? aSkin : part < 2.5 ? aHair : part < 3.5 ? mix(aSkin, aShirt, step(1.42, position.y)) : part < 4.5 ? mix(vec3(0.05, 0.08, 0.17), vec3(0.3, 0.24, 0.17), step(0.55, fract(aSeed * 7.0))) : vec3(0.72);
+    vec3 n = normalize(mat3(instanceMatrix) * bent); float sun = dot(n, normalize(vec3(-0.5, 0.75, 0.5)));
+    float light = 0.42 + 0.5 * smoothstep(-0.35, 1.0, sun) + 0.22 * max(n.y, 0.0); light *= part < 0.5 ? mix(0.7, 1.0, smoothstep(0.7, 1.6, position.y)) : 1.0;
+    vColor *= light * mix(1.0, mix(1.15, 0.36, clamp(instanceMatrix[3].y / 34.0, 0.0, 1.0)), night);
+    vec4 view = modelViewMatrix * instanceMatrix * vec4(p, 1.0); vWorld = view.xyz;
+    gl_Position = projectionMatrix * view;
   }`;
-const FAN_FRAGMENT = `varying vec3 vColor; varying float vLight; uniform vec3 tone; void main(){ gl_FragColor = vec4(vColor * vLight * tone, 1.0);
+const FAN_FRAGMENT = `varying vec3 vColor; varying vec3 vWorld; uniform vec3 tone, haze; void main(){ gl_FragColor = vec4(mix(vColor * tone, haze, smoothstep(150.0, 420.0, length(vWorld)) * 0.8), 1.0);
   #include <colorspace_fragment>
   }`;
 
@@ -267,25 +152,31 @@ function fanGeometry() {
     for (let i = 0; i < position.count; i++) { out.position.push(position.getX(i) + x, position.getY(i) + y, position.getZ(i) + z); out.normal.push(normal.getX(i), normal.getY(i), normal.getZ(i)); out.part.push(part); }
     for (let i = 0; i < geometry.index.count; i++) out.index.push(start + geometry.index.getX(i));
   };
-  put(new T.CylinderGeometry(0.42, 0.36, 1.5, 6, 1, true), 0, 1, 0, 0);
-  put(new T.SphereGeometry(0.38, 6, 5), 0, 2.1, 0, 1);
-  [-1, 1].forEach((side) => put(new T.BoxGeometry(0.19, 0.95, 0.19), side * 0.5, 1.12, 0, 2));
+  put(new T.CapsuleGeometry(0.34, 0.5, 3, 9).scale(1.12, 1, 0.76), 0, 1.36, 0, 0);
+  put(new T.SphereGeometry(0.31, 9, 7).scale(1, 1.14, 1), 0, 2.24, 0.02, 1);
+  put(new T.SphereGeometry(0.345, 9, 4, 0, Math.PI * 2, 0, 1.45).rotateX(-0.42), 0, 2.3, -0.03, 2);
+  [-1, 1].forEach((side) => {
+    put(new T.CapsuleGeometry(0.095, 0.7, 2, 6), side * 0.47, 1.34, 0, 3);
+    put(new T.CapsuleGeometry(0.135, 0.56, 2, 6), side * 0.18, 0.42, 0, 4);
+    put(new T.SphereGeometry(0.15, 6, 4).scale(1, 0.6, 1.6), side * 0.18, 0.08, 0.08, 5);
+  });
   fanShape = out;
   return out;
 }
 
-function crowd(spots, share, kit, night, random) {
+function crowd(spots, share, kit, night, random, fog) {
   const seats = spots.filter(([, y]) => random() < share * (night ? 1.7 - y / 26 : 1));
   const shape = fanGeometry(), geometry = new T.InstancedBufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(shape.position, 3));
   geometry.setAttribute('normal', new T.Float32BufferAttribute(shape.normal, 3));
   geometry.setAttribute('part', new T.Float32BufferAttribute(shape.part, 1));
   geometry.setIndex(shape.index);
-  const shirt = new Float32Array(seats.length * 3), skin = new Float32Array(seats.length * 3), seed = new Float32Array(seats.length);
-  const uniforms = { time: { value: 0 }, hype: { value: 0 }, night: { value: night ? 1 : 0 }, tone: { value: new T.Color(night ? '#c9c4e6' : '#fff1dc') } };
+  const shirt = new Float32Array(seats.length * 3), skin = new Float32Array(seats.length * 3), hair = new Float32Array(seats.length * 3), seed = new Float32Array(seats.length);
+  const uniforms = { time: { value: 0 }, hype: { value: 0 }, night: { value: night ? 1 : 0 }, tone: { value: new T.Color(night ? '#d3cff0' : '#fff1dc') }, haze: { value: new T.Color(fog) } };
   const mesh = new T.InstancedMesh(geometry, new T.ShaderMaterial({ uniforms, vertexShader: FAN_VERTEX, fragmentShader: FAN_FRAGMENT }), seats.length);
   const colors = [kit.c1, kit.c1, kit.c1, kit.c1, kit.c2, kit.c2, '#2b2a38', '#f3e6cf', '#5d7fb8'].map((hex) => new T.Color(hex));
   const tones = ['#f0c49c', '#d89a6a', '#b9784a', '#8a5433', '#f5d3b5'].map((hex) => new T.Color(hex));
+  const manes = ['#241a18', '#3b271d', '#5d3b24', '#17131a', '#8c8a90', '#a2713a'].map((hex) => new T.Color(hex));
   const matrix = new T.Matrix4(), place = new T.Vector3(), turn = new T.Quaternion(), size = new T.Vector3(), up = new T.Vector3(0, 1, 0);
   seats.forEach(([x, y, z, look], i) => {
     const s = 1.05 + random() * 0.25;
@@ -293,10 +184,12 @@ function crowd(spots, share, kit, night, random) {
     mesh.setMatrixAt(i, matrix);
     colors[(random() * colors.length) | 0].toArray(shirt, i * 3);
     tones[(random() * tones.length) | 0].toArray(skin, i * 3);
+    (random() < 0.2 ? colors[0] : manes[(random() * manes.length) | 0]).toArray(hair, i * 3);
     seed[i] = random();
   });
   geometry.setAttribute('aShirt', new T.InstancedBufferAttribute(shirt, 3));
   geometry.setAttribute('aSkin', new T.InstancedBufferAttribute(skin, 3));
+  geometry.setAttribute('aHair', new T.InstancedBufferAttribute(hair, 3));
   geometry.setAttribute('aSeed', new T.InstancedBufferAttribute(seed, 1));
   mesh.frustumCulled = false;
   mesh.uniforms = uniforms;
@@ -310,7 +203,7 @@ function flag(x, y, z, kit, size, turn) {
     ctx.fillStyle = kit.c2;
     ctx.fillRect(0, 54, 256, 52);
     ctx.fillStyle = kit.c1;
-    ctx.font = 'italic 700 50px "Barlow Condensed", "Arial Narrow", sans-serif';
+    ctx.font = '900 48px "Archivo", "Arial Narrow", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(kit.short || '', 128, 98);
   }) } };
@@ -330,39 +223,49 @@ function flag(x, y, z, kit, size, turn) {
   return group;
 }
 
-export function stadium(st, grass, fans, kit, quality) {
+export function stadium(st, grass, fans, kit, quality, stamp) {
   const id = st.id, place = PLACES[id], random = seeded(id.length * 977 + 13), root = new T.Group(), near = new T.Group();
-  const night = place.stars > 0.3;
-  root.add(sky(place), pitch(id, grass, quality ? 17 : 12), near);
-  const land = new T.Mesh(new T.CircleGeometry(400, 40), toon({ color: place.land, rimPower: 0 }));
+  const night = place.stars > 0.3, field = pitch(id, grass, quality ? 17 : 12, stamp), flock = night ? null : birds();
+  root.add(sky(place), field, near);
+  if (flock) root.add(flock);
+  const land = new T.Mesh(new T.CircleGeometry(420, 48), clay({ color: place.land, glow: 0 }));
   land.rotation.x = -Math.PI / 2;
-  land.position.set(50, -0.06, 32);
+  land.position.set(50, -0.08, 32);
   land.receiveShadow = true;
   root.add(land);
-  const back = new Builder(), front = new Builder(), glows = [], far = [], close = [], flags = [];
+  const back = new Builder(), front = new Builder(), blocks = new Blocks(night), lamps = [], glows = [], beams = [], far = [], close = [], flags = [], parked = [], movers = [];
+  const plain = (hex) => hex, wall = () => WALLS[(random() * WALLS.length) | 0], stone = () => STONE[(random() * STONE.length) | 0], lit = night ? 0.8 : id == 'potrero' ? 0.35 : 0.1;
 
-  const dusk = (hex, y) => (night ? `#${new T.Color(hex).multiplyScalar(lerp(0.62, 0.2, clamp(y / 36, 0, 1))).getHexString()}` : hex);
+  const steps = (target, x, y, z, w, d, tone, turn = 0) => target.slab(x, y / 2, z, w, y, d, tone, turn);
   const terrace = (z0, dir, x0, x1, rows, rise, deep, colors, start = 0.4) => {
-    const target = dir < 0 ? back : front, spots = dir < 0 ? far : close;
+    const target = dir < 0 ? back : front, spots = dir < 0 ? far : close, aisles = Math.max(1, Math.round((x1 - x0) / 19));
     for (let r = 0; r < rows; r++) {
       const y = start + r * rise, z = z0 + dir * (r + 0.5) * deep;
-      target.box((x0 + x1) / 2, y / 2, z, x1 - x0, y, deep, dusk(colors[r % colors.length], y));
-      for (let x = x0 + 0.7; x < x1 - 0.4; x += 1.25) spots.push([x, y, z, dir < 0 ? 0 : Math.PI]);
+      steps(target, (x0 + x1) / 2, y, z, x1 - x0, deep, plain(colors[r % colors.length]));
+      for (let x = x0 + 0.7; x < x1 - 0.4; x += 1.25) if (Math.abs((((x - x0) / (x1 - x0)) * aisles) % 1 - 0.5) > 0.045) spots.push([x, y, z, dir < 0 ? 0 : Math.PI]);
     }
+    for (let i = 0; i < aisles; i++) for (let r = 0; r < rows; r++) target.slab(lerp(x0, x1, (i + 0.5) / aisles), start + r * rise + 0.12, z0 + dir * (r + 0.5) * deep, 1.5, 0.26, deep * 0.55, '#e8e2d6');
+    target.slab((x0 + x1) / 2, start + 0.75, z0 + dir * 0.12, x1 - x0, 0.09, 0.09, '#f2f2f2').slab((x0 + x1) / 2, start + 0.35, z0 + dir * 0.12, x1 - x0, 0.06, 0.06, '#f2f2f2');
+    const top = start + rows * rise, edge = z0 + dir * (rows * deep + 0.3);
+    if (rows > 5) { target.slab((x0 + x1) / 2, top / 2 + 0.6, edge, x1 - x0, top + 1.2, 0.6, '#cfc6c0'); for (let x = x0; x <= x1; x += 8) target.slab(x, top / 2, edge + dir * 0.9, 1, top, 1.6, '#a59a9c'); }
   };
   const flank = (x0, dir, z0, z1, rows, rise, deep, colors, start = 0.4) => {
     for (let r = 0; r < rows; r++) {
       const y = start + r * rise, x = x0 + dir * (r + 0.5) * deep;
-      back.box(x, y / 2, (z0 + z1) / 2, deep, y, z1 - z0, dusk(colors[r % colors.length], y));
-      for (let z = z0 + 0.7; z < z1 - 0.4; z += 1.25) far.push([x, y, z, (-dir * Math.PI) / 2]);
+      steps(back, x, y, (z0 + z1) / 2, deep, z1 - z0, plain(colors[r % colors.length]));
+      for (let z = z0 + 0.7; z < z1 - 0.4; z += 1.25) if (Math.abs((((z - z0) / (z1 - z0)) * 4) % 1 - 0.5) > 0.05) far.push([x, y, z, (-dir * Math.PI) / 2]);
     }
+    const top = start + rows * rise, edge = x0 + dir * (rows * deep + 0.3);
+    back.slab(edge, top / 2 + 0.6, (z0 + z1) / 2, 0.6, top + 1.2, z1 - z0, '#cfc6c0');
+    for (let z = z0; z <= z1; z += 8) back.slab(edge + dir * 0.9, top / 2, z, 1.6, top, 1, '#a59a9c');
   };
   const boards = (z, turn, target) => {
     for (let i = 0; i < 8; i++) {
-      const on = i % 2 == 0, board = sign(i == 3 ? (st.name || '').toUpperCase() : SIGNS[(i + id.length) % SIGNS.length], on ? kit.c1 : '#17141f', on ? (kit.c1.toLowerCase() == '#ffffff' ? '#17141f' : '#ffffff') : '#ffd23f', 12.2, 1.9);
+      const on = i % 2 == 0, board = sign(i == 3 ? (st.name || '').toUpperCase() : SIGNS[(i + id.length) % SIGNS.length], on ? kit.c1 : '#17141f', on ? (kit.c1.toLowerCase() == '#ffffff' ? '#17141f' : '#ffffff') : '#ffd23f', 12.2, 1.9, { lit: night ? 0.5 : 0 });
       board.position.set(7 + i * 12.4, 1.05, z);
       board.rotation.y = turn;
       target.add(board);
+      back.slab(7 + i * 12.4, 1.05, z - 0.12, 12.3, 2.05, 0.16, '#2a2730');
     }
   };
   const bowl = (rx, ry, rows, rise, deep, colors, start, gap) => {
@@ -373,118 +276,152 @@ export function stadium(st, grass, fans, kit, quality) {
         const a = ((i + 0.5) / parts) * Math.PI * 2, ax = rx + r * deep, az = ry + r * deep;
         const x = 50 + Math.cos(a) * ax, z = 32 + Math.sin(a) * az, isNear = Math.sin(a) > 0.42;
         const tangent = Math.atan2(Math.cos(a) * az, -Math.sin(a) * ax), wide = ((Math.PI * 2) / parts) * Math.hypot(Math.sin(a) * ax, Math.cos(a) * az) + 0.5;
-        const target = isNear ? front : back;
-        target.box(x, y / 2, z, wide, y, deep + 0.4, dusk(colors[(r + (i % 9 == 0 ? 1 : 0)) % colors.length], y), -tangent);
+        steps(isNear ? front : back, x, y, z, wide, deep + 0.4, i % 6 == 0 ? '#e8e2d6' : plain(colors[r % colors.length]), -tangent);
+        if (i % 6 == 0) continue;
         const seats = Math.floor(wide / 1.3), inward = Math.atan2(50 - x, 32 - z);
         for (let k = 0; k < seats; k++) { const off = (k - (seats - 1) / 2) * 1.3; (isNear ? close : far).push([x + Math.cos(tangent) * off, y, z + Math.sin(tangent) * off, inward]); }
       }
     }
   };
+  const suburb = (x0, x1, z0, z1, high, dense = 1) => {
+    for (let x = x0; x < x1; x += 15) for (let z = z0; z < z1; z += 17) {
+      if (random() > dense) { tree(back, x + 6, z + 6, 3 + random() * 1.4, '#5f9a45', random); continue; }
+      const w = 9 + random() * 4, h = high[0] + random() ** 2 * (high[1] - high[0]);
+      if (h > 11) flats(blocks, back, x + 6, z + 6, w, h, 10, stone(), random); else blocks.tower(x + 6, z + 6, w, h, 10, wall());
+    }
+  };
 
-  if (id == 'potrero' || id == 'barrio') {
-    const green = id == 'potrero' ? '#5a8f3c' : '#4f9a45';
-    let x = -46;
-    while (x < 146) {
-      const w = 9 + random() * 7, h = random() < 0.35 ? 9 + random() * 3 : 5.4 + random() * 1.6;
-      house(back, x + w / 2, -21 - random() * 1.5, w - 0.3, h, 9, HOUSES[(random() * HOUSES.length) | 0], random);
+  if (id == 'potrero') {
+    const green = '#6f9c43';
+    let x = -58;
+    for (let i = 0; x < 158; i++) {
+      const w = 9 + random() * 6, h = random() < 0.35 ? 8.6 + random() * 2 : 5.2 + random() * 1.2;
+      if (x > 64 && !movers.shop) { movers.shop = true; parked.push(...garage(back, root, x + 8, -24.5)); x += 17; continue; }
+      house(back, x + w / 2, -26 - random(), w - 0.5, h, 9, WALLS[i % WALLS.length], random, 0, lit);
       x += w;
     }
-    for (let i = 0; i < 26; i++) house(back, -70 + i * 10 + random() * 4, -38 - random() * 26, 9, 6 + random() * 12, 9, ['#c98d78', '#d8b98f', '#9d9ab8', '#b8a0a0', '#d79f6e'][(random() * 5) | 0], random);
-    [[-26, -8], [-26, 16], [-26, 42], [126, -8], [126, 16], [126, 42]].forEach(([hx, hz]) => house(back, hx, hz, 13 + random() * 6, 5.5 + random() * 4, 10, HOUSES[(random() * HOUSES.length) | 0], random, hx < 0 ? Math.PI / 2 : -Math.PI / 2));
-    back.box(50, 0.1, -12.6, 200, 0.24, 7, id == 'potrero' ? '#8f8794' : '#a7a9b3');
-    [[-12, -10, 3.4], [22, -11, 3.8], [71, -10.6, 3.6], [112, -9, 4], [-14, 58, 4.2], [114, 60, 4]].forEach(([tx, tz, s]) => tree(back, tx, tz, s, green, random));
+    for (let i = 0; i < 44; i++) blocks.tower(-90 + (i % 22) * 13 + random() * 5, -46 - Math.floor(i / 22) * 16 - random() * 9, 8 + random() * 3, 5 + random() * 8, 9, wall());
+    church(back, 22, -58);
+    [[-34, -6], [-34, 14], [-34, 36], [-34, 58], [134, -6], [134, 14], [134, 36], [134, 58]].forEach(([hx, hz]) => house(back, hx, hz, 13 + random() * 4, 5.5 + random() * 3.4, 10, wall(), random, hx < 0 ? Math.PI / 2 : -Math.PI / 2, lit));
+    road(back, 50, -15.4, 230, 7);
+    movers.push(traffic(-70, 170, -15.4, 3));
+    parked.push([-20, -12.9, 0], [12, -12.9, 0], [84, -12.9, 0], [106, -12.9, Math.PI], [118, 20, 1.5], [-20, 44, 1.6]);
+    [[-15, -8.6, 3.5], [25, -9, 3.2], [73, -9, 3.4], [112, -6, 3.8], [-18, 56, 4.2], [118, 62, 4]].forEach(([tx, tz, s], i) => tree(back, tx, tz, s, i % 3 == 1 ? '#9a78c9' : green, random));
     const posts = [];
-    for (let i = 0; i < 6; i++) {
-      const px = -30 + i * 32;
-      back.tube(px, 6, -9.4, 0.18, 0.28, 12, '#7a5a44', 7);
-      back.box(px, 11.2, -9.4, 0.2, 0.2, 2.4, '#5c4334');
-      posts.push([px, 11.4, -9.4]);
-      if (i % 2) { back.box(px, 9.6, -8.2, 0.3, 0.2, 2.6, '#4a4550'); glows.push([px, 9.4, -7]); }
-    }
+    for (let i = 0; i < 7; i++) { const px = -46 + i * 32; back.tube(px, 6, -10.6, 0.16, 0.26, 12, '#7a5a44', 8).slab(px, 11.2, -10.6, 0.2, 0.2, 2.6, '#5c4334'); posts.push([px, 11.4, -10.6]); if (i % 2) lamp(back, lamps, px + 6, -10.4, 0); }
     root.add(cables(posts));
-  }
-  if (id == 'potrero') {
-    back.box(50, 1.6, -7.2, 118, 3.2, 0.5, '#e9dcc4');
-    back.box(50, 3.3, -7.2, 118.6, 0.3, 0.9, '#b8553f');
-    [['ACÁ NACIÓ TODO', 14, 26, kit.c1, '#ffffff'], [(kit.name || 'REVANCHA FC').toUpperCase(), 50, 28, '#ffffff', kit.c1], ['EL BARRIO NO SE RINDE', 85, 28, '#2a6fb8', '#ffd23f']].forEach(([text, sx, w, bg, ink]) => {
-      const mural = sign(text, bg, ink, w, 2.7);
-      mural.position.set(sx, 1.7, -6.9);
+    back.box(50, 1.6, -7.4, 118, 3.2, 0.6, '#ead9bb').box(50, 3.35, -7.4, 118.8, 0.34, 1, '#b8553f');
+    for (let i = 0; i < 13; i++) back.box(-8.5 + i * 9.75, 1.75, -7.4, 0.9, 3.5, 0.9, '#d9c39c');
+    [['ACÁ NACIÓ TODO', 14.7, 16, kit.c1, '#ffffff'], [(kit.name || 'REVANCHA FC').toUpperCase(), 44.8, 26, '#ffffff', kit.c1], ['EL BARRIO NO SE RINDE', 84, 26, '#2a6fb8', '#ffd23f']].forEach(([text, sx, w, bg, ink]) => {
+      const mural = sign(text, bg, ink, w, 2.6, { worn: true, shadow: 'rgba(20,14,24,.35)', sharp: 1024 });
+      mural.position.set(sx, 1.68, -6.88);
       root.add(mural);
     });
-    [[104.5, 8], [105.6, 9.6], [-5, 52], [-6, 54]].forEach(([tx, tz], i) => back.add(new T.TorusGeometry(0.95, 0.36, 8, 14), tx, 0.36 + (i % 2) * 0.1, tz, '#22202a', 0, Math.PI / 2));
-    [[-6, 14], [-7.4, 17.2], [106, 50], [107.6, 53]].forEach(([cx, cz], i) => { const tone = ['#f2f2f2', '#e8604c', '#3f6fae', '#f2f2f2'][i]; back.box(cx, 0.95, cz, 1.5, 0.16, 1.4, tone, i); back.box(cx - Math.sin(i) * 0.6, 1.7, cz - Math.cos(i) * 0.6, 1.5, 1.4, 0.16, tone, i); [-1, 1].forEach((k) => back.box(cx + k * 0.6 * Math.cos(i), 0.45, cz - k * 0.6 * Math.sin(i), 0.14, 0.9, 1.2, tone, i)); });
-    back.box(38, 1.15, -10.6, 7.4, 1.5, 3, '#4f86b8').box(37.6, 2.4, -10.6, 4, 1.2, 2.7, '#bfe0ea').box(37.6, 3.05, -10.6, 4.1, 0.2, 2.8, '#4f86b8');
-    [[35.6, -9.1], [40.6, -9.1]].forEach(([cx, cz]) => back.tube(cx, 0.65, cz, 0.65, 0.65, 0.3, '#22202a', 14, Math.PI / 2));
-    for (let i = 0; i < 40; i++) far.push([4 + random() * 92, 0, -4.4 - random() * 1.6, 0]);
+    [[104.5, 8], [105.6, 9.6], [-5, 52], [-6, 54]].forEach(([tx, tz], i) => back.add(new T.TorusGeometry(0.95, 0.36, 10, 20), tx, 0.36 + (i % 2) * 0.1, tz, '#2a2830', 0, Math.PI / 2));
+    [[-6, 14], [-7.4, 17.2], [106, 50], [107.6, 53]].forEach(([cx, cz], i) => { const tone = ['#f2f2f2', '#e8604c', '#3f6fae', '#f2f2f2'][i]; back.slab(cx, 0.95, cz, 1.4, 0.14, 1.3, tone, i).slab(cx - Math.sin(i) * 0.6, 1.7, cz - Math.cos(i) * 0.6, 1.4, 1.3, 0.14, tone, i); [-1, 1].forEach((a) => [-1, 1].forEach((b) => back.slab(cx + a * 0.55, 0.45, cz + b * 0.5, 0.12, 0.9, 0.12, tone))); });
+    for (let i = 0; i < 90; i++) { const a = random() * 6.28, sx = 50 + Math.cos(a) * (60 + random() * 12), sz = 32 + Math.sin(a) * (41 + random() * 10); if (sz > -5 && sz < 84) back.leaf(sx, 0.2, sz, 0.35 + random() * 0.5, random() < 0.5 ? '#8a9a4a' : '#6f8f3c', random, 0.8); }
+    for (let i = 0; i < 40; i++) far.push([4 + random() * 92, 0, -4.6 - random() * 1.4, 0]);
     for (let i = 0; i < 18; i++) close.push([4 + random() * 92, 0, 69 + random() * 3, Math.PI]);
     for (let i = 0; i < 12; i++) far.push([i % 2 ? 106 + random() * 5 : -6 - random() * 5, 0, 8 + random() * 48, i % 2 ? -Math.PI / 2 : Math.PI / 2]);
   }
   if (id == 'barrio') {
-    terrace(-4.4, -1, 14, 86, 4, 1, 1.35, ['#c58a55', '#b27a48'], 0.8);
-    terrace(69, 1, 24, 76, 2, 0.9, 1.3, ['#c58a55', '#b27a48'], 0.6);
-    for (let i = 0; i <= 34; i++) back.tube(-6 + i * 3.3, 1.5, -3.7, 0.07, 0.07, 3, '#dfe3ea', 5);
-    back.box(50, 2.95, -3.7, 113, 0.1, 0.1, '#dfe3ea').box(50, 1.5, -3.7, 113, 0.07, 0.07, '#dfe3ea');
-    back.box(-3, 2.6, -7.5, 11, 5.2, 5, '#f3e3c3').box(-3, 5.4, -6.9, 12, 0.4, 7, kit.c1);
-    const bar = sign('BUFFET', '#17141f', '#ffd23f', 8, 1.5);
-    bar.position.set(-3, 4.3, -4.9);
+    terrace(-4.6, -1, 14, 86, 5, 0.95, 1.35, ['#c98f58', '#b57e4b'], 0.8);
+    terrace(69, 1, 24, 76, 2, 0.9, 1.3, ['#c98f58', '#b57e4b'], 0.6);
+    for (let i = 0; i <= 34; i++) back.tube(-6 + i * 3.3, 1.6, -3.7, 0.06, 0.06, 3.2, '#dfe3ea', 6);
+    [3.1, 1.6, 0.3].forEach((y) => back.slab(50, y, -3.7, 113, 0.07, 0.07, '#dfe3ea'));
+    back.box(-3, 2.6, -8.5, 12, 5.2, 6, '#f3e3c3').box(-3, 5.5, -8, 13, 0.5, 8, kit.c1).box(-3, 1.6, -5.4, 8, 0.24, 1, '#8c5a3a').box(-3, 2.9, -5.48, 8, 2.2, 0.2, '#3a2a2e');
+    for (let i = 0; i < 9; i++) back.slab(-7 + i, 4.1, -4.9, 1, 0.12, 1.6, i % 2 ? '#fbf4e6' : kit.c1, 0, 0.35);
+    const bar = sign('BUFFET', '#17141f', '#ffd23f', 8, 1.3);
+    bar.position.set(-3, 5.55, -3.95);
     root.add(bar);
     boards(-3.2, 0, root);
+    road(back, 50, -20, 260, 8);
+    movers.push(traffic(-80, 180, -20, 4));
+    let x = -72;
+    for (let i = 0; x < 172; i++) { const w = 13 + random() * 5; if (i == 4) { parked.push(...garage(back, root, x + 8, -32)); x += 17; continue; } flats(blocks, back, x + w / 2, -34, w - 0.8, 14 + ((i * 7) % 5) * 5 + random() * 3, 12, STONE[i % STONE.length], random); x += w; }
+    suburb(-110, 200, -98, -52, [16, 46], 0.94);
+    parked.push(...parking(back, -30, 16, 7, 3, random), ...parking(back, 131, 24, 7, 4, random));
+    [[-30, 48], [-30, 66], [131, 56], [131, 72]].forEach(([hx, hz]) => flats(blocks, back, hx, hz, 16, 15 + random() * 10, 12, stone(), random, hx < 0 ? Math.PI / 2 : -Math.PI / 2));
+    [-58, 160].forEach((hx) => [-6, 14, 34, 54, 74].forEach((hz) => flats(blocks, back, hx, hz, 17, 16 + random() * 16, 13, stone(), random, hx < 0 ? Math.PI / 2 : -Math.PI / 2)));
+    [[-13, -1, 3.6], [-15, 34, 4], [113, 2, 3.8], [114, 48, 4.2], [96, -13, 3.6], [8, -14, 3.4]].forEach(([tx, tz, s], i) => tree(back, tx, tz, s, i % 2 ? '#9a78c9' : '#5c9c48', random));
+    for (let i = 0; i < 7; i++) lamp(back, lamps, -40 + i * 30, -14.6, Math.PI);
+    parked.push([20, -17.2, 0], [30, -17.2, 0], [62, -17.2, 0], [74, -17.2, Math.PI], [104, -17.2, 0]);
   }
   if (id == 'municipal' || id == 'caja') {
-    const tones = id == 'municipal' ? ['#8b8fa8', '#7c809a'] : [kit.c1, kit.c1, '#e9e6f2'];
-    const rows = id == 'municipal' ? 11 : 18, rise = id == 'municipal' ? 1 : 1.25, start = 1.6;
+    const big = id == 'caja', tones = big ? [kit.c1, kit.c1, '#e9e6f2'] : ['#a3a3b4', '#9595a8'], rows = big ? 18 : 11, rise = big ? 1.25 : 1, start = 1.6, sides = big ? 16 : 8;
     terrace(-6, -1, -6, 106, rows, rise, 1.4, tones, start);
     terrace(71, 1, -6, 106, rows - 3, rise, 1.4, tones, start);
-    flank(-8, -1, 0, 64, id == 'municipal' ? 9 : 16, rise, 1.4, tones, start);
-    flank(108, 1, 0, 64, id == 'municipal' ? 7 : 16, rise, 1.4, tones, start);
+    flank(-8, -1, 0, 64, sides, rise, 1.4, tones, start);
+    flank(108, 1, 0, 64, big ? 16 : 6, rise, 1.4, tones, start);
     boards(-4.4, 0, root);
     const top = start + rows * rise;
-    if (id == 'caja') {
-      back.box(50, top + 9, -25, 146, 1, 30, '#2f3658', 0, 0.06).box(-24, top + 7, 32, 26, 1, 84, '#2f3658').box(124, top + 7, 32, 26, 1, 84, '#2f3658');
-      for (let i = 0; i < 9; i++) { back.box(-14 + i * 16, top + 3, -31, 1, 14, 1, '#59628c'); glows.push([-14 + i * 16, top + 7.6, -11]); }
-    } else [[-16, -14], [116, -14]].forEach(([lx, lz]) => floodlight(back, glows, lx, lz, 30, 50, 32));
-    for (let i = 0; i < 30; i++) back.box(-80 + i * 9, 6 + random() * 12, -70 - random() * 24, 7, 14 + random() * 28, 7, night ? '#2b2c52' : '#6d5f86');
+    if (big) {
+      back.box(50, top + 9, -25, 146, 1, 30, '#39426b', 0, 0.06).box(-24, top + 7, 32, 26, 1, 84, '#39426b').box(124, top + 7, 32, 26, 1, 84, '#39426b');
+      for (let i = 0; i < 9; i++) { back.box(-14 + i * 16, top + 3, -31, 1, 14, 1, '#6a74a4').slab(-14 + i * 16, top + 8, -24, 0.5, 1.2, 28, '#59628c'); glows.push([-14 + i * 16, top + 7.6, -11]); if (i % 2 == 0) beams.push([-14 + i * 16, top + 7.6, -11, 14 + i * 9, 32]); }
+      for (let i = 0; i < 16; i++) house(back, -76 + i * 16.5, -48, 14, 6.5 + random() * 4, 10, ['#f2c230', '#2f7bd0', '#e2483a', '#3c9a78', '#ec8b42', '#e593b1'][i % 6], random, 0, lit);
+      [[-60, -84, '#e8a23a'], [6, -90, '#c5412f'], [92, -86, '#e8a23a'], [160, -84, '#2f6fb8']].forEach(([cx, cz, tone]) => crane(back, cx, cz, tone));
+      for (let i = 0; i < 60; i++) back.box(-80 + (i % 20) * 13, 1.5 + Math.floor(i / 20) * 3, -70, 12, 2.9, 5, ['#c5412f', '#2f6fb8', '#3c9a78', '#e8a23a', '#7a4a8a'][(random() * 5) | 0]);
+    } else {
+      [[-19, -16], [119, -16]].forEach(([lx, lz]) => floodlight(back, glows, beams, lx, lz, 30, 50, 32));
+      back.box(50, top + 6, -14, 70, 0.7, 17, kit.c1, 0, -0.1);
+      for (let i = 0; i < 8; i++) back.slab(16 + i * 9.7, top + 1, -21, 0.6, 11, 0.6, '#e8e2d6');
+      road(back, 50, -36, 260, 9);
+      movers.push(traffic(-80, 180, -36, 5));
+      suburb(-110, 200, -110, -44, [6, 34], 0.92);
+    }
+    parked.push(...parking(back, -52, -2, 12, 4, random, 0.85), ...parking(back, 152, -2, 12, 4, random, 0.85), ...parking(back, -52, 50, 12, 4, random, 0.8), ...parking(back, 152, 50, 12, 4, random, 0.8));
+    [-32, 132].forEach((bx) => { back.box(bx, 2, -14, 4, 4, 4, kit.c1).box(bx, 4.3, -14, 5, 0.5, 5, '#f6ecd8').box(bx, 2.4, -11.9, 2.6, 1.6, 0.2, '#ffd98a'); });
+    for (let i = 0; i < 8; i++) { lamp(back, lamps, i < 4 ? -34 : 134, -10 + (i % 4) * 22, i < 4 ? -1.57 : 1.57); tree(back, i < 4 ? -31 : 131, -20 + (i % 4) * 26, 3.4, '#4f8a48', random); }
   }
-  if (id == 'tambor') {
-    bowl(63, 41, 21, 1.45, 1.35, ['#5f8d92', '#527e84'], 2, 10);
-    const ring = 63 + 21 * 1.35, ringZ = 41 + 21 * 1.35;
-    for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2; (Math.sin(a) > 0.42 ? front : back).box(50 + Math.cos(a) * (ring + 1), 18, 32 + Math.sin(a) * (ringZ + 1), 1.4, 38, 1.4, '#cfe4e2', -a); if (i % 3 == 0 && Math.sin(a) < 0.42) glows.push([50 + Math.cos(a) * ring, 37, 32 + Math.sin(a) * ringZ]); }
-    boards(-4.6, 0, root);
-  }
-  if (id == 'coloso') {
-    bowl(63, 41, 27, 1.35, 1.3, [kit.c1, kit.c1, kit.c2, kit.c1], 2, 12);
-    const ring = 63 + 27 * 1.3, ringZ = 41 + 27 * 1.3;
-    for (let i = 0; i < 40; i++) {
-      const a = (i / 40) * Math.PI * 2, target = Math.sin(a) > 0.42 ? front : back;
-      target.box(50 + Math.cos(a) * (ring - 6), 47, 32 + Math.sin(a) * (ringZ - 6), 15.6, 0.7, 16, '#322b52', -a + Math.PI / 2, 0.1);
-      target.box(50 + Math.cos(a) * (ring + 2), 23, 32 + Math.sin(a) * (ringZ + 2), 1.2, 48, 1.2, '#6a5f9a', -a);
-      if (Math.sin(a) < 0.42) glows.push([50 + Math.cos(a) * (ring - 14), 45, 32 + Math.sin(a) * (ringZ - 14)]);
+  if (id == 'tambor' || id == 'coloso') {
+    const giant = id == 'coloso', rows = giant ? 27 : 21, deep = giant ? 1.3 : 1.35, ring = 63 + rows * deep, ringZ = 41 + rows * deep;
+    if (giant) bowl(63, 41, rows, 1.35, deep, [kit.c1, kit.c1, kit.c2, kit.c1], 2, 12); else bowl(63, 41, rows, 1.45, deep, ['#7fb0b2', '#6c9da2'], 2, 10);
+    const ribs = giant ? 40 : 36, tall = giant ? 48 : 38;
+    for (let i = 0; i < ribs; i++) {
+      const a = (i / ribs) * Math.PI * 2, target = Math.sin(a) > 0.42 ? front : back, cx = Math.cos(a), cz = Math.sin(a);
+      target.box(50 + cx * (ring + 2), tall / 2, 32 + cz * (ringZ + 2), 1.4, tall, 2.4, giant ? '#8478b8' : '#d6e8e4', -a);
+      target.slab(50 + cx * (ring + 0.6), tall * 0.42, 32 + cz * (ringZ + 0.6), 0.6, tall * 0.8, ((Math.PI * 2) / ribs) * ring, giant ? '#4c4078' : '#5f9296', -a);
+      if (giant) target.box(50 + cx * (ring - 6), 47, 32 + cz * (ringZ - 6), 15.6, 0.7, 16, '#43396c', -a + Math.PI / 2, 0.1);
+      if (cz < 0.42 && (giant || i % 3 == 0)) glows.push([50 + cx * (giant ? ring - 14 : ring), giant ? 45 : 37, 32 + cz * (giant ? ringZ - 14 : ringZ)]);
+      if (cz < 0.3 && i % 5 == 0) beams.push([50 + cx * (ring - 12), giant ? 45 : 37, 32 + cz * (ringZ - 12), 50 + cx * 16, 32 + cz * 10]);
     }
     boards(-4.6, 0, root);
-    const screen = sign('EL COLOSO', '#17141f', '#ffd23f', 30, 9);
-    screen.position.set(50, 33, -37);
-    root.add(screen);
+    if (giant) {
+      const screen = sign('EL COLOSO', '#17141f', '#ffd23f', 30, 9, { lit: 1.3 });
+      screen.position.set(50, 33, -37);
+      root.add(screen);
+      back.box(50, 33, -37.6, 31.4, 10.4, 0.8, '#2a2440');
+    } else [[-64, -70], [-46, -76], [150, -72]].forEach(([cx, cz]) => { back.tube(cx, 26, cz, 2.4, 3.6, 52, '#b5553a', 18).tube(cx, 47, cz, 2.6, 2.7, 5, '#f3e3c8', 18); });
+    road(back, 50, -96, 340, 14);
+    movers.push(traffic(-120, 220, -96, 6));
+    suburb(-160, 260, -170, -106, giant ? [26, 70] : [10, 40], 0.95);
+    parked.push(...parking(back, -92, -40, 14, 4, random, 0.9), ...parking(back, 192, -40, 14, 4, random, 0.9), ...parking(back, -96, 100, 14, 5, random, 0.9), ...parking(back, 196, 100, 14, 5, random, 0.9));
+    for (let i = 0; i < 12; i++) tree(back, -110 + i * 29, -84, 4.4, i % 3 ? '#3f7a52' : '#7a5fa8', random);
+    [[-34, -64], [134, -64]].forEach(([bx, bz]) => back.box(bx, 3, bz, 9, 6, 6, kit.c1).box(bx, 6.4, bz, 10, 0.8, 7, '#f6ecd8'));
   }
 
-  root.add(back.mesh());
+  root.add(back.mesh(), ...blocks.meshes(), cars(parked));
+  movers.forEach((lane) => root.add(lane));
   if (front.index.length) near.add(front.mesh());
   const limit = quality ? 4200 : 2300, share = clamp(0.12 + fans * 0.86, 0.1, 1);
   const crowds = [[far, root], [close, near]].filter(([spots]) => spots.length).map(([spots, parent]) => {
-    const total = far.length + close.length, mesh = crowd(spots, Math.min(share, limit / total), kit, night, random);
+    const total = far.length + close.length, mesh = crowd(spots, Math.min(share, limit / total), kit, night, random, place.fog);
     parent.add(mesh);
     return mesh;
   });
-  const poles = id == 'potrero' ? [[30, -5.4], [74, -5.2]] : id == 'barrio' ? [[20, -9.6], [50, -9.6], [80, -9.6]] : [[12, -12], [34, -16], [58, -13], [84, -16]];
+  const poles = id == 'potrero' ? [[30, -5.4], [70, -5.2]] : id == 'barrio' ? [[20, -11.6], [50, -11.6], [80, -11.6]] : [[12, -12], [34, -16], [58, -13], [84, -16]];
   poles.forEach(([fx, fz], i) => { const cloth = flag(fx, id == 'potrero' ? 0 : id == 'barrio' ? 4 : 6.5, fz, kit, id == 'potrero' ? 2.6 : 3.4, i % 2 ? 0.2 : -0.15); flags.push(cloth); root.add(cloth); });
   const corners = new Builder();
-  [[0, 0], [W, 0], [0, H], [W, H]].forEach(([cx, cz]) => { corners.tube(cx, 1.3, cz, 0.06, 0.06, 2.6, '#fff6df', 6); corners.box(cx + 0.45, 2.25, cz, 0.9, 0.65, 0.06, kit.c1); });
+  [[0, 0], [W, 0], [0, H], [W, H]].forEach(([cx, cz]) => { corners.tube(cx, 1.3, cz, 0.06, 0.06, 2.6, '#fff6df', 8); corners.slab(cx + 0.45, 2.25, cz, 0.9, 0.65, 0.06, kit.c1); });
   root.add(corners.mesh());
-  if (glows.length) {
+  if (beams.length) root.add(shafts(beams, place.sun[0]));
+  [[glows, 11, '#fff6dc'], [lamps, night ? 6 : 2.6, night ? '#ffd9a0' : '#ffcf8a']].forEach(([list, size, color]) => {
+    if (!list.length) return;
     const geometry = new T.BufferGeometry();
-    geometry.setAttribute('position', new T.Float32BufferAttribute(glows.flat(), 3));
-    root.add(new T.Points(geometry, new T.PointsMaterial({ map: glowMap(), size: id == 'potrero' || id == 'barrio' ? 5 : 11, transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: night ? '#fff6dc' : '#ffcf8a' })));
-  }
+    geometry.setAttribute('position', new T.Float32BufferAttribute(list.flat(), 3));
+    root.add(new T.Points(geometry, new T.PointsMaterial({ map: glowMap(), size, transparent: true, depthWrite: false, blending: T.AdditiveBlending, color })));
+  });
   const goals = [goal(0), goal(1)];
   root.add(...goals);
-  return { root, near, crowds, flags, goals, place, night };
+  return { root, near, crowds, flags, goals, place, night, field, movers, flock };
 }

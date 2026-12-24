@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { seeded, calm, LIFT } from './core.js';
+import { seeded, calm } from './core.js';
 
 export class Confetti {
   constructor(count) {
@@ -81,27 +81,79 @@ export class Smoke {
   }
 }
 
-export class Dust {
-  constructor(count = 140) {
-    this.mesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshBasicMaterial({ transparent: true, opacity: 0.8 }), count);
-    this.mesh.frustumCulled = false;
-    this.mesh.setColorAt(0, new T.Color('#fff'));
-    this.matrix = new T.Matrix4();
+const KINDS = { dust: 0, clod: 1, chip: 2 };
+export class Puffs {
+  constructor(count = 220) {
+    this.list = [];
     this.count = count;
+    const quad = new T.PlaneGeometry(1, 1), geometry = new T.InstancedBufferGeometry();
+    geometry.index = quad.index;
+    geometry.setAttribute('position', quad.attributes.position);
+    this.spot = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4);
+    this.look = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4);
+    this.tone = new T.InstancedBufferAttribute(new Float32Array(count * 3), 3);
+    geometry.setAttribute('aSpot', this.spot);
+    geometry.setAttribute('aLook', this.look);
+    geometry.setAttribute('aTone', this.tone);
+    this.mesh = new T.Mesh(geometry, new T.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      vertexShader: 'attribute vec4 aSpot, aLook; attribute vec3 aTone; varying vec2 vUv; varying vec4 vLook; varying vec3 vTone; void main(){ vUv = position.xy * 2.0; vLook = aLook; vTone = aTone; vec4 view = viewMatrix * vec4(aSpot.xyz, 1.0); float c = cos(aLook.y), s = sin(aLook.y); view.xy += mat2(c, -s, s, c) * position.xy * aSpot.w * vec2(1.0, aLook.z > 0.5 ? 0.55 : 1.0); view.z += aLook.z > 0.5 ? 0.0 : 0.3; gl_Position = projectionMatrix * view; }',
+      fragmentShader: `varying vec2 vUv; varying vec4 vLook; varying vec3 vTone; void main(){ float d = length(vUv + (vLook.z > 0.5 ? 0.0 : 0.16) * vec2(sin(vUv.y * 5.0 + vLook.w), cos(vUv.x * 6.0 + vLook.w))); float a = vLook.z > 0.5 ? step(d, 0.95) : smoothstep(1.0, 0.1, d) * 0.62; gl_FragColor = vec4(vTone * (0.86 + 0.26 * vUv.y), a * vLook.x);
+        #include <colorspace_fragment>
+        }`,
+    }));
+    this.mesh.frustumCulled = false;
+    this.color = new T.Color();
+    this.seed = seeded(5);
   }
 
-  update(parts, color) {
-    this.mesh.material.color.set(color);
-    let used = 0;
-    parts.forEach((part) => {
-      if (part.life > 0.6 || used >= this.count) return;
-      const grow = 1 - part.life / 0.45, size = 0.16 + grow * 0.42;
-      this.matrix.makeScale(size, size * 0.8, size).setPosition(part.x, 0.15 + grow * 1.1, part.y);
-      this.mesh.setMatrixAt(used++, this.matrix);
-    });
-    this.mesh.count = used;
-    this.mesh.instanceMatrix.needsUpdate = true;
+  add(kind, x, y, z, vx, vy, vz, size, life, tone) { if (this.list.length < this.count) this.list.push({ kind: KINDS[kind], x, y, z, vx, vy, vz, size, life, left: life, tone, turn: this.seed() * 6 }); }
+
+  kick(x, z, dx, dz, power, dust, chip) {
+    for (let i = 0; i < Math.round(2 + power * 5); i++) this.add('dust', x + (this.seed() - 0.5) * 0.5, 0.12, z + (this.seed() - 0.5) * 0.5, -dx * (0.6 + this.seed()) + (this.seed() - 0.5) * 1.6, 0.5 + this.seed() * 1.1 * power, -dz * (0.6 + this.seed()) + (this.seed() - 0.5) * 1.6, 0.45 + power * 0.75, 0.45 + this.seed() * 0.4, dust);
+    for (let i = 0; i < Math.round(power * 7); i++) this.add('chip', x, 0.1, z, -dx * 2.6 * this.seed() + (this.seed() - 0.5) * 3.4, 2.4 + this.seed() * 4 * power, -dz * 2.6 * this.seed() + (this.seed() - 0.5) * 3.4, 0.09 + this.seed() * 0.11, 0.6 + this.seed() * 0.4, chip);
   }
+
+  update(dt) {
+    let used = 0;
+    this.list = this.list.filter((bit) => (bit.left -= dt) > 0);
+    this.list.forEach((bit) => {
+      const solid = bit.kind > 0, drag = Math.exp(-dt * (solid ? 0.6 : 3.2));
+      if (solid) bit.vy -= 17 * dt;
+      bit.x += bit.vx * dt; bit.y = Math.max(0.04, bit.y + bit.vy * dt); bit.z += bit.vz * dt;
+      if (solid && bit.y <= 0.05) { bit.vx *= 0.6; bit.vz *= 0.6; bit.vy = 0; } else if (solid) bit.turn += dt * 11;
+      bit.vx *= drag; bit.vz *= drag; if (!solid) bit.vy *= drag;
+      const age = 1 - bit.left / bit.life;
+      this.spot.setXYZW(used, bit.x, bit.y, bit.z, solid ? bit.size : bit.size * (0.7 + age * 1.8));
+      this.look.setXYZW(used, solid ? Math.min(1, bit.left * 5) : Math.sin(Math.min(1, age * 4 + 0.15) * 1.57) * (1 - age) ** 1.2, bit.turn, bit.kind, bit.turn);
+      this.color.set(bit.tone).toArray(this.tone.array, used * 3);
+      used++;
+    });
+    this.mesh.geometry.instanceCount = used;
+    this.mesh.visible = used > 0;
+    [this.spot, this.look, this.tone].forEach((attribute) => { attribute.needsUpdate = true; });
+  }
+}
+
+export class Shades {
+  constructor(count = 40) {
+    this.mesh = new T.InstancedMesh(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 vUv; varying float vPower; void main(){ vUv = uv * 2.0 - 1.0; vPower = instanceMatrix[1].y; vec4 at = instanceMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * viewMatrix * at; }', fragmentShader: 'varying vec2 vUv; varying float vPower; void main(){ float d = 1.0 - min(length(vUv), 1.0); gl_FragColor = vec4(0.03, 0.03, 0.06, d * d * vPower); }' }), count);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 1;
+    this.matrix = new T.Matrix4();
+    this.used = 0;
+  }
+
+  begin() { this.used = 0; }
+
+  add(x, y, z, size, power) {
+    if (this.used >= this.mesh.instanceMatrix.count) return;
+    const high = Math.max(0, y), grow = size * (1 + high * 0.5);
+    this.matrix.makeScale(grow, power / (1 + high * 1.6), grow).setPosition(x, 0.03, z);
+    this.mesh.setMatrixAt(this.used++, this.matrix);
+  }
+
+  end() { this.mesh.count = this.used; this.mesh.instanceMatrix.needsUpdate = true; }
 }
 
 const TAIL = 18;
@@ -162,19 +214,4 @@ const screen = (fragment, uniforms) => {
   return scene;
 };
 
-export const veil = () => screen('uniform float power; uniform vec2 at; uniform float ratio; varying vec2 vUv; void main(){ float d = length((vUv - at) * vec2(ratio, 1.0)); gl_FragColor = vec4(0.035, 0.025, 0.1, power * mix(0.3, 0.6, smoothstep(0.15, 0.8, d))); }', { power: { value: 0 }, at: { value: new T.Vector2(0.5, 0.5) }, ratio: { value: 1.6 } });
-
-export const lens = () => screen(`uniform float ink, flash, time, ratio; uniform vec2 at; varying vec2 vUv;
-  float hash(float n){ return fract(sin(n * 91.7) * 4375.5); }
-  void main(){
-    vec2 q = (vUv - at) * vec2(ratio, 1.0); float d = length(q), a = atan(q.y, q.x);
-    float slot = floor(a * 26.0), beat = floor(time * 18.0), n = hash(slot + beat * 7.0);
-    float line = step(0.7, n) * step(0.52 + 0.4 * hash(slot * 3.1 + beat), d) * smoothstep(0.5, 0.42, abs(fract(a * 26.0) - 0.5)) ;
-    vec2 v = vUv - 0.5; float edge = smoothstep(0.36, 0.86, length(v)) * 0.42;
-    vec3 c = vec3(0.05, 0.03, 0.12); float alpha = edge;
-    if (line * ink > 0.3) { c = vec3(1.0); alpha = 0.85 * min(1.0, ink * 1.6); }
-    c = mix(c, vec3(1.0), flash); alpha = max(alpha, flash);
-    gl_FragColor = vec4(c, alpha);
-  }`, { ink: { value: 0 }, flash: { value: 0 }, time: { value: 0 }, ratio: { value: 1.6 }, at: { value: new T.Vector2(0.5, 0.5) } });
-
-export const ballLift = LIFT;
+export const veil = () => screen('uniform float power; uniform vec2 at; uniform float ratio; varying vec2 vUv; void main(){ float d = length((vUv - at) * vec2(ratio, 1.0)); gl_FragColor = vec4(0.035, 0.025, 0.1, power * mix(0.12, 0.42, smoothstep(0.15, 0.8, d))); }', { power: { value: 0 }, at: { value: new T.Vector2(0.5, 0.5) }, ratio: { value: 1.6 } });

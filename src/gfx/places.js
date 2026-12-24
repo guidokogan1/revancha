@@ -1,26 +1,26 @@
 export const PLACES = {
   potrero: {
-    sky: ['#3f5f9e', '#ffb072', '#ffe0a3'], fog: '#f7b985', sun: ['#ffdcb0', 3.2, [-0.72, 0.56, 0.4]], fill: ['#b9c6ff', '#b99a72', 1.6], rim: '#ffd9a0',
-    grass: ['#7ba347', '#6c953f'], dirt: '#b3946a', dust: '#dcc096', line: 'rgba(255,248,230,.72)', land: '#a58a66', stars: 0,
+    sky: ['#4f86c6', '#ffc58a', '#ffe6b0'], fog: '#f4c79a', sun: ['#ffd29a', 4.2, [-0.74, 0.5, 0.42]], air: 0.95, rim: '#ffd9a0', edge: 0.34,
+    grass: ['#6f9a3a', '#5f8a33'], dirt: '#b08756', dust: '#dcb888', line: 'rgba(255,248,230,.78)', land: '#a8895f', stars: 0, ball: 'trapo',
   },
   barrio: {
-    sky: ['#2f86d6', '#bfe6f2', '#ffffff'], fog: '#bfe0ea', sun: ['#fff0cf', 3.2, [-0.5, 0.85, 0.42]], fill: ['#cfe6ff', '#8f9a63', 1.5], rim: '#ffffff',
-    grass: ['#5fa345', '#52953d'], dirt: '#a97a4c', dust: '#cba275', line: 'rgba(255,255,255,.85)', land: '#7d8a52', stars: 0,
+    sky: ['#2f86d6', '#cdeaf4', '#ffffff'], fog: '#cbe6ee', sun: ['#fff0cf', 4, [-0.52, 0.82, 0.44]], air: 0.95, rim: '#ffffff', edge: 0.26,
+    grass: ['#5a9c3c', '#488832'], dirt: '#a5764a', dust: '#cba275', line: 'rgba(255,255,255,.88)', land: '#8b8d8a', stars: 0, ball: 'cuero',
   },
   municipal: {
-    sky: ['#1d1b4b', '#f0725c', '#ffb37a'], fog: '#a85a70', sun: ['#fff2dc', 2.9, [-0.45, 0.9, 0.5]], fill: ['#9a93ff', '#4d4a63', 1.5], rim: '#ff9d7a',
-    grass: ['#5a9a4a', '#4c8b41'], dirt: '#8d7048', dust: '#b99b70', line: 'rgba(255,255,255,.9)', land: '#3d3a52', stars: 0.4,
+    sky: ['#2a2766', '#f58a63', '#ffc287'], fog: '#b56a72', sun: ['#ffe2bd', 3.7, [-0.45, 0.85, 0.5]], air: 0.9, rim: '#ff9d7a', edge: 0.36,
+    grass: ['#4f9440', '#3f8237'], dirt: '#8d7048', dust: '#b99b70', line: 'rgba(255,255,255,.92)', land: '#54505f', stars: 0.4, ball: 'clasica',
   },
   caja: {
-    sky: ['#0b1030', '#2b3a78', '#5a6bb5'], fog: '#1c2450', sun: ['#f4f6ff', 3, [-0.35, 1, 0.45]], fill: ['#7f8fff', '#2c3350', 1.5], rim: '#9fb4ff',
-    grass: ['#4f9c55', '#428c4b'], dirt: '#7a6a48', dust: '#a59570', line: 'rgba(255,255,255,.95)', land: '#1c2238', stars: 0.8,
+    sky: ['#0b1234', '#33458c', '#6a7cc8'], fog: '#222c5c', sun: ['#f4f6ff', 3.9, [-0.35, 1, 0.45]], air: 0.95, rim: '#9fb4ff', edge: 0.4,
+    grass: ['#46974c', '#368441'], dirt: '#7a6a48', dust: '#a59570', line: 'rgba(255,255,255,.95)', land: '#2b3048', stars: 0.8, ball: 'tanguera',
   },
   tambor: {
-    sky: ['#04161f', '#0e5560', '#2f9a94'], fog: '#0d3a44', sun: ['#eefcff', 3, [0.4, 1, 0.45]], fill: ['#62c8d8', '#1d3a40', 1.5], rim: '#8ff0e4',
-    grass: ['#4a9a5e', '#3d8a53'], dirt: '#75694a', dust: '#a59570', line: 'rgba(255,255,255,.95)', land: '#12282e', stars: 0.8,
+    sky: ['#04161f', '#13616c', '#35a8a0'], fog: '#104450', sun: ['#eefcff', 3.9, [0.4, 1, 0.45]], air: 0.95, rim: '#8ff0e4', edge: 0.4,
+    grass: ['#419555', '#328248'], dirt: '#75694a', dust: '#a59570', line: 'rgba(255,255,255,.95)', land: '#1c353b', stars: 0.8, ball: 'copera',
   },
   coloso: {
-    sky: ['#070614', '#3a1546', '#8a2f5a'], fog: '#241036', sun: ['#fff8ee', 3.2, [-0.4, 1, 0.5]], fill: ['#a48cff', '#33284a', 1.55], rim: '#ffb0d0',
-    grass: ['#55a55a', '#47944f'], dirt: '#75694a', dust: '#a59570', line: '#ffffff', land: '#17122a', stars: 1,
+    sky: ['#0a0820', '#4a1c5a', '#a03c6c'], fog: '#2e1644', sun: ['#fff8ee', 4.1, [-0.4, 1, 0.5]], air: 1, rim: '#ffb0d0', edge: 0.42,
+    grass: ['#4ba052', '#3a8e47'], dirt: '#75694a', dust: '#a59570', line: '#ffffff', land: '#251c3a', stars: 1, ball: 'dorada',
   },
 };

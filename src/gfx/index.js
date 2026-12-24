@@ -1,10 +1,15 @@
 import * as T from 'three';
-import { W, H, G0, G1, LIFT, BAR, clamp, lerp, calm, rim, dispose, toon } from './core.js';
-import { Player, makeBall, ballHeight, outline } from './players.js';
-import { stadium, pitch } from './stadium.js';
+import { W, H, G0, G1, LIFT, BAR, clamp, lerp, calm, rim, dispose, clay } from './core.js';
+import { Player } from './players.js';
+import { makeBall, ballHeight, BALLS } from './ball.js';
+import { stadium, sky } from './stadium.js';
+import { pitch, Ground, turfBlades } from './pitch.js';
+import { dropFacades } from './town.js';
 import { PLACES } from './places.js';
 import { Marks } from './marks.js';
-import { Confetti, Smoke, Dust, Trail, veil, lens } from './fx.js';
+import { Cinema } from './cinema.js';
+import { shotOf, setOf, trophy, ease } from './scenes.js';
+import { Confetti, Smoke, Puffs, Shades, Trail, veil } from './fx.js';
 
 const FOV = 26, GOLD = '#ffd23f';
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -15,12 +20,12 @@ function lamps(place) {
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(touch ? 1536 : 2048);
   Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 44, bottom: -44, near: 10, far: 260 });
-  sun.shadow.bias = -0.0008;
+  sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.05;
-  const fill = new T.HemisphereLight(place.fill[0], place.fill[1], place.fill[2]);
-  [sun, fill].forEach((light) => light.layers.enable(1));
+  sun.shadow.radius = 2.4;
+  sun.layers.enable(1);
   sun.aim = new T.Vector3(...place.sun[2]).normalize();
-  group.add(sun, sun.target, fill);
+  group.add(sun, sun.target);
   group.sun = sun;
   return group;
 }
@@ -31,13 +36,15 @@ class Engine {
     const canvas = document.createElement('canvas');
     canvas.className = 'gl';
     canvas.setAttribute('aria-hidden', 'true');
-    this.renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.autoClear = false;
     this.renderer.info.autoReset = false;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.setClearColor('#0b0a16');
+    this.cinema = new Cinema(this.renderer);
+    this.airs = new Map();
     this.canvas = canvas;
     this.ratio = Math.min(devicePixelRatio || 1, 2);
     this.scene = new T.Scene();
@@ -47,15 +54,19 @@ class Engine {
     this.marks = new Marks();
     this.confetti = new Confetti(touch ? 700 : 1300);
     this.smoke = new Smoke();
-    this.dust = new Dust();
+    this.puffs = new Puffs();
+    this.shades = new Shades();
+    this.soil = new Ground(this.renderer, !touch);
+    this.trophy = trophy();
+    this.trophy.visible = false;
+    this.bounce = { squash: 0, speed: 0, z: 0, vz: 0 };
+    this.hear = () => {};
     this.trail = new Trail();
     this.veil = veil();
-    this.lens = lens();
-    this.scene.add(this.ball, this.confetti.mesh, this.smoke.mesh, this.dust.mesh, this.trail.mesh);
+    this.scene.add(this.ball, this.confetti.mesh, this.smoke.mesh, this.puffs.mesh, this.shades.mesh, this.trail.mesh, this.trophy);
     this.view = { x: 50, z: 32, dist: 90, tilt: 0.8, yaw: 0, y: 1 };
     this.clock = performance.now();
     this.slow = 0;
-    this.ink = 0;
     this.flash = 0;
     this.hype = 0;
     this.still = null;
@@ -76,25 +87,54 @@ class Engine {
     }
     this.width = width;
     this.height = height;
+    this.cinema.resize(Math.round(width * this.ratio), Math.round(height * this.ratio));
+  }
+
+  air(id) {
+    if (!this.airs.has(id)) {
+      const place = PLACES[id], scene = new T.Scene(), maker = new T.PMREMGenerator(this.renderer), studio = id == 'studio';
+      const dome = sky(studio ? { sky: ['#8fb4e8', '#ffe2bd', '#fff4dc'], land: '#8a6a50', stars: 0.3 } : place);
+      dome.scale.setScalar(0.2);
+      scene.add(dome);
+      const card = (color, x, y, z, w, h) => { const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(3.2), side: T.DoubleSide })); mesh.position.set(x, y, z); mesh.lookAt(0, 0, 0); scene.add(mesh); };
+      card(studio ? '#fff3dc' : place.sun[0], -20, 24, 14, 22, 14);
+      card(studio ? '#bcd4ff' : place.rim, 24, 12, -20, 16, 20);
+      if (!studio && place.stars > 0.3) card('#ffffff', 6, 34, 4, 30, 16);
+      this.airs.set(id, maker.fromScene(scene, 0.03).texture);
+      dispose(scene);
+      maker.dispose();
+    }
+    return this.airs.get(id);
   }
 
   build(match) {
     const kit = match.T[0], key = [match.st.id, match.grass.toFixed(2), match.crowd.toFixed(1), kit.c1, kit.c2, kit.name].join();
     if (key === this.placeKey) return;
-    if (this.place) { this.scene.remove(this.place.root, this.lights); dispose(this.place.root); this.lights.sun.shadow.map?.dispose(); }
-    this.place = stadium(match.st, match.grass, match.crowd, kit, !touch);
+    if (this.place) { this.scene.remove(this.place.root, this.lights, this.blades); dispose(this.place.root); dispose(this.blades); dropFacades(); this.lights.sun.shadow.map?.dispose(); }
+    this.place = stadium(match.st, match.grass, match.crowd, kit, !touch, this.soil.stamp);
+    this.soil.wipe();
+    this.puffs.list = [];
+    this.blades = turfBlades(this.place.field.material.map, this.soil.stamp, touch ? 22000 : 52000, 0.24 + match.grass * 0.1);
+    this.scene.add(this.blades);
+    this.scene.environment = this.air(match.st.id);
+    this.scene.environmentIntensity = this.place.place.air;
     this.lights = lamps(this.place.place);
-    this.scene.fog = new T.Fog(this.place.place.fog, 130, 330);
+    this.scene.fog = new T.Fog(this.place.place.fog, 120, 460);
     rim.value.set(this.place.place.rim);
     this.scene.add(this.place.root, this.lights);
     this.placeKey = key;
     this.shadowAt = null;
   }
 
+  clear() {
+    this.actors.forEach((actor) => actor.remove());
+    this.actors.clear();
+  }
+
   cast(match) {
     if (this.match !== match) {
-      this.actors.forEach((actor) => actor.remove());
-      this.actors.clear();
+      this.clear();
+      this.world3 = null;
       this.match = match;
       this.trail.points = [];
       this.confetti.uniforms.age.value = 99;
@@ -106,6 +146,7 @@ class Engine {
       const { look, kit, number } = this.describe(person, match.T[person.t] || match.T[0]);
       const actor = new Player(look, kit, number, !!person.gk);
       actor.group.scale.setScalar(1.2);
+      actor.onStep = (side, power) => this.step(actor, side, power);
       actor.highlight(person.t === 0 && !person.ref);
       this.scene.add(actor.group);
       this.actors.set(person, actor);
@@ -206,18 +247,69 @@ class Engine {
       }, aiming ? clock : dt, now);
       actor.posed = true;
     });
-    const speed = Math.hypot(ball.vx, ball.vy), keeper = ball.owner && ball.owner.gk;
-    const height = keeper ? 2.5 : ballHeight(ball.z);
+    this.roll(match, dt);
+  }
+
+  tone(x, z) {
+    const { soil } = this.place.field, i = (clamp(Math.round(z + 9), 0, 81) * 118 + clamp(Math.round(x + 9), 0, 117)) * 4, [r, g, b] = [soil[i], soil[i + 1], soil[i + 2]], bare = g <= r + 6;
+    return { bare, chip: `rgb(${r},${g},${b})`, dust: bare ? this.place.place.dust : `rgb(${(r + 150) >> 1},${(g + 150) >> 1},${(b + 100) >> 1})` };
+  }
+
+  step(actor, side, power) {
+    actor.group.updateMatrixWorld(true);
+    const foot = actor.bones[side > 0 ? 'footL' : 'footR'].getWorldPosition(new T.Vector3()), { face } = actor;
+    this.soil.print(foot.x + Math.sin(face) * 0.12, foot.z + Math.cos(face) * 0.12, 0.34, 0.74, face);
+    const { bare, chip, dust } = this.tone(foot.x, foot.z);
+    if (power > (bare ? 0.25 : 0.55)) this.puffs.kick(foot.x, foot.z, Math.sin(face), Math.cos(face), power * (bare ? 0.55 : 0.3), dust, chip);
+    this.hear('step', power);
+  }
+
+  roll(match, dt) {
+    const { ball } = match, speed = Math.hypot(ball.vx, ball.vy), keeper = ball.owner && ball.owner.gk, hop = this.bounce, height = keeper ? 2.5 : ballHeight(ball.z);
+    this.ball.wear(match.ballKind || this.place.place.ball, match.st.id == 'potrero' ? 0.35 : 0);
+    this.ball.visible = true;
     this.ball.position.set(ball.x, height, ball.y);
     if (keeper) { const { face } = this.actors.get(ball.owner); this.ball.position.x = ball.owner.x + Math.sin(face) * 0.85; this.ball.position.z = ball.owner.y + Math.cos(face) * 0.85; }
-    if (!match.deciding && speed > 0.4 && !keeper) {
-      this.ball.skin.rotateOnWorldAxis(new T.Vector3(ball.vy / speed, 0, -ball.vx / speed).normalize(), Math.min(speed * dt * 1.5, 1));
+    if (!match.deciding && speed > 0.4 && !keeper) this.ball.skin.rotateOnWorldAxis(new T.Vector3(ball.vy / speed, 0, -ball.vx / speed).normalize(), Math.min(speed * dt * 1.5, 1));
+    const fell = hop.vz < -2 && ball.z < 0.25 && (ball.vz || 0) >= 0 && !keeper, power = clamp(-hop.vz / 13, 0, 1);
+    if (fell && dt > 0) {
+      const { chip, dust } = this.tone(ball.x, ball.y);
+      hop.squash = 0.18 + power * 0.42;
+      hop.speed = 0;
+      this.soil.print(ball.x, ball.y, 0.7 + power * 0.5, 0.7 + power * 0.5, 0);
+      this.puffs.kick(ball.x, ball.y, ball.vx * 0.04, ball.vy * 0.04, 0.3 + power * 0.9, dust, chip);
+      this.hear('bounce', power);
     }
-    this.trail.update(ball, height, match.deciding ? 0 : Math.hypot(speed, ball.vz || 0), this.camera, match.T[ball.last || 0].c1, dt);
+    if (dt > 0) { hop.vz = ball.vz || 0; hop.z = ball.z; }
+    if (ball.owner !== this.held) { this.held = ball.owner; if (ball.owner && !match.deciding) this.actors.get(ball.owner).receive(); }
+    const runner = ball.owner && !keeper && !ball.owner.wind && !ball.owner.set && this.actors.get(ball.owner), wanted = runner && !runner.move ? clamp((runner.speed - 2) / 10, 0, 1) : 0;
+    this.nudge = lerp(this.nudge || 0, wanted, 1 - Math.exp(-dt * 9));
+    if (runner && this.nudge > 0.01) { const beat = (runner.cycle + 0.58) % 1, out = Math.sin(Math.PI * beat ** 0.62) * 0.95 * this.nudge; this.ball.position.x += Math.sin(runner.face) * out; this.ball.position.z += Math.cos(runner.face) * out; }
+    hop.speed += (-hop.squash * 900 - hop.speed * 22) * dt;
+    hop.squash = clamp(hop.squash + hop.speed * dt, -0.3, 0.6);
+    const flight = Math.hypot(speed, ball.vz || 0), stretch = keeper ? 0 : clamp((flight - 16) / 90, 0, 0.26) * (1 - clamp(Math.abs(hop.squash) * 3, 0, 1)), { squash } = this.ball;
+    if (stretch > 0.01) { const way = new T.Vector3(ball.vx, (ball.vz || 0) * LIFT, ball.vy).normalize(); squash.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), way); squash.scale.set(1 - stretch * 0.45, 1 - stretch * 0.45, 1 + stretch); }
+    else { squash.quaternion.identity(); squash.scale.set(1 + hop.squash * 0.42, 1 - hop.squash, 1 + hop.squash * 0.42); }
+    this.ball.steady.quaternion.copy(squash.quaternion).invert();
+    if (squash.scale.y < 1 && !keeper) this.ball.position.y -= hop.squash > 0 ? hop.squash * 0.5 : 0;
+    this.trail.update(ball, height, match.deciding ? 0 : flight, this.camera, match.T[ball.last || 0].c1, dt);
+  }
+
+  shade() {
+    const { shades } = this, at = new T.Vector3();
+    shades.begin();
+    this.actors.forEach((actor) => {
+      if (!actor.group.visible) return;
+      ['footL', 'footR'].forEach((name) => { at.setFromMatrixPosition(actor.bones[name].matrixWorld); shades.add(at.x, at.y - 0.2, at.z, 0.62, 0.62); });
+      at.setFromMatrixPosition(actor.bones.hips.matrixWorld);
+      shades.add(at.x, Math.max(0, at.y - 2.1), at.z, 1.25, 0.36);
+    });
+    if (this.ball.visible) shades.add(this.ball.position.x, this.ball.position.y - 0.5, this.ball.position.z, 0.66, 0.72);
+    shades.end();
   }
 
   drama(match, dt, now) {
-    const { place, night } = this.place, { ball, cele } = match;
+    const { night } = this.place, { ball, cele } = match;
     const threat = !match.demo && ball.x > 72 ? 0.35 : 0;
     this.hype = lerp(this.hype, cele > 0 ? 1 : match.deciding ? 0.12 : 0.15 + threat, Math.min(1, dt * 3));
     this.place.crowds.forEach((crowd) => { crowd.uniforms.time.value = calm ? 0 : now; crowd.uniforms.hype.value = this.hype; });
@@ -229,16 +321,23 @@ class Engine {
       const { wave } = this.place.goals[side];
       wave.hit.value.set(side ? W : 0, clamp(ball.z * LIFT, 0.8, BAR), ball.y);
       wave.power.value = 2.4;
+      wave.beat.value = 0;
     }
     this.scored = cele > 0;
-    this.place.goals.forEach(({ wave }) => { wave.power.value *= Math.exp(-dt * 2.2); });
-    if (ball.shot && !this.shooting && !match.demo && match.mode != 'fast') { this.ink = calm ? 0 : 1; this.flash = calm ? 0 : 0.35; }
+    this.place.goals.forEach(({ wave }) => { wave.power.value *= Math.exp(-dt * 2.2); wave.beat.value += dt; });
+    this.alive(dt, now);
+    if (ball.shot && !this.shooting && !match.demo && match.mode != 'fast') this.flash = calm ? 0 : 0.12;
     this.shooting = !!ball.shot;
-    this.ink = Math.max(0, this.ink - dt * 2.8);
     this.flash = Math.max(0, this.flash - dt * 4.5);
     this.confetti.update(dt);
     this.smoke.update(dt, night ? (cele > 0 ? 1 : 0.32) : cele > 0 ? 0.6 : 0, match.T[cele > 0 ? match.celeTeam : 0].c1);
-    this.dust.update(match.parts, match.grass > 0.7 ? place.grass[0] : place.dust);
+    this.puffs.update(dt);
+  }
+
+  alive(dt, now) {
+    this.place.movers.forEach((lane) => lane.drive && lane.drive(dt));
+    if (this.place.flock) this.place.flock.uniforms.time.value = calm ? 0 : now;
+    this.blades.move(this.view.x, this.view.z + 4, now);
   }
 
   choices(match, now) {
@@ -297,71 +396,100 @@ class Engine {
     this.drama(match, paused, now);
     this.choices(match, now);
     this.light();
-    outline.value = clamp(this.view.dist / 1300, 0.045, 0.085);
-    this.draw(match, now);
+    this.shade();
+    this.soil.update(paused);
+    this.draw(match);
     this.pace(time);
     return this.lensOf();
   }
 
-  poster(target, scene) {
+  world(target, scene) {
     if (this.lost) return false;
-    const time = performance.now(), dt = clamp((time - this.clock) / 1000, 0, 0.05), now = time / 1000, duel = scene.kind == 'duel';
+    const time = performance.now(), dt = clamp((time - this.clock) / 1000, 0, 0.05), now = time / 1000;
     this.clock = time;
     this.attach(target);
-    const fake = this.fake && this.fake.of === scene ? this.fake : (this.fake = { of: scene, st: scene.st, grass: scene.grass, crowd: scene.crowd, T: scene.teams, ps: scene.cast, parts: [], ball: {} });
+    const set = setOf(scene.kind), before = this.world3, moved = !before || before.key !== scene.key, travelled = !before || before.kind !== scene.kind;
+    const fake = { st: scene.st, grass: scene.grass, crowd: scene.crowd, T: scene.teams, ball: {}, deciding: false };
+    if (!before) { this.clear(); this.match = null; this.travel = null; this.confetti.uniforms.age.value = 99; }
+    const placed = this.placeKey;
     this.build(fake);
-    this.cast(fake);
+    if (moved) {
+      const wanted = new Map(scene.cast.map((person, i) => [person.key, { person, spot: set.spots[i] }]));
+      this.actors.forEach((actor, key) => { if (!wanted.has(key)) { actor.remove(); this.actors.delete(key); } });
+      wanted.forEach(({ person, spot }, key) => {
+        if (this.actors.has(key) || !spot) return;
+        const { look, kit, number } = this.describe(person, scene.teams[person.t] || scene.teams[0]), actor = new Player(look, kit, number, !!person.gk, true);
+        actor.group.scale.setScalar(1.2);
+        this.scene.add(actor.group);
+        this.actors.set(key, actor);
+      });
+      if (travelled && before && placed === this.placeKey && !calm) this.travel = { from: { ...this.view }, at: time }; else if (placed !== this.placeKey) this.travel = null;
+      this.world3 = { key: scene.key, kind: scene.kind, since: time };
+    }
     this.marks.begin(false);
     this.marks.end();
     this.place.near.visible = false;
-    const portrait = this.height > this.width, period = 0.92, turn = calm ? 0 : now / period, beat = turn % 1, side = Math.floor(turn) % 2 ? 1 : -1;
-    const spots = duel ? [[48.6, 30, 0.95], [55.4, 30, -0.95]] : [[52, 30, -0.12], [46.6, 26.4, 0.3], [57.6, 26, -0.42]];
-    const height = calm ? 0.5 : 1.28 + 4 * 1.9 * beat * (1 - beat);
+    const period = 0.92, turn = calm ? 0 : now / period, beat = turn % 1, side = Math.floor(turn) % 2 ? 1 : -1, height = calm ? 0.5 : 1.28 + 4 * 1.9 * beat * (1 - beat);
+    this.ball.visible = false;
+    this.ball.wear(scene.ball || this.place.place.ball, 0);
+    this.ball.squash.quaternion.identity();
+    this.ball.steady.quaternion.identity();
+    this.ball.squash.scale.setScalar(1);
     scene.cast.forEach((person, i) => {
-      const actor = this.actors.get(person), [x, z, face] = spots[i];
+      const actor = this.actors.get(person.key), spot = set.spots[i];
+      if (!actor || !spot) return;
+      const [x, z, face, pose] = spot, stance = calm && pose == 'juggle' ? 'boot' : pose;
       actor.group.position.set(x, 0, z);
       actor.face = face;
       actor.group.rotation.y = face;
-      const stance = duel ? (i ? 'arms' : 'boot') : i ? 'arms' : calm ? 'boot' : 'juggle';
-      actor.pose({ speed: 0, stance, beat, side, top: 1 / 1.2, look: clamp(0.35 - height * 0.12, -0.3, 0.25) }, dt, now);
+      actor.pose({ speed: 0, stance, beat, side, top: 1 / 1.2, look: clamp(0.35 - height * 0.12, -0.3, 0.25), gaze: 0 }, dt, now);
+      if (stance == 'boot' && !this.ball.visible) { this.ball.visible = true; this.ball.position.set(x + Math.sin(face) * 1.0 - Math.cos(face) * 0.36, 0.5, z + Math.cos(face) * 1.0 + Math.sin(face) * 0.36); }
+      if (stance == 'juggle') { this.ball.visible = true; this.ball.position.set(x - side * 0.3 * (1 - beat) + side * 0.3 * beat, height, z + 1.5); this.ball.skin.rotation.x += dt * 7; }
     });
-    const [hx, hz, hf] = spots[0];
-    if (duel || calm) this.ball.position.set(hx + Math.sin(hf) * 1.35 - Math.cos(hf) * 0.35, 0.62, hz + Math.cos(hf) * 1.35 + Math.sin(hf) * 0.35);
-    else { this.ball.position.set(hx - side * 0.3 * (1 - beat) + side * 0.3 * beat, height, hz + 1.5); this.ball.skin.rotation.x += dt * 7; }
+    this.trophy.visible = !!set.prop;
+    if (set.prop) { this.trophy.position.set(set.prop[0], 0, set.prop[1]); this.trophy.rotation.y = calm ? 0.4 : Math.sin(now * 0.3) * 0.3; }
     this.trail.mesh.visible = false;
-    this.dust.mesh.count = 0;
+    this.puffs.update(dt);
     this.confetti.update(dt);
     this.smoke.update(dt, this.place.night ? 0.5 : 0, scene.teams[0].c1);
     this.place.crowds.forEach((crowd) => { crowd.uniforms.time.value = calm ? 0 : now; crowd.uniforms.hype.value = 0.3; });
     this.place.flags.forEach((cloth) => { cloth.uniforms.time.value = calm ? 0 : now; });
-    const sway = calm ? 0 : Math.sin(now * 0.22) * 0.09, pose = duel
-      ? { x: 52, y: portrait ? 3 : 2.9, z: 30, dist: Math.max(17, 23 / Math.max(this.width / this.height, 0.6)), tilt: 0.07, yaw: sway }
-      : { x: portrait ? 52 : 52 - 0.17 * 26 * (this.width / this.height) * 0.462, y: portrait ? 0.4 : 3.1, z: 29, dist: portrait ? 31 : 26, tilt: 0.05, yaw: 0.06 + sway };
-    Object.assign(this.view, pose);
+    const shot = shotOf(scene.kind, this.width, this.height, now), { travel } = this;
+    if (travel) {
+      const t = (time - travel.at) / 620;
+      ['x', 'z', 'y', 'dist', 'tilt', 'yaw', 'sx', 'sy'].forEach((key) => { this.view[key] = ease(travel.from[key] || 0, shot[key], t); });
+      if (t >= 1) this.travel = null;
+    } else Object.assign(this.view, shot);
     this.fresh = true;
     this.place3(this.view, 0);
+    this.camera.setViewOffset(this.width, this.height, -this.view.sx * this.width, this.view.sy * this.height, this.width, this.height);
+    this.camera.updateMatrixWorld();
+    this.alive(dt, now);
     this.light();
-    outline.value = 0.045;
-    this.ink = this.flash = 0;
-    const { renderer, camera } = this;
+    this.shade();
+    this.soil.update(dt);
+    const { renderer, camera, cinema } = this;
     renderer.info.reset();
-    renderer.clear();
+    cinema.begin();
     camera.layers.set(0);
     renderer.render(this.scene, camera);
+    const wide = scene.kind == 'ground';
+    cinema.end(camera, { bloom: 0.5, blur: wide ? 0.35 : 1, focus: this.view.dist, span: wide ? 60 : 5.5, edge: this.place.place.edge });
+    this.camera.clearViewOffset();
     this.pace(time);
     return true;
   }
 
-  draw(match, now) {
-    const { renderer, camera, scene } = this, ratio = this.width / this.height;
+  draw(match) {
+    const { renderer, camera, scene, cinema } = this;
     renderer.info.reset();
-    renderer.clear();
+    cinema.begin();
     camera.layers.set(0);
     renderer.render(scene, camera);
     if (match.dim > 0.02 && !match.demo) {
       const at = this.project(match.ctrl ? match.ctrl.x : 50, match.ctrl ? match.ctrl.y : 32, 1.5);
       this.veil.uniforms.power.value = match.dim;
-      this.veil.uniforms.ratio.value = ratio;
+      this.veil.uniforms.ratio.value = this.width / this.height;
       this.veil.uniforms.at.value.set(at[0] / this.width, 1 - at[1] / this.height);
       renderer.render(this.veil, camera);
       renderer.render(this.marks.scene, camera);
@@ -372,14 +500,8 @@ class Engine {
       camera.layers.set(0);
       Object.assign(scene, { fog, background });
     } else renderer.render(this.marks.scene, camera);
-    const at = this.project(match.ball.x, match.ball.y, match.ball.z);
-    const { uniforms } = this.lens;
-    uniforms.ink.value = this.ink;
-    uniforms.flash.value = this.flash * 0.6;
-    uniforms.time.value = now;
-    uniforms.ratio.value = ratio;
-    uniforms.at.value.set(at[0] / this.width, 1 - at[1] / this.height);
-    renderer.render(this.lens, camera);
+    const party = match.cele > 0;
+    cinema.end(camera, { bloom: 0.45, blur: match.deciding ? 0 : party ? 0.9 : 0.75, focus: this.view.dist, span: this.view.dist * (party ? 0.3 : 0.52), edge: this.place.place.edge, flash: this.flash });
   }
 
   project(x, y, height = 0) {
@@ -407,53 +529,55 @@ class Engine {
     if (spent > 200 || document.hidden) return;
     this.slow = lerp(this.slow, spent, 0.04);
     this.watched = (this.watched || 0) + 1;
-    if (this.watched > 90 && this.slow > 26 && this.ratio > 1) { this.ratio = Math.max(1, this.ratio - 0.35); this.watched = 0; this.slow = 16; }
+    if (this.watched < 80 || this.slow < 25) return;
+    this.watched = 0;
+    this.slow = 16;
+    if (this.ratio > 1.4) this.ratio = Math.max(1.4, this.ratio - 0.35);
+    else if (this.cinema.rich) this.cinema.rich = false;
+    else if (this.blades.visible) this.blades.visible = false;
+    else if (this.ratio > 1) this.ratio = Math.max(1, this.ratio - 0.35);
   }
 
-  shoot(scene, camera, width, height, canvas) {
-    const target = new T.WebGLRenderTarget(width, height, { samples: 4 }), before = this.renderer.getRenderTarget();
-    const pixels = new Uint8Array(width * height * 4);
-    this.renderer.setRenderTarget(target);
+  shoot(scene, camera, width, height, canvas, look = {}) {
+    if (!this.photo) { this.photo = new Cinema(this.renderer); this.paper = new T.WebGLRenderTarget(4, 4, { depthBuffer: false }); }
+    const { photo, paper } = this, pixels = new Uint8Array(width * height * 4), extra = this.renderer.shadowMap;
+    photo.resize(width, height);
+    paper.setSize(width, height);
     this.renderer.setClearColor('#000000', 0);
-    this.renderer.clear();
-    this.renderer.shadowMap.needsUpdate = true;
+    photo.begin();
+    extra.needsUpdate = true;
     this.renderer.render(scene, camera);
-    this.renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
-    this.renderer.setRenderTarget(before);
+    photo.end(camera, { bloom: 0, edge: 0, cut: true, ...look }, paper);
+    this.renderer.readRenderTargetPixels(paper, 0, 0, width, height, pixels);
     this.renderer.setClearColor('#0b0a16', 1);
-    target.dispose();
     canvas.width = width;
     canvas.height = height;
-    const ctx = canvas.getContext('2d'), image = ctx.createImageData(width, height);
-    if (!this.curve) this.curve = Uint8ClampedArray.from({ length: 256 }, (_, i) => { const c = i / 255; return 255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055); });
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-      const from = ((height - 1 - y) * width + x) * 4, to = (y * width + x) * 4;
-      for (let k = 0; k < 3; k++) image.data[to + k] = this.curve[pixels[from + k]];
-      image.data[to + 3] = pixels[from + 3];
-    }
+    const ctx = canvas.getContext('2d'), image = ctx.createImageData(width, height), line = width * 4;
+    for (let y = 0; y < height; y++) image.data.set(pixels.subarray((height - 1 - y) * line, (height - y) * line), y * line);
     ctx.putImageData(image, 0, 0);
   }
 
   portrait(person, team, canvas, wide = 96, tall = 104, options = {}) {
     if (this.lost) return;
     const ratio = Math.min(devicePixelRatio || 1, 2), width = Math.round(wide * ratio), height = Math.round(tall * ratio);
-    const { look, kit, number } = this.describe(person, team), actor = new Player(look, kit, number, !!person.gk);
-    const scene = new T.Scene(), sun = new T.DirectionalLight('#fff1dc', 3), fill = new T.HemisphereLight('#c9d4ff', '#c98a5a', 1.7);
+    const { look, kit, number } = this.describe(person, team), actor = new Player(look, kit, number, !!person.gk, true);
+    const scene = new T.Scene(), sun = new T.DirectionalLight('#ffe9c8', 3), fill = new T.DirectionalLight('#a9c8ff', 2.4);
+    scene.environment = this.air('studio');
+    scene.environmentIntensity = 0.8;
     sun.position.set(-3, 5, 6);
+    fill.position.set(4, 4, -5);
     actor.face = options.face ?? 0.32;
     actor.seed = look.seed % 97;
     actor.group.rotation.y = actor.face;
     actor.pose({ speed: 0, phase: 0 }, 0, look.seed % 7);
     if (options.full) actor.pose({ speed: 0, phase: 0, cheer: options.cheer }, 0, 0.26);
     scene.add(sun, fill, actor.group);
-    const camera = new T.PerspectiveCamera(22, width / height, 0.1, 50), [eye, far] = options.full ? [2.3, 14.5] : [3.62, 5.3];
+    const camera = new T.PerspectiveCamera(22, width / height, 0.1, 50), [eye, far] = options.full ? [2.75, 16.5] : [4.15, 5.6];
     camera.position.set(0, eye + 0.25, far);
     camera.lookAt(0, eye, 0);
-    const held = outline.value, warm = rim.value.getHexString();
-    outline.value = 0.04;
+    const warm = rim.value.getHexString();
     rim.value.set('#fff0d0');
     this.shoot(scene, camera, width, height, canvas);
-    outline.value = held;
     rim.value.set(`#${warm}`);
     actor.remove();
   }
@@ -464,7 +588,7 @@ class Engine {
     camera.up.set(1, 0, 0);
     camera.position.set(23.8, 60, 32);
     camera.lookAt(23.8, 0, 32);
-    scene.add(ground, new T.HemisphereLight('#ffffff', '#ffffff', 2.6));
+    scene.add(ground, new T.HemisphereLight('#ffffff', '#ffffff', 3));
     this.shoot(scene, camera, 768, 732, canvas);
     dispose(ground);
   }
@@ -473,23 +597,26 @@ class Engine {
     if (this.lost) return;
     const scene = new T.Scene(), place = PLACES[st.id], built = stadium(st, grass, fans, kit, false), lights = lamps(place);
     built.near.visible = false;
+    scene.environment = this.air(st.id);
+    scene.environmentIntensity = place.air;
     built.crowds.forEach((crowd) => { crowd.uniforms.hype.value = 0.5; crowd.uniforms.time.value = 3; });
     lights.sun.target.position.set(50, 0, 32);
     lights.sun.position.set(50, 0, 32).addScaledVector(lights.sun.aim, 120);
     Object.assign(lights.sun.shadow.camera, { left: -74, right: 74, top: 60, bottom: -60 });
     lights.sun.shadow.camera.updateProjectionMatrix();
-    scene.fog = new T.Fog(place.fog, 150, 360);
+    scene.fog = new T.Fog(place.fog, 140, 520);
     scene.add(built.root, lights);
-    const width = 480, height = 270, camera = new T.PerspectiveCamera(30, width / height, 1, 900);
+    const width = 640, height = 360, camera = new T.PerspectiveCamera(30, width / height, 1, 900);
     camera.position.set(6, 50, 132);
     camera.lookAt(50, 6, 24);
-    this.shoot(scene, camera, width, height, canvas);
+    this.shoot(scene, camera, width, height, canvas, { bloom: 0.5, edge: 0.25 });
     dispose(built.root);
     lights.sun.shadow.map?.dispose();
   }
 }
 
 export { HAIRS, SKINS, MANES } from './players.js';
+export { BALLS } from './ball.js';
 
 export function start(describe) {
   try {

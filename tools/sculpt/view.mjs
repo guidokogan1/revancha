@@ -1,0 +1,11 @@
+import { FACES, EYE } from './head.mjs';
+import { HAIR } from './hair.mjs';
+import { run } from './work.mjs';
+import { writeFileSync } from 'node:fs';
+const t = Date.now(), names = Object.keys(HAIR), n = FACES.length;
+const all = await run([...FACES.flatMap((_, i) => [['head', i], ['brow', i]]), ['beard', 1], ['beard', 4], ['tache', 0], ...names.map((name) => ['hair', name])]);
+const pack = (m) => ({ p: Array.from(m.position), n: Array.from(m.normal), i: Array.from(m.index), tint: m.tint && Array.from(m.tint) });
+const out = FACES.map((f, i) => ({ head: pack(all[i * 2]), brow: pack(all[i * 2 + 1]), wide: f.wide }));
+out[1].beard = pack(all[2 * n]); out[4].beard = pack(all[2 * n + 1]); out[0].beard = pack(all[2 * n + 2]);
+writeFileSync(process.argv[2], 'window.DATA=' + JSON.stringify({ out, EYE, hair: Object.fromEntries(names.map((name, i) => [name, pack(all[2 * n + 3 + i])])) }, (k, v) => typeof v == 'number' ? +v.toFixed(3) : v));
+console.log('ms', Date.now() - t, names.map((name, i) => name + ' ' + all[2 * n + 3 + i].index.length / 3).join(', '));
