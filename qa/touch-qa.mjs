@@ -69,6 +69,23 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   const end = await state(), missed = Math.hypot(end.x - 80, end.y - 41);
   check(`${name}: a tap on the grass runs all the way there`, ran && reached && missed < 2.5, `${missed.toFixed(1)} m from the spot, started ${Math.hypot(from.x - 80, from.y - 41).toFixed(1)} m away`);
   await setup();
+  await still();
+  const size = await tab.evaluate(() => [__t.M.cv.clientWidth, __t.M.cv.clientHeight]);
+  const views = await tab.evaluate(([w, h]) => {
+    const { M } = __t, seen = (x, y) => { const [a, b] = M.at(x, y); return a > 0 && a < w && b > 0 && b < h; };
+    return [seen(97, 32), seen(80, 16), seen(80, 48)];
+  }, size);
+  check(`${name}: choosing shows the way ahead and both sides`, views.every(Boolean), views.join(' '));
+  const left = (await tab.evaluate(() => { const { M } = __t, y = M.at(M.ctrl.x, M.ctrl.y)[1] + 60; return M.lens.ground(12, y).x; }));
+  const side = await tab.evaluate(() => { const { M } = __t, [x, y] = M.at(M.ctrl.x, M.ctrl.y), turn = document.querySelector('#match').classList.contains('rot') || M.cv.getBoundingClientRect().height > M.cv.getBoundingClientRect().width; return [[x - 40, y + 60], [12, y + 60]].map(([a, b]) => (turn ? [innerWidth - b, a] : [a, b])); });
+  await down(side[0]);
+  await slide(side[1]);
+  await tab.waitForFunction(() => __t.M.peek.x < -8, null, { timeout: 12000 }).catch(() => {});
+  const pan = await tab.evaluate(() => ({ peek: __t.M.peek.x, x: __t.M.press && __t.M.press.x }));
+  check(`${name}: dragging a run to the edge moves the camera on`, pan.peek < -8 && pan.x < left - 3, `${left.toFixed(0)} m to ${pan.x && pan.x.toFixed(0)} m`);
+  await tab.evaluate(() => __t.M.keyCancel());
+  await lift();
+  await setup();
   await tab.waitForTimeout(1200);
   await press(await at(90, 45));
   await until(() => __t.M.ctrl.run && __t.M.ctrl.run.t > 0.3);

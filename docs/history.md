@@ -435,3 +435,12 @@ Guido, with a capture from a phone: "Ta raro esos círculos que aparecen alreded
 - **Fix:** every power in the 3D shaders gets a value in range, and the final picture replaces any invalid or negative pixel with its neighbours before the bloom and the blur read it.
 - **Check:** `gfx-qa.mjs light` breaks some 8,000 pixels on purpose. Before, 249,344 pixels changed and thousands turned black, though that first count also held some movement; now 1,516 change and none is black.
 - The invalid pixel itself does not happen in this container's renderer. Not verified: the same phone.
+
+## See where you can run (2026-12-24)
+
+Guido: "cuando te toca decidir qué hacer, te mueve la cámara para enfocar a tu equipo, pero si quiero correr al espacio y jugar solo, no me deja ver el otro lado del campo".
+
+- **Measured first.** The frame fitted every mate within 36 m, also those behind. In some decisions a run of 44 m showed only 22 to 30 m ahead, and on a phone as little as 35 of the 64 m of width.
+- **Now** the whole run ahead is on screen in every decision measured, with 42 m of width or more on a phone (handbook R21). Players look a bit smaller.
+- Dragging a run to the edge moves the camera on.
+- One less key play per match on average: with the new defence a match was lasting right at the four-minute limit.

@@ -153,3 +153,10 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Also:** good timing has to beat random tapping in the numbers. The result is always said ("¡Barrida limpia!", "Te apuraste", "¡Qué atajada!").
 - **Status:** the request is Guido's, 24/12; the gesture is a proposal.
 - **Check:** `play-qa` (`goldTackleWins`, `earlyTackleFails`, `chosenSideDecidesTheSave`), `touch-qa`.
+
+**R21. Before choosing, you see where you can go.**
+- **What:** the frame fits the way ahead (36 m, or the goal), both sides of the player and the mates who are level or ahead. Mates far behind do not pull the camera back.
+- **Why:** Guido: "si quiero correr al espacio y jugar solo, no me deja ver el otro lado del campo".
+- **Also:** dragging a run to the edge of the screen moves the camera that way.
+- **Status:** the request is Guido's, 24/12; the numbers are a proposal.
+- **Check:** `touch-qa` (the way ahead and both sides; dragging to the edge).

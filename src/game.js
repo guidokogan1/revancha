@@ -458,7 +458,7 @@ this.parts.forEach(q=>{const [X,Y]=P(q.x,q.y);ctx.globalAlpha=clamp(q.life,0,1);
 toWorld(dx,dy){return this.por?{x:-dy,y:dx}:{x:dx,y:dy}}
 }
 
-const PLAY={speed:{fast:4,atk:.95,def:.75,shot:.6},clock:.5,gap:16,defEarly:6,atkFrom:52,defFrom:50,maxRun:44,aimFrom:50,slideFar:5,lead:9,passWait:.24,passFill:.6,duelFrom:4.6,duelLose:5.4,duelWait:.45};
+const PLAY={speed:{fast:4,atk:.95,def:.75,shot:.6},clock:.5,gap:21,defEarly:6,atkFrom:52,defFrom:50,maxRun:44,aimFrom:50,slideFar:5,lead:9,see:36,side:17,behind:14,passWait:.24,passFill:.6,duelFrom:4.6,duelLose:5.4,duelWait:.45};
 const AIM=[28.3,35.7];
 const POSTS=[28.9,32,35.1];
 const powerSay=v=>v<.38?'Suave':v<.62?'Con pie':v<=STRIKE.wild?'Fuerte':'Bombazo';
@@ -580,16 +580,31 @@ watchDuel(h,o){
 duelRing(){const D=this.duel;return D?lerp(4.6,2.1,clamp(D.t/D.wait,0,1)):0},
 decide(p){
   p.run=null;this.ctrl=p;this.deciding=true;this.sel=null;this.press=null;this.aim=null;this.dim=Math.max(this.dim,.01);
-  this.fit=this.framing(p);
+  this.fit=this.framing(p);this.peek={x:0,y:0};
   this.o.onPlay&&this.o.onPlay('decide',this);
 },
 mark(p,x,y,k){this.trail={x0:p.x,y0:p.y,x,y,k,t:k=='run'?3:1.6}},
 canAim(p){return !p.set&&p.x>=PLAY.aimFrom},
+sights(p){
+  const list=[[p.x,p.y,6],[p.x,p.y,0]],goal=[[W+1,G0,BAR+1],[W+1,G1,0],[W+1,G1,BAR]];
+  if(!p.set){const far=Math.min(W+1,p.x+PLAY.see),mid=Math.min(W-4,p.x+14);list.push([far,p.y,0],[mid,Math.max(4,p.y-PLAY.side),0],[mid,Math.min(H-3,p.y+PLAY.side),0])}
+  if(this.canAim(p)||!p.set&&p.x+PLAY.see>W)list.push(...goal);
+  this.team(0).forEach(q=>{if(!q.gk&&q!==p&&hyp(q.x-p.x,q.y-p.y)<36&&(p.set||q.x>p.x-PLAY.behind))list.push([q.x,q.y,5.4],[q.x,q.y,0])});
+  return list;
+},
 framing(p){
-  const xs=[p.x-7,p.x+9],ys=[p.y-10,p.y+6];
-  this.team(0).forEach(q=>{if(!q.gk&&q!==p&&hyp(q.x-p.x,q.y-p.y)<36){xs.push(q.x-4,q.x+4);ys.push(q.y-10,q.y+5)}});
-  if(this.canAim(p)){xs.push(W+4);ys.push(G0-5,G1+3)}
-  return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+  const spots=this.sights(p),xs=spots.map(q=>q[0]),ys=spots.map(q=>q[1]);
+  return[Math.min(...xs)-6,Math.min(...ys)-6,Math.max(...xs)+4,Math.max(...ys)+4];
+},
+follow(cw,ch){
+  const f=this.finger,s=this.press,p=this.ctrl,dt=(this.frames||1)/60;
+  if(!f||!s||!s.moved||s.from!='grass'||p.set||!this.lens)return this.peek;
+  const edge=Math.min(72,cw*.12),dir=(v,size)=>v<edge?(v-edge)/edge:v>size-edge?(v-size+edge)/edge:0,far=hyp(s.x-p.x,s.y-p.y)<PLAY.maxRun;
+  const dx=clamp(dir(f.x,cw),-1,1),dy=clamp(dir(f.y,ch),-1,1),goes=(v,d,size)=>d<0?v>2:v<size-2;
+  if(far&&dx&&goes(s.x,dx,W))this.peek.x=clamp(this.peek.x+dx*46*dt,-44,44);
+  if(far&&dy&&goes(s.y,dy,H))this.peek.y=clamp(this.peek.y+dy*34*dt,-36,36);
+  const spot=this.lens.ground(f.x,f.y);this.keyMove(spot.x,spot.y,true);
+  return this.peek;
 },
 narrate(o){
   if(!o||o===this.prevOwn)return;
@@ -654,14 +669,14 @@ keyMove(x,y,far,reach=2.8){
   const q=this.pointAt(x,y,reach);if(q!==s.mate){s.mate=q;s.t=0}this.sel=q;
 },
 keyUp(){
-  const s=this.press,p=this.ctrl,pow=this.passPower();this.press=null;if(!s||!this.deciding)return;
+  const s=this.press,p=this.ctrl,pow=this.passPower();this.press=null;this.finger=null;this.peek={x:0,y:0};if(!s||!this.deciding)return;
   if(s.from=='goal'){if(this.aim)this.kickNow();else if(s.off)this.o.onPlay&&this.o.onPlay('decide',this);return}
   this.sel=null;
   if(s.mate){this.playPass(s.mate,pow);return}
   if(s.from=='mate')return;
   if(hyp(s.x-p.x,s.y-p.y)>2.5&&!this.playRun(s.x,s.y))this.o.onPlay&&this.o.onPlay('set',this);
 },
-keyCancel(){this.press=null;this.sel=null;if(this.aim)this.dropAim()},
+keyCancel(){this.press=null;this.finger=null;this.peek={x:0,y:0};this.sel=null;if(this.aim)this.dropAim()},
 keyHover(x,y,reach){
   if(!this.deciding||this.press||this.aim)return false;
   this.goalOn=this.overGoal(x,y)&&this.canAim(this.ctrl);this.sel=this.goalOn?null:this.pointAt(x,y,reach);
@@ -677,6 +692,7 @@ draw3(){
   const cv=this.cv,ctx=this.ctx,{cw,ch,d}=sizeCanvas(cv),B=this.ball;let s=1,cx=50,cy=32;
   if(this.key&&!this.demo)[s,cx,cy]=this.keyCam(cw,ch,s);
   else if(!this.demo){s=Math.max(cw/92,ch/TILT/58);const ahead=(B.owner?B.owner.t:B.last)===0?8:-3,hw=cw/s/2;this.cam.cx=lerp(this.cam.cx,clamp(B.x+B.vx*.25+ahead,Math.min(50,hw-8),Math.max(50,108-hw)),easeBy(.07,this.frames));this.cam.cy=lerp(this.cam.cy,clamp(B.y+B.vy*.2,20,44),easeBy(.07,this.frames));cx=this.cam.cx;cy=this.cam.cy}
+  if(this.deciding)this.follow(cw,ch);
   const lens=GFX.frame(this,cv,{s,x:cx,y:cy});if(!lens)return false;
   this.lens=lens;this.por=false;this.m=[1,0,0,1,0,0];
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.setTransform(d,0,0,d,0,0);
@@ -739,7 +755,7 @@ gauge(ctx,x,y,pow,text){
 keyCam(cw,ch,s0){
   const unit=ch/TILT,tall=m=>unit/m,b=this.ball;let s,cx,cy;
   const limit=v=>clamp(v,Math.max(unit/66,cw/120),Math.min(26,unit/32));
-  if(this.deciding&&this.fit){const f=this.fit;s=limit(Math.min(cw/(f[2]-f[0]),unit/(f[3]-f[1])));cx=(f[0]+f[2])/2;cy=(f[1]+f[3])/2;const hw=cw/s/2-7,hh=unit/s/2-7,p=this.ctrl;cx=clamp(cx,p.x-hw,p.x+hw);cy=clamp(cy,p.y-hh,p.y+hh)}
+  if(this.deciding&&this.fit){const f=this.fit;s=limit(Math.min(cw/(f[2]-f[0]),unit/(f[3]-f[1])));cx=(f[0]+f[2])/2;cy=(f[1]+f[3])/2;const hw=cw/s/2-7,hh=unit/s/2-7,p=this.ctrl;cx=clamp(cx,p.x-hw,p.x+hw)+this.peek.x;cy=clamp(cy,p.y-hh,p.y+hh)+this.peek.y}
   else{
     if(this.parry){const a=this.parry;s=Math.min(cw/(a.x0+13),unit/27);cx=(a.x0-3)/2;cy=lerp(32,a.y0,.3)}
     else{const live=this.mode!='fast'||this.beat>0||this.cele>0,toGoal=b.last==0&&(b.shot||this.cele>0||this.beat>0)&&b.x>45;
@@ -1281,7 +1297,7 @@ const mcv=$('#mcv');let gs=null;
 const toW=q=>{if(M.lens)return M.lens.ground(q.x,q.y);const m=M.m,X=q.x-m[4],Y=q.y-m[5],det=m[0]*m[3]-m[1]*m[2];return{x:(m[3]*X-m[2]*Y)/det,y:(-m[1]*X+m[0]*Y)/det}};
 mcv.addEventListener('pointerdown',e=>{if(!M||!M.key||M.paused||M.over||!M.m||gs)return;e.preventDefault();try{mcv.setPointerCapture(e.pointerId)}catch(_){}const q=loc(e),w=toW(q);gs={id:e.pointerId,x:q.x,y:q.y,far:false};M.keyDown(w.x,w.y,tapReach(),q)});
 const tapReach=()=>Math.max(3.2,24/M.view.s);
-mcv.addEventListener('pointermove',e=>{if(!M)return;if(!gs){if(M.key&&e.pointerType=='mouse'&&!M.paused&&M.view){const q=loc(e),w=toW(q);mcv.style.cursor=M.keyHover(w.x,w.y,tapReach())?'pointer':''}return}if(e.pointerId!==gs.id)return;const q=loc(e),w=toW(q);if(hyp(q.x-gs.x,q.y-gs.y)>14)gs.far=true;M.keyMove(w.x,w.y,gs.far)});
+mcv.addEventListener('pointermove',e=>{if(!M)return;if(!gs){if(M.key&&e.pointerType=='mouse'&&!M.paused&&M.view){const q=loc(e),w=toW(q);mcv.style.cursor=M.keyHover(w.x,w.y,tapReach())?'pointer':''}return}if(e.pointerId!==gs.id)return;const q=loc(e),w=toW(q);if(hyp(q.x-gs.x,q.y-gs.y)>14)gs.far=true;M.finger=gs.far?q:null;M.keyMove(w.x,w.y,gs.far)});
 const gEnd=e=>{if(!gs||e.pointerId!==gs.id)return;const g=gs;gs=null;if(!M)return;if(e.type=='pointercancel'){M.keyCancel();return}const q=loc(e),w=toW(q);M.keyMove(w.x,w.y,g.far);M.keyUp()};
 addEventListener('blur',()=>{if(M&&M.key&&M.deciding)M.keyCancel()});
 mcv.addEventListener('pointerup',gEnd);mcv.addEventListener('pointercancel',gEnd);

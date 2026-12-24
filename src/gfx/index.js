@@ -181,7 +181,10 @@ class Engine {
       const tilt = match.deciding ? 0.7 : near ? 0.5 : 0.62;
       goal = { x: plan.x, z: plan.y - 3, y: 1, dist, tilt, yaw: near && match.mode == 'atk' ? -0.13 : near ? 0.1 : 0 };
     }
-    if (match.deciding && !match.demo && match.ctrl) goal = this.frameChoice(match, goal);
+    if (match.deciding && !match.demo && match.ctrl) {
+      const { x, z, ...rest } = this.frameChoice(match, goal);
+      goal = { ...rest, x: x + match.peek.x, z: z + match.peek.y };
+    }
     const ease = this.fresh || calm && match.cele <= 0 ? 1 : 1 - Math.exp(-dt * (match.cele > 0 ? 2.6 : 6));
     ['x', 'z', 'y', 'dist', 'tilt', 'yaw'].forEach((key) => { view[key] = lerp(view[key], goal[key], ease); });
     this.fresh = false;
@@ -190,9 +193,7 @@ class Engine {
 
   frameChoice(match, goal) {
     if (this.choice && this.choice.of === match.fit && this.choice.size === this.size) return this.choice.goal;
-    const { ctrl } = match, points = [[ctrl.x, ctrl.y, 6], [ctrl.x, ctrl.y, 0]];
-    if (match.canAim(ctrl)) points.push([W + 1, G0, BAR + 1], [W + 1, G1, 0], [W + 1, G1, BAR]);
-    match.team(0).forEach((mate) => { if (!mate.gk && Math.hypot(mate.x - ctrl.x, mate.y - ctrl.y) < 35) points.push([mate.x, mate.y, 5.4], [mate.x, mate.y, 0]); });
+    const points = match.sights(match.ctrl);
     const kept = { ...this.view }, span = this.height / (2 * Math.tan((FOV * Math.PI) / 360));
     const near = span / 15, far = span / 8.6, pad = { left: 46, right: 46, top: 66, bottom: 74 };
     const next = { ...goal, dist: (near + far) / 2 };
