@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { W, H, G0, G1, LIFT, BAR, clamp, lerp, calm, rim, dispose, clay } from './core.js';
+import { W, H, G0, G1, LIFT, BAR, clamp, lerp, calm, rim, glow, dispose, clay } from './core.js';
 import { Player } from './players.js';
 import { makeBall, ballHeight, BALLS } from './ball.js';
 import { stadium, sky } from './stadium.js';
@@ -387,6 +387,7 @@ class Engine {
     if (this.lost) return null;
     const time = performance.now(), dt = clamp((time - this.clock) / 1000, 0, 0.05), now = time / 1000;
     this.clock = time;
+    glow.value = 0.2;
     this.attach(target);
     this.build(match);
     const people = this.cast(match);
@@ -434,6 +435,7 @@ class Engine {
     this.marks.begin(false);
     this.marks.end();
     this.place.near.visible = false;
+    glow.value = 0.52;
     const period = 0.92, turn = calm ? 0 : now / period, beat = turn % 1, side = Math.floor(turn) % 2 ? 1 : -1, height = calm ? 0.5 : 1.28 + 4 * 1.9 * beat * (1 - beat);
     this.ball.visible = false;
     this.ball.wear(scene.ball || this.place.place.ball, 0);
@@ -580,13 +582,15 @@ class Engine {
     actor.pose({ speed: 0, phase: 0, stance: 'arms', top: 1, look: 0, gaze: 0 }, 0, look.seed % 7);
     if (options.full) actor.pose({ speed: 0, phase: 0, cheer: options.cheer }, 0, 0.26);
     scene.add(sun, fill, actor.group);
-    const camera = new T.PerspectiveCamera(22, width / height, 0.1, 50), head = actor.crown(), [eye, far] = options.full ? [2.75, 16.5] : [head.y + 0.42, 5.9], middle = options.full ? 0 : head.x;
+    const camera = new T.PerspectiveCamera(22, width / height, 0.1, 50), head = actor.crown(), [eye, far] = options.full ? [2.75, 16.5] : [head.y + 0.56, 6.9], middle = options.full ? 0 : head.x;
     camera.position.set(middle, eye + 0.25, far);
     camera.lookAt(middle, eye, 0);
-    const warm = rim.value.getHexString();
+    const warm = rim.value.getHexString(), dim = glow.value;
+    glow.value = 0.3;
     rim.value.set('#fff0d0');
     this.shoot(scene, camera, width, height, canvas);
     rim.value.set(`#${warm}`);
+    glow.value = dim;
     actor.remove();
   }
 

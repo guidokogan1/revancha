@@ -394,6 +394,16 @@ kbd{font:700 var(--t-xs)/1 var(--tx);background:var(--ink3);color:var(--white);b
 .tell span i{display:inline-block;width:2px;height:12px;margin:0 10px;background:var(--ink3);vertical-align:-1px}
 #match:has(.goal[style*=flex]) :is(.tell,.coach),#match:not(.jug):has(#flash[style*=block]) .coach{visibility:hidden}
 .tell.def{background:var(--club);color:var(--club-ink)}
+.kick{position:absolute;z-index:2;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);display:none;grid-template-columns:auto 1fr;gap:var(--sp3) var(--sp2);width:min(340px,calc(100% - 32px));padding:var(--sp4) var(--sp3) var(--sp4);border-radius:var(--r3);background:var(--ink)}
+.aims .kick{display:grid}
+.pow{position:relative;grid-column:1/-1;height:18px;border-radius:var(--r1);background:var(--ink3)}
+.pow::before,.pow::after{content:"";position:absolute;inset:0 14% 0 55%;background:var(--win-on-ink)}
+.pow::after{inset:0 0 0 86%;background:var(--red-on-ink);border-radius:var(--r1)}
+.pow i{position:absolute;z-index:1;top:-5px;bottom:-5px;width:6px;margin-left:-3px;border-radius:var(--r0);background:var(--white);box-shadow:0 0 0 2px var(--ink)}
+.kick .b1{min-height:60px;font-size:var(--t-l)}
+.kick .b2{min-height:60px}
+.aims:not(.good) .kick .b1{--face:var(--paper);--side:var(--paper3)}
+.aims :is(.tell,.coach){visibility:hidden}
 .jug .joy,.jug .btns,.jug .keys{display:none}
 .jug .coach{top:auto;bottom:calc(14px + var(--sb));width:auto;max-width:calc(100% - 32px)}
 .flash{position:absolute;z-index:3;left:0;right:0;pointer-events:none;display:none;text-align:center}

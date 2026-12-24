@@ -338,3 +338,14 @@ Guido: "La película Metegol", "Me parecen medio truchengues los jugadores", "No
 - Bugs found by looking: the Carrera trophy stayed on the pitch during matches, a black strip above the goal band and a dark block in Carrera (both a browser compositing artefact over the WebGL canvas), the bloom bleaching the players.
 - "Contragolpe" was close to impossible: 6 goals in 100 bot attempts and almost no shots. The play now starts further up the pitch and scores about 1 in 4, from 18% to 45% depending on the squad the career starts with. `plays-qa` tries each challenge 60 times instead of 12, and the slide checks use bigger samples because the small ones failed by chance.
 - Not verified: a physical phone. Frame rate has only been measured with software rendering.
+
+## Animated-film faces and tap-tap-Patear (2026-12-24)
+
+Guido: "tocas para correr a un punto y a veces se corta antes, y solté sin querer cuando quise patear al arco y pateo de una", then "Siguen muy raras las caras" and, with two reference pictures, "quiero que mejores todo el motor para que se sienta todo Disney y Pixar".
+
+- Runs always end on the chosen spot. They used to stop by themselves when a rival came within 3.6 m, after 22 m or after 4 s. Now a close rival only slows the play and shows a cue, and a tap brakes.
+- Lifting the finger never shoots. A tap on the goal aims, the aim stays and can be moved, and only Patear (or X, Space, Enter) kicks. Volver, Escape or a tap on the grass goes back. The power bar is part of the interface, next to the button.
+- Heads sculpted again from the references: an almond eye opening cut into the skin with a real lash line (`src/gfx/eyes.js`, shared by the sculpt and the game), one tapered volume from the cheeks to the chin, button nose, big hair locks. The head went from about a quarter to about a third of the body.
+- Eyes: dark rim, light at the bottom of the iris, shadow of the lid, one catchlight. Skin without pore noise. A camera-side fill light (`glow`) lights the faces, stronger in the menus. Bodies stretch when they rise and squash when they land.
+- `qa/touch-qa.mjs` is new: real taps and clicks on an upright phone, a phone on its side and a desktop. It exists because a leftover line crashed the drawing while aiming, and the engine checks, which never draw, passed anyway.
+- Not verified: a physical phone. Frame rate has only been measured with software rendering.

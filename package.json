@@ -5,11 +5,12 @@
   "scripts": {
     "build": "node tools/bundle.mjs",
     "serve": "node tools/bundle.mjs && python3 -m http.server 3000 --directory dist --bind 127.0.0.1",
-    "qa": "node qa/ds-check.mjs && node qa/flow-qa.mjs && node qa/motion-qa.mjs && node qa/screens-qa.mjs && node qa/gfx-qa.mjs && node qa/play-qa.mjs && node qa/plays-qa.mjs 40",
+    "qa": "node qa/ds-check.mjs && node qa/flow-qa.mjs && node qa/motion-qa.mjs && node qa/screens-qa.mjs && node qa/gfx-qa.mjs && node qa/play-qa.mjs && node qa/touch-qa.mjs && node qa/plays-qa.mjs 40",
     "qa:plays": "node qa/plays-qa.mjs 40",
     "qa:flow": "node qa/flow-qa.mjs",
     "qa:screens": "node qa/screens-qa.mjs",
     "qa:play": "node qa/play-qa.mjs",
+    "qa:touch": "node qa/touch-qa.mjs",
     "qa:motion": "node qa/motion-qa.mjs",
     "ds": "node qa/ds-check.mjs",
     "econ": "node qa/econ.mjs",

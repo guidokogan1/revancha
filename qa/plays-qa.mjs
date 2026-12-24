@@ -50,7 +50,7 @@ const report = await tab.evaluate(({ matches }) => {
     match.o.onSay = settle; match.o.onGoal = settle;
     match.playShotAt = (y, pow) => { shots++; open = { at: real }; match.playShot(y, pow); };
     let shots = 0, decisions = 0, real = 0, slides = 0, won = 0, windowTime = 0, defTime = 0, react = 0, still = 0, stuck = 0, rivalShots = 0;
-    let lines = 0;
+    let lines = 0, squeeze = 0;
     match.o.onTell = () => { lines++; };
     const shoot = match.shoot.bind(match);
     match.shoot = (p, ...rest) => { if (p.t === 1 && !p.wind) rivalShots++; shoot(p, ...rest); };
@@ -63,6 +63,8 @@ const report = await tab.evaluate(({ matches }) => {
         const go = skill === 'random' ? Math.random() < 0.01 : react > 0.12 && match.win && match.win.d < 3.1;
         if (go) { const before = match.slider; match.slideTap(); if (match.slider && match.slider !== before) slides++; }
       }
+      const run = match.ctrl && match.ctrl.run;
+      if (run && run.tight) { squeeze += frame; if (squeeze > 0.35 && skill !== 'random') match.brake(); } else squeeze = 0;
       const mode = match.mode;
       const time = match.time;
       match.step(frame);

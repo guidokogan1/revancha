@@ -1,81 +1,84 @@
 import { ball, egg, rod, slab, join, carve, meet, spin, lerp, clamp, smooth, noise } from './sdf.mjs';
 
-export const EYE = { x: 0.172, y: 0.57, z: 0.338, r: 0.124 };
+import { EYE, slitTop, slitLow } from '../../src/gfx/eyes.js';
 
 export const FACES = [
-  { name: 'classic', jaw: 1, chin: 1.1, nose: 1.6, wide: 0.98, brow: 1.1, lips: 1, cheek: 1, smile: 0.7 },
-  { name: 'square', jaw: 1.9, chin: 1.5, nose: 1.35, wide: 1.09, brow: 1.7, lips: 0.85, cheek: 0.8, smile: 0.1 },
-  { name: 'young', jaw: 0.4, chin: 0.75, nose: 0.9, wide: 1, brow: 0.6, lips: 1, cheek: 1.6, smile: 1.25 },
-  { name: 'broad', jaw: 1.3, chin: 0.95, nose: 1.8, wide: 1.1, brow: 1.2, lips: 1.7, cheek: 1.3, smile: 0.9 },
-  { name: 'lean', jaw: 0.6, chin: 1.8, nose: 2.5, wide: 0.88, brow: 1.2, lips: 0.75, cheek: 1.7, smile: 0.4 },
+  { name: 'classic', jaw: 0.7, chin: 1, nose: 1, wide: 1, brow: 1, lips: 1, cheek: 1, smile: 1.4 },
+  { name: 'square', jaw: 1.5, chin: 1.3, nose: 1.25, wide: 1.03, brow: 1.45, lips: 0.9, cheek: 0.9, smile: 1 },
+  { name: 'young', jaw: 0.2, chin: 0.8, nose: 0.7, wide: 1.02, brow: 0.75, lips: 0.95, cheek: 1.4, smile: 1.9 },
+  { name: 'broad', jaw: 1, chin: 1, nose: 1.5, wide: 1.05, brow: 1.15, lips: 1.5, cheek: 1.3, smile: 1.6 },
+  { name: 'lean', jaw: 0.3, chin: 1.35, nose: 1.4, wide: 0.96, brow: 1.1, lips: 0.85, cheek: 0.7, smile: 1.2 },
 ];
 
-const mouthY = (f, x) => 0.262 + (f.smile - 0.25) * 0.036 * (x / 0.12) ** 2;
+const WIDE = (f) => 0.084 + 0.009 * f.smile;
+const mouthY = (f, x) => 0.2 + f.smile * 0.013 * (x / 0.085) ** 2;
+
+function skull(f) {
+  return (x, y, z) => {
+    let d = egg(x, y, z, 0, 0.7, -0.05, 0.425, 0.43, 0.485);
+    d = join(d, rod(x, y, z, [0, 0.44, 0.045], [0, 0.17 - 0.012 * f.chin, 0.185], 0.348, 0.142 + 0.016 * f.jaw), 0.12);
+    d = join(d, ball(x, y, z, 0.2, 0.53, 0.175, 0.165), 0.14);
+    d = join(d, ball(x, y, z, 0.182, 0.36, 0.25, 0.14 + 0.01 * f.cheek), 0.17);
+    d = join(d, ball(x, y, z, 0.12 + 0.03 * f.jaw, 0.21, 0.08, 0.11 + 0.012 * f.jaw), 0.2);
+    d = join(d, egg(x, y, z, 0, 0.085, 0.262, 0.07 * lerp(1, f.chin, 0.6), 0.06, 0.07 * lerp(1, f.chin, 0.7)), 0.14);
+    return join(d, egg(x, y, z, 0, 0.225, 0.3, 0.13, 0.1, 0.095), 0.14);
+  };
+}
 
 export function headField(f) {
+  const base = skull(f), n = f.nose, wide = WIDE(f), full = 0.6 + f.lips * 0.3, spots = [];
+  const front = (x, y) => { let z = 0.8; for (let i = 0; i < 40; i++) { const d = base(x, y, z); if (d < 0.0005) break; z -= d * 0.8; } return z; };
+  for (let i = 0; i <= 8; i++) { const x = (i / 8) * wide; spots.push([x, mouthY(f, x), front(x, mouthY(f, x))]); }
   return (x0, y, z) => {
     const x = Math.abs(x0);
-    let d = egg(x, y, z, 0, 0.7, -0.05, 0.425, 0.43, 0.485);
-    d = join(d, egg(x, y, z, 0, 0.42, 0.07, 0.34, 0.37, 0.37), 0.14);
-    d = join(d, ball(x, y, z, 0.19 + 0.018 * f.jaw, 0.25, 0.02, 0.1 + 0.035 * f.jaw), 0.14);
-    d = join(d, rod(x, y, z, [0.215, 0.2, 0.06], [0.06, 0.08, 0.3], 0.085 * lerp(1, f.jaw, 0.5), 0.09), 0.1);
-    d = join(d, egg(x, y, z, 0, 0.075, 0.325, 0.095 * lerp(1, f.chin, 0.7), 0.075, 0.085 * f.chin), 0.09);
-    d = join(d, egg(x, y, z, 0.16, 0.3, 0.15, 0.185, 0.2, 0.2), 0.12);
-    d = join(d, ball(x, y, z, 0.235, 0.43, 0.27, 0.095 + 0.012 * f.cheek), 0.09);
-    d = join(d, rod(x, y, z, [0.03, 0.71, 0.425], [0.25, 0.735, 0.32], 0.035 * f.brow + 0.018, 0.03), 0.09);
-    d = carve(d, egg(x, y, z, EYE.x, EYE.y, 0.5, 0.14, 0.1, 0.1), 0.075);
-    d = join(d, egg(x, y, z, 0, 0.27, 0.365, 0.15, 0.115, 0.1), 0.08);
-    const n = f.nose;
-    d = join(d, rod(x, y, z, [0, 0.64, 0.42], [0, 0.44, 0.485 + 0.03 * n], 0.036, 0.05), 0.06);
-    d = join(d, egg(x, y, z, 0, 0.415, 0.5 + 0.035 * n, 0.066 * lerp(1, n, 0.6), 0.058 * lerp(1, n, 0.3), 0.066), 0.035);
-    d = join(d, egg(x, y, z, 0.066 * lerp(1, n, 0.6), 0.4, 0.485, 0.04 * lerp(1, n, 0.3), 0.036 * lerp(1, n, 0.3), 0.05), 0.024);
-    d = carve(d, egg(x, y, z, 0.036, 0.366, 0.525, 0.02, 0.014, 0.024), 0.014);
-    if (y > 0.1 && y < 0.42 && z > 0.2) {
-      const full = 0.72 + f.lips * 0.32, wide = 0.118 + 0.022 * f.smile + 0.01 * (f.lips - 1);
-      let line = 9, upper = 9, lower = 9;
-      for (let i = 0; i < 6; i++) {
-        const [p, q] = [i / 6, (i + 1) / 6].map((t) => [t * wide, mouthY(f, t * wide), 0.468 - t * t * 0.055]), [ra, rb] = [i / 6, (i + 1) / 6].map((t) => Math.max(0.1, 1 - t ** 2.4));
-        const bow = [i, i + 1].map((k) => (k == 1 ? 0.007 : k == 0 ? 0.001 : 0.004 * (1 - k / 6)));
-        upper = join(upper, rod(x, y, z, [p[0], p[1] + 0.017 * full * ra + bow[0], p[2] - 0.004], [q[0], q[1] + 0.017 * full * rb + bow[1], q[2] - 0.004], 0.022 * full * ra, 0.022 * full * rb), 0.006);
-        lower = join(lower, rod(x, y, z, [p[0], p[1] - 0.022 * full * ra, p[2] - 0.002], [q[0], q[1] - 0.022 * full * rb, q[2] - 0.002], 0.027 * full * ra, 0.027 * full * rb), 0.006);
-        line = Math.min(line, rod(x, y, z, [p[0], p[1], p[2] + 0.024], [q[0] * 1.06, q[1], q[2] + 0.016], 0.0085, 0.0075));
+    let d = base(x, y, z);
+    d = carve(d, egg(x, y, z, EYE.mid, EYE.y + 0.05, 0.5, 0.15, 0.12, 0.1), 0.08);
+    d = join(d, rod(x, y, z, [0, 0.6, 0.385], [0, 0.385, 0.425 + 0.02 * n], 0.024, 0.03), 0.07);
+    d = join(d, egg(x, y, z, 0, 0.368, 0.445 + 0.032 * n, 0.047 * lerp(1, n, 0.6), 0.04 * lerp(1, n, 0.45), 0.05 * lerp(1, n, 0.4)), 0.04);
+    d = join(d, egg(x, y, z, 0.036 * lerp(1, n, 0.7), 0.352, 0.432 + 0.012 * n, 0.025 * lerp(1, n, 0.6), 0.021 * lerp(1, n, 0.5), 0.03), 0.032);
+    if (y > 0.08 && y < 0.42 && z > 0.15) {
+      let line = 9, lips = 9;
+      for (let i = 0; i < 8; i++) {
+        const [a, b] = [spots[i], spots[i + 1]], [ra, rb] = [i / 8, (i + 1) / 8].map((t) => Math.max(0.12, 1 - t ** 2.2) * full);
+        lips = Math.min(lips, rod(x, y, z, [a[0], a[1] + 0.01 * ra, a[2] - 0.01], [b[0], b[1] + 0.01 * rb, b[2] - 0.01], 0.017 * ra, 0.017 * rb), rod(x, y, z, [a[0], a[1] - 0.02 * ra, a[2] - 0.011], [b[0], b[1] - 0.02 * rb, b[2] - 0.011], 0.021 * ra, 0.021 * rb));
+        line = Math.min(line, rod(x, y, z, [a[0], a[1], a[2] + 0.004], [b[0], b[1], b[2] + 0.004], 0.007, i == 7 ? 0.0095 : 0.007));
       }
-      d = join(join(d, upper, 0.026), lower, 0.026);
-      d = carve(d, line, 0.016);
+      d = carve(join(d, lips, 0.03), line, 0.013);
     }
-    d = carve(d, egg(x, y, z, 0, 0.165, 0.475, 0.09, 0.02, 0.05), 0.05);
-    const [ey, ez] = spin(y - 0.5, z + 0.02, -0.18), ex = x - 0.405 - Math.max(0, -ez) * 0.42;
-    let ear = egg(ex, ey, ez, 0, 0.005, 0, 0.042, 0.135, 0.09);
-    ear = carve(ear, egg(ex, ey, ez, 0.045, 0.02, 0.008, 0.034, 0.088, 0.052), 0.018);
-    ear = join(ear, egg(ex, ey, ez, 0.016, -0.005, 0.052, 0.018, 0.026, 0.016), 0.02);
-    d = join(d, ear, 0.035);
-    const eye = Math.hypot(x - EYE.x, y - EYE.y, z - EYE.z), across = (x - EYE.x) / 0.108, arch = Math.max(0, 1 - across * across);
-    const slitUp = EYE.y + 0.012 + 0.052 * arch ** 0.7 + across * 0.004, slitLow = EYE.y - 0.014 - 0.036 * arch ** 0.8;
-    const open = Math.max(y - slitUp, slitLow - y, (Math.abs(across) - 0.97) * 0.1);
-    d = join(d, Math.max(eye - EYE.r - 0.011, y - EYE.y - 0.14), 0.055);
-    d = carve(d, Math.max(open, EYE.r - 0.035 - eye), 0.007);
-    d = join(d, rod(x, y, z, [0, 0.3, -0.05], [0, -0.42, -0.07], 0.185, 0.185), 0.09);
-    d = join(d, rod(x, y, z, [0.2, 0.2, -0.1], [0.05, -0.36, 0.06], 0.03, 0.035), 0.09);
+    const [ey, ez] = spin(y - 0.45, z + 0.02, -0.18), ex = x - 0.402 - Math.max(0, -ez) * 0.75;
+    let ear = egg(ex, ey, ez, 0, 0.005, 0, 0.04, 0.108, 0.082);
+    ear = carve(ear, egg(ex, ey, ez, 0.044, 0.018, 0.01, 0.031, 0.07, 0.046), 0.02);
+    d = join(d, ear, 0.04);
+    if (z > 0) {
+      const eye = Math.hypot(x - EYE.x, y - EYE.y, z - EYE.z), across = (x - EYE.mid) / EYE.half, side = clamp(across, -1, 1), top = slitTop(side), low = slitLow(side);
+      const around = (Math.hypot((x - EYE.mid) / 0.165, (y - EYE.y - 0.012) / (y > EYE.y ? 0.135 : 0.115)) - 1) * 0.1;
+      d = join(d, meet(eye - EYE.r - 0.019, around, 0.09), 0.07);
+      const open = Math.max(y - top, low - y, (Math.abs(across) - 0.985) * EYE.half);
+      d = carve(d, Math.max(open, EYE.r - 0.04 - eye), 0.007);
+    }
+    d = join(d, rod(x, y, z, [0, 0.3, -0.05], [0, -0.42, -0.07], 0.115, 0.185), 0.1);
     return d;
   };
 }
 
 export function headPaint(f) {
   return (x0, y, z) => {
-    const x = Math.abs(x0), my = mouthY(f, x), full = 0.72 + f.lips * 0.32;
-    const taper = clamp(1 - (x / (0.118 + 0.022 * f.smile)) ** 2, 0, 1) ** 0.6, band = y > my ? (y - my) / (0.045 * full) : (my - y) / (0.058 * full);
-    const lip = z > 0.36 && x < 0.13 ? smooth(1.05, 0.8, band / Math.max(taper, 0.05)) : 0;
-    const warm = Math.max(0.75 * Math.exp(-(((x - 0.235) / 0.11) ** 2 + ((y - 0.4) / 0.09) ** 2)) * (z > 0.1 ? 1 : 0), 0.9 * Math.exp(-((x / 0.075) ** 2 + ((y - 0.41) / 0.05) ** 2)) * (z > 0.45 ? 1 : 0), x > 0.4 ? 0.6 * smooth(0.4, 0.46, x) : 0);
+    const x = Math.abs(x0), my = mouthY(f, x), full = 0.6 + f.lips * 0.3;
+    const taper = clamp(1 - (x / WIDE(f)) ** 2, 0, 1) ** 0.6, band = y > my ? (y - my) / (0.029 * full) : (my - y) / (0.04 * full);
+    const lip = z > 0.3 && x < 0.12 ? smooth(1.15, 0.7, band / Math.max(taper, 0.05)) : 0;
+    const warm = Math.max(0.85 * Math.exp(-(((x - 0.25) / 0.1) ** 2 + ((y - 0.32) / 0.075) ** 2)) * (z > 0.1 ? 1 : 0), Math.exp(-((x / 0.055) ** 2 + ((y - 0.365) / 0.045) ** 2)) * (z > 0.41 ? 1 : 0), x > 0.4 ? 0.6 * smooth(0.4, 0.46, x) : 0);
     return [lip, warm];
   };
 }
 
 export function browField(f) {
+  const field = headField(f);
+  const front = (x, y) => { let z = 0.8; for (let i = 0; i < 50; i++) { const d = field(x, y, z); if (d < 0.0005) break; z -= d * 0.8; } return z + 0.004; };
+  const w = 0.016 + 0.008 * f.brow, spots = [[0.08, 0.692], [0.135, 0.714], [0.19, 0.722], [0.25, 0.708], [0.305, 0.67]].map(([x, y]) => [x, y, front(x, y)]), size = [0.85, 1.08, 1.05, 0.85, 0.4];
   return (x0, y, z) => {
     const x = Math.abs(x0);
-    const a = [0.066, 0.752 - 0.03 * (f.brow - 0.65), 0.462], b = [0.17, 0.772, 0.418], c = [0.298, 0.712, 0.285], w = 0.02 + 0.007 * f.brow;
-    let d = join(rod(x, y, z, a, b, w, w * 1.05), rod(x, y, z, b, c, w * 1.05, w * 0.4), 0.02);
-    d += 0.003 * noise(x * 60, y * 160 + x * 60, z * 60);
-    return d;
+    let d = 9;
+    for (let i = 0; i < 4; i++) d = Math.min(d, rod(x, y, z, spots[i], spots[i + 1], w * size[i], w * size[i + 1]));
+    return d + 0.002 * noise(x * 60, y * 160 + x * 60, z * 60);
   };
 }

@@ -7,6 +7,7 @@ export const seeded = (seed) => () => (seed = (seed * 1664525 + 1013904223) >>> 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const rim = { value: new T.Color('#ffd9a0') };
+export const glow = { value: 0.12 };
 
 export function clay(options = {}) {
   const { glow = 0.25, rough = 0.86, ...rest } = options;

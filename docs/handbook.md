@@ -20,7 +20,8 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 | Script | What it guards |
 |---|---|
 | `node qa/flow-qa.mjs` | The whole game flow: onboarding, practice, league, cups, events, squad, market, stadium, inbox, wipe |
-| `node qa/play-qa.mjs` | The match engine: 11 metrics and 26 scenarios |
+| `node qa/play-qa.mjs` | The match engine: 11 metrics and the scenarios of the match and the key plays |
+| `node qa/touch-qa.mjs` | Key plays with real taps and clicks at 3 sizes: aiming waits, Volver, Patear, runs that reach the spot, braking, page errors |
 | `node qa/screens-qa.mjs` | 15 states at 320, 390 and 1440: sideways scroll, touch targets under 44, labels that wrap, clipped text, contrast, overlapping buttons. Writes `qa/screens-report.md`. `SHOTS=<dir>` saves the screenshots |
 | `node qa/motion-qa.mjs` | The bodies: feet slipping or sinking in the grass, air time, knees, lean and arms from walk to sprint, joint limits, jumps between poses, kicks that differ from each other. `TABLE=1` prints the numbers |
 | `node qa/gfx-qa.mjs` | The 3D engine: draw calls, triangles, page errors, scenes that leave something behind in the match |

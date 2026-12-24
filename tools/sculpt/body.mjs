@@ -128,7 +128,7 @@ export const PARTS = {
 const pair = (list) => { const total = list.reduce((sum, [, w]) => sum + w, 0); return list.filter(([, w]) => w > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([bone, w]) => [bone, w / total]); };
 export const WEIGHTS = {
   shirt: (x, y, z, s) => {
-    const near = smooth(-0.075, 0.1, torso(x, y, z) - sleeve(Math.abs(x), y, z)) * smooth(2.2, 2.4, y), up = smooth(1.72, 2.12, y);
+    const near = smooth(-0.13, 0.13, torso(x, y, z) - sleeve(Math.abs(x), y, z) + 0.1 * smooth(2.62, 2.44, y) * smooth(0.45, 0.52, Math.abs(x))) * Math.max(smooth(2.12, 2.42, y), smooth(0.47, 0.53, Math.abs(x))), up = smooth(1.72, 2.12, y);
     return pair([['arm' + s, near], ['spine', (1 - near) * up], ['hips', (1 - near) * (1 - up)]]);
   },
   collar: () => [['spine', 1]],

@@ -4,7 +4,7 @@ import { headField } from './head.mjs';
 const hull = (x, y, z) => egg(x, y, z, 0, 0.7, -0.05, 0.425, 0.43, 0.485);
 const along = (keys, t) => { for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const k = smooth(keys[i - 1][0], keys[i][0], t); return lerp(keys[i - 1][1], keys[i][1], k); } return keys[keys.length - 1][1]; };
 const edge = (front, side = 0) => { const keys = [[0, front], [0.55, front - 0.015], [0.95, front - 0.13], [1.18, 0.66 + side], [1.38, 0.5 + side], [1.62, 0.52 + side], [1.8, 0.62 + side], [2.1, 0.36 + side], [2.6, 0.24 + side], [3.2, 0.2 + side]]; return (x, z) => along(keys, Math.abs(Math.atan2(x, z + 0.05))); };
-const strand = (x, y, z, amount) => amount * (noise(Math.atan2(x, z + 0.05) * 26, y * 5, 3) * 0.6 + noise(Math.atan2(x, z + 0.05) * 55, y * 9, 9) * 0.4);
+const strand = (x, y, z, amount) => amount * smooth(1.2, 0.95, y) * (noise(Math.atan2(x, z + 0.05) * 9, y * 1.6, 3) * 1.1 + noise(Math.atan2(x, z + 0.05) * 19, y * 2.4, 9) * 0.35);
 const cap = (line, thick, groove = 0.006) => (x, y, z) => {
   const over = y - line(x, z), t = thick(y, x, z);
   return Math.max(hull(x, y, z) - 0.012 - t * smooth(-0.01, 0.09, over) - strand(x, y, z, groove), -over * 0.75);
@@ -30,10 +30,10 @@ const on = (a, up, out = 0.02) => { const c = Math.cos(up), r = 1 + out / 0.44; 
 export const HAIR = {
   buzz: () => cap(edge(0.955), () => 0.014, 0.002),
   crop: () => {
-    const random = seeded(12), locks = [];
-    for (let i = 0; i < 13; i++) { const a = (i / 12 - 0.5) * 1.75, j = random(); locks.push(lock([on(a * 0.75, 1.25, 0.05), on(a * 0.95, 0.95, 0.085), on(a + 0.05, 0.62 + j * 0.05, 0.06), on(a + 0.09, 0.47 + j * 0.06, 0.04)], 0.062, 0.018)); }
-    for (let i = 0; i < 11; i++) { const a = (i / 10 - 0.5) * 2.5; locks.push(lock([on(a + Math.PI, 1.2, 0.04), on(a * 0.9, 1.4, 0.075), on(a, 1.02, 0.08)], 0.06, 0.025)); }
-    return bunch(cap(edge(0.93), (y) => 0.012 + 0.05 * smooth(0.68, 0.95, y)), locks);
+    const locks = [];
+    [[-1.02, 0.42, 0.075], [-0.72, 0.5, 0.092], [-0.36, 0.55, 0.1], [0.02, 0.58, 0.1], [0.4, 0.56, 0.095], [0.76, 0.46, 0.08]].forEach(([a, low, r], i) => locks.push(lock([on(a * 0.35 - 0.3, 1.36, 0.03), on(a * 0.75 - 0.12, 1.05, 0.07), on(a + 0.02, 0.78, 0.075), on(a + 0.2, low, 0.055 - (i % 2) * 0.012)], r, 0.012)));
+    for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 4.4 + Math.PI; locks.push(lock([on(a, 1.3, 0.04), on(a, 0.9, 0.055), on(a, 0.45, 0.035), on(a, 0.1, 0.012)], 0.085, 0.03)); }
+    return bunch(cap(edge(0.93), (y) => 0.012 + 0.05 * smooth(0.68, 0.95, y)), locks, 0.03);
   },
   quiff: () => {
     const random = seeded(4), locks = [];
@@ -84,9 +84,9 @@ export const HAIR = {
   },
   mullet: () => {
     const random = seeded(31), locks = [];
-    for (let i = 0; i < 11; i++) { const a = (i / 10 - 0.5) * 1.6; locks.push(lock([on(a * 0.6, 1.3, 0.06), on(a * 0.9, 0.95, 0.1), on(a + 0.08, 0.6, 0.075), on(a + 0.14, 0.38 + random() * 0.08, 0.05)], 0.062, 0.014)); }
+    [[-0.95, 0.4], [-0.6, 0.5], [-0.24, 0.55], [0.14, 0.56], [0.52, 0.52], [0.86, 0.42]].forEach(([a, low], i) => locks.push(lock([on(a * 0.5, 1.34, 0.04), on(a * 0.85, 1, 0.085), on(a + 0.05, 0.74, 0.08), on(a - 0.16, low, 0.05 - (i % 2) * 0.012)], 0.098, 0.012)));
     for (let i = 0; i < 15; i++) { const a = Math.PI + (i / 14 - 0.5) * 2.7, s = Math.sin(a), low = -0.14 - random() * 0.1 + Math.abs(i / 14 - 0.5) * 0.3; locks.push(lock([on(a, 1, 0.05), on(a, 0.4, 0.09), [s * 0.41, 0.35, -0.05 + Math.cos(a) * 0.44], [s * 0.34, 0.1, -0.05 + Math.cos(a) * 0.4], [s * 0.36, low, -0.1 + Math.cos(a) * 0.46]], 0.07, 0.014)); }
-    return bunch(cap(edge(0.93, 0.02), (y, x, z) => 0.018 + 0.05 * smooth(0.6, 0.9, y) + (z < -0.2 ? 0.03 : 0)), locks);
+    return bunch(cap(edge(0.93, 0.02), (y, x, z) => 0.018 + 0.05 * smooth(0.6, 0.9, y) + (z < -0.2 ? 0.03 : 0)), locks, 0.03);
   },
   long: () => {
     const random = seeded(17), locks = [];
@@ -115,9 +115,9 @@ export function beardField(f, kind) {
   return (x0, y, z) => {
     const x = Math.abs(x0), d = head(x0, y, z);
     if (d > 0.2) return d;
-    const my = 0.262, mouth = Math.hypot(x / 0.125, (y - my) / 0.052) - 1;
-    const cheek = lerp(0.3, 0.5, smooth(0.16, 0.4, x)), tache = z > 0.3 && x < 0.17 ? smooth(0.17, 0.1, x) * 0.075 : 0;
-    const line = kind == 'full' ? Math.max(y - cheek - tache, -0.03 - y + (0.1 - Math.min(z, 0.1)) * 0.4, -z - 0.02) : Math.max(Math.hypot((x - 0.075) / 1.35, y - 0.335 + x * 0.24) - 0.043, 0.3 - z);
+    const my = 0.203, mouth = Math.hypot(x / 0.1, (y - my) / 0.042) - 1;
+    const cheek = lerp(0.225, 0.42, smooth(0.16, 0.4, x)), tache = z > 0.3 && x < 0.17 ? smooth(0.17, 0.1, x) * 0.075 : 0;
+    const line = kind == 'full' ? Math.max(y - cheek - tache, -0.03 - y + (0.1 - Math.min(z, 0.1)) * 0.4, -z - 0.02) : Math.max(Math.hypot((x - 0.075) / 1.35, y - 0.268 + x * 0.24) - 0.034, 0.3 - z);
     const thick = (kind == 'full' ? 0.034 : 0.04) * smooth(0, 0.05, -line) + 0.006;
     const comb = 0.006 * noise(x0 * 55, y * 12, z * 30);
     return Math.max(d - thick - comb, line, -mouth * 0.045);

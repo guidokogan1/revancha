@@ -15,7 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url)), read = (name) => readFileS
 const BONES = ['hips', 'spine', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'];
 const PAIRED = ['cuff', 'hem', 'arm', 'glove', 'thigh', 'sock', 'band', 'boot', 'sole', 'laces'];
 const BUDGET = {
-  head: [6500, 1500], brow: [420, 70], beard: [2600, 520], tache: [500, 90], hair: [5200, 1250], shirt: [5200, 1150], collar: [700, 130], cuff: [420, 90], shorts: [2600, 560], hem: [420, 90],
+  head: [9000, 1700], brow: [420, 70], beard: [2600, 520], tache: [500, 90], hair: [5200, 1250], shirt: [5200, 1150], collar: [700, 130], cuff: [420, 90], shorts: [2600, 560], hem: [420, 90],
   arm: [2700, 520], glove: [1900, 420], thigh: [1000, 240], sock: [1300, 240], band: [420, 90], boot: [1500, 300], sole: [1100, 190], laces: [620, 80],
 };
 await MeshoptSimplifier.ready;
