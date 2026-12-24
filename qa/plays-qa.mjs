@@ -50,7 +50,7 @@ const report = await tab.evaluate(({ matches }) => {
     match.o.onSay = settle; match.o.onGoal = settle;
     match.playShotAt = (y, pow) => { shots++; open = { at: real }; match.playShot(y, pow); };
     let shots = 0, decisions = 0, real = 0, slides = 0, won = 0, windowTime = 0, defTime = 0, react = 0, still = 0, stuck = 0, rivalShots = 0;
-    let lines = 0, squeeze = 0;
+    let lines = 0, squeeze = 0, picks = 0;
     match.o.onTell = () => { lines++; };
     const shoot = match.shoot.bind(match);
     match.shoot = (p, ...rest) => { if (p.t === 1 && !p.wind) rivalShots++; shoot(p, ...rest); };
@@ -60,7 +60,8 @@ const report = await tab.evaluate(({ matches }) => {
       if (match.mode === 'def') {
         defTime += frame;
         if (match.win) { windowTime += frame; react += frame; } else react = 0;
-        const go = skill === 'random' ? Math.random() < 0.01 : react > 0.12 && match.win && match.win.d < 3.1;
+        const go = skill === 'random' ? Math.random() < 0.01 : react > 0.28 && match.win;
+        if (match.parry && match.parry.pick == null && match.parry.real > (skill === 'random' ? 1 : 0.7)) { match.parryPick(skill !== 'random' && Math.random() < 0.8 ? match.parry.y : 28 + Math.random() * 8); picks++; }
         if (go) { const before = match.slider; match.slideTap(); if (match.slider && match.slider !== before) slides++; }
       }
       const run = match.ctrl && match.ctrl.run;
@@ -73,7 +74,7 @@ const report = await tab.evaluate(({ matches }) => {
       if (still > 6) { stuck++; break; }
       if (mode === 'def' && match.mode === 'atk') won++;
     }
-    return { gf: match.score[0], ga: match.score[1], atk: match.plays.atk, def: match.plays.def, shots, rivalShots, decisions, real, slides, won, windowShare: windowTime / (defTime || 1), stuck, lines, silent };
+    return { gf: match.score[0], ga: match.score[1], atk: match.plays.atk, def: match.plays.def, shots, rivalShots, decisions, real, slides, won, windowShare: windowTime / (defTime || 1), stuck, lines, silent, picks };
   };
 
   const average = (list, key) => list.reduce((sum, item) => sum + item[key], 0) / list.length;

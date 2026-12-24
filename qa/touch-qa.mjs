@@ -89,6 +89,20 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   await tab.waitForTimeout(300);
   await press(await at(66, 24));
   check(`${name}: one tap passes`, await until(() => __t.M.ball.target === __t.M.mateWas || __t.M.ball.owner === __t.M.mateWas));
+  const spot3 = await tab.evaluate(() => {
+    const { M } = __t, o = M.team(1).find((q) => q.r === 'DEL');
+    M.resume(); M.startPlay('def'); M.pause = 0; M.cele = 0; M.ball.inGoal = -1;
+    M.ps.forEach((q) => { if (!q.gk) q.x = 60; });
+    Object.assign(M.ball, { owner: null, x: 22, y: 32, z: 0.1, vx: -40, vy: 0, vz: 2, last: 1, shot: true, gone: null, target: null, lock: o, lockT: 0.3 });
+    M.step(1 / 60); M.frames = 1; M.draw(); M.stepWas = M.step; M.step = () => {};
+    return true;
+  });
+  await tab.waitForTimeout(2500);
+  const disc = await tab.evaluate(() => { const { M } = __t, [x, y] = M.parry.spots[2]; return document.querySelector('#match').classList.contains('rot') ? [innerWidth - y, x] : [x, y]; });
+  await press(disc);
+  await tab.waitForTimeout(200);
+  const pick = await tab.evaluate(() => { const { M } = __t; M.step = M.stepWas; return M.parry.pick; });
+  check(`${name}: tapping the lower button sends the keeper there`, spot3 && pick > 34, `${pick}`);
   await tab.waitForTimeout(600);
   check(`${name}: no page errors`, !errors.length, [...new Set(errors)].join(' | '));
   await browser.close();

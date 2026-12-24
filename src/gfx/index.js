@@ -466,10 +466,11 @@ class Engine {
         if (trail.k == 'run') marks.ring(trail.x, trail.y, 1.7, GOLD, 0.22, alpha);
       }
       if (player && !(match.key && match.mode == 'fast')) marks.ring(player.x, player.y, 1.55, GOLD, 0.2);
-      if (match.key && match.mode == 'def' && ball.owner && ball.owner.t === 1 && !ball.owner.gk) {
-        const { win } = match;
-        marks.ring(ball.owner.x, ball.owner.y, win ? 2.2 + (calm ? 0 : Math.sin(now * 14) * 0.2) : 2.9, win ? GOLD : '#ffffff', win ? 0.45 : 0.18, win ? 1 : 0.7);
-        if (win) marks.arrow(win.k.x, win.k.y, ball.owner.x, ball.owner.y, GOLD, { thick: 0.24 });
+      if (match.duel && ball.owner) {
+        const { win } = match, { x, y } = ball.owner;
+        if (!win) marks.ring(x, y, 2.1, '#ffffff', 0.12, 0.6);
+        marks.ring(x, y, match.duelRing(), win ? GOLD : '#ffffff', win ? 0.5 : 0.26);
+        if (win) marks.arrow(win.k.x, win.k.y, x, y, GOLD, { thick: 0.24 });
       }
     }
     marks.end();

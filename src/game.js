@@ -365,13 +365,13 @@ else if(p.run){tx=p.run.x;ty=p.run.y;max*=1.14}
 else{const os=opp(p.t);const[o,od]=this.nearest(os,p.x+p.fx*2,p.y+p.fy*2);const tg=hyp(goalX-p.x,32-p.y);
 tx=goalX;ty=lerp(p.y,32,.35);if(od<6){const ax=p.x-o.x,ay=p.y-o.y,al=hyp(ax,ay)||1;tx=p.x+dir*5+ax/al*3;ty=p.y+ay/al*5}
 const wide=Math.abs(p.y-32)>14,deep=Math.abs(goalX-p.x)<14;
-if(p.think<=0&&!(this.key&&p.t==0&&this.mode!='fast')){if(this.key&&p.t==0&&tg<34){this.startPlay('atk');return}p.think=(.28+Math.random()*.35)*(p.t?this.slow:1);
-if(tg<30&&Math.abs(p.y-32)<16&&Math.random()<(tg<20?.85:.6))this.shoot(p,32+(Math.random()<.5?-1:1)*(3.4+Math.random()*2.6),.45+Math.random()*.45);
+if(p.think<=0&&!(this.key&&p.t==0&&this.mode!='fast')&&!(this.duel&&this.duel.o===p)){if(this.key&&p.t==1&&this.mode=='fast'&&tg<36){p.think=.4;if(this.beat<=0)this.startPlay('def');return}if(this.key&&p.t==0&&tg<34){this.startPlay('atk');return}p.think=(.28+Math.random()*.35)*(p.t?this.slow:1);
+if(tg<30&&Math.abs(p.y-32)<16&&Math.random()<(tg<20?.85:.6))this.shoot(p,32+(this.key&&p.t==1?(Math.floor(Math.random()*3)-1)*(3+Math.random()*1.3)+(Math.random()-.5):(Math.random()<.5?-1:1)*(3.4+Math.random()*2.6)),.45+Math.random()*.45);
 else if(wide&&deep&&Math.random()<.7){const box=this.team(p.t).filter(q=>!q.gk&&q!==p&&Math.abs(goalX-q.x)<18&&Math.abs(q.y-32)<12);const opp2=this.team(1-p.t),free=q=>Math.min(...opp2.map(o=>hyp(o.x-q.x,o.y-q.y)));box.sort((a,c)=>free(c)-free(a));const q=(box[0]&&free(box[0])>3.2?box[0]:null)||this.bestPass(p,null);if(q)(q===box[0]&&Math.abs(q.y-p.y)>8?this.cross(p,q):this.pass(p,q))}
 else if((od<3.4&&Math.random()<.65)||p.hold>2.8||Math.random()<.1){const q=this.bestPass(p,null);if(q)this.pass(p,q)}}}
-max*=.88}
+max*=this.duel&&this.duel.o===p?.72:.88}
 else if(p.gk){const lx=ownX+(p.t?-1.8:1.8);tx=lx;ty=clamp(32+(b.y-32)*.4,G0+1.5,G1-1.5);
-if(!b.owner&&b.shot&&Math.sign(b.vx)==(p.t?1:-1)){const tt=(lx-b.x)/b.vx;if(tt>0&&tt<1.2){ty=clamp(b.y+b.vy*tt,G0-1.2,G1+1.2);if(p.t==1&&!this.demo){if(!this.save)this.save={ok:Math.random()<this.saveChance(p)};}const late=p.t==1&&this.save&&!this.save.ok;if(late){const gap=ty-p.y,far=Math.abs(gap)>2.2;ty=p.y;if(tt<.28&&!p.act)p.act={k:'dive',t:0,d:.9,mv:1,dx:0,dy:(Math.sign(gap)||1)*(far?1:-1),dv:far?7:9}}else if(tt<.42&&!p.act&&Math.abs(ty-p.y)>1.1){const sg=Math.sign(ty-p.y);p.act={k:'dive',t:0,d:.9,mv:1,dx:0,dy:sg,dv:10}}}}
+if(!b.owner&&b.shot&&Math.sign(b.vx)==(p.t?1:-1)){const tt=(lx-b.x)/b.vx;if(tt>0&&tt<1.2){ty=clamp(b.y+b.vy*tt,G0-1.2,G1+1.2);if(p.t==1&&!this.demo){if(!this.save)this.save={ok:Math.random()<this.saveChance(p)};}const mine=p.t==0&&this.parry;if(mine&&!this.save&&tt<.16)this.save={ok:Math.random()<.3};const late=(p.t==1||mine)&&this.save&&!this.save.ok;if(mine&&!this.save)ty=p.y;else if(late){const to=this.save.toward,gap=ty-p.y,far=Math.abs(gap)>2.2;ty=p.y;if(tt<.28&&!p.act&&(to==null||Math.abs(to-p.y)>1))p.act={k:'dive',t:0,d:.9,mv:1,dx:0,dy:to!=null?Math.sign(to-p.y):(Math.sign(gap)||1)*(far?1:-1),dv:far?7:9}}else if(tt<.42&&!p.act&&Math.abs(ty-p.y)>1.1){const sg=Math.sign(ty-p.y);p.act={k:'dive',t:0,d:.9,mv:1,dx:0,dy:sg,dv:10}}}}
 max=b.shot?24:14;if(hyp(b.x-lx,b.y-32)<13&&!b.owner&&!b.shot){tx=b.x;ty=b.y}
 if(b.owner&&b.owner.t!=p.t&&hyp(b.owner.x-ownX,b.owner.y-32)<14){tx=lerp(lx,b.owner.x,.35);ty=lerp(32,b.owner.y,.4)}}
 else if(!b.owner&&b.target===p&&hyp(b.vx,b.vy)>3){const sp=this.airSpot(p);if(sp){tx=sp.x;ty=sp.y}else{const tt=clamp(hyp(b.x-p.x,b.y-p.y)/22,0,.6);tx=clamp(b.x+b.vx*tt,2,98);ty=clamp(b.y+b.vy*tt,2,62)}}
@@ -398,9 +398,9 @@ else if(p===this.ctrl){const I=this.av||this.inp;let l=hyp(I.x,I.y);const ix=l>1
 if(p.dash>0&&l<.1){const a=Math.atan2(b.y-p.y,b.x-p.x);p.vx=Math.cos(a)*m;p.vy=Math.sin(a)*m}else{const k=clamp(dt*(l>.1?11:7),0,1);p.vx=lerp(p.vx,ix*m,k);p.vy=lerp(p.vy,iy*m,k)}}
 p.x=clamp(p.x+p.vx*dt,p.gk?-.5:-1,p.gk?W+.5:W+1);p.y=clamp(p.y+p.vy*dt,-1,H+1);const s=hyp(p.vx,p.vy);p.ph+=s*dt*.95;if(s>1.2){const turn=easeBy(.35,dt*60);p.fx=lerp(p.fx,p.vx/s,turn);p.fy=lerp(p.fy,p.vy/s,turn);const l=hyp(p.fx,p.fy)||1;p.fx/=l;p.fy/=l}});
 for(let i=0;i<this.ps.length;i++)for(let j=i+1;j<this.ps.length;j++){const p=this.ps[i],q=this.ps[j];if(p.out||q.out||(p.act&&p.act.k=='slide')||(q.act&&q.act.k=='slide'))continue;const dx=q.x-p.x,dy=q.y-p.y,d=hyp(dx,dy);if(d>0&&d<1.9){const k=(1.9-d)/2/d;p.x-=dx*k;p.y-=dy*k;q.x+=dx*k;q.y+=dy*k}}
-this.ps.forEach(p=>{const A=p.act;if(!A||A.k!='slide'||A.hit||A.t>.42||cele)return;const o=b.owner;if(o&&o.t!=p.t&&!o.wind&&hyp(o.x-p.x,o.y-p.y)<2){A.hit=1;const ch=A.win!=null?A.win:.5+(p.st.def-o.st.spd)/250+(p.t==0&&!this.demo?.1:0);if(Math.random()<ch){b.owner=null;b.last=p.t;b.target=null;b.lock=p;b.lockT=.2;b.vx=A.dx*9+o.vx*.3;b.vy=A.dy*9+o.vy*.3;b.vz=1.5;b.z=.05;o.stun=.6;o.wind=null;o.set=null;if(A.win!=null){b.vx=A.dx*2.5;b.vy=A.dy*2.5;b.vz=0;b.z=0;b.lock=null;b.target=p;o.stun=1}if(!this.demo)this.say(p.t==0?'¡Barrida limpia!':'Te barrieron')}}else if(!b.owner&&b.z<1&&hyp(b.x-p.x,b.y-p.y)<1.6){A.hit=1;b.last=p.t;b.lock=p;b.lockT=.2;b.vx=A.dx*11;b.vy=A.dy*11;b.target=null;b.shot=false}});
+this.ps.forEach(p=>{const A=p.act;if(!A||A.k!='slide'||A.hit||A.t>.42||cele)return;const o=b.owner;if(o&&o.t!=p.t&&!o.wind&&hyp(o.x-p.x,o.y-p.y)<2){A.hit=1;const ch=A.win!=null?A.win:.5+(p.st.def-o.st.spd)/250+(p.t==0&&!this.demo?.1:0);if(Math.random()<ch){b.owner=null;b.last=p.t;b.target=null;b.lock=p;b.lockT=.2;b.vx=A.dx*9+o.vx*.3;b.vy=A.dy*9+o.vy*.3;b.vz=1.5;b.z=.05;o.stun=.6;o.wind=null;o.set=null;if(A.win!=null){b.vx=A.dx*2.5;b.vy=A.dy*2.5;b.vz=0;b.z=0;b.lock=null;b.target=p;o.stun=1;this.slider=null}if(!this.demo)this.say(p.t==0?'¡Barrida limpia!':'Te barrieron')}}else if(!b.owner&&b.z<1&&hyp(b.x-p.x,b.y-p.y)<1.6){A.hit=1;b.last=p.t;b.lock=p;b.lockT=.2;b.vx=A.dx*11;b.vy=A.dy*11;b.target=null;b.shot=false}});
 b.lockT-=dt;
-if(b.owner&&!cele){const o=b.owner;if(!o.gk){o.x=clamp(o.x,1,W-1);o.y=clamp(o.y,1,H-1)}const sp=hyp(o.vx,o.vy);const lead=o.set=='throw'?.1:1.15+sp*.03+Math.sin(o.ph*1.0)*.25*clamp(sp/10,0,1);b.x=clamp(o.x+o.fx*lead,-.5,W+.5);b.y=clamp(o.y+o.fy*lead,-.5,H+.5);b.z=o.set=='throw'?2.35:o.gk&&o.hold<.9?1.6:0;b.vx=o.vx;b.vy=o.vy;b.vz=0;b.spin+=sp*dt*1.4;b.shot=false;return}
+if(b.owner&&!cele){const o=b.owner;if(!o.gk){o.x=clamp(o.x,1,W-1);o.y=clamp(o.y,1,H-1)}const sp=hyp(o.vx,o.vy);const lead=o.set=='throw'?.1:1.15+(this.win&&this.duel&&this.duel.o===o?1:0)+sp*.03+Math.sin(o.ph*1.0)*.25*clamp(sp/10,0,1);b.x=clamp(o.x+o.fx*lead,-.5,W+.5);b.y=clamp(o.y+o.fy*lead,-.5,H+.5);b.z=o.set=='throw'?2.35:o.gk&&o.hold<.9?1.6:0;b.vx=o.vx;b.vy=o.vy;b.vz=0;b.spin+=sp*dt*1.4;b.shot=false;return}
 const air=b.z>0||b.vz>0;
 if(air){b.vz-=GRAV*dt;b.z+=b.vz*dt;if(b.z<=0){b.z=0;const hard=b.vz<-4;b.vx*=hard?.62:.85;b.vy*=hard?.62:.85;if(hard){b.vz=-b.vz*.42;this.puff(b.x,b.y,2)}else b.vz=0}}
 const ret=air?Math.pow(.9,dt):Math.pow(lerp(.32,.55,this.grass),dt);b.vx*=ret;b.vy*=ret;const sp=hyp(b.vx,b.vy);b.spin+=sp*dt*1.4;
@@ -417,7 +417,7 @@ if(!cele&&b.gone==null&&(ny<0||ny>H)){const t=1-b.last;const[n]=this.nearest(thi
 b.x=nx;b.y=ny;if(sp<10)b.shot=false;if(cele)return;
 for(const p of this.ps){if(p.out||(p.act&&p.act.k=='slide'))continue;if(p===b.lock&&b.lockT>0)continue;if(p===b.skip||p.stun>0)continue;const d=hyp(p.x-b.x,p.y-b.y);
 if(p.gk){const reach=b.shot?3.1:2.2;if(d>reach||b.z>BAR+.6)continue;
-if(b.shot&&p.t!=b.last){if(p.t==1&&this.save?this.save.ok:Math.random()<this.saveChance(p)){if(!this.demo&&!(this.key&&this.mode=='fast'))sfx('save');if(Math.random()<.4&&sp>34){this.say(this.saveSay(p,false));b.vx*=-.35;b.vy=(Math.random()-.5)*20;b.vz=4;b.shot=false;b.skip=p;b.last=p.t}else{this.say(this.saveSay(p,true));b.owner=p;b.last=p.t;b.target=null;p.hold=0}p.dive=.5;break}b.skip=p;p.dive=.5;continue}
+if(b.shot&&p.t!=b.last){if(this.save?this.save.ok:Math.random()<this.saveChance(p)){if(!this.demo&&!(this.key&&this.mode=='fast'))sfx('save');if(Math.random()<.4&&sp>34){this.say(this.saveSay(p,false));b.vx*=-.35;b.vy=(Math.random()-.5)*20;b.vz=4;b.shot=false;b.skip=p;b.last=p.t}else{this.say(this.saveSay(p,true));b.owner=p;b.last=p.t;b.target=null;p.hold=0}p.dive=.5;break}b.skip=p;p.dive=.5;continue}
 if(d<reach){b.owner=p;b.last=p.t;b.target=null;p.hold=0;b.z=0;break}continue}
 if(b.z>1.15&&b.z<2.9&&d<1.7&&!(p.hc>this.time)&&this.header(p))break;
 const tgt=b.target===p;if(d>(tgt?2.1:sp>14?1.3:1.55)||b.z>1.9)continue;
@@ -458,8 +458,9 @@ this.parts.forEach(q=>{const [X,Y]=P(q.x,q.y);ctx.globalAlpha=clamp(q.life,0,1);
 toWorld(dx,dy){return this.por?{x:-dy,y:dx}:{x:dx,y:dy}}
 }
 
-const PLAY={speed:{fast:4,atk:.95,def:.75,shot:.6},clock:.5,gap:12.5,defEarly:6,atkFrom:52,defFrom:50,maxRun:44,aimFrom:50,slideFar:5,lead:9,passWait:.24,passFill:.6};
+const PLAY={speed:{fast:4,atk:.95,def:.75,shot:.6},clock:.5,gap:16,defEarly:6,atkFrom:52,defFrom:50,maxRun:44,aimFrom:50,slideFar:5,lead:9,passWait:.24,passFill:.6,duelFrom:4.6,duelLose:5.4,duelWait:.45};
 const AIM=[28.3,35.7];
+const POSTS=[28.9,32,35.1];
 const powerSay=v=>v<.38?'Suave':v<.62?'Con pie':v<=STRIKE.wild?'Fuerte':'Bombazo';
 const anyOf=a=>a[Math.random()*a.length|0];
 const TELL={
@@ -471,17 +472,17 @@ keeper:n=>anyOf([`La tiene ${n}.`,`Controla el arquero, ${n}.`])};
 Object.assign(Match.prototype,{
 initPlays(){
   const now=this.o.endOnLoss||this.o.practice;
-  Object.assign(this,{mode:'fast',always:!!this.o.endOnLoss,deciding:false,dim:0,tempo:1,plays:{atk:0,def:0},sel:null,press:null,aim:null,fit:null,lost:0,loose:0,playT:0,tellT:0,prevOwn:null,beat:0,said:0,trail:null,nextPlay:this.o.mode=='ch'?1:4});
+  Object.assign(this,{mode:'fast',always:!!this.o.endOnLoss,deciding:false,dim:0,tempo:1,plays:{atk:0,def:0},sel:null,press:null,aim:null,fit:null,lost:0,loose:0,playT:0,tellT:0,prevOwn:null,beat:0,said:0,trail:null,duel:null,rest:0,parry:null,win:null,slider:null,nextPlay:this.o.mode=='ch'?1:4});
   if(now)this.startPlay('atk');
 },
 startPlay(mode){
-  this.mode=mode;this.plays[mode]++;this.lost=0;this.loose=0;this.playT=0;
+  this.mode=mode;this.duel=this.win=this.parry=null;this.rest=.2;if(mode=='def'&&this.ball.owner)this.ball.owner.think=Math.max(this.ball.owner.think,.7);this.plays[mode]++;this.lost=0;this.loose=0;this.playT=0;
   this.o.onPlay&&this.o.onPlay(mode,this);
 },
 endPlay(text){
   if(this.always)return;
   if(text&&this.said<=0)this.o.onSay&&this.o.onSay(text);
-  this.mode='fast';this.resume();this.beat=1.3;
+  this.mode='fast';this.duel=this.win=this.parry=null;this.resume();this.beat=1.3;
   this.nextPlay=this.time+(this.len<60?4:PLAY.gap);
   if(this.ctrl)this.ctrl.run=null;
   this.o.onPlay&&this.o.onPlay('fast',this);
@@ -499,8 +500,9 @@ keyStep(dt){
   if(this.trail&&(this.trail.t-=dt)<=0)this.trail=null;
   const shot=this.ball.shot&&!this.ball.owner,speed=PLAY.speed;
   if(this.beat>0&&this.cele<=0)this.beat-=dt;
-  const target=this.cele>0||this.pause>0&&this.mode!='fast'?1:this.beat>0?.5:shot?speed.shot:this.ctrl&&this.ctrl.run&&this.ctrl.run.tight?.5:speed[this.mode];
+  const target=this.cele>0||this.pause>0&&this.mode!='fast'?1:this.beat>0?.5:this.parry?(this.parry.pick==null?.22:.6):this.win?.55:shot?speed.shot:this.ctrl&&this.ctrl.run&&this.ctrl.run.tight?.5:speed[this.mode];
   this.tempo=lerp(this.tempo,target,1-Math.exp(-dt*(target<this.tempo?14:4)));
+  if(this.parry)this.parry.real+=dt;
   let left=dt*this.tempo;
   while(left>1e-4&&!this.deciding&&!this.over){const h=Math.min(left,1/60);this.tick(h);left-=h;if(!this.over)this.watch(h)}
 },
@@ -537,13 +539,45 @@ watchAttack(h,o){
   if(hyp(run.x-o.x,run.y-o.y)<.9||run.t>run.max)this.decide(o);
 },
 watchDefence(h,o){
-  const k=this.slider;
-  if(k&&!k.act){this.slider=null;if(o&&o.t==1)this.o.onSay&&this.o.onSay('Pasó de largo')}
-  this.win=this.slideWindow();
+  const k=this.slider,b=this.ball;
+  if(k&&!k.act){this.slider=null;if(o&&o.t==1)this.say(k.early?'Te apuraste':'Pasó de largo')}
+  this.watchShot(o);this.watchDuel(h,o);
   if(!o)return;
   if(o.t==0){if(o.gk)this.endPlay();else{if(this.said<=0)this.say('¡Recuperada!');this.startPlay('atk')}return}
-  if(o.gk||o.x>62||this.playT>18)this.endPlay();
+  if(o.gk||o.x>62||this.playT>14)this.endPlay();
 },
+watchShot(o){
+  const b=this.ball,live=!o&&b.shot&&b.last==1&&b.vx<0&&b.gone==null&&b.inGoal<0;
+  if(!live){this.parry=null;return}
+  if(this.parry||b.x<5||b.x>48)return;
+  const t=(1.8-b.x)/b.vx;
+  this.parry={y:b.y+b.vy*t,x0:b.x,y0:b.y,z:b.z,vz:b.vz,flight:t,pick:null,real:0};
+  this.o.onPlay&&this.o.onPlay('parry',this);
+},
+parryPick(y){
+  const a=this.parry;if(!a||a.pick!=null)return false;
+  a.pick=POSTS.reduce((best,v)=>Math.abs(v-y)<Math.abs(best-y)?v:best);
+  const off=Math.abs(a.pick-a.y),gk=this.ps.find(p=>p.t==0&&p.gk),ease=((gk?gk.st.def:50)-50)/300-(this.o.away.lvl||0)*.02;
+  this.save={ok:Math.random()<clamp((off<1.75?.93:off<2.6?.4:.04)+(off<2.6?ease:0),.02,.96),toward:a.pick};
+  this.o.onPlay&&this.o.onPlay('dive',this);return true;
+},
+watchDuel(h,o){
+  const lvl=this.o.away.lvl||0;let D=this.duel;this.win=null;this.rest-=h;
+  if(!o||o.t==0||o.gk||o.set||o.wind||this.slider||D&&D.o!==o){this.duel=null;return}
+  if(!D){
+    if(this.rest>0)return;
+    const [k,d]=this.nearest(this.team(0).filter(q=>!q.gk&&q.cool<=0&&q.stun<=0&&!(q.act&&q.act.mv)),o.x,o.y);
+    if(k&&d<=PLAY.duelFrom)this.duel={o,k,t:0,wait:.6+Math.random()*.35,gold:clamp(.38-lvl*.022,.2,.38)};
+    return;
+  }
+  D.t+=h;
+  if(hyp(D.k.x-o.x,D.k.y-o.y)>PLAY.duelLose||D.k.stun>0){this.duel=null;this.rest=.2;return}
+  if(D.t>D.wait+D.gold){this.duel=null;this.rest=PLAY.duelWait;o.think=0;return}
+  if(D.t<D.wait)return;
+  this.win={k:D.k,d:hyp(D.k.x-o.x,D.k.y-o.y)};this.ctrl=D.k;
+  if(!D.open){D.open=true;this.o.onPlay&&this.o.onPlay('gold',this)}
+},
+duelRing(){const D=this.duel;return D?lerp(4.6,2.1,clamp(D.t/D.wait,0,1)):0},
 decide(p){
   p.run=null;this.ctrl=p;this.deciding=true;this.sel=null;this.press=null;this.aim=null;this.dim=Math.max(this.dim,.01);
   this.fit=this.framing(p);
@@ -600,7 +634,8 @@ pointAt(x,y,reach){
   this.team(0).forEach(q=>{if(q.gk||q===this.ctrl||q.out)return;const up=q.y-y,d=hyp(x-q.x,up>0?Math.max(0,up-3.5):up);if(d<=near){near=d;best=q}});
   return best;
 },
-keyDown(x,y,reach=4){
+keyDown(x,y,reach=4,at){
+  if(this.parry&&!this.deciding){const spots=this.parry.spots,i=at&&spots?spots.map((q,n)=>[Math.abs(q[1]-at.y),n]).sort((a,c)=>a[0]-c[0])[0][1]:-1;this.parryPick(i<0?y:POSTS[i]);return}
   if(this.mode=='def'&&!this.deciding){this.slideTap();return}
   if(!this.deciding){this.brake();return}
   const goal=this.overGoal(x,y),mate=goal?null:this.pointAt(x,y,reach);
@@ -652,11 +687,13 @@ drawOver(ctx,{P,scale},cw,ch){
   if(this.aimQ&&!this.key){const[x,y]=P(this.aimQ.x,this.aimQ.y);ctx.strokeStyle='#ffffffAA';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.ellipse(x,y,22,14,0,0,7);ctx.stroke();ctx.setLineDash([])}
   if(c&&I.charging&&I.held>TAP&&this.ball.owner===c){const k=this.kickPlan(c),[ax,ay]=k.shot?P(W,k.aim,3):P(this.ball.x+k.dir.x*14,this.ball.y+k.dir.y*14),[bx,by]=P(this.ball.x,this.ball.y);ctx.strokeStyle='#ffd23fCC';ctx.lineWidth=3;ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(ax,ay);ctx.stroke();ctx.setLineDash([])}
   this.ps.forEach(p=>{if(!(p.stun>0)||p.out)return;const[x,y]=P(p.x,p.y,2);ctx.fillStyle='#ffd23f';for(let i=0;i<3;i++){const a=now/180+i*2.1;ctx.beginPath();ctx.arc(x+Math.cos(a)*16,y-12+Math.sin(a)*5,3,0,7);ctx.fill()}});
-  if(c&&!fast&&this.cele<=0){
+  if(c&&!fast&&this.cele<=0&&!this.parry&&!this.win){
     const[x,top]=P(c.x,c.y,5.1);ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(x,top+4);ctx.lineTo(x-8,top-8);ctx.lineTo(x+8,top-8);ctx.fill();
     if(I.charging&&I.held>TAP){ctx.fillStyle='rgba(29,28,26,.92)';ctx.fillRect(x-32,top-24,64,10);ctx.fillStyle=I.charge>.88?'#ff4136':'#ffd23f';ctx.fillRect(x-30,top-22,60*I.charge,6)}
     else if(!this.aim&&!this.passPower()){ctx.font='600 14px Archivo,sans-serif';ctx.textAlign='center';ctx.fillStyle='#000a';ctx.fillText(lastN(c.st.n),x+1,top-12);ctx.fillStyle='#fff';ctx.fillText(lastN(c.st.n),x,top-13)}
   }
+  if(this.parry&&!this.deciding)this.drawParry(ctx,P,cw,ch);
+  if(this.win&&this.ball.owner){const o=this.ball.owner,[x,y]=P(o.x,o.y,5.6);this.label(ctx,'¡Ahora!',clamp(x,60,cw-60),Math.max(y,90),'#ffd23f')}
   if(!this.deciding||!c)return;
   const tag=(text,x,y)=>this.label(ctx,text,clamp(x,70,cw-70),clamp(y,64,ch-58));
   const pass=this.passPower();
@@ -672,6 +709,19 @@ drawOver(ctx,{P,scale},cw,ch){
     for(const tone of['#1b1220',hot?'#ff6b5e':'#ffd23f']){ctx.strokeStyle=tone;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();ctx.lineWidth=3}
     this.gauge(ctx,clamp(hx,84,cw-84),Math.max(hy,104),pow,powerSay(pow));
   }
+},
+drawParry(ctx,P,cw,ch){
+  const a=this.parry,lvl=this.o.away.lvl||0,shown=clamp(a.real/.7,0,1)*clamp(.8-lvl*.05,.4,.8),n=16;
+  for(let i=0;i<n*shown;i++){const k=i/n,t=a.flight*k,z=Math.max(0,a.z+a.vz*t-GRAV*t*t/2),[x,y]=P(lerp(a.x0,1.8,k),lerp(a.y0,a.y,k),z);ctx.fillStyle='#1b1220';ctx.beginPath();ctx.arc(x,y,5.6,0,7);ctx.fill();ctx.fillStyle='#ff6b5e';ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill()}
+  const side=-3.6,mid=P(side,32,.9),step=Math.max(58,(P(side,POSTS[2],.9)[1]-P(side,POSTS[0],.9)[1])/2),cy=clamp(mid[1],step+84,ch-step-34);
+  a.spots=POSTS.map((v,i)=>[clamp(P(side,v,.9)[0],34,cw-34),cy+(i-1)*step]);
+  a.spots.forEach(([x,y],i)=>{
+    const on=a.pick==POSTS[i];if(a.pick!=null&&!on)return;
+    ctx.fillStyle='#1d1626';ctx.beginPath();ctx.arc(x,y,25,0,7);ctx.fill();ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(x,y,on?22:21,0,7);ctx.fill();
+    ctx.strokeStyle='#1d1626';ctx.lineWidth=4;ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();
+    if(i==1)ctx.arc(x,y,6,0,7);else{const d=i?1:-1;ctx.moveTo(x-8,y-4*d);ctx.lineTo(x,y+5*d);ctx.lineTo(x+8,y-4*d)}
+    ctx.stroke();ctx.lineCap='butt';ctx.lineJoin='miter';
+  });
 },
 passSay(c,q,pow){const r=this.laneRisk(c,q,pow);return `${lastN(q.st.n)} · ${this.crosses(c,q)?'centro':r>.6?'pase difícil':r>.3?'pase justo':'pase limpio'}`},
 shotPath(p,y,pow){
@@ -691,9 +741,10 @@ keyCam(cw,ch,s0){
   const limit=v=>clamp(v,Math.max(unit/66,cw/120),Math.min(26,unit/32));
   if(this.deciding&&this.fit){const f=this.fit;s=limit(Math.min(cw/(f[2]-f[0]),unit/(f[3]-f[1])));cx=(f[0]+f[2])/2;cy=(f[1]+f[3])/2;const hw=cw/s/2-7,hh=unit/s/2-7,p=this.ctrl;cx=clamp(cx,p.x-hw,p.x+hw);cy=clamp(cy,p.y-hh,p.y+hh)}
   else{
-    const live=this.mode!='fast'||this.beat>0||this.cele>0,toGoal=b.last==0&&(b.shot||this.cele>0||this.beat>0)&&b.x>45;
+    if(this.parry){const a=this.parry;s=Math.min(cw/(a.x0+13),unit/27);cx=(a.x0-3)/2;cy=lerp(32,a.y0,.3)}
+    else{const live=this.mode!='fast'||this.beat>0||this.cele>0,toGoal=b.last==0&&(b.shot||this.cele>0||this.beat>0)&&b.x>45;
     s=limit(tall(live?this.mode=='def'?42:38:52));
-    cx=toGoal?Math.max(b.x,Math.min(b.x+cw/s*.3,W-4)):b.x+(this.mode=='def'?-7:live?8:0)+b.vx*.12;cy=toGoal?lerp(b.y,32,.35):b.y+b.vy*.1;
+    cx=toGoal?Math.max(b.x,Math.min(b.x+cw/s*.3,W-4)):b.x+(this.mode=='def'?-7:live?8:0)+b.vx*.12;cy=toGoal?lerp(b.y,32,.35):b.y+b.vy*.1}
   }
   const hw=cw/s/2,hh=unit/s/2;cx=hw*2>116?50:clamp(cx,-8+hw,108-hw);cy=hh*2>84?32:clamp(cy,-10+hh,72-hh);
   const v=this.view||(this.view={s,cx,cy}),k=RM?1:easeBy(this.deciding?.16:.1,this.frames);
@@ -729,21 +780,21 @@ drawLive(ctx,P,s){
   const t=this.trail;
   if(t){const [x0,y0]=P(t.x0,t.y0),[x1,y1]=P(t.x,t.y);ctx.globalAlpha=clamp(t.t/.6,0,1)*.8;this.arrow(ctx,x0,y0,x1,t.k=='shot'?y1-s:y1,'#ffd23f',3,t.k=='run'?[9,8]:null);if(t.k=='run')this.ring(ctx,x1,y1,1.7*s,'#ffd23f',2.5);ctx.globalAlpha=1}
   const o=this.ball.owner;
-  if(this.mode=='def'&&o&&o.t==1&&!o.gk){const [X,Y]=P(o.x,o.y),on=this.win;this.ring(ctx,X,Y,(on?2.1:2.6)*s,on?'#ffd23f':'#ffffffaa',on?5:2,on?null:[6,6]);if(on){const [kx,ky]=P(on.k.x,on.k.y);this.arrow(ctx,kx,ky,X,Y,'#ffd23f',3)}}
-},
-slideWindow(){
-  const o=this.ball.owner;if(this.mode!='def'||!o||o.t==0||o.gk||this.slider)return null;
-  const [k,d]=this.nearest(this.team(0).filter(q=>!q.gk&&q.cool<=0&&q.stun<=0&&!(q.act&&q.act.mv)),o.x,o.y);
-  return k&&d<=PLAY.slideFar?{k,d}:null;
+  if(this.duel&&o){const [X,Y]=P(o.x,o.y),on=this.win;if(!on)this.ring(ctx,X,Y,2.1*s,'#ffffff88',2);this.ring(ctx,X,Y,this.duelRing()*s,on?'#ffd23f':'#ffffff',on?6:3);if(on){const [kx,ky]=P(on.k.x,on.k.y);this.arrow(ctx,kx,ky,X,Y,'#ffd23f',3)}}
+  if(this.parry)this.drawParry(ctx,P,this.cv.clientWidth,this.cv.clientHeight);
 },
 slideTap(){
   if(this.slider||this.pause>0||this.cele>0)return;
-  const b=this.ball,o=b.owner;if(o&&o.t==0)return;
-  const tx=o?o.x+o.vx*.22:b.x+b.vx*.2,ty=o?o.y+o.vy*.22:b.y+b.vy*.2;
-  const [k,d]=this.nearest(this.team(0).filter(q=>!q.gk&&q.cool<=0&&q.stun<=0&&!(q.act&&q.act.mv)),tx,ty);if(!k)return;
-  this.ctrl=k;this.slide(k,tx-k.x,ty-k.y);
-  const gap=o?hyp(o.x-k.x,o.y-k.y):d;k.act.win=clamp((gap<3?.88:gap<=PLAY.slideFar?.62:.3)+(o?(k.st.def-o.st.spd)/300:0),.1,.95);k.cool=1.6;this.slider=k;
-  this.o.onSlide&&this.o.onSlide();
+  const b=this.ball,o=b.owner,D=this.duel;if(o&&o.t==0)return;
+  if(D&&o===D.o){
+    const {k}=D,good=D.t>D.wait-.07;this.ctrl=k;
+    this.slide(k,o.x+o.vx*.22-k.x,o.y+o.vy*.22-k.y);
+    k.act.win=good?clamp(.93+(k.st.def-o.st.spd)/400,.75,.97):.14;k.cool=1.6;k.early=!good;
+    this.slider=k;this.duel=this.win=null;this.rest=.7;o.think=good?.8:.35;
+    this.o.onSlide&&this.o.onSlide();return;
+  }
+  const [k]=this.nearest(this.team(0).filter(q=>!q.gk&&q.cool<=0&&q.stun<=0&&!(q.act&&q.act.mv)&&q.dash<=0),b.x,b.y);
+  if(k){this.ctrl=k;k.dash=.5;this.puff(k.x,k.y,3)}
 }
 });
 
@@ -1062,7 +1113,7 @@ $('#onbGo').onclick=()=>{commit();startMatch({st:ST[0],grass:S.grass,crowd:.35,a
 $('#onbSkip').onclick=commit;
 $('#onb').classList.add('on')}
 let tut=null;
-const TUT=[['move','Movete con las flechas o con WASD.','Arrastrá el dedo a la izquierda para correr.','Tocá el pasto donde quieras que corra. Si lo aprietan, tocá para frenarlo.'],['pass','Tocá Espacio para pasarla a un compañero.','Tocá PASE para pasarla a un compañero.','Tocá a un compañero y se la pasa. Si mantenés, va al espacio.'],['shot','Llevala al campo rival y mantené Espacio. Al soltar, va al arco.','En campo rival mantené TIRO y soltá: va al arco.','Mantené apretado el palo que quieras y soltá. Cuanto más mantenés, más fuerte sale.'],['def','Cuando la tiene el rival, apretá Espacio: cerca se la sacás, a unos metros te tirás a barrer, lejos cambiás de jugador.','Sin la pelota: TIRO quita o barre, PASE cambia de jugador.','Tu equipo marca solo. Cuando el aro se pone dorado, tocá la pantalla y barré.']];
+const TUT=[['move','Movete con las flechas o con WASD.','Arrastrá el dedo a la izquierda para correr.','Tocá el pasto donde quieras que corra. Si lo aprietan, tocá para frenarlo.'],['pass','Tocá Espacio para pasarla a un compañero.','Tocá PASE para pasarla a un compañero.','Tocá a un compañero y se la pasa. Si mantenés, va al espacio.'],['shot','Llevala al campo rival y mantené Espacio. Al soltar, va al arco.','En campo rival mantené TIRO y soltá: va al arco.','Mantené apretado el palo que quieras y soltá. Cuanto más mantenés, más fuerte sale.'],['def','Cuando la tiene el rival, apretá Espacio: cerca se la sacás, a unos metros te tirás a barrer, lejos cambiás de jugador.','Sin la pelota: TIRO quita o barre, PASE cambia de jugador.','Tu equipo marca solo. Tocá justo cuando el aro se cierra y se pone dorado: ahí se la sacás.']];
 const TUTK=['pass','move','shot','def'];
 function tutShow(ok){const el=$('#coach');const touch=matchMedia('(pointer:coarse)').matches;const key=M&&M.key;
 const order=key?TUTK.map(k=>TUT.find(x=>x[0]==k)):TUT;const left=order.filter(x=>!tut.done[x[0]]);
@@ -1140,8 +1191,10 @@ const cue=(t,k)=>{const el=$('#tell');el.className='tell on '+(k||'');el.innerHT
 function playCue(k){
   if(!M||!M.key)return;const touch=touchDev(),p=M.ctrl;
   if(k=='atk')cue('Jugada tuya','atk');
-  if(k=='def')cue(touch?'Te atacan. Tocá cuando el aro sea dorado':'Te atacan. Barré con Espacio o clic cuando el aro sea dorado','def');
-  if(k=='fast'||k=='go')tellText('');
+  if(k=='def')cue(touch?'Te atacan. Tocá cuando el aro se cierre':'Te atacan. Clic o Espacio cuando el aro se cierre','def');
+  if(k=='gold'&&S.opt.vib&&touch&&navigator.vibrate)navigator.vibrate(18);
+  if(k=='parry'){if(S.opt.vib&&touch&&navigator.vibrate)navigator.vibrate(30);cue(touch?'¡Patean! Elegí dónde se tira tu arquero':'¡Patean! Elegí dónde se tira: clic, o <kbd>↑</kbd> <kbd>Espacio</kbd> <kbd>↓</kbd>','def')}
+  if(k=='fast'||k=='go'||k=='dive')tellText('');
   if(k=='far')cue('Desde acá no llegás al arco','def');
   if(k=='set')cue('Pelota parada: elegí a quién pasarla','atk');
   if(k=='aim'){if(S.opt.vib&&touch&&navigator.vibrate)navigator.vibrate(12);const n=S.opt.shots=(S.opt.shots||0)+1;if(tut||n<6)cue('Soltá para patear. Salí del arco para cancelar','atk');else tellText('')}
@@ -1192,7 +1245,7 @@ on('copyC',()=>{navigator.clipboard?.writeText(txt).then(()=>$('#copied').textCo
 on('again',()=>startMatch(o.mode=='ch'?chOpts(CH.find(c=>c.id==o.ch)):Object.assign({},m.o,{goals:null})));on('chl',()=>{quit();openMode('ch')});on('qch',()=>{quit();openMode('quick')});on('snext',()=>startMatch(window.__sn));on('sagain',()=>startMatch(streakOpts(0)));on('next',()=>{quit();location.hash='#jugar';route()});on('tbl',()=>{quit();location.hash='#carrera';route()});on('back',()=>{quit();if(o.practice||curView()=='previa'){location.hash='#jugar';route()}})}
 function quit(){curtainEnd=0;clearTimeout(curtainT);$('#curtain').className='curtain';$('#flash').style.display='none';ov.classList.remove('on','sim');$('#pause').classList.remove('on');M=null;tut=null;layMatch();$('#coach').className='coach';renderHome();backdrop();route()}
 $('#quit').onclick=quit;
-function togglePause(force){if(!M||M.over)return;M.paused=force!=null?force:!M.paused;$('#pause').classList.toggle('on',M.paused);if(M.paused){$('#pLegs').textContent=Math.round(M.energy[0]*100)+'%';const touch=matchMedia('(pointer:coarse)').matches;$('#pHelp').textContent=M.key?(touch?'El partido corre solo y se frena cuando te toca decidir. Tocá el pasto para correr hasta ahí y tocá de nuevo para frenar. Tocá a un compañero para pasarle; si mantenés, va al espacio. Para patear, mantené el dedo en el arco y soltá: cuanto más mantenés, más fuerte sale, y al palo entra más que al medio. En rojo se puede ir. Cuando te atacan, tocá para barrer con el aro dorado.':'El partido corre solo y se frena cuando te toca decidir. Con mouse: clic en el pasto corre, otro clic frena, clic en un compañero pasa (mantenido, al espacio), y en el arco mantenés y soltás: cuanto más mantenés, más fuerte sale. Con teclado: flechas eligen compañero, Espacio pasa, C corre y frena, X mantenida y soltada patea (flechas eligen el palo). En defensa, Espacio barre.'):touch?('Joystick a la izquierda: si lo soltás, tu jugador sale solo a marcar. PASE: pase, mantenido al hueco; sin la pelota cambia de jugador. TIRO: mantené y soltá; en campo rival va al arco, en el tuyo despeja, por la banda tira el centro. Sin la pelota quita o barre.'):'Flechas o WASD para moverte. Espacio hace todo según la jugada. Si preferís dos botones: Z pasa (mantenida, al hueco) y cambia de jugador, X tira, centra y quita o barre. P o Escape pausan.';const po=$('#pOpts');po.innerHTML=optsHtml(true);wireOpts(po);po.querySelectorAll('#oScheme button').forEach(b=>b.addEventListener('click',()=>togglePause(true)))}}
+function togglePause(force){if(!M||M.over)return;M.paused=force!=null?force:!M.paused;$('#pause').classList.toggle('on',M.paused);if(M.paused){$('#pLegs').textContent=Math.round(M.energy[0]*100)+'%';const touch=matchMedia('(pointer:coarse)').matches;$('#pHelp').textContent=M.key?(touch?'El partido corre solo y se frena cuando te toca decidir. Tocá el pasto para correr hasta ahí y tocá de nuevo para frenar. Tocá a un compañero para pasarle; si mantenés, va al espacio. Para patear, mantené el dedo en el arco y soltá: cuanto más mantenés, más fuerte sale, y al palo entra más que al medio. En rojo se puede ir. Cuando te atacan, tocá justo cuando el aro se cierra y se pone dorado. Si patean, elegí dónde se tira tu arquero.':'El partido corre solo y se frena cuando te toca decidir. Con mouse: clic en el pasto corre, otro clic frena, clic en un compañero pasa (mantenido, al espacio), y en el arco mantenés y soltás: cuanto más mantenés, más fuerte sale. Con teclado: flechas eligen compañero, Espacio pasa, C corre y frena, X mantenida y soltada patea (flechas eligen el palo). En defensa, clic o Espacio cuando el aro se pone dorado; si patean, clic o ↑, Espacio y ↓ eligen dónde se tira tu arquero.'):touch?('Joystick a la izquierda: si lo soltás, tu jugador sale solo a marcar. PASE: pase, mantenido al hueco; sin la pelota cambia de jugador. TIRO: mantené y soltá; en campo rival va al arco, en el tuyo despeja, por la banda tira el centro. Sin la pelota quita o barre.'):'Flechas o WASD para moverte. Espacio hace todo según la jugada. Si preferís dos botones: Z pasa (mantenida, al hueco) y cambia de jugador, X tira, centra y quita o barre. P o Escape pausan.';const po=$('#pOpts');po.innerHTML=optsHtml(true);wireOpts(po);po.querySelectorAll('#oScheme button').forEach(b=>b.addEventListener('click',()=>togglePause(true)))}}
 $('#pauseBtn').onclick=()=>togglePause(true);$('#helpBtn').onclick=()=>{const h=$('#pHelp');h.hidden=!h.hidden;$('#helpBtn').setAttribute('aria-expanded',!h.hidden)};$('#resume').onclick=()=>togglePause(false);
 document.querySelectorAll('button[data-mode]').forEach(b=>b.onclick=()=>openMode(b.dataset.mode));$('#optBtn').onclick=()=>openMode('opts');$('#sheet').addEventListener('click',e=>{if(e.target.id=='sheet')closeSheet()});addEventListener('keydown',e=>{if(e.code=='Escape'&&$('#sheet').classList.contains('on')&&!M)closeSheet()});
 $('#playHere').onclick=()=>{const st=ST[libSel];startMatch({st,grass:libSel==S.st?S.grass:st.maxG*.85,crowd:.6,away:cpuRival(Math.min(S.car.d,DIVS.length-1),1),friendly:true})};
@@ -1202,6 +1255,7 @@ const setKeyDir=()=>{if(!M)return;let x=(keys.ArrowRight||keys.KeyD?1:0)-(keys.A
 const DIRK={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyD:[1,0],KeyA:[-1,0],KeyW:[0,-1],KeyS:[0,1]};
 function playKey(e){
   const p=M.ctrl,d=DIRK[e.code];
+  if(M.parry&&!M.deciding){const y=e.code=='Space'?POSTS[1]:d&&d[1]?POSTS[d[1]<0?0:2]:null;if(y!=null)M.parryPick(y);return}
   if(e.code=='Space'&&M.mode=='def'){M.slideTap();return}
   if(!M.deciding){if(e.code=='KeyC')M.brake();return}
   if(M.aim)return;
@@ -1225,7 +1279,7 @@ const pb=$('#bPass');let pT=0;pb.addEventListener('pointerdown',e=>{e.preventDef
 const pUp=()=>{if(M&&pT){M.inp.thru=performance.now()-pT>=280?1:0;M.inp.passPress=1;tutPress()}pT=0};pb.addEventListener('pointerup',pUp);pb.addEventListener('pointercancel',()=>pT=0);
 const mcv=$('#mcv');let gs=null;
 const toW=q=>{if(M.lens)return M.lens.ground(q.x,q.y);const m=M.m,X=q.x-m[4],Y=q.y-m[5],det=m[0]*m[3]-m[1]*m[2];return{x:(m[3]*X-m[2]*Y)/det,y:(-m[1]*X+m[0]*Y)/det}};
-mcv.addEventListener('pointerdown',e=>{if(!M||!M.key||M.paused||M.over||!M.m||gs)return;e.preventDefault();try{mcv.setPointerCapture(e.pointerId)}catch(_){}const q=loc(e),w=toW(q);gs={id:e.pointerId,x:q.x,y:q.y,far:false};M.keyDown(w.x,w.y,tapReach())});
+mcv.addEventListener('pointerdown',e=>{if(!M||!M.key||M.paused||M.over||!M.m||gs)return;e.preventDefault();try{mcv.setPointerCapture(e.pointerId)}catch(_){}const q=loc(e),w=toW(q);gs={id:e.pointerId,x:q.x,y:q.y,far:false};M.keyDown(w.x,w.y,tapReach(),q)});
 const tapReach=()=>Math.max(3.2,24/M.view.s);
 mcv.addEventListener('pointermove',e=>{if(!M)return;if(!gs){if(M.key&&e.pointerType=='mouse'&&!M.paused&&M.view){const q=loc(e),w=toW(q);mcv.style.cursor=M.keyHover(w.x,w.y,tapReach())?'pointer':''}return}if(e.pointerId!==gs.id)return;const q=loc(e),w=toW(q);if(hyp(q.x-gs.x,q.y-gs.y)>14)gs.far=true;M.keyMove(w.x,w.y,gs.far)});
 const gEnd=e=>{if(!gs||e.pointerId!==gs.id)return;const g=gs;gs=null;if(!M)return;if(e.type=='pointercancel'){M.keyCancel();return}const q=loc(e),w=toW(q);M.keyMove(w.x,w.y,g.far);M.keyUp()};

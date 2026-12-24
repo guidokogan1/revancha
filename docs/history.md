@@ -414,3 +414,15 @@ Guido: "un poquito raro el partido [...] ¿cómo le pego con más potencia o men
 - **Key plays are the default everywhere;** the full keyboard scheme is still in the options and its first divisions are softer.
 - **Mouse:** the pointer shows what a click would do.
 - The numbers come from simulated players, not from people.
+
+## A defence you can read (2026-12-24)
+
+Guido: "Seguir con la defensa".
+
+- **Measured first.** The gold ring lit within 0.1 s of every attack, before anyone could read it, and tapping at random defended better than waiting for it (0.38 goals against, 0.68 for the careful player).
+- **The tackle:** a white ring closes on the rival. Tap when it turns gold and says "¡Ahora!" and the ball is nearly always yours; tap early and you nearly always miss. Higher divisions give a shorter gold moment.
+- **The save:** when they shoot, time slows, the path is drawn and three buttons choose where the keeper dives. The right side saves nearly every shot, the wrong one almost none. No choice leaves a three in ten chance.
+- **Result in the first division:** 0.2 goals against with good timing, 0.75 tapping at random, 0.8 doing nothing. Against a much better rival the starting team still loses.
+- Keyboard: Space tackles; up, Space and down choose the dive.
+- `qa/ball-qa.mjs` plays 40 rounds instead of 10. With 80 kicks its contact check failed by chance one run in three, also on the published version; with 330 it reads 92%.
+- The numbers come from simulated players. Not verified: a physical phone.

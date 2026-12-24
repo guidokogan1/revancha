@@ -146,3 +146,10 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Also:** strength and corner decide the goal, and the message says why a shot failed ("Al medio, la atajó", "Muy despacio, la atajó", "Muy fuerte, se fue"). A beaten keeper dives late or the wrong way.
 - **Status:** the request is Guido's, 24/12; the gesture is a proposal.
 - **Check:** `plays-qa` (strikes), `play-qa` (`longerHoldKicksHarder`, `leavingTheGoalCancels`, `oneTapPasses`), `touch-qa`.
+
+**R20. Defending is one tap at the right moment.**
+- **What:** every danger warns first, then gives a moment to act: the ring closes and turns gold for a tackle, time slows and three buttons choose the dive for a shot.
+- **Why:** a warning that lights before anyone can read it teaches random tapping, and random tapping used to defend better than waiting.
+- **Also:** good timing has to beat random tapping in the numbers. The result is always said ("¡Barrida limpia!", "Te apuraste", "¡Qué atajada!").
+- **Status:** the request is Guido's, 24/12; the gesture is a proposal.
+- **Check:** `play-qa` (`goldTackleWins`, `earlyTackleFails`, `chosenSideDecidesTheSave`), `touch-qa`.

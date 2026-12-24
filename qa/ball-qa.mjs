@@ -72,7 +72,7 @@ const seen = await tab.evaluate((matches) => {
     }
   }
   return out;
-}, +(process.env.N || 10));
+}, +(process.env.N || 40));
 await browser.close();
 
 let failed = 0;

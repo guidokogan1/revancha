@@ -338,7 +338,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.mentalityChangesShape = { ok: attack - defend > 6, detail: `average team depth ${defend.toFixed(1)} m defending vs ${attack.toFixed(1)} m attacking` };
 
     const steps = (m, n) => { for (let k = 0; k < n; k++) m.step(1 / 60); };
-    let windup = 0, corner = 0, throwIn = 0, header = 0, slide = 0, dive = 0, through = 0, tapPass = 0, gestDefend = 0, frozen = 0, cancelled = 0, dragAim = 0, dragRun = 0, tapShot = 0, heldFire = 0, fullRun = 0, braked = 0;
+    let windup = 0, corner = 0, throwIn = 0, header = 0, slide = 0, dive = 0, through = 0, tapPass = 0, gestDefend = 0, earlyTap = 0, keeperPick = 0, frozen = 0, cancelled = 0, dragAim = 0, dragRun = 0, tapShot = 0, heldFire = 0, fullRun = 0, braked = 0;
     for (let i = 0; i < 20; i++) {
       match = make(); settle(match); match.human(1 / 60);
       const kicker = match.ctrl; match.inp.passPress = 1; match.step(1 / 60);
@@ -447,11 +447,26 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       const goalX = runner2.x + 12; for (let k = 0; k < 240 && !r.deciding; k++) r.step(1 / 60);
       if (r.deciding && hyp(runner2.x - goalX, runner2.y - 28) < 1.5) dragRun++;
 
-      const d = plays(); d.pause = 0; d.time = 30; d.mode = 'def';
-      const rc = d.ps.find((p) => p.t === 1 && !p.gk); rc.x = 40; rc.y = 30; Object.assign(d.ball, { owner: rc, x: 40.6, y: 30, z: 0 });
-      const near = d.ps.find((p) => p.t === 0 && !p.gk); near.x = 37; near.y = 31; near.cool = 0;
-      d.keyDown(50, 50);
-      if (d.ps.some((p) => p.t === 0 && p.act && p.act.k === 'slide')) gestDefend++;
+      const duel = (gold) => {
+        const d = plays(); d.pause = 0; d.time = 30; d.startPlay('def'); d.rest = 0;
+        const carrier = d.ps.find((p) => p.t === 1 && !p.gk); carrier.x = 40; carrier.y = 30; Object.assign(d.ball, { owner: carrier, x: 40.6, y: 30, z: 0 });
+        const near = d.ps.find((p) => p.t === 0 && !p.gk); near.x = 37; near.y = 31; near.cool = 0;
+        for (let k = 0; k < 300 && !(gold ? d.win : d.duel && d.duel.t > 0.1); k++) d.step(1 / 60);
+        if (gold ? !d.win : !d.duel) return null;
+        d.keyDown(50, 50);
+        return d.slider ? d.slider.act.win : -1;
+      };
+      const realDuel = (gold) => { for (let n = 0; n < 5; n++) { const chance = duel(gold); if (chance != null) return chance; } return -1; };
+      if (realDuel(true) > 0.7) gestDefend++;
+      const early = realDuel(false); if (early >= 0 && early < 0.3) earlyTap++;
+      const e = plays(); e.pause = 0; e.time = 30; e.startPlay('def');
+      const striker = e.ps.find((p) => p.t === 1 && p.r === 'DEL'), up = i % 2 ? 1 : -1;
+      e.ps.forEach((p) => { if (!p.gk) p.x = 50; }); striker.x = 20; striker.y = 32;
+      Object.assign(e.ball, { owner: null, x: 19, y: 32, z: 0.1, vx: -45, vy: up * 7.6, vz: 2, last: 1, shot: true, target: null, lock: striker, lockT: 0.3 });
+      e.step(1 / 60);
+      const trial = i < 10 ? 32 + up * 3.1 : 32 - up * 3.1;
+      e.keyDown(2, trial); for (let k = 0; k < 400 && e.parry && !e.score[1]; k++) e.step(1 / 60);
+      if (i < 10 ? !e.score[1] : e.score[1]) keeperPick++;
       }
     }
     out.kickHasAWindup = { ok: windup >= 18, detail: `${windup}/20 passes left the foot a few frames after the press, not on it` };
@@ -470,7 +485,9 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.oneTapPasses = { ok: tapPass >= 16, detail: `${tapPass}/20 taps passed to the teammate, and a press that slid off him did nothing` };
     out.dragRuns = { ok: dragRun >= 17, detail: `${dragRun}/20 drags ran with the ball to where the finger was lifted` };
     out.shortDragCancels = { ok: cancelled === 20, detail: `${cancelled}/20 drags brought back to the player did nothing` };
-    out.tapInDefenceSlides = { ok: gestDefend >= 18, detail: `${gestDefend}/20 taps while defending sent a player into a slide` };
+    out.goldTackleWins = { ok: gestDefend >= 18, detail: `${gestDefend}/20 taps on the gold ring were tackles that nearly always win` };
+    out.earlyTackleFails = { ok: earlyTap >= 18, detail: `${earlyTap}/20 taps before the ring closed were tackles that nearly always miss` };
+    out.chosenSideDecidesTheSave = { ok: keeperPick >= 16, detail: `${keeperPick}/20 shots were saved on the right side and went in on the wrong one` };
 
     let chRuns = 0;
     CH.forEach((c) => {
