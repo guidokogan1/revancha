@@ -174,7 +174,7 @@ await tab.evaluate(() => document.querySelector('#quit').click());
 await tab.evaluate(() => location.hash = 'menu');
 await tab.waitForTimeout(200);
 const car0 = await tab.evaluate(() => JSON.stringify(window.__t.S.car) + window.__t.S.money);
-check('the main menu lists career and four more entries', (await tab.$$('.mlist2 .mm')).length === 5 && (await tab.$$('.mlist2 button[data-mode]')).length === 4);
+check('the main menu lists career and four more entries', (await tab.$$('.mlist2 > *')).length === 5 && (await tab.$$('.mlist2 button[data-mode]')).length === 4);
 await tab.click('[data-mode="quick"]');
 check('quick match opens its options', await tab.$eval('#sheet', el => el.classList.contains('on')));
 await tab.click('#qLvl button[data-v="4"]');
@@ -211,7 +211,7 @@ end = await tab.evaluate(() => { const m = window.__t.M; m.goals = [{ t: 0, time
 check('a fast goal gives three stars and saves them', end.includes('★★★') && (await tab.evaluate(() => window.__t.S.ch.mano)) === 3);
 await tab.click('#back');
 await tab.waitForTimeout(150);
-check('the home counts your stars', (await text('#mCh')).includes('3 de 18'));
+check('the home counts your stars', (await text('#mCh')).includes('3/18'));
 await tab.click('[data-mode="friend"]');
 await tab.click('#fGo');
 await tab.waitForTimeout(150);
@@ -229,9 +229,9 @@ check('settings persist after a reload', opt.snd === 0 && opt.speed === 0.8, JSO
 
 await tab.evaluate(() => location.hash = 'jugar');
 await calm();
-check('the hub shows four doors and the match', (await tab.$$('.tiles .tile')).length === 4 && (await text('#pvOdds')).includes('ganás') && (await text('#pvVs')).includes('vs'));
+check('the hub shows four doors and the match', (await tab.$$('.tiles .tile')).length === 4 && (await text('#pvOdds')).includes('Ganás') && (await text('#pvVs')).includes('vs'));
 check('the hub fits without scrolling', await tab.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight + 1));
-await tab.click('#tNw');
+await tab.click('.tiles [href="#novedades"]');
 await tab.waitForTimeout(200);
 const inbox = await tab.$$eval('#msgs .mh', els => els.map(e => e.textContent));
 check('novedades holds club messages', inbox.length >= 3 && inbox.some(t => t.includes('Prensa')) && inbox.some(t => t.includes('Informe del rival')), inbox.length);

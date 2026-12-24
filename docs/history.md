@@ -389,3 +389,15 @@ Guido: "Están raras las animaciones todavía, no se sienten naturales, está co
 - Also fixed: the engine crashed if a match was the first thing drawn, and a bounce could stretch the ball under the grass.
 - The simulation in `src/game.js` did not change.
 - Not verified: a physical phone. Frame rate has only been measured with software rendering.
+
+## Game menus and even time (2026-12-24)
+
+Guido: "el motor tiene que ser realmente increíble, tiene que andar muy sólido, sentirse natural, fácil de interpretar, también el menú, todos los menús tienen que ser muy estéticos a nivel UI, menos texto botón y más icon button en un circulito".
+
+- One family for the whole interface: round icon buttons, icon pickers that open on the chosen option, one big yellow button per screen, a round × to close, a floating dock with the match in the middle, and facts with icons instead of rows of text. 67 icons in `src/icons.js`.
+- Challenges are six medals with their stars. The quick match picks the rival, the ground (round photos) and the length with circles.
+- Match: the help is three icons with what to touch, the pause fits whole on a phone on its side (it used to push "Seguir" off the screen) and its long help opens with the ? button. On a keyboard the help is one row of keys, it used to show twice.
+- Phone on its side: onboarding, settings, quick match and the player card go to two columns, their main button was below the fold.
+- Engine: the camera, the turn of a player, the slide after a tackle and the pause before a restart advanced per frame. They now advance by time, and the match runs in steps of at most 1/90 s, so a slow phone and a fast one play the same (`qa/rate-qa.mjs`).
+- `qa/screens-qa.mjs` also measures 844×390, text or buttons that leave their panel, and a main button below the fold.
+- Not verified: a physical phone. Frame rate has only been measured with software rendering.

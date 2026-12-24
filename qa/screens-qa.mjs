@@ -33,6 +33,7 @@ const audit = () => {
   const view = document.querySelector('.view.on');
   if (view && view.scrollHeight > view.clientHeight + 1) out.scroll.push(name(view) + ' ' + view.clientHeight + '/' + view.scrollHeight);
   if (document.scrollingElement.scrollHeight > innerHeight + 1) out.scroll.push('page ' + innerHeight + '/' + document.scrollingElement.scrollHeight);
+  document.querySelectorAll('#sheet.on .b1,#onb.on .b1').forEach(b => { if (b.getBoundingClientRect().bottom > innerHeight + 1) out.scroll.push(name(b) + ' below the fold') });
   out.overflowX = Math.max(0, document.scrollingElement.scrollWidth - innerWidth);
   const taps = [...document.querySelectorAll('button,a[href],input,select,[role=button]')].filter(vis).filter(top).filter(el => !el.closest('[aria-hidden=true]'));
   const compact = innerWidth < 700;
@@ -44,6 +45,13 @@ const audit = () => {
     if (own && (s.overflow == 'hidden' || s.overflowX == 'hidden') && s.textOverflow != 'ellipsis' && el.scrollWidth > el.clientWidth + 1) out.clipped.push(name(el));
     if (own && el.tagName != 'CANVAS' && !overArt(el)) { const bg = bgOf(el); if (bg) { const fg = parse(s.color); const a = fg[3] ?? 1; const mix = fg.slice(0, 3).map((v, i) => v * a + bg[i] * (1 - a)); const L1 = lum(mix), L2 = lum(bg); const ratio = (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05); const big = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.6 && +s.fontWeight >= 700); if (ratio < (big ? 3 : 4.5)) out.contrast.push(name(el) + ' ' + ratio.toFixed(1)) } }
   });
+  const flat = !document.querySelector('#match.on');
+  const spill = (el, r) => { for (let e = el.parentElement; e; e = e.parentElement) { const s = getComputedStyle(e); if (/auto|scroll/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1 && !e.matches('.panel,.box')) return; if (e.matches('.panel,.box,button,a.b1')) { const c = e.getBoundingClientRect(); if (r.right > c.right + 1 || r.left < c.left - 1) out.clipped.push(name(el) + ' outside ' + name(e)); return } } };
+  if (flat) [...document.querySelectorAll('body *')].filter(vis).filter(top).forEach(el => {
+    if (el.matches('.bdg,.rb>b,.rb>.stars,.tiles b')) return;
+    if (el.matches('button')) spill(el, el.getBoundingClientRect());
+    [...el.childNodes].filter(n => n.nodeType == 3 && n.textContent.trim()).forEach(n => { if (getComputedStyle(el).textOverflow == 'ellipsis') return; const range = document.createRange(); range.selectNodeContents(n); spill(el, range.getBoundingClientRect()) });
+  });
   const cut = el => { const r = el.getBoundingClientRect(), box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; for (let e = el.parentElement; e; e = e.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(e).overflowY)) { const c = e.getBoundingClientRect(); box.top = Math.max(box.top, c.top); box.bottom = Math.min(box.bottom, c.bottom) } return box };
   const rects = taps.map(el => [el, cut(el)]);
   rects.forEach(([a, ra], i) => rects.slice(i + 1).forEach(([b, rb]) => { if (a.contains(b) || b.contains(a)) return; const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top); if (w > 4 && h > 4) out.overlap.push(name(a) + ' ⟂ ' + name(b)) }));
@@ -53,9 +61,9 @@ const audit = () => {
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errors = [];
 const report = [];
-const sizes = process.env.SIZES ? JSON.parse(process.env.SIZES) : [[320, 640], [390, 844], [1440, 900]];
+const sizes = process.env.SIZES ? JSON.parse(process.env.SIZES) : [[320, 640], [390, 844], [844, 390], [1440, 900]];
 await Promise.all(sizes.map(async ([w, h]) => {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 700, isMobile: w < 700 });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 900, isMobile: w < 900 });
   const tab = await ctx.newPage();
   tab.on('pageerror', e => errors.push(`${w}: ${e.message}`));
   await covStart(tab);

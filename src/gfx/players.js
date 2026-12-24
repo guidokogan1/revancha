@@ -467,8 +467,9 @@ export class Player {
     this.tilt.rotation.set(pose.rootP, 0, pose.rootR);
     const beat = now * 0.29 + this.seed * 0.173, phase = (beat % 1) / 0.055, blink = phase < 1 ? Math.sin(phase * Math.PI) ** 0.6 : 0;
     const dart = seeded(Math.floor(now * 0.7 + this.seed) * 7919 + this.seed), [side, up] = this.gazing || [(dart() - 0.5) * 0.36, (dart() - 0.5) * 0.12];
-    this.look3 = [lerp(this.look3[0], side, 0.3), lerp(this.look3[1], up, 0.3)];
-    this.mien = this.mien.map((v, k) => lerp(v, this.want[k], 0.16));
+    const settle = (k) => (step ? 1 - (1 - k) ** (step * 60) : k), glance = settle(0.3), shift = settle(0.16);
+    this.look3 = [lerp(this.look3[0], side, glance), lerp(this.look3[1], up, glance)];
+    this.mien = this.mien.map((v, k) => lerp(v, this.want[k], shift));
     this.body.material.tones.uFace.value.fromArray(this.mien);
     const droop = (this.droop || 0.06) + this.lazy;
     const { uGaze, uLid } = this.body.material.tones;

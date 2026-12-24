@@ -21,6 +21,15 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   const box = (selector) => tab.$eval(selector, (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, Math.min(r.width, r.height), r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight]; });
   const at = (x, y) => tab.evaluate(([a, b]) => __t.spotOf(a, b), [x, y]);
   const until = (test) => tab.waitForFunction(test, null, { timeout: 25000 }).then(() => true, () => false);
+  const still = async () => {
+    await tab.waitForTimeout(600);
+    for (let spot = await at(99, 30), tries = 0; tries < 40; tries++) {
+      await tab.waitForTimeout(400);
+      const next = await at(99, 30), moved = Math.hypot(next[0] - spot[0], next[1] - spot[1]);
+      if (moved < 0.5) return;
+      spot = next;
+    }
+  };
   const setup = () => tab.evaluate(() => {
     const { M } = __t;
     for (let i = 0; i < 20000 && !(M.deciding && M.mode == 'atk' && !M.ctrl.set); i++) M.step(1 / 60);
@@ -34,7 +43,7 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   await tab.click('#onbSkip');
   await tab.evaluate(() => { __t.S.opt.scheme = 'jug'; __t.startMatch({ ...__t.matchOpts(), scheme: 'jug', tut: false }); document.querySelector('#curtain').className = 'curtain'; });
   await setup();
-  await tab.waitForTimeout(1500);
+  await still();
 
   const goal = await at(99, 30);
   await press(goal);

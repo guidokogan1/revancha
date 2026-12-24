@@ -13,9 +13,9 @@ const engine = () => buildSync({ entryPoints: [join(root, 'src/gfx/index.js')], 
 export const bundle = () => {
   const html = src('index.html');
   const css = '<link rel="stylesheet" href="styles.css">';
-  const js = '<script src="lpc.js"></script>\n<script src="game.js"></script>';
+  const js = '<script src="lpc.js"></script>\n<script src="icons.js"></script>\n<script src="game.js"></script>';
   if (!html.includes(css) || !html.includes(js)) throw new Error('src/index.html lost its stylesheet or script tags');
-  return html.replace(css, () => `<style>\n${styles()}</style>`).replace(js, () => `<script>\n${engine()}</script>\n<script>\n${src('lpc.js')}${src('game.js')}</script>`);
+  return html.replace(css, () => `<style>\n${styles()}</style>`).replace(js, () => `<script>\n${engine()}</script>\n<script>\n${src('lpc.js')}${src('icons.js')}${src('game.js')}</script>`);
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
