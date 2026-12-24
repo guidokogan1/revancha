@@ -1,0 +1,7 @@
+{
+  "buildCommand": "node tools/bundle.mjs",
+  "outputDirectory": "dist",
+  "installCommand": "true",
+  "framework": null,
+  "cleanUrls": true
+}

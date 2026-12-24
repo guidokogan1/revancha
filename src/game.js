@@ -460,11 +460,12 @@ const gen=()=>{const p=pla.pop(),pre=PRE[R()*PRE.length|0];const w=(pre.split(' 
 return DIVN.map((n,d)=>{const o=old[at.indexOf(d)]||[];const ts=o.slice();while(ts.length<5)ts.splice(R()*(ts.length+1)|0,0,gen());return[n,ts.map((t,k)=>t.concat(TOFF[k]))]})})();
 const PRIZE=[12000,30000,70000,150000,300000,600000,1000000,1800000,3000000,6000000];
 const rivalAt=(r,A,seed)=>{const L=Math.max(0,(A-30)/11);return{name:r[0],short:r[1],c1:r[2],c2:r[3],lvl:L,A,str:.86+L*.05,err:Math.max(0,.16-L*.035),slow:Math.max(.85,1.6-L*.15),pl:genTeam(seed,Math.min(A-9,84),Math.min(A+3,93))}};
-const cpuRival=(d,k,extra=0)=>{d=clamp(d,0,9);k%=5;const r=DIVS[d][1][k];return rivalAt(r,AVG(d)+r[4]+extra*4,500+d*37+k*11+(S.season||0)*7)};
+const roff=(d,o)=>Math.round(o+(o>0?o*d*.12:0)+d*.3);
+const cpuRival=(d,k,extra=0)=>{d=clamp(d,0,9);k%=5;const r=DIVS[d][1][k];return rivalAt(r,AVG(d)+roff(d,r[4])+extra*4,500+d*37+k*11+(S.season||0)*7)};
 const rrFix=seed=>{const R=mk(seed);const a=[0,1,2,3,4,5];for(let i=5;i>1;i--){const j=1+(R()*i|0);[a[i],a[j]]=[a[j],a[i]]}const rounds=[];let c=a.slice();for(let r=0;r<5;r++){const ps=[];for(let i=0;i<3;i++){const p=[c[i],c[5-i]];ps.push((r+i)%2?p.reverse():p)}rounds.push(ps);c=[c[0],c[5],...c.slice(1,5)]}return rounds.concat(rounds.map(ps=>ps.map(p=>[p[1],p[0]])))};
 const newLeague=d=>{const s=S.season||0;const R=mk(77+s*131+d*7);S.lg={d,s,n:[0,1,2,3,4,5].map(i=>i?Math.round(R()*4-2):0),fx:rrFix(991+s*17+d*3),res:[]};S.car={d,fx:0}};
 const lgRival=i=>cpuRival(S.lg.d,i-1,S.lg.n[i]/4);
-const rA=i=>AVG(S.lg.d)+DIVS[S.lg.d][1][i-1][4]+S.lg.n[i];
+const rA=i=>AVG(S.lg.d)+roff(S.lg.d,DIVS[S.lg.d][1][i-1][4])+S.lg.n[i];
 const tname=i=>i?DIVS[S.lg.d][1][i-1][0]:HOME.name;
 const tshort=i=>i?DIVS[S.lg.d][1][i-1][1]:HOME.short;
 const tcol=i=>i?DIVS[S.lg.d][1][i-1][2]:HOME.c1;
