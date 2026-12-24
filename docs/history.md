@@ -444,3 +444,14 @@ Guido: "cuando te toca decidir qué hacer, te mueve la cámara para enfocar a tu
 - **Now** the whole run ahead is on screen in every decision measured, with 42 m of width or more on a phone (handbook R21). Players look a bit smaller.
 - Dragging a run to the edge moves the camera on.
 - One less key play per match on average: with the new defence a match was lasting right at the four-minute limit.
+
+## A match that does not tire (2026-12-24)
+
+Guido: "Lo probé y se sigue sintiendo muy complejo como que juego un partido y termino agotado".
+
+- **Measured first** (30 simulated matches, first division): 44 choices per match, up to 15 in one play, 7 tackles by reflex, 205 s. Against stronger rivals, 13 to 17 tackles.
+- **Taken out:** the tackle ring, the "te marcan, frená" alarm, the held pass into space, throw-ins to choose, the counter that started right after every recovery, and half of the commentary.
+- **Shorter plays:** an attack starts closer to the goal and ends if the ball goes back or after five choices far from goal. Outside a key play the team keeps the ball and waits.
+- **Turns:** never more than two rival plays in a row.
+- **After:** about 21 choices, 110 s, 2.2 goals for (`plays-qa`, 24 matches). Handbook R20 rewritten, R22 new.
+- **Not known yet:** whether it feels lighter to a person. Only Guido can tell.

@@ -147,12 +147,12 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Status:** the request is Guido's, 24/12; the gesture is a proposal.
 - **Check:** `plays-qa` (strikes), `play-qa` (`longerHoldKicksHarder`, `leavingTheGoalCancels`, `oneTapPasses`), `touch-qa`.
 
-**R20. Defending is one tap at the right moment.**
-- **What:** every danger warns first, then gives a moment to act: the ring closes and turns gold for a tackle, time slows and three buttons choose the dive for a shot.
-- **Why:** a warning that lights before anyone can read it teaches random tapping, and random tapping used to defend better than waiting.
-- **Also:** good timing has to beat random tapping in the numbers. The result is always said ("¡Barrida limpia!", "Te apuraste", "¡Qué atajada!").
-- **Status:** the request is Guido's, 24/12; the gesture is a proposal.
-- **Check:** `play-qa` (`goldTackleWins`, `earlyTackleFails`, `chosenSideDecidesTheSave`), `touch-qa`.
+**R20. The team defends alone; you choose the dive.**
+- **What:** nobody has to tackle. When a rival shoots, time slows and three buttons choose where the keeper goes.
+- **Why:** the tackle ring asked for 7 to 17 reflex taps per match, on top of the choices. Guido: "termino agotado".
+- **Also:** the choice has to matter: the right side saves, the wrong side concedes.
+- **Status:** the problem is Guido's, 24/12; the cut is a proposal. It replaces "Defending is one tap at the right moment".
+- **Check:** `play-qa` (`chosenSideDecidesTheSave`), `touch-qa`.
 
 **R21. Before choosing, you see where you can go.**
 - **What:** the frame fits the way ahead (36 m, or the goal), both sides of the player and the mates who are level or ahead. Mates far behind do not pull the camera back.
@@ -160,3 +160,10 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Also:** dragging a run to the edge of the screen moves the camera that way.
 - **Status:** the request is Guido's, 24/12; the numbers are a proposal.
 - **Check:** `touch-qa` (the way ahead and both sides; dragging to the edge).
+
+**R22. A match does not tire.**
+- **What:** 12 to 26 choices per match, about three per attack, under two and a half minutes. One gesture per action: tap grass, tap a mate, hold the goal. No reflex alarms during a run: if a rival closes in, the play stops and asks again.
+- **Why:** Guido: "se sigue sintiendo muy complejo como que juego un partido y termino agotado".
+- **Also:** at most three mates are marked. Help text goes away after eight choices. A new mechanic has to replace one, not join them.
+- **Status:** the problem is Guido's, 24/12; the numbers are a proposal.
+- **Check:** `plays-qa` (choices, length, lines told).

@@ -440,13 +440,12 @@ class Engine {
     if (match.deciding && player) {
       marks.ring(player.x, player.y, 1.7, GOLD, 0.24);
       mate.forEach((other) => {
-        if (other.gk || other === player || match.aim) return;
+        if (other.gk || other === player || match.aim || !(other === match.sel || match.offers.includes(other))) return;
         const picked = other === match.sel, pulse = calm ? 0 : Math.sin(now * 5) * 0.12;
         marks.ring(other.x, other.y, picked ? 2.1 + pulse : 1.8, picked ? GOLD : '#ffffff', picked ? 0.34 : 0.2, picked ? 1 : 0.85);
       });
       if (match.sel) {
-        const lead = match.passPower(), risk = match.laneRisk(player, match.sel, lead), spot = match.leadSpot(player, match.sel, lead);
-        if (lead) marks.ring(spot.x, spot.y, 1.5, GOLD, 0.26);
+        const risk = match.laneRisk(player, match.sel), spot = match.sel;
         marks.arrow(player.x, player.y, spot.x, spot.y, risk > 0.6 ? '#ff6b5e' : GOLD, { thick: 0.26, dash: risk > 0.6 ? 1.6 : 0 });
       }
       if (match.press && match.press.moved && !match.press.mate && match.press.from == 'grass' && !player.set) {
@@ -460,19 +459,13 @@ class Engine {
         marks.cone(player.x, player.y, W, match.aim.y - far * spread, W, match.aim.y + far * spread, GOLD);
       }
     } else if (!match.demo) {
-      const { trail, ball } = match;
+      const { trail } = match;
       if (trail) {
         const alpha = clamp(trail.t / 0.6, 0, 1) * 0.85;
         if (trail.k != 'shot') marks.arrow(trail.x0, trail.y0, trail.x, trail.y, GOLD, { thick: 0.2, dash: trail.k == 'run' ? 1.6 : 0, alpha });
         if (trail.k == 'run') marks.ring(trail.x, trail.y, 1.7, GOLD, 0.22, alpha);
       }
-      if (player && !(match.key && match.mode == 'fast')) marks.ring(player.x, player.y, 1.55, GOLD, 0.2);
-      if (match.duel && ball.owner) {
-        const { win } = match, { x, y } = ball.owner;
-        if (!win) marks.ring(x, y, 2.1, '#ffffff', 0.12, 0.6);
-        marks.ring(x, y, match.duelRing(), win ? GOLD : '#ffffff', win ? 0.5 : 0.26);
-        if (win) marks.arrow(win.k.x, win.k.y, x, y, GOLD, { thick: 0.24 });
-      }
+      if (player && !(match.key && match.mode != 'atk')) marks.ring(player.x, player.y, 1.55, GOLD, 0.2);
     }
     marks.end();
   }
