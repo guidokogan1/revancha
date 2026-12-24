@@ -549,7 +549,15 @@ pointAt(x,y,reach){
   const [q,d]=this.nearest(mates,x,y);return q&&d<=reach?q:null;
 },
 keyDown(x,y){if(this.mode=='def'&&!this.deciding){this.slideTap();return}if(this.deciding)this.press={x,y,t:0,moved:false}},
-keyMove(x,y,far){const s=this.press;if(!s||!this.deciding)return;s.x=x;s.y=y;if(this.aim)this.moveAim(x,y);else if(far){s.moved=true;this.sel=null}},
+keyMove(x,y,far){const s=this.press;if(!s||!this.deciding)return;s.x=x;s.y=y;
+  const atGoal=x>W-(this.aim&&this.aim.drag?11:8)&&y>G0-7&&y<G1+7;
+  if(far&&atGoal&&(!this.aim||this.aim.drag)){
+    if(!this.aim){if(!this.canAim(this.ctrl)){s.moved=true;return}this.startAim(x,y);this.aim.drag=true}
+    this.aim.on=true;this.aim.y=clamp(y,24.5,39.5);s.moved=false;return;
+  }
+  if(this.aim&&this.aim.drag){this.aim=null;this.o.onPlay&&this.o.onPlay('decide',this)}
+  if(this.aim)this.moveAim(x,y);else if(far){s.moved=true;this.sel=null}
+},
 keyUp(reach){
   const s=this.press,p=this.ctrl;this.press=null;if(!s||!this.deciding)return;
   if(this.aim){const a=this.aim,pow=this.aimPower();if(a.on)this.playShot(a.y,pow);else this.aim=null;return}
@@ -594,6 +602,8 @@ drawChoice(ctx,P,s,over){
     return;
   }
   if(this.sel){const [X,Y]=P(this.sel.x,this.sel.y),r=this.laneRisk(p,this.sel);this.label(ctx,`${lastN(this.sel.st.n)} · ${r>.6?'pase difícil':r>.3?'pase justo':'pase limpio'}`,X,this.sel.y<p.y?Math.max(64,Y-4.6*s):Y+1.2*s+20)}
+  if(this.press&&this.press.moved&&!p.set&&!this.aim){const to=this.runEnd(this.press.x,this.press.y),[X,Y]=P(to.x,to.y);this.label(ctx,'Correr hasta acá',X,Y+1.2*s+20)}
+  if(this.canAim(p)&&!this.aim){const [X,a]=P(W,G0),[,z]=P(W,G1),k=RM?.8:.55+.35*Math.sin(now/220);ctx.globalAlpha=k;ctx.strokeStyle='#ffd23f';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(X,a);ctx.lineTo(X,z);ctx.stroke();ctx.globalAlpha=1;this.label(ctx,'Arrastrá acá: tiro',X-52,a-14)}
   if(this.aim){
     const a=this.aim,pow=this.aimPower();
     if(a.on){const [X,Y]=P(W,a.y),r=Math.max(9,1.1*s),z=Y-1.1*s;ctx.strokeStyle='#ffd23f';ctx.lineWidth=3;ctx.beginPath();ctx.arc(X,z,r,0,7);ctx.moveTo(X-r*1.5,z);ctx.lineTo(X+r*1.5,z);ctx.moveTo(X,z-r*1.5);ctx.lineTo(X,z+r*1.5);ctx.stroke()}
@@ -922,7 +932,7 @@ $('#onbGo').onclick=()=>{commit();startMatch({st:ST[0],grass:S.grass,crowd:.35,a
 $('#onbSkip').onclick=commit;
 $('#onb').classList.add('on')}
 let tut=null;
-const TUT=[['move','Movete con las flechas o con WASD.','Arrastrá el dedo a la izquierda para correr.','Arrastrá el dedo hasta donde quieras que corra con la pelota.'],['pass','Tocá Espacio para pasarla a un compañero.','Tocá PASE para pasarla a un compañero.','Tocá a un compañero para elegirlo. Tocalo otra vez y se la pasa.'],['shot','Llevala al campo rival y mantené Espacio. Al soltar, va al arco.','En campo rival mantené TIRO y soltá: va al arco.','Mantené apretado, llevá el dedo hacia el arco y soltá en la zona verde.'],['def','Cuando la tiene el rival, apretá Espacio: cerca se la sacás, a unos metros te tirás a barrer, lejos cambiás de jugador.','Sin la pelota: TIRO quita o barre, PASE cambia de jugador.','Tu equipo marca solo. Cuando el aro se pone dorado, tocá la pantalla y barré.']];
+const TUT=[['move','Movete con las flechas o con WASD.','Arrastrá el dedo a la izquierda para correr.','Arrastrá el dedo hasta donde quieras que corra con la pelota.'],['pass','Tocá Espacio para pasarla a un compañero.','Tocá PASE para pasarla a un compañero.','Tocá a un compañero para elegirlo. Tocalo otra vez y se la pasa.'],['shot','Llevala al campo rival y mantené Espacio. Al soltar, va al arco.','En campo rival mantené TIRO y soltá: va al arco.','Arrastrá el dedo hasta el arco, elegí el palo y soltá en la zona verde.'],['def','Cuando la tiene el rival, apretá Espacio: cerca se la sacás, a unos metros te tirás a barrer, lejos cambiás de jugador.','Sin la pelota: TIRO quita o barre, PASE cambia de jugador.','Tu equipo marca solo. Cuando el aro se pone dorado, tocá la pantalla y barré.']];
 const TUTK=['pass','move','shot','def'];
 function tutShow(ok){const el=$('#coach');const touch=matchMedia('(pointer:coarse)').matches;const key=M&&M.key;
 const order=key?TUTK.map(k=>TUT.find(x=>x[0]==k)):TUT;const left=order.filter(x=>!tut.done[x[0]]);
@@ -1003,11 +1013,11 @@ function playCue(k){
   if(k=='fast'||k=='go')tellText('');
   if(k=='far')cue('Desde acá no llegás al arco','def');
   if(k=='set')cue('Pelota parada: elegí a quién pasarla','atk');
-  if(k=='aim')cue(touch?'Llevá el dedo hacia el arco y soltá en verde. Volvé al jugador para cancelar':'Apuntá al arco y soltá en verde','atk');
+  if(k=='aim')cue(touch?'Elegí el palo y soltá en verde. Sacá el dedo del arco para no tirar':'Apuntá al arco y soltá en verde','atk');
   if(k=='decide'){
     if(S.opt.vib&&touch&&navigator.vibrate)navigator.vibrate(8);
     const n=S.opt.kd||0;S.opt.kd=n+1;
-    const moves=touch?['<b>Dos toques</b> a un compañero: pase',p.set?'':'<b>Arrastrá</b>: correr',M.canAim(p)?'<b>Mantené y apuntá</b>: tirar':'']:['<b>Dos clics</b> a un compañero: pase',p.set?'':'<b>Arrastrá</b>: correr',M.canAim(p)?'<b>Mantené y apuntá</b>: tirar':'','<b>Teclado</b>: flechas, Espacio, C y X'];
+    const moves=touch?['<b>Dos toques</b> a un compañero: pase',p.set?'':'<b>Arrastrá al pasto</b>: correr',M.canAim(p)?'<b>Arrastrá hasta el arco</b>: tirar':'']:['<b>Dos clics</b> a un compañero: pase',p.set?'':'<b>Arrastrá al pasto</b>: correr',M.canAim(p)?'<b>Arrastrá hasta el arco</b>: tirar':'','<b>Teclado</b>: flechas, Espacio, C y X'];
     if(!tut&&n<24)cue(moves.filter(Boolean).join('<i></i>'),'atk');else if(!tut)cue(`La tiene ${lastN(p.st.n)}`,'atk');else tellText('');
   }
   if(tut&&(k=='decide'||k=='def'||k=='fast'))tutShow(false);
@@ -1047,7 +1057,7 @@ on('copyC',()=>{navigator.clipboard?.writeText(txt).then(()=>$('#copied').textCo
 on('again',()=>startMatch(o.mode=='ch'?chOpts(CH.find(c=>c.id==o.ch)):Object.assign({},m.o,{goals:null})));on('chl',()=>{quit();openMode('ch')});on('qch',()=>{quit();openMode('quick')});on('snext',()=>startMatch(window.__sn));on('sagain',()=>startMatch(streakOpts(0)));on('next',()=>{quit();location.hash='#jugar';route()});on('tbl',()=>{quit();location.hash='#carrera';route()});on('back',()=>{quit();if(o.practice||curView()=='previa'){location.hash='#jugar';route()}})}
 function quit(){ov.classList.remove('on','sim');$('#pause').classList.remove('on');M=null;tut=null;layMatch();$('#coach').className='coach';renderHome();rebuildDemo();route()}
 $('#quit').onclick=quit;
-function togglePause(force){if(!M||M.over)return;M.paused=force!=null?force:!M.paused;$('#pause').classList.toggle('on',M.paused);if(M.paused){$('#pLegs').textContent=Math.round(M.energy[0]*100)+'%';const touch=matchMedia('(pointer:coarse)').matches;$('#pHelp').textContent=M.key?(touch?'El partido corre solo y se frena cuando te toca decidir. Tocá dos veces a un compañero para pasarle, arrastrá para correr con la pelota y mantené apretado apuntando al arco para tirar. Cuando te atacan, tocá para barrer con el aro dorado.':'El partido corre solo y se frena cuando te toca decidir. Con mouse: dos clics a un compañero pasan, arrastrar corre y mantener apuntando al arco tira. Con teclado: flechas eligen compañero, Espacio pasa, C corre, X mantenida tira (flechas apuntan). En defensa, Espacio barre.'):touch?('oystick a la izquierda: si lo soltás, tu jugador sale solo a marcar. PASE: pase, mantenido al hueco; sin la pelota cambia de jugador. TIRO: mantené y soltá; en campo rival va al arco, en el tuyo despeja, por la banda tira el centro. Sin la pelota quita o barre.'):'Flechas o WASD para moverte. Espacio hace todo según la jugada. Si preferís dos botones: Z pasa (mantenida, al hueco) y cambia de jugador, X tira, centra y quita o barre. P o Escape pausan.';const po=$('#pOpts');po.innerHTML=optsHtml(true);wireOpts(po);po.querySelectorAll('#oScheme button').forEach(b=>b.addEventListener('click',()=>togglePause(true)))}}
+function togglePause(force){if(!M||M.over)return;M.paused=force!=null?force:!M.paused;$('#pause').classList.toggle('on',M.paused);if(M.paused){$('#pLegs').textContent=Math.round(M.energy[0]*100)+'%';const touch=matchMedia('(pointer:coarse)').matches;$('#pHelp').textContent=M.key?(touch?'El partido corre solo y se frena cuando te toca decidir. Tocá dos veces a un compañero para pasarle, arrastrá al pasto para correr con la pelota y arrastrá hasta el arco para tirar. Cuando te atacan, tocá para barrer con el aro dorado.':'El partido corre solo y se frena cuando te toca decidir. Con mouse: dos clics a un compañero pasan, arrastrar al pasto corre y arrastrar hasta el arco tira. Con teclado: flechas eligen compañero, Espacio pasa, C corre, X mantenida tira (flechas apuntan). En defensa, Espacio barre.'):touch?('oystick a la izquierda: si lo soltás, tu jugador sale solo a marcar. PASE: pase, mantenido al hueco; sin la pelota cambia de jugador. TIRO: mantené y soltá; en campo rival va al arco, en el tuyo despeja, por la banda tira el centro. Sin la pelota quita o barre.'):'Flechas o WASD para moverte. Espacio hace todo según la jugada. Si preferís dos botones: Z pasa (mantenida, al hueco) y cambia de jugador, X tira, centra y quita o barre. P o Escape pausan.';const po=$('#pOpts');po.innerHTML=optsHtml(true);wireOpts(po);po.querySelectorAll('#oScheme button').forEach(b=>b.addEventListener('click',()=>togglePause(true)))}}
 $('#pauseBtn').onclick=()=>togglePause(true);$('#resume').onclick=()=>togglePause(false);
 $('#cont').onclick=()=>{const k=$('#cont').dataset.k;sfx('ui');if(k=='play'){startMatch(matchOpts());return}if(k=='msg'){const m=(S.inbox||[]).find(x=>x.must&&!x.r);openMsg=m?m.id:null;if(m){m.r=1;save()}location.hash='#jugar';route();const el=$('#msgs .open');el&&el.scrollIntoView({block:'nearest'});return}location.hash='#jugar'};
 document.querySelectorAll('button[data-mode]').forEach(b=>b.onclick=()=>openMode(b.dataset.mode));$('#optBtn').onclick=()=>openMode('opts');$('#sheet').addEventListener('click',e=>{if(e.target.id=='sheet')closeSheet()});addEventListener('keydown',e=>{if(e.code=='Escape'&&$('#sheet').classList.contains('on')&&!M)closeSheet()});

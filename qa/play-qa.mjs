@@ -337,7 +337,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.mentalityChangesShape = { ok: attack - defend > 6, detail: `average team depth ${defend.toFixed(1)} m defending vs ${attack.toFixed(1)} m attacking` };
 
     const steps = (m, n) => { for (let k = 0; k < n; k++) m.step(1 / 60); };
-    let windup = 0, corner = 0, throwIn = 0, header = 0, slide = 0, dive = 0, through = 0, swipeShot = 0, tapPass = 0, gestDefend = 0, frozen = 0, cancelled = 0, dragRun = 0;
+    let windup = 0, corner = 0, throwIn = 0, header = 0, slide = 0, dive = 0, through = 0, swipeShot = 0, tapPass = 0, gestDefend = 0, frozen = 0, cancelled = 0, dragShot = 0, dragRun = 0;
     for (let i = 0; i < 20; i++) {
       match = make(); settle(match); match.human(1 / 60);
       const kicker = match.ctrl; match.inp.passPress = 1; match.step(1 / 60);
@@ -410,6 +410,12 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       for (let k = 0; k < 30 && !g.ball.shot; k++) g.step(1 / 60);
       if (g.ball.shot) swipeShot++;
 
+      const dg = plays(); const dragger = holdBall(dg, 72, 32);
+      dg.keyDown(dragger.x, dragger.y); dg.keyMove(85, 32, true); dg.keyMove(W - 1, i % 2 ? 34 : 30, true);
+      for (let k = 0; k < 30; k++) dg.step(1 / 60);
+      dg.keyUp(5); for (let k = 0; k < 40 && !dg.ball.shot; k++) dg.step(1 / 60);
+      if (dg.ball.shot && !dragger.run) dragShot++;
+
       const h = plays(); const own = holdBall(h, 60, 32);
       const mate = h.ps.find((p) => p.t === 0 && !p.gk && p !== own); mate.x = 66; mate.y = 26;
       const time = h.time; for (let k = 0; k < 60; k++) h.step(1 / 60);
@@ -442,6 +448,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.heldPassGoesThrough = { ok: through >= 16, detail: `${through}/20 held passes went into the space ahead of the runner` };
     out.playStopsToDecide = { ok: frozen === 20, detail: `${frozen}/20 plays stood still for a second while waiting for the choice` };
     out.holdAndAimShoots = { ok: swipeShot >= 18, detail: `${swipeShot}/20 holds aimed at goal shot` };
+    out.dragToTheGoalShoots = { ok: dragShot === 20, detail: `${dragShot}/20 drags released on the goal shot instead of running` };
     out.twoTapsPass = { ok: tapPass >= 16, detail: `${tapPass}/20 first taps chose a teammate and second taps reached him` };
     out.dragRuns = { ok: dragRun >= 17, detail: `${dragRun}/20 drags ran with the ball to where the finger was lifted` };
     out.shortDragCancels = { ok: cancelled === 20, detail: `${cancelled}/20 drags brought back to the player did nothing` };
