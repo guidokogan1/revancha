@@ -373,3 +373,19 @@ Guido: "Dale si seguí y también con pelota y todo, todo tiene que ser súper p
 - Match picture: denser far bodies, more light on the faces, more exposure and colour, a softer vignette, a ball 18% bigger to the eye only, and simpler eyes at a distance (`away` in `src/gfx/eyes.js`) because the fine detail turned grey. About 90,000 more triangles per match frame, 9% to 22% depending on the ground.
 - The top of the thigh is thinner under the shorts, it came through them when the knee went up.
 - Not verified: a physical phone. Frame rate has only been measured with software rendering.
+
+## Body and ball on one clock (2026-12-24)
+
+Guido: "Están raras las animaciones todavía, no se sienten naturales, está como haciendo jueguitos por ejemplo en la presentación y la pelota rebota en la rodilla cuando parece que quiere hacer jueguitos con el pie, resolve todos estos bugs".
+
+- Cause: the ball and the body ran on two separate timelines. The new `qa/ball-qa.mjs` measured it on the old version: a foot touched the ball on 29% of running strides and 25% of kicks, and the ball jumped 73 times in 90 seconds of play.
+- Juggling (`juggle`, `juggling` in `src/gfx/motion.js`): one timeline gives the ball its arc and each foot its swing. The ball leaves from the laces and lands on the laces, with uneven touches and real gravity, and the head follows it.
+- Dribble (`dribble` in `src/gfx/index.js`): the ball is pushed by the boot that reaches it, slows down and gets pushed again. It rolls by the distance it travels.
+- Kicks: `meetBall` bends the leg so the boot arrives where the ball is. The body turns towards the target during the backswing instead of after the hit, and the leg no longer freezes at the top of the follow-through.
+- Headers: he jumps before the ball arrives and only as high as it needs. The ball goes to the forehead and leaves from there.
+- Keeper: holds the ball against the chest, standing up, brings it in after a dive, and drops it on the boot to kick it out. After a goal against he hangs his head instead of staying on guard.
+- Throw-in: both hands on the ball, from behind the head. Celebrations: fists beside the face, not over it.
+- When the ball changes hands it travels there at a ball's speed. It used to appear in place.
+- Also fixed: the engine crashed if a match was the first thing drawn, and a bounce could stretch the ball under the grass.
+- The simulation in `src/game.js` did not change.
+- Not verified: a physical phone. Frame rate has only been measured with software rendering.

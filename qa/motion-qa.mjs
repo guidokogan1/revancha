@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(join(execSync('npm root -g').toString().trim(), 'playwright'))); }
 const dir = mkdtempSync(join(tmpdir(), 'motion-'));
-writeFileSync(join(dir, 'entry.js'), `import { Player } from '${root}/src/gfx/players.js'; import { strikeTime, GAIT } from '${root}/src/gfx/motion.js'; import * as T from 'three'; Object.assign(window, { Player, strikeTime, GAIT, T });`);
+writeFileSync(join(dir, 'entry.js'), `import { Player } from '${root}/src/gfx/players.js'; import { strikeTime, GAIT, juggle } from '${root}/src/gfx/motion.js'; import * as T from 'three'; Object.assign(window, { Player, strikeTime, GAIT, juggle, T });`);
 await build({ entryPoints: [join(dir, 'entry.js')], bundle: true, format: 'iife', outfile: join(dir, 'out.js'), nodePaths: [join(root, 'node_modules')], loader: { '.js': 'js' }, logLevel: 'error' });
 
 const browser = await chromium.launch();
@@ -85,6 +85,21 @@ const seen = await tab.evaluate(() => {
     out.kicks[name] = { wind: +wind.toFixed(2), back: +back.toFixed(2), high: +high.toFixed(2), turn: +turn.toFixed(2), arm: +arm.toFixed(2), contact, drift: +drift.toFixed(2), time: +time.toFixed(2), fast: +fast.toFixed(1), lean: +lean.toFixed(2) };
   });
 
+  const player = make(5), touches = [], knees = [];
+  let dip = null, step = 0;
+  for (let i = 0; i < 1500; i++) {
+    const play = juggle(i * STEP), ball = new T.Vector3(...play.at);
+    player.pose({ speed: 0, stance: 'juggle', play, gaze: 0 }, STEP, i * STEP);
+    player.group.updateMatrixWorld(true);
+    limits(player, out.bad, 'juggle');
+    const far = (bone, [x, y, z], thick) => at(player, bone, x, y, z).distanceTo(ball) - 0.417 - thick, shoe = Math.min(...['footL', 'footR'].map((name) => Math.min(far(name, [0, -0.04, 0.22], 0.1), far(name, [0, -0.02, 0.08], 0.12))));
+    knees.push(Math.min(far('shinL', [0, 0, 0], 0.15), far('shinR', [0, 0, 0], 0.15)));
+    if (dip && play.beat < step) { touches.push(Math.min(dip, shoe)); dip = null; }
+    dip = shoe;
+    step = play.beat;
+  }
+  out.juggle = { touches: touches.slice(1).map((v) => +v.toFixed(2)), knee: +Math.min(...knees.slice(60)).toFixed(2) };
+
   const random = ((n) => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 2 ** 32; })(7);
   const WAIT = { tap: 0.08, poke: 0.07, pass: 0.1, drive: 0.13, cross: 0.15, lob: 0.13, shot: 0.13 }, HOW = ['tap', 'pass', 'drive', 'cross', 'lob', 'shot', 'poke'];
   for (let who = 0; who < 14; who++) {
@@ -146,5 +161,7 @@ check('the foot travels faster the harder he hits', kicks.tap.fast < kicks.pass.
 check('a cross opens the hips and tips the body more than a pass', kicks.cross.turn > kicks.pass.turn + 0.3 && kicks.cross.lean > kicks.pass.lean + 0.1, `turn ${kicks.cross.turn} against ${kicks.pass.turn}, tilt ${kicks.cross.lean} against ${kicks.pass.lean}`);
 check('every strike meets the ball in front and low', Object.values(kicks).every(({ contact }) => contact.z > 0.35 && contact.y < 0.75), Object.entries(kicks).map(([name, { contact }]) => `${name} ${contact.y} at ${contact.z}`).join(', '));
 check('the supporting foot stays put through the strike', Object.values(kicks).every((row) => row.drift < 0.1), Object.entries(kicks).map(([name, row]) => `${name} ${row.drift}`).join(', '));
+check('every juggle touch is with the boot', seen.juggle.touches.length > 20 && seen.juggle.touches.every((v) => Math.abs(v) < 0.14), `${seen.juggle.touches.length} touches, gaps ${Math.min(...seen.juggle.touches)} to ${Math.max(...seen.juggle.touches)}`);
+check('the juggled ball never reaches the knee', seen.juggle.knee > 0.05, `closest ${seen.juggle.knee}`);
 check('no page errors', !errors.length, errors.join('; '));
 process.exit(failed ? 1 : 0);

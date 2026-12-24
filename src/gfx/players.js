@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { clamp, lerp, canvasTexture, seeded, rim, glow, calm } from './core.js';
-import { LEG, LENGTH, Blend, compose, strideOf, strikeTime } from './motion.js';
+import { LEG, LENGTH, Blend, compose, strideOf, strikeTime, meetBall } from './motion.js';
 import { TABLE, DATA } from './bodies.js';
 
 import { FACE } from './eyes.js';
@@ -377,11 +377,13 @@ export class Player {
 
   follow(state, dt) {
     const { act, stun } = state;
+    if (state.leap != null && !this.move && !act && this.leapt !== state.leapId) { this.leapt = state.leapId; this.move = { id: this.moves++, k: 'head', t: 0, leap: state.leap }; }
     if (stun > LENGTH.rise * 0.6 && !(this.move && this.move.k == 'fall')) this.move = { k: 'fall', t: 0, id: this.moves++ };
     else if (act && act !== this.acted) {
       const { k, w = 0.07, t = 0, how = 'poke', power = 0.5 } = act, planted = this.cycle - Math.floor(this.cycle) < 0.5;
       this.acted = act;
-      this.move = { id: this.moves++, k, t: Math.min(t, 0.06), w: Math.max(w, 0.05), how, power, speed: this.speed, left: this.speed > 3 ? !planted : this.seed % 5 < 1, high: clamp(0.35 + (state.ballZ || 0.6) * 0.5, 0.45, 1.25) };
+      if (k == 'head' && this.move && this.move.k == 'head') { this.move.t = clamp(this.move.t, 0.09, 0.19); return; }
+      this.move = { id: this.moves++, k, t: k == 'head' ? 0.09 : state.punt ? 0 : Math.min(t, 0.06), leap: state.leapNow ?? 0.4, w: state.punt && k == 'kick' ? 0.15 : Math.max(w, 0.05), how, power, speed: this.speed, left: this.speed > 3 ? !planted : this.seed % 5 < 1, high: clamp(0.35 + (state.ballZ || 0.6) * 0.5, 0.45, 1.25) };
       if (k == 'dive') this.move.side = Math.sign(Math.cos(this.face) * act.dx - Math.sin(this.face) * act.dy) || 1;
     }
     const { move } = this;
@@ -423,19 +425,30 @@ export class Player {
       }
     } else { this.bank *= Math.exp(-dt * 6); this.push *= Math.exp(-dt * 6); }
     this.follow(state, dt);
-    this.gazing = state.gaze || state.nod ? [clamp((state.gaze || 0) * 0.35, -0.42, 0.42), -(state.nod || 0) * 0.8] : null;
+    this.gazing = state.watch != null ? [0, state.watch] : state.gaze || state.nod ? [clamp((state.gaze || 0) * 0.35, -0.42, 0.42), -(state.nod || 0) * 0.8] : null;
     this.droop = state.mood == 'sad' ? 0.24 : state.stance == 'arms' ? 0.16 : 0.05;
     this.want = moodOf(state, this);
     this.gaze = lerp(this.gaze, state.gaze || 0, dt > 0 ? 1 - Math.exp(-dt * 7) : 1);
     const { move } = this;
     const target = compose({ ...state, now, speed: this.speed, cycle: this.cycle, local: this.local, bank: this.bank, push: this.push, gaze: this.gaze, seed: this.seed, keeper: this.keeper, move: state.cock != null ? { k: 'kick', t: 0.12 * lerp(0.2, 0.62, state.cock), w: 0.12, how: 'shot', power: lerp(0.3, 1, state.cock), left: this.seed % 5 < 1 } : move });
-    const label = state.cock != null ? 'cock' : move && !state.cheer ? move.k + (move.how || '') + move.id : state.cheer ? 'cheer' : state.stance ? `${state.stance}${state.stance == 'juggle' ? state.side : ''}` : state.hold ? 'hold' : state.carry ? 'carry' : `move${state.mood || ''}${state.alert > 0.5 ? 'on' : ''}`;
+    const label = state.cock != null ? 'cock' : move && !state.cheer ? move.k + (move.how || '') + move.id : state.cheer ? 'cheer' : state.stance ? `${state.stance}` : state.hold ? 'hold' : state.carry ? 'carry' : `move${state.mood || ''}${state.alert > 0.5 ? 'on' : ''}`;
     const { tones } = this.body.material, lively = clamp(this.speed / 9, 0, 1);
     tones.uSway.value = Math.sin(this.cycle * Math.PI * 2) * lively + now * 0.02;
     tones.uLift.value.set(clamp(-this.bones.legL.rotation.x, 0, 1.3) / 1.3, clamp(-this.bones.legR.rotation.x, 0, 1.3) / 1.3);
     if (move && (move.k == 'slide' || move.k == 'fall' || move.k == 'dive') && dt > 0) this.dirt(dt * 0.55);
     if (dt > 0) this.dirt(dt * lively * 0.004);
-    this.wear(this.blend.apply(target, label, dt), now);
+    const pose = this.blend.apply(target, label, dt);
+    if (move && move.k == 'kick' && state.ballAt && state.cock == null) this.strike(pose, move, state);
+    this.wear(pose, now);
+  }
+
+  strike(pose, move, state) {
+    if (move.t < move.w || !move.ball) {
+      const { x, y, z, r } = state.ballAt, dx = (x - this.group.position.x) / 1.2, dz = (z - this.group.position.z) / 1.2, c = Math.cos(this.face), s = Math.sin(this.face);
+      move.ball = { x: clamp(dx * c - dz * s, -0.6, 0.6), y: clamp(y / 1.2, 0.3, 1.2), z: clamp(dx * s + dz * c, 0.6, 1.7), r: r / 1.2 };
+    }
+    const { t, w } = move, ease = (v) => v * v * (3 - 2 * v);
+    meetBall(pose, move.left, move.ball, t < w ? ease(clamp((t - w * 0.3) / (w * 0.6), 0, 1)) : 1 - ease(clamp((t - w - 0.012) / 0.09, 0, 1)));
   }
 
   wear(pose, now) {

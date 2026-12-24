@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { W, H, G0, G1, LIFT, BAR, clamp, lerp, calm, rim, glow, dispose, clay } from './core.js';
 import { Player } from './players.js';
+import { juggle, strideOf } from './motion.js';
 import { makeBall, ballHeight, BALLS } from './ball.js';
 import { stadium, sky } from './stadium.js';
 import { pitch, Ground, turfBlades } from './pitch.js';
@@ -63,6 +64,10 @@ class Engine {
     this.trophy = trophy();
     this.trophy.visible = false;
     this.bounce = { squash: 0, speed: 0, z: 0, vz: 0 };
+    this.lane = { of: null, face: 0, s: 1.2, x: 0, v: 0 };
+    this.drift = new T.Vector3();
+    this.spin = new T.Vector3();
+    this.push = new T.Vector3();
     this.hear = () => {};
     this.trail = new Trail();
     this.veil = veil();
@@ -140,6 +145,9 @@ class Engine {
       this.world3 = null;
       this.match = match;
       this.trail.points = [];
+      Object.assign(this, { seat: null, last: null, meet: null, mode: '', held: null, headed: null });
+      this.drift.set(0, 0, 0);
+      this.push.set(0, 0, 0);
       this.confetti.uniforms.age.value = 99;
       this.fresh = true;
     }
@@ -238,8 +246,10 @@ class Engine {
       if (frozen && !aiming && !this.fresh && actor.posed) { actor.posed = true; return; }
       if (aiming) actor.turn(W - person.x, match.aim.y - person.y, clock);
       else if (act && act.k == 'slide') actor.turn(act.dx, act.dy, dt * 3);
+      else if (act && act.k == 'head' && !match.ball.owner) actor.turn(match.ball.vx, match.ball.vy, dt * 0.7);
       else if (act && act.k == 'dive') actor.turn(person.t ? -1 : 1, 0, dt * 2);
-      else actor.turn(person.fx, person.fy, dt);
+      else if (person.wind && !person.gk && person.set != 'throw') actor.turn(person.wind.a[0], person.wind.a[1], dt * 1.6);
+      else actor.turn(person.fx, person.fy, actor.move && actor.move.k == 'kick' ? dt * 0.35 : dt);
       const vx = person.vx || 0, vy = person.vy || 0, dx = ball.x - person.x, dy = ball.y - person.y, near = Math.hypot(dx, dy);
       const wanted = Math.atan2(dx, dy) - actor.face, gaze = near < 1.6 ? 0 : clamp(Math.atan2(Math.sin(wanted), Math.cos(wanted)), -1.25, 1.25);
       const party = match.cele > 0 && !person.ref;
@@ -247,11 +257,20 @@ class Engine {
         speed: Math.hypot(vx, vy), velocity: { x: vx, y: vy }, act: person.act, stun: person.stun, ballZ: ball.z,
         gaze: Math.abs(wanted) > 9 ? 0 : gaze, nod: near < 1.6 && ball.owner === person ? 0.28 : 0, alert: person.ref ? 0.1 : clamp(1.25 - near / 34, 0.15, 1),
         cheer: party && person.t === match.celeTeam && !(match.cele > 2.05 && person === ball.lock), lead: person === ball.lock, mood: party && person.t !== match.celeTeam ? 'sad' : '',
-        hold: person.set == 'throw', carry: person.gk && ball.owner === person, cock: aiming ? match.aimPower() : null,
+        hold: person.set == 'throw', carry: person.gk && ball.owner === person, cock: aiming ? match.aimPower() : null, punt: !!person.gk, ballAt: this.seat && { x: this.seat.x, y: this.seat.y, z: this.seat.z, r: 0.5 * this.ball.steady.scale.x }, ...this.jumpFor(match, person),
       }, aiming ? clock : dt, now);
       actor.posed = true;
     });
-    this.roll(match, dt);
+    this.roll(match, dt, clock);
+  }
+
+  jumpFor(match, person) {
+    const { ball } = match, need = (height) => clamp((height / 1.2 - 3.72) / 1.75, 0.04, 0.75);
+    if (person.act && person.act.k == 'head') return { leapNow: need(this.seat ? this.seat.y : 4) };
+    if (ball.owner || person.gk || person.ref || person.act || person.stun > 0 || ball.lock === person || ball.z < 0.6 || match.cele > 0) return null;
+    const t = 0.16, z = ball.z + ball.vz * t - 15 * t * t, x = ball.x + ball.vx * t, y = ball.y + ball.vy * t;
+    if (z < 1.3 || z > 2.8 || Math.hypot(x - person.x - (person.vx || 0) * t, y - person.y - (person.vy || 0) * t) > 1.35) return null;
+    return { leap: need(ballHeight(z)), leapId: ball.lock };
   }
 
   tone(x, z) {
@@ -268,13 +287,87 @@ class Engine {
     this.hear('step', power);
   }
 
-  roll(match, dt) {
-    const { ball } = match, speed = Math.hypot(ball.vx, ball.vy), keeper = ball.owner && ball.owner.gk, hop = this.bounce, height = keeper ? 2.5 : ballHeight(ball.z);
+  hands(actor, ahead) {
+    const [left, right] = ['foreL', 'foreR'].map((name) => actor.bones[name].localToWorld(new T.Vector3(0, -0.66, 0.02))), [a, b] = ['foreL', 'foreR'].map((name) => actor.bones[name].getWorldPosition(new T.Vector3()));
+    const middle = left.clone().add(right).multiplyScalar(0.5), way = middle.clone().sub(a.add(b).multiplyScalar(0.5)).normalize(), apart = left.distanceTo(right) / 2, need = 0.63;
+    return middle.addScaledVector(way, apart < need ? Math.sqrt(need * need - apart * apart) * ahead : 0);
+  }
+
+  forehead(actor) { actor.group.updateMatrixWorld(true); return actor.bones.head.localToWorld(new T.Vector3(0, 0.76, 1.0)); }
+
+  apart(seat, actor, name, height, reach) {
+    const core = actor.bones[name].localToWorld(new T.Vector3(0, height, 0)), gap = seat.clone().sub(core), far = gap.length();
+    if (far >= reach) return;
+    gap.addScaledVector(new T.Vector3(Math.sin(actor.face), 0, Math.cos(actor.face)), (reach - far) * 0.8);
+    seat.copy(core).addScaledVector(gap.normalize(), reach);
+  }
+
+  dribble(owner, actor, dt, size) {
+    const { group, face, move } = actor, lane = this.lane, turn = Math.atan2(Math.sin(face - lane.face), Math.cos(face - lane.face));
+    if (lane.of === owner) lane.face += clamp(turn, -dt * 9, dt * 9); else { const gap = this.seat.clone().sub(group.position); lane.face = gap.length() < 2.6 ? Math.atan2(gap.x, gap.z) : face; }
+    const f = new T.Vector3(Math.sin(lane.face), 0, Math.cos(lane.face)), side = new T.Vector3(f.z, 0, -f.x), pace = actor.speed * 1.2;
+    if (lane.of !== owner) { const gap = this.seat.clone().sub(group.position); Object.assign(lane, { of: owner, s: clamp(gap.dot(f), 1.1, 2.4), x: clamp(gap.dot(side), -0.3, 0.3), v: 0 }); }
+    const striking = !!owner.wind || (move && move.k == 'kick'), calmly = striking || pace < 1.6 || owner.set, stride = strideOf(actor.speed) * 1.2, beat = stride / Math.max(pace, 1), roll = stride * 0.085;
+    if (calmly) { lane.s = lerp(lane.s, 1.2, 1 - Math.exp(-dt * (striking ? 19 : 11))); lane.v = 0; } else { lane.v -= (8 * roll / (beat * beat)) * dt; lane.s += lane.v * dt; }
+    lane.x = lerp(lane.x, striking && move ? (move.left ? 0.26 : -0.26) : -0.12, 1 - Math.exp(-dt * 13));
+    if (!striking) {
+      group.updateMatrixWorld(true);
+      ['footL', 'footR'].forEach((name) => {
+        [[0, -0.08, 0.3], [0, -0.05, 0.05]].forEach((spot) => {
+          const toe = actor.bones[name].localToWorld(new T.Vector3(...spot)).sub(group.position), off = toe.dot(side) - lane.x, up = toe.y - size, thick = size + 0.13, room = thick * thick - off * off - up * up;
+          if (room <= 0) return;
+          const need = toe.dot(f) + Math.sqrt(room);
+          if (lane.s < need) { lane.s = need; if (!calmly && dt > 0) lane.v = Math.max(lane.v, (4 * roll) / beat); }
+        });
+      });
+    }
+    lane.s = Math.min(lane.s, 3.4);
+    return group.position.clone().addScaledVector(f, lane.s).addScaledVector(side, lane.x).setY(0.5);
+  }
+
+  roll(match, dt, clock = dt) {
+    const { ball } = match, { owner } = ball, speed = Math.hypot(ball.vx, ball.vy), keeper = owner && owner.gk, hop = this.bounce, height = ballHeight(ball.z), size = 0.5 * this.ball.steady.scale.x;
     this.ball.wear(match.ballKind || this.place.place.ball, match.st.id == 'potrero' ? 0.35 : 0);
     this.ball.visible = true;
-    this.ball.position.set(ball.x, height, ball.y);
-    if (keeper) { const { face } = this.actors.get(ball.owner); this.ball.position.x = ball.owner.x + Math.sin(face) * 0.85; this.ball.position.z = ball.owner.y + Math.cos(face) * 0.85; }
-    if (!match.deciding && speed > 0.4 && !keeper) this.ball.skin.rotateOnWorldAxis(new T.Vector3(ball.vy / speed, 0, -ball.vx / speed).normalize(), Math.min(speed * dt * 1.5, 1));
+    this.seat = this.seat || new T.Vector3(ball.x, height, ball.y);
+    const holder = owner && this.actors.get(owner), mode = !owner ? 'free' : keeper ? 'keeper' : owner.set == 'throw' ? 'throw' : 'feet', seat = new T.Vector3(ball.x, height, ball.y);
+    if (holder) holder.group.updateMatrixWorld(true);
+    if (mode == 'feet') seat.copy(this.dribble(owner, holder, dt, size)); else this.lane.of = null;
+    if (mode == 'keeper' || mode == 'throw') seat.copy(this.hands(holder, 1));
+    const headed = match.ps.find((p) => p.act && p.act.k == 'head' && p.act !== this.headed), punt = this.mode == 'keeper' && mode == 'free' && ball.lock && ball.lock.gk;
+    if (headed) { this.headed = headed.act; this.meet = { actor: this.actors.get(headed), t: 0 }; this.meet.span = clamp(this.seat.distanceTo(this.forehead(this.meet.actor)) / 20, 0.07, 0.15); }
+    else if (punt) this.meet = { actor: this.actors.get(ball.lock), t: 0, span: 0.15, foot: true };
+    const event = mode !== this.mode || owner !== this.held;
+    if (event && !this.meet) this.drift.copy(this.seat).sub(seat);
+    if (owner !== this.held) { this.held = owner; if (owner && !match.deciding) holder.receive(); }
+    this.mode = mode;
+    const placed = this.last && Math.hypot(ball.x - this.last[0], ball.y - this.last[1]) > 4.6;
+    this.last = [ball.x, ball.y];
+    if (placed || (mode != 'free' && this.seat.distanceTo(seat) > 9)) { this.drift.set(0, 0, 0); this.meet = null; }
+    const lag = this.drift.length();
+    if (lag > 0) this.drift.setLength(lag - Math.min(lag * (1 - Math.exp(-clock * 14)), (mode == 'free' ? Math.max(7, speed * 0.35) : 15) * clock));
+    if (this.meet) {
+      const { meet } = this, spot = meet.foot ? meet.actor.group.position.clone().add(new T.Vector3(Math.sin(meet.actor.face) * 1.35, 0.95, Math.cos(meet.actor.face) * 1.35)) : this.forehead(meet.actor);
+      meet.t += clock;
+      const left = spot.clone().sub(this.seat), far = left.length(), way = this.seat.clone().add(left.setLength(Math.min(far, Math.max(far * clock / Math.max(meet.span - meet.t, 0.016), 14 * clock), 42 * clock)));
+      this.drift.copy(way).sub(seat);
+      if (meet.t >= meet.span && far < 0.75 || meet.t > meet.span + 0.1 || owner) this.meet = null;
+    }
+    seat.add(this.drift);
+    if (mode == 'keeper' && this.drift.length() > 0.05) this.apart(seat, holder, 'spine', 0.6, 0.98);
+    const round = seat.clone();
+    if (mode == 'free') this.actors.forEach((actor) => { if (actor.move && actor.move.k == 'head') this.apart(round, actor, 'head', 0.5, 0.72 + size); });
+    this.push.lerp(round.sub(seat), 1 - Math.exp(-clock * 26));
+    seat.add(this.push);
+    seat.y = Math.max(seat.y, 0.5);
+    const step = seat.clone().sub(this.seat), along = Math.hypot(step.x, step.z);
+    if (along > 0.0005 && along < 6 && clock > 0) {
+      if (seat.y < 0.75) this.spin.set(step.z, 0, -step.x).multiplyScalar(1 / size); else if (mode == 'keeper' || mode == 'throw') this.spin.set(0, 0, 0);
+    } else if (seat.y < 0.75) this.spin.set(0, 0, 0);
+    const turned = this.spin.length();
+    if (turned > 0.0005 && clock > 0) this.ball.skin.rotateOnWorldAxis(this.spin.clone().divideScalar(turned), Math.min(turned, 0.9));
+    this.seat.copy(seat);
+    this.ball.position.copy(seat);
     const fell = hop.vz < -2 && ball.z < 0.25 && (ball.vz || 0) >= 0 && !keeper, power = clamp(-hop.vz / 13, 0, 1);
     if (fell && dt > 0) {
       const { chip, dust } = this.tone(ball.x, ball.y);
@@ -285,17 +378,12 @@ class Engine {
       this.hear('bounce', power);
     }
     if (dt > 0) { hop.vz = ball.vz || 0; hop.z = ball.z; }
-    if (ball.owner !== this.held) { this.held = ball.owner; if (ball.owner && !match.deciding) this.actors.get(ball.owner).receive(); }
-    const runner = ball.owner && !keeper && !ball.owner.wind && !ball.owner.set && this.actors.get(ball.owner), wanted = runner && !runner.move ? clamp((runner.speed - 2) / 10, 0, 1) : 0;
-    this.nudge = lerp(this.nudge || 0, wanted, 1 - Math.exp(-dt * 9));
-    if (runner && this.nudge > 0.01) { const beat = (runner.cycle + 0.58) % 1, out = Math.sin(Math.PI * beat ** 0.62) * 0.95 * this.nudge; this.ball.position.x += Math.sin(runner.face) * out; this.ball.position.z += Math.cos(runner.face) * out; }
     hop.speed += (-hop.squash * 900 - hop.speed * 22) * dt;
     hop.squash = clamp(hop.squash + hop.speed * dt, -0.3, 0.6);
     const flight = Math.hypot(speed, ball.vz || 0), stretch = keeper ? 0 : clamp((flight - 16) / 90, 0, 0.26) * (1 - clamp(Math.abs(hop.squash) * 3, 0, 1)), { squash } = this.ball;
     if (stretch > 0.01) { const way = new T.Vector3(ball.vx, (ball.vz || 0) * LIFT, ball.vy).normalize(); squash.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), way); squash.scale.set(1 - stretch * 0.45, 1 - stretch * 0.45, 1 + stretch); }
-    else { squash.quaternion.identity(); squash.scale.set(1 + hop.squash * 0.42, 1 - hop.squash, 1 + hop.squash * 0.42); }
+    else { squash.quaternion.identity(); squash.scale.set(1 + hop.squash * 0.42, 1 - hop.squash, 1 + hop.squash * 0.42); if (!keeper) this.ball.position.y -= hop.squash * 0.5; }
     this.ball.steady.quaternion.copy(squash.quaternion).invert();
-    if (squash.scale.y < 1 && !keeper) this.ball.position.y -= hop.squash > 0 ? hop.squash * 0.5 : 0;
     this.trail.update(ball, height, match.deciding ? 0 : flight, this.camera, match.T[ball.last || 0].c1, dt);
   }
 
@@ -392,9 +480,9 @@ class Engine {
     this.clock = time;
     glow.value = 0.26;
     this.ball.plain(true);
-    this.lights.halo.intensity = 0.9;
     this.attach(target);
     this.build(match);
+    this.lights.halo.intensity = 0.9;
     const people = this.cast(match);
     this.place.near.visible = false;
     this.trophy.visible = false;
@@ -443,7 +531,7 @@ class Engine {
     glow.value = 0.3;
     this.ball.plain(false);
     this.lights.halo.intensity = 3.2;
-    const period = 0.92, turn = calm ? 0 : now / period, beat = turn % 1, side = Math.floor(turn) % 2 ? 1 : -1, height = calm ? 0.5 : 1.28 + 4 * 1.9 * beat * (1 - beat);
+    const play = juggle(calm ? 0.33 : now);
     this.ball.visible = false;
     this.ball.wear(scene.ball || this.place.place.ball, 0);
     this.ball.squash.quaternion.identity();
@@ -456,9 +544,14 @@ class Engine {
       actor.group.position.set(x, 0, z);
       actor.face = face;
       actor.group.rotation.y = face;
-      actor.pose({ speed: 0, stance: pose == 'party' ? null : stance, cheer: pose == 'party' ? 1 : 0, lead: 0, beat, side, top: 1 / 1.2, look: clamp(0.35 - height * 0.12, -0.3, 0.25), gaze: 0 }, dt, now);
+      actor.pose({ speed: 0, stance: pose == 'party' ? null : stance, cheer: pose == 'party' ? 1 : 0, lead: 0, play, top: 1 / 1.2, gaze: 0, watch: stance == 'juggle' ? clamp((play.at[1] - 1.9) * 0.16, -0.3, 0.12) : null }, dt, now);
       if (stance == 'boot' && !this.ball.visible) { this.ball.visible = true; this.ball.position.set(x + Math.sin(face) * 1.0 - Math.cos(face) * 0.36, 0.5, z + Math.cos(face) * 1.0 + Math.sin(face) * 0.36); }
-      if (stance == 'juggle') { this.ball.visible = true; this.ball.position.set(x - side * 0.3 * (1 - beat) + side * 0.3 * beat, height, z + 1.5); this.ball.skin.rotation.x += dt * 7; }
+      if (stance == 'juggle') {
+        const [px, py, pz] = play.at, c = Math.cos(face), n = Math.sin(face);
+        this.ball.visible = true;
+        this.ball.position.set(x + (px * c + pz * n) * 1.2, py * 1.2, z + (pz * c - px * n) * 1.2);
+        this.ball.skin.rotateOnWorldAxis(new T.Vector3(c, 0, -n), -dt * play.turn);
+      }
     });
     this.trophy.visible = !!set.prop;
     if (set.prop) { this.trophy.position.set(set.prop[0], 0, set.prop[1]); this.trophy.rotation.y = calm ? 0.4 : Math.sin(now * 0.3) * 0.3; }

@@ -24,6 +24,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 | `node qa/touch-qa.mjs` | Key plays with real taps and clicks at 3 sizes: aiming waits, Volver, Patear, runs that reach the spot, braking, page errors |
 | `node qa/screens-qa.mjs` | 15 states at 320, 390 and 1440: sideways scroll, touch targets under 44, labels that wrap, clipped text, contrast, overlapping buttons. Writes `qa/screens-report.md`. `SHOTS=<dir>` saves the screenshots |
 | `node qa/motion-qa.mjs` | The bodies: feet slipping or sinking in the grass, air time, knees, lean and arms from walk to sprint, joint limits, jumps between poses, kicks that differ from each other. `TABLE=1` prints the numbers |
+| `node qa/ball-qa.mjs` | The ball against the bodies, in ten real matches: a boot on it every stride, contact on kicks, headers, throw-ins and keeper holds, no jumps between frames, never under the grass |
 | `node qa/gfx-qa.mjs` | The 3D engine: draw calls, triangles, page errors, scenes that leave something behind in the match |
 | `node qa/plays-qa.mjs 40` | Bots play whole matches and the six challenges: nothing gets stuck, every shot shows its result, every challenge can be won |
 | `node qa/ds-check.mjs` | A ratchet on the CSS: `:root` blocks, `!important`, font sizes, radii, colour literals, media queries, inline styles, native tooltips, CSS bytes. Fails when any count rises above `qa/ds-baseline.json`; after lowering one, run `--ratchet`. Never raise the baseline |
@@ -112,7 +113,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 **R16. A body moves like a body.**
 - **Why:** Guido: "que los movimientos se sientan naturales, anatómicamente correctos [...] que se entienda cuando uno trota, cuando uno corre, cuando le pega fuerte, le pega despacito, hace un pase, le manda un centro".
 - **Status:** Guido, 24/12.
-- **Check:** `motion-qa`: the planted foot stays put, no sole goes under the grass, knees and elbows stay inside human limits, no pose jumps from one frame to the next, and each kick reads differently.
+- **Check:** `motion-qa`: the planted foot stays put, no sole goes under the grass, knees and elbows stay inside human limits, no pose jumps from one frame to the next, and each kick reads differently. `ball-qa`: the ball only changes direction where a body part touches it.
 
 ## Content
 
