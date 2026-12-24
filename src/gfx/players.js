@@ -1,17 +1,19 @@
 import * as T from 'three';
-import { toon, clamp, lerp, canvasTexture, LIFT, calm } from './core.js';
+import { toon, clamp, lerp, canvasTexture, LIFT } from './core.js';
+import { LEG, LENGTH, Blend, compose, strideOf } from './motion.js';
 
 const SIZE = 256;
 const SHIRT = [0, 0, 256, 128], FACE = [0, 128, 128, 128];
-const CELL = { skin: 0, hair: 1, shorts: 2, socks: 3, boots: 4, glove: 5, sleeve: 6, cuff: 7 };
-const cellRect = (name) => [136 + (CELL[name] % 4) * 30 + 6, 136 + Math.floor(CELL[name] / 4) * 30 + 6, 14, 14];
+const CELL = { skin: 0, hair: 1, shorts: 2, socks: 3, boots: 4, glove: 5, sleeve: 6, cuff: 7, sole: 8, trim: 9 };
+const cellRect = (name) => [136 + (CELL[name] % 4) * 30 + 6, 132 + Math.floor(CELL[name] / 4) * 30 + 6, 14, 14];
 
 const BONES = [
-  ['hips', null, 0, 1.55, 0], ['spine', 'hips', 0, 0.15, 0], ['head', 'spine', 0, 1.3, 0],
-  ['armL', 'spine', 0.6, 1.05, 0], ['foreL', 'armL', 0.06, -0.55, 0],
-  ['armR', 'spine', -0.6, 1.05, 0], ['foreR', 'armR', -0.06, -0.55, 0],
-  ['legL', 'hips', 0.26, 0, 0], ['shinL', 'legL', 0, -0.72, 0],
-  ['legR', 'hips', -0.26, 0, 0], ['shinR', 'legR', 0, -0.72, 0],
+  ['hips', null, 0, LEG.hip, 0], ['spine', 'hips', 0, 0.15, 0], ['head', 'spine', 0, 1.34, 0],
+  ['armL', 'spine', 0.58, 1.02, 0], ['foreL', 'armL', 0.05, -0.6, 0],
+  ['armR', 'spine', -0.58, 1.02, 0], ['foreR', 'armR', -0.05, -0.6, 0],
+  ['legL', 'hips', LEG.out, 0, 0], ['shinL', 'legL', 0, -LEG.thigh, 0], ['footL', 'shinL', 0, -LEG.shin, 0],
+  ['legR', 'hips', -LEG.out, 0, 0], ['shinR', 'legR', 0, -LEG.thigh, 0], ['footR', 'shinR', 0, -LEG.shin, 0],
+  ['lids', 'head', 0, 0.53, 0.46],
 ];
 const boneId = Object.fromEntries(BONES.map(([name], i) => [name, i]));
 const bonePlace = {};
@@ -85,7 +87,8 @@ function bodyGeometry(hair, keeper, band) {
     const { position, normal, uv } = geometry.attributes;
     for (let i = 0; i < position.count; i++) {
       out.position.push(position.getX(i) + place[0] + x, position.getY(i) + place[1] + y, position.getZ(i) + place[2] + z);
-      out.normal.push(normal.getX(i), normal.getY(i), normal.getZ(i));
+      if (bone == 'lids') out.normal.push(0, 0.4, -0.9);
+      else out.normal.push(normal.getX(i), normal.getY(i), normal.getZ(i));
       out.uv.push((rect[0] + uv.getX(i) * rect[2]) / SIZE, 1 - (rect[1] + (1 - uv.getY(i)) * rect[3]) / SIZE);
       out.skinIndex.push(boneId[bone], 0, 0, 0);
       out.skinWeight.push(1, 0, 0, 0);
@@ -94,22 +97,41 @@ function bodyGeometry(hair, keeper, band) {
     geometry.dispose();
   };
   const cell = cellRect;
-  put(lathe([[0.4, -0.16], [0.47, 0], [0.5, 0.4], [0.6, 0.85], [0.58, 1.02], [0.42, 1.17], [0.2, 1.24]], 20, 0.7), 'spine', [0, 0, 0], SHIRT);
-  put(blob(0.2, 0.2, 0.2, 10), 'spine', [0, 1.28, 0], cell('skin'));
-  put(blob(0.5, 0.32, 0.38), 'hips', [0, 0.02, 0], cell('shorts'));
-  put(new T.SphereGeometry(0.62, 24, 18), 'head', [0, 0.5, 0], FACE);
-  put(blob(0.1, 0.09, 0.12, 8), 'head', [0, 0.42, 0.62], cell('skin'));
+  put(lathe([[0.4, -0.2], [0.44, -0.02], [0.46, 0.3], [0.56, 0.72], [0.6, 0.96], [0.5, 1.12], [0.3, 1.22], [0.18, 1.27]], 24, 0.7), 'spine', [0, 0, 0], SHIRT);
+  put(limb(0.17, 0.2, 0.2), 'spine', [0, 1.3, 0.01], cell('skin'));
+  put(lathe([[0.02, -0.34], [0.34, -0.3], [0.47, -0.1], [0.46, 0.08], [0.4, 0.2]], 20, 0.78), 'hips', [0, 0.02, 0], cell('shorts'));
+  const skull = new T.SphereGeometry(0.62, 28, 20), jaw = skull.attributes.position;
+  for (let i = 0; i < jaw.count; i++) {
+    const y = jaw.getY(i), low = clamp(-y / 0.62, 0, 1);
+    jaw.setXYZ(i, jaw.getX(i) * (1 - low * 0.16), y, jaw.getZ(i) * (1 - low * (jaw.getZ(i) > 0 ? 0.02 : 0.2)));
+  }
+  skull.computeVertexNormals();
+  put(skull, 'head', [0, 0.5, 0], FACE);
+  put(blob(0.075, 0.075, 0.09, 9), 'head', [0, 0.385, 0.6], cell('skin'), -0.25);
+  [1, -1].forEach((side) => put(blob(0.115, 0.13, 0.05, 8), 'lids', [side * 0.21, 0, 0.115], cell('skin'), 0, 0));
   [1, -1].forEach((side) => {
-    const [arm, fore, leg, shin] = side > 0 ? ['armL', 'foreL', 'legL', 'shinL'] : ['armR', 'foreR', 'legR', 'shinR'];
-    put(blob(0.08, 0.14, 0.1, 8), 'head', [side * 0.62, 0.46, 0], cell('skin'));
-    put(limb(0.22, 0.21, 0.46), arm, [side * 0.03, -0.2, 0], cell('sleeve'), 0, side * 0.1);
-    put(new T.CylinderGeometry(0.225, 0.235, 0.1, 12), arm, [side * 0.06, -0.42, 0], cell('cuff'), 0, side * 0.1);
-    put(limb(0.14, 0.13, 0.5), fore, [0, -0.18, 0], cell('skin'));
-    put(blob(keeper ? 0.22 : 0.15, keeper ? 0.24 : 0.17, keeper ? 0.18 : 0.14, 9), fore, [0, -0.52, 0], cell(keeper ? 'glove' : 'skin'));
-    put(limb(0.3, 0.31, 0.44), leg, [0, -0.2, 0], cell('shorts'));
-    put(limb(0.19, 0.17, 0.46), leg, [0, -0.52, 0], cell('skin'));
-    put(limb(0.2, 0.15, 0.52), shin, [0, -0.32, 0], cell('socks'));
-    put(blob(0.19, 0.16, 0.36, 10), shin, [0, -0.68, 0.12], cell('boots'));
+    const [arm, fore, leg, shin, foot] = ['arm', 'fore', 'leg', 'shin', 'foot'].map((name) => name + (side > 0 ? 'L' : 'R'));
+    put(blob(0.07, 0.14, 0.1, 8), 'head', [side * 0.61, 0.45, -0.02], cell('skin'));
+    put(limb(0.23, 0.2, 0.42), arm, [side * 0.02, -0.17, 0], cell('sleeve'), 0, side * 0.08);
+    put(new T.CylinderGeometry(0.21, 0.225, 0.09, 14), arm, [side * 0.045, -0.4, 0], cell('cuff'), 0, side * 0.08);
+    put(limb(0.15, 0.135, 0.34), arm, [side * 0.05, -0.46, 0], cell('skin'));
+    put(limb(0.14, 0.1, 0.44), fore, [0, -0.2, 0], cell('skin'));
+    if (keeper) put(new T.CylinderGeometry(0.14, 0.13, 0.12, 12), fore, [0, -0.38, 0], cell('cuff'));
+    const palm = keeper ? 1.5 : 1;
+    put(blob(0.09 * palm, 0.15 * palm, 0.13 * palm, 10), fore, [0, -0.53, 0.01], cell(keeper ? 'glove' : 'skin'));
+    put(blob(0.05 * palm, 0.1 * palm, 0.055 * palm, 8), fore, [0, -0.49, 0.13 * palm], cell(keeper ? 'glove' : 'skin'), 0.55);
+    put(limb(0.27, 0.3, 0.46), leg, [0, -0.2, 0], cell('shorts'));
+    put(new T.CylinderGeometry(0.305, 0.31, 0.06, 16), leg, [0, -0.45, 0], cell('trim'));
+    put(limb(0.21, 0.165, 0.5), leg, [0, -0.56, 0], cell('skin'));
+    const calf = limb(0.18, 0.115, 0.66), bulk = calf.attributes.position;
+    for (let i = 0; i < bulk.count; i++) { const y = bulk.getY(i), back = bulk.getZ(i) < 0 ? 1 : 0.25; bulk.setZ(i, bulk.getZ(i) * (1 + back * 0.4 * Math.exp(-(((y - 0.1) / 0.17) ** 2)))); }
+    calf.computeVertexNormals();
+    put(calf, shin, [0, -0.38, 0], cell('socks'));
+    put(new T.CylinderGeometry(0.185, 0.18, 0.08, 14), shin, [0, -0.1, -0.01], cell('cuff'));
+    put(blob(0.135, 0.14, 0.17, 12), foot, [0, -0.03, -0.03], cell('boots'));
+    put(blob(0.15, 0.115, 0.27, 12), foot, [0, -0.065, 0.17], cell('boots'));
+    put(blob(0.155, 0.045, 0.37, 12), foot, [0, -0.145, 0.1], cell('sole'));
+    put(blob(0.06, 0.03, 0.12, 8), foot, [0, 0.035, 0.17], cell('sole'), 0.42);
   });
   if (band) put(new T.TorusGeometry(0.66, 0.07, 6, 24), 'head', [0, 0.78, 0], cell('cuff'), Math.PI / 2 - 0.2);
   HAIR[hair]().forEach(([geometry, x, y, z, rotX, rotZ]) => put(geometry, 'head', [x, y, z], cell('hair'), rotX, rotZ));
@@ -130,7 +152,8 @@ const skins = new Map();
 function skinTexture(look, kit, number, traits) {
   const key = JSON.stringify([look, kit, number, traits]);
   if (skins.has(key)) return skins.get(key);
-  const texture = canvasTexture(SIZE, SIZE, (ctx) => {
+  const texture = canvasTexture(SIZE * 2, SIZE * 2, (ctx) => {
+    ctx.scale(2, 2);
     ctx.fillStyle = kit.shirt;
     ctx.fillRect(...SHIRT);
     if (kit.stripe) {
@@ -178,31 +201,55 @@ function skinTexture(look, kit, number, traits) {
       ctx.globalAlpha = 1;
     }
     [-1, 1].forEach((side) => {
-      const x = mid + side * 9;
-      ctx.fillStyle = '#ffffff';
+      const x = mid + side * 9.2;
+      ctx.fillStyle = shade(look.skin, 0.8);
       ctx.beginPath();
-      ctx.ellipse(x, fy + 62, 5, 6.4, 0, 0, 7);
-      ctx.fill();
-      ctx.fillStyle = '#1a1420';
-      ctx.beginPath();
-      ctx.ellipse(x - side * 0.8, fy + 63, 3.1, 4.6, 0, 0, 7);
+      ctx.ellipse(x, fy + 61.4, 6.6, 7.6, 0, 0, 7);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x - side * 0.8, fy + 59.5, 1.6, 2);
-      ctx.strokeStyle = shade(look.hair, 0.8);
-      ctx.lineWidth = traits.brow;
       ctx.beginPath();
-      ctx.moveTo(x - side * 5.5, fy + 53 + traits.angry);
-      ctx.lineTo(x + side * 6, fy + 51 - traits.angry * 0.4);
+      ctx.ellipse(x, fy + 62, 5.6, 6.8, 0, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = traits.iris;
+      ctx.beginPath();
+      ctx.ellipse(x - side * 0.9, fy + 62.4, 3.7, 5.2, 0, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = '#150f18';
+      ctx.beginPath();
+      ctx.ellipse(x - side * 0.9, fy + 62.8, 2.3, 3.5, 0, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - side * 0.9 + 0.2, fy + 59, 1.7, 2.2);
+      ctx.strokeStyle = '#1b1220';
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(x - 6, fy + 59.5);
+      ctx.quadraticCurveTo(x, fy + 52.6, x + 6, fy + 59.5);
       ctx.stroke();
-      ctx.fillStyle = 'rgba(224,84,66,.16)';
+      ctx.strokeStyle = shade(look.hair, 0.8);
+      ctx.lineWidth = traits.brow + 0.5;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(mid + side * 17, fy + 72, 5, 0, 7);
+      ctx.moveTo(x - side * 5, fy + 50 + traits.angry * 0.8);
+      ctx.lineTo(x + side * 6, fy + 48.4 - traits.angry * 0.3);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(224,84,66,.2)';
+      ctx.beginPath();
+      ctx.ellipse(mid + side * 17, fy + 73, 5, 3.6, 0, 0, 7);
       ctx.fill();
     });
-    ctx.fillStyle = shade(look.skin, 0.34);
+    ctx.strokeStyle = shade(look.skin, 0.3);
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    if (traits.smile) { ctx.moveTo(mid - 7, fy + 80); ctx.quadraticCurveTo(mid, fy + 90, mid + 7, fy + 80); ctx.fill(); } else ctx.fillRect(mid - 5, fy + 82, 10, 2.4);
+    if (traits.smile) {
+      ctx.fillStyle = shade(look.skin, 0.22);
+      ctx.moveTo(mid - 8, fy + 80);
+      ctx.quadraticCurveTo(mid, fy + 92, mid + 8, fy + 80);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(mid - 6, fy + 80, 12, 2.6);
+    } else { ctx.moveTo(mid - 5.5, fy + 82.5); ctx.quadraticCurveTo(mid + 1, fy + 84.6, mid + 6.5, fy + 81.4); ctx.stroke(); }
 
     const fill = (name, color) => { const [x, y, w, h] = cellRect(name); ctx.fillStyle = color; ctx.fillRect(x - 6, y - 6, w + 12, h + 12); };
     fill('skin', look.skin);
@@ -213,6 +260,8 @@ function skinTexture(look, kit, number, traits) {
     fill('glove', '#f4f0e4');
     fill('sleeve', kit.design == 'half' ? kit.stripe : kit.shirt);
     fill('cuff', kit.collar);
+    fill('sole', isLight(traits.boots) ? '#23212b' : '#f4f0e4');
+    fill('trim', kit.stripe || kit.collar);
   });
   texture.generateMipmaps = true;
   skins.set(key, texture);
@@ -230,9 +279,9 @@ inkMaterial.onBeforeCompile = (shader) => {
 };
 
 const BOOTS = ['#16151b', '#f2f0ea', '#ff5a36', '#17c3b2', '#ffd23f', '#16151b'];
-const traitsOf = (seed) => ({ beard: [0, 0, 1, 2, 0, 1][seed % 6], brow: 2.4 + (seed % 3) * 0.8, angry: [0, 1.5, 3][(seed >> 3) % 3], smile: (seed >> 5) % 3 == 0, boots: BOOTS[(seed >> 7) % BOOTS.length] });
+const traitsOf = (seed) => ({ beard: [0, 0, 1, 2, 0, 1][seed % 6], brow: 2.4 + (seed % 3) * 0.8, angry: [0, 1.5, 3][(seed >> 3) % 3], smile: (seed >> 5) % 2 == 0, iris: ['#4a2c17', '#5b3a1c', '#3d2a20', '#2f5b57', '#4a6a3a'][(seed >> 4) % 5], boots: BOOTS[(seed >> 7) % BOOTS.length] });
 
-const JOINTS = BONES.map(([name]) => name);
+const JOINTS = BONES.map(([name]) => name).filter((name) => name != 'lids');
 
 export class Player {
   constructor(look, kit, number, keeper) {
@@ -259,15 +308,20 @@ export class Player {
     });
     this.body.castShadow = true;
     this.body.receiveShadow = false;
-    this.target = Object.fromEntries(JOINTS.map((name) => [name, [0, 0, 0]]));
     this.keeper = keeper;
     this.face = 0;
-    this.seed = look.seed;
+    this.seed = look.seed % 97;
+    this.blend = new Blend();
+    this.cycle = (this.seed * 0.137) % 1;
+    this.speed = 0;
+    this.local = [0, 1];
+    this.bank = 0;
+    this.push = 0;
+    this.gaze = 0;
+    this.move = null;
     this.dress(look, kit, number);
-    this.crouch = 0;
-    this.lift = 0;
-    this.bones.head.scale.setScalar(1.18);
-    [this.bones.shinL, this.bones.shinR].forEach((bone) => bone.scale.setScalar(1.08));
+    this.bones.head.scale.setScalar(1.12);
+    this.bones.lids.scale.setScalar(0.01);
   }
 
   dress(look, kit, number) {
@@ -279,202 +333,53 @@ export class Player {
     [this.body, this.ink].forEach((mesh) => (on ? mesh.layers.enable(1) : mesh.layers.disable(1)));
   }
 
-  set(name, x, y = 0, z = 0) {
-    const target = this.target[name];
-    target[0] = x;
-    target[1] = y;
-    target[2] = z;
+  follow(state, dt) {
+    const { act, stun } = state;
+    if (stun > 0 && !(this.move && this.move.k == 'fall')) this.move = { k: 'fall', t: 0 };
+    else if (act && act !== this.acted) {
+      const { k, w = 0.07, shot, t = 0 } = act;
+      this.acted = act;
+      this.move = { k, t: Math.min(t, 0.06), w: Math.max(w, 0.05), shot: !!shot, left: this.seed % 5 < 1, high: clamp(0.35 + (state.ballZ || 0.6) * 0.5, 0.45, 1.25) };
+      if (k == 'dive') this.move.side = Math.sign(Math.cos(this.face) * act.dx - Math.sin(this.face) * act.dy) || 1;
+    }
+    const { move } = this;
+    if (!move) return;
+    move.t += dt;
+    if (move.k == 'fall') { if (stun < LENGTH.rise * 0.6 || !(stun > 0)) this.move = { k: 'rise', t: 0 }; return; }
+    const done = (move.w && move.k != 'slide' && move.k != 'dive' && move.k != 'head' ? move.w : 0) + LENGTH[move.k];
+    if (move.t > done) this.move = null;
   }
 
   pose(state, dt, now) {
-    const { speed, phase, act, stun, cheer, hold } = state;
-    const breath = Math.sin(now * 2.2 + this.seed);
-    JOINTS.forEach((name) => this.set(name, 0));
-    let snap = 14, lift = 0, crouch = 0, roll = 0, pitch = 0;
-    const run = clamp((speed - 0.6) / 7, 0, 1), swing = Math.sin(phase), other = Math.cos(phase);
-    if (run > 0) {
-      const reach = lerp(0.35, 1.05, run);
-      this.set('legL', -swing * reach - 0.12);
-      this.set('legR', swing * reach - 0.12);
-      this.set('shinL', 0.25 + clamp(-other, 0, 1) * 1.5 * run + 0.15);
-      this.set('shinR', 0.25 + clamp(other, 0, 1) * 1.5 * run + 0.15);
-      this.set('armL', swing * reach * 0.95, 0, 0.18);
-      this.set('armR', -swing * reach * 0.95, 0, -0.18);
-      this.set('foreL', -1.25 * run - 0.2);
-      this.set('foreR', -1.25 * run - 0.2);
-      this.set('spine', 0.1 + run * 0.2, swing * 0.16, 0);
-      this.set('head', -0.1 - run * 0.14, -swing * 0.12, 0);
-      lift = Math.abs(other) * 0.13 * run;
-      snap = 26;
-    } else if (this.keeper) {
-      crouch = 0.24 + breath * 0.02;
-      this.set('legL', -0.62, 0, 0.22);
-      this.set('legR', -0.62, 0, -0.22);
-      this.set('shinL', 0.95);
-      this.set('shinR', 0.95);
-      this.set('armL', -0.5, 0, 0.75);
-      this.set('armR', -0.5, 0, -0.75);
-      this.set('foreL', -0.8);
-      this.set('foreR', -0.8);
-      this.set('spine', 0.3);
-      this.set('head', -0.25);
-    } else {
-      crouch = 0.05;
-      this.set('legL', -0.16, 0, 0.1);
-      this.set('legR', 0.1, 0, -0.1);
-      this.set('shinL', 0.24);
-      this.set('shinR', 0.2);
-      this.set('armL', 0.05, 0, 0.24 + breath * 0.03);
-      this.set('armR', 0.05, 0, -0.24 - breath * 0.03);
-      this.set('foreL', -0.35);
-      this.set('foreR', -0.35);
-      this.set('spine', 0.06 + breath * 0.025);
-      this.set('head', 0, Math.sin(now * 0.6 + this.seed) * 0.35, 0);
-    }
-    if (stun > 0) {
-      pitch = -1.45;
-      lift = 0.42;
-      snap = 12;
-      this.set('armL', -0.4, 0, 1.3);
-      this.set('armR', -0.4, 0, -1.3);
-      this.set('legL', -0.3, 0, 0.25);
-      this.set('legR', -0.9, 0, -0.1);
-      this.set('shinR', 1.2);
-    } else if (cheer) {
-      const jump = Math.abs(Math.sin(now * 6 + this.seed));
-      lift = calm ? 0 : jump * 0.95;
-      snap = 18;
-      this.set('armL', -2.75 + jump * 0.3, 0, 0.35);
-      this.set('armR', -2.75 + jump * 0.3, 0, -0.35);
-      this.set('foreL', -0.3);
-      this.set('foreR', -0.3);
-      this.set('legL', -0.2 - jump * 0.5, 0, 0.12);
-      this.set('legR', 0.1 + jump * 0.2, 0, -0.12);
-      this.set('shinL', jump);
-      this.set('shinR', jump * 0.8);
-      this.set('spine', -0.12);
-      this.set('head', -0.3);
-    } else if (act) {
-      const progress = act.t / act.d;
-      snap = 30;
-      if (act.k == 'kick') {
-        const windup = act.w || 0.07;
-        if (act.t < windup) {
-          this.set('legR', 1.15);
-          this.set('shinR', 1.5);
-          this.set('legL', -0.2);
-          this.set('spine', 0.05, -0.45, 0);
-          this.set('armL', -0.9, 0, 0.7);
-          this.set('armR', 0.7, 0, -0.5);
-          snap = 60;
-        } else {
-          const follow = clamp(1 - (act.t - windup) / 0.3, 0, 1), power = act.shot ? 1.75 : 1.15;
-          this.set('legR', -power * follow);
-          this.set('shinR', 0.15);
-          this.set('legL', 0.15);
-          this.set('spine', -0.22 * follow, 0.5 * follow, 0);
-          this.set('armL', 0.7 * follow, 0, 0.9);
-          this.set('armR', -0.8 * follow, 0, -0.6);
-          lift = act.shot ? 0.3 * follow : 0;
-          snap = 45;
-        }
-      } else if (act.k == 'slide') {
-        const down = Math.min(1, progress * 6) * clamp((1 - progress) * 4, 0, 1);
-        pitch = -1.05 * down;
-        crouch = 0.95 * down;
-        this.set('legR', -0.72 * down);
-        this.set('shinR', 0.05);
-        this.set('legL', -0.5 * down, 0, 0.2);
-        this.set('shinL', 1.7 * down);
-        this.set('armL', 0.7, 0, 1);
-        this.set('armR', -0.6, 0, -1.1);
-        this.set('spine', 0.35 * down);
-      } else if (act.k == 'head') {
-        const up = Math.sin(Math.PI * progress);
-        lift = up * 2.1;
-        this.set('spine', lerp(-0.4, 0.5, progress));
-        this.set('head', lerp(-0.3, 0.55, progress));
-        this.set('armL', -0.6, 0, 1.1);
-        this.set('armR', -0.6, 0, -1.1);
-        this.set('legL', 0.3);
-        this.set('legR', 0.1);
-        this.set('shinL', 1.2 * up);
-        this.set('shinR', 0.9 * up);
-      } else if (act.k == 'throw') {
-        const thrown = act.t > (act.w || 0.1);
-        this.set('armL', thrown ? -1.5 : -2.9, 0, 0.12);
-        this.set('armR', thrown ? -1.5 : -2.9, 0, -0.12);
-        this.set('foreL', thrown ? -0.1 : -0.9);
-        this.set('foreR', thrown ? -0.1 : -0.9);
-        this.set('spine', thrown ? 0.35 : -0.25);
-      } else if (act.k == 'dive') {
-        const fly = act.t < 0.12 ? act.t / 0.12 : act.t < 0.62 ? 1 : clamp(1 - (act.t - 0.62) / 0.25, 0, 1);
-        const side = Math.sign(Math.sin(this.face) * act.dy - Math.cos(this.face) * act.dx) || 1;
-        const flat = Math.sin(this.face) * -act.dy + Math.cos(this.face) * act.dx;
-        roll = (Math.abs(flat) > 0.2 ? -Math.sign(flat) : side) * 1.35 * fly;
-        lift = Math.sin(Math.PI * Math.min(1, act.t / 0.45)) * 1.5 + 0.35 * fly;
-        this.set('armL', -2.95, 0, 0.15);
-        this.set('armR', -2.95, 0, -0.15);
-        this.set('legL', -0.2, 0, 0.2);
-        this.set('legR', 0.25);
-        this.set('shinL', 0.9);
+    const speed = state.speed / 1.2;
+    this.speed = dt > 0 ? lerp(this.speed, speed, 1 - Math.exp(-dt * 12)) : speed;
+    this.cycle += (this.speed / strideOf(this.speed)) * dt;
+    if (state.velocity && speed > 0.3) {
+      const { x, y } = state.velocity, c = Math.cos(this.face), s = Math.sin(this.face), size = Math.hypot(x, y) || 1;
+      const side = (x * c - y * s) / size, ahead = (x * s + y * c) / size, ease = dt > 0 ? 1 - Math.exp(-dt * 10) : 1;
+      this.local = [lerp(this.local[0], side, ease), lerp(this.local[1], ahead, ease)];
+      if (dt > 0) {
+        const last = this.heading || state.velocity, turned = (last.x * y - last.y * x) / (size * (Math.hypot(last.x, last.y) || 1));
+        this.bank = lerp(this.bank, clamp((-turned / dt) * speed * 0.035, -1, 1), 1 - Math.exp(-dt * 7));
+        this.push = lerp(this.push, clamp((size - Math.hypot(last.x, last.y)) / dt / 14, -1, 1), 1 - Math.exp(-dt * 8));
+        this.heading = { x, y };
       }
-    } else if (state.stance) {
-      snap = 16;
-      if (state.stance == 'juggle') {
-        const kick = state.beat, right = state.side > 0, up = kick < 0.24 ? Math.sin((kick / 0.24) * Math.PI) : 0;
-        this.set(right ? 'legR' : 'legL', -0.15 - up * 0.95, 0, right ? -0.08 : 0.08);
-        this.set(right ? 'shinR' : 'shinL', 0.25 + (1 - up) * 0.15);
-        this.set(right ? 'legL' : 'legR', 0.02, 0, right ? 0.1 : -0.1);
-        this.set('armL', -0.25, 0, 0.62 + up * 0.25);
-        this.set('armR', -0.25, 0, -0.62 - up * 0.25);
-        this.set('spine', 0.08, (right ? -1 : 1) * up * 0.15, 0);
-        this.set('head', state.look, 0, 0);
-        crouch = 0.05 + up * 0.03;
-        snap = 24;
-      } else if (state.stance == 'boot') {
-        this.set('legR', -0.78, 0, -0.1);
-        this.set('shinR', 0.72);
-        this.set('legL', 0.04, 0, 0.1);
-        this.set('armL', 0.35, 0, 0.75);
-        this.set('foreL', -1.5, 0, -1.1);
-        this.set('armR', 0.15, 0, -0.3);
-        this.set('spine', -0.02 + breath * 0.02, 0.12, 0);
-        this.set('head', -0.06, -0.1, 0.04);
-      } else {
-        this.set('armL', -0.72, 0, 0.12 + breath * 0.02);
-        this.set('armR', -0.72, 0, -0.12 - breath * 0.02);
-        this.set('foreL', -1.15, 0, -1.25);
-        this.set('foreR', -1.25, 0, 1.25);
-        this.set('legL', -0.04, 0, 0.16);
-        this.set('legR', -0.04, 0, -0.16);
-        this.set('spine', -0.05 + breath * 0.02);
-        this.set('head', 0.04, Math.sin(now * 0.5 + this.seed) * 0.18, 0);
-      }
-    } else if (hold) {
-      this.set('armL', -2.9, 0, 0.12);
-      this.set('armR', -2.9, 0, -0.12);
-      this.set('foreL', -0.8);
-      this.set('foreR', -0.8);
-    } else if (state.carry) {
-      this.set('armL', -0.95, 0, -0.25);
-      this.set('armR', -0.95, 0, 0.25);
-      this.set('foreL', -0.75);
-      this.set('foreR', -0.75);
-    }
-    const ease = dt > 0 ? 1 - Math.exp(-dt * snap) : 1;
-    JOINTS.forEach((name) => {
-      const { rotation } = this.bones[name], [x, y, z] = this.target[name];
-      rotation.x = lerp(rotation.x, x, ease);
-      rotation.y = lerp(rotation.y, y, ease);
-      rotation.z = lerp(rotation.z, z, ease);
-    });
-    this.crouch = lerp(this.crouch, crouch, ease);
-    this.lift = lerp(this.lift, lift, Math.max(ease, 0.35));
-    this.bones.hips.position.y = 1.55 - this.crouch;
-    this.tilt.position.y = this.lift;
-    this.tilt.rotation.x = lerp(this.tilt.rotation.x, pitch, ease);
-    this.tilt.rotation.z = lerp(this.tilt.rotation.z, roll, ease);
+    } else { this.bank *= Math.exp(-dt * 6); this.push *= Math.exp(-dt * 6); }
+    this.follow(state, dt);
+    this.gaze = lerp(this.gaze, state.gaze || 0, dt > 0 ? 1 - Math.exp(-dt * 7) : 1);
+    const { move } = this;
+    const target = compose({ ...state, now, speed: this.speed, cycle: this.cycle, local: this.local, bank: this.bank, push: this.push, gaze: this.gaze, seed: this.seed, keeper: this.keeper, move: state.cock != null ? { k: 'kick', t: 0.12 * lerp(0.2, 0.65, state.cock), w: 0.12, shot: true, left: this.seed % 5 < 1 } : move });
+    const label = state.cock != null ? 'cock' : move && !state.cheer ? move.k : state.cheer ? 'cheer' : state.stance ? `${state.stance}${state.stance == 'juggle' ? state.side : ''}` : state.hold ? 'hold' : state.carry ? 'carry' : 'move';
+    this.wear(this.blend.apply(target, label, dt), now);
+  }
+
+  wear(pose, now) {
+    JOINTS.forEach((name) => this.bones[name].rotation.set(pose[`${name}x`], pose[`${name}y`], pose[`${name}z`]));
+    this.bones.hips.position.set(pose.hipX, LEG.hip + pose.hipY, pose.hipZ);
+    this.tilt.position.y = pose.rootY;
+    this.tilt.rotation.set(pose.rootP, 0, pose.rootR);
+    const blink = (now * 0.31 + this.seed * 0.173) % 1;
+    this.bones.lids.scale.setScalar(blink < 0.035 ? 1 : 0.01);
   }
 
   turn(x, y, dt) {
@@ -507,8 +412,8 @@ export function makeBall() {
     ctx.fillRect(0, 119, 256, 9);
   });
   const ball = new T.Group();
-  const skin = new T.Mesh(new T.SphereGeometry(0.62, 20, 14), toon({ map, rimPower: 0.2 }));
-  const ink = new T.Mesh(new T.SphereGeometry(0.69, 16, 12), new T.MeshBasicMaterial({ color: '#1b1220', side: T.BackSide }));
+  const skin = new T.Mesh(new T.SphereGeometry(0.5, 20, 14), toon({ map, rimPower: 0.2 }));
+  const ink = new T.Mesh(new T.SphereGeometry(0.565, 16, 12), new T.MeshBasicMaterial({ color: '#1b1220', side: T.BackSide }));
   skin.castShadow = true;
   ball.add(skin, ink);
   [skin, ink].forEach((mesh) => mesh.layers.enable(1));
@@ -516,4 +421,4 @@ export function makeBall() {
   return ball;
 }
 
-export const ballHeight = (z) => 0.62 + z * LIFT;
+export const ballHeight = (z) => 0.5 + z * LIFT;

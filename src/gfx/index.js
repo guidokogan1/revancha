@@ -182,19 +182,29 @@ class Engine {
     this.renderer.shadowMap.needsUpdate = true;
   }
 
-  act(match, people, dt, now) {
-    const { ball } = match;
+  act(match, people, clock, now) {
+    const { ball } = match, frozen = match.deciding && !match.demo, dt = frozen ? 0 : clock;
     people.forEach((person) => {
       const actor = this.actors.get(person);
       actor.group.visible = !person.out;
       if (person.out) return;
       actor.group.position.set(person.x, 0, person.y);
-      const { act } = person;
-      if (act && act.k == 'slide') actor.turn(act.dx, act.dy, dt * 3);
+      const { act } = person, aiming = frozen && person === match.ctrl && match.aim && match.aim.on;
+      if (frozen && !aiming && !this.fresh && actor.posed) { actor.posed = true; return; }
+      if (aiming) actor.turn(W - person.x, match.aim.y - person.y, clock);
+      else if (act && act.k == 'slide') actor.turn(act.dx, act.dy, dt * 3);
       else if (act && act.k == 'dive') actor.turn(person.t ? -1 : 1, 0, dt * 2);
       else actor.turn(person.fx, person.fy, dt);
-      const speed = Math.hypot(person.vx || 0, person.vy || 0);
-      actor.pose({ speed: match.deciding ? 0 : speed, phase: person.ph || 0, act: person.act, stun: person.stun, cheer: match.cele > 0 && person.t === match.celeTeam && !person.ref, hold: person.set == 'throw', carry: person.gk && ball.owner === person }, dt, now);
+      const vx = person.vx || 0, vy = person.vy || 0, dx = ball.x - person.x, dy = ball.y - person.y, near = Math.hypot(dx, dy);
+      const wanted = Math.atan2(dx, dy) - actor.face, gaze = near < 1.6 ? 0 : clamp(Math.atan2(Math.sin(wanted), Math.cos(wanted)), -1.25, 1.25);
+      const party = match.cele > 0 && !person.ref;
+      actor.pose({
+        speed: Math.hypot(vx, vy), velocity: { x: vx, y: vy }, act: person.act, stun: person.stun, ballZ: ball.z,
+        gaze: Math.abs(wanted) > 9 ? 0 : gaze, nod: near < 1.6 && ball.owner === person ? 0.28 : 0, alert: person.ref ? 0.1 : clamp(1.25 - near / 34, 0.15, 1),
+        cheer: party && person.t === match.celeTeam && !(match.cele > 2.05 && person === ball.lock), lead: person === ball.lock, mood: party && person.t !== match.celeTeam ? 'sad' : '',
+        hold: person.set == 'throw', carry: person.gk && ball.owner === person, cock: aiming ? match.aimPower() : null,
+      }, aiming ? clock : dt, now);
+      actor.posed = true;
     });
     const speed = Math.hypot(ball.vx, ball.vy), keeper = ball.owner && ball.owner.gk;
     const height = keeper ? 2.5 : ballHeight(ball.z);
@@ -306,14 +316,14 @@ class Engine {
     this.place.near.visible = false;
     const portrait = this.height > this.width, period = 0.92, turn = calm ? 0 : now / period, beat = turn % 1, side = Math.floor(turn) % 2 ? 1 : -1;
     const spots = duel ? [[48.6, 30, 0.95], [55.4, 30, -0.95]] : [[52, 30, -0.12], [46.6, 26.4, 0.3], [57.6, 26, -0.42]];
-    const height = calm ? 0.62 : 1.05 + 4 * 2 * beat * (1 - beat);
+    const height = calm ? 0.5 : 1.28 + 4 * 1.9 * beat * (1 - beat);
     scene.cast.forEach((person, i) => {
       const actor = this.actors.get(person), [x, z, face] = spots[i];
       actor.group.position.set(x, 0, z);
       actor.face = face;
       actor.group.rotation.y = face;
       const stance = duel ? (i ? 'arms' : 'boot') : i ? 'arms' : calm ? 'boot' : 'juggle';
-      actor.pose({ speed: 0, phase: 0, stance, beat, side, look: clamp(0.35 - height * 0.12, -0.3, 0.25) }, dt, now);
+      actor.pose({ speed: 0, stance, beat, side, top: 1 / 1.2, look: clamp(0.35 - height * 0.12, -0.3, 0.25) }, dt, now);
     });
     const [hx, hz, hf] = spots[0];
     if (duel || calm) this.ball.position.set(hx + Math.sin(hf) * 1.35 - Math.cos(hf) * 0.35, 0.62, hz + Math.cos(hf) * 1.35 + Math.sin(hf) * 0.35);
@@ -431,6 +441,7 @@ class Engine {
     const scene = new T.Scene(), sun = new T.DirectionalLight('#fff1dc', 3), fill = new T.HemisphereLight('#c9d4ff', '#c98a5a', 1.7);
     sun.position.set(-3, 5, 6);
     actor.face = options.face ?? 0.32;
+    actor.seed = look.seed % 97;
     actor.group.rotation.y = actor.face;
     actor.pose({ speed: 0, phase: 0 }, 0, look.seed % 7);
     if (options.full) actor.pose({ speed: 0, phase: 0, cheer: options.cheer }, 0, 0.26);

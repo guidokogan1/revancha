@@ -1,0 +1,330 @@
+import { Euler, Matrix4 } from 'three';
+import { clamp, lerp, calm } from './core.js';
+
+const aim = new Matrix4(), part = new Matrix4(), angles = new Euler();
+
+export const LEG = { hip: 1.78, out: 0.24, thigh: 0.82, shin: 0.78, ankle: 0.18, toe: 0.34 };
+export const CHANNELS = ['rootY', 'rootP', 'rootR', 'hipX', 'hipY', 'hipZ',
+  ...['hips', 'spine', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'].flatMap((name) => [`${name}x`, `${name}y`, `${name}z`])];
+const TAU = Math.PI * 2;
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const wrap = (v) => v - Math.floor(v);
+const blank = () => Object.fromEntries(CHANNELS.map((key) => [key, 0]));
+
+export function curve(keys, t) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    if (t > keys[i][0]) continue;
+    const [t0, a] = keys[i - 1], [t1, b] = keys[i], span = t1 - t0, f = (t - t0) / span;
+    const before = keys[i - 2], after = keys[i + 1];
+    const slope = (p, q, r) => (!p || !r || (q[1] - p[1]) * (r[1] - q[1]) <= 0 ? 0 : (r[1] - p[1]) / (r[0] - p[0]));
+    const m0 = slope(before, keys[i - 1], keys[i]) * span, m1 = slope(keys[i - 1], keys[i], after) * span;
+    const f2 = f * f, f3 = f2 * f;
+    return (2 * f3 - 3 * f2 + 1) * a + (f3 - 2 * f2 + f) * m0 + (3 * f2 - 2 * f3) * b + (f3 - f2) * m1;
+  }
+  return keys[keys.length - 1][1];
+}
+
+function track(frames) {
+  const keys = {};
+  frames.forEach(([t, pose]) => Object.entries(pose).forEach(([name, value]) => (keys[name] = keys[name] || []).push([t, value])));
+  return (t, out, scale = 1) => { Object.entries(keys).forEach(([name, list]) => { out[name] = curve(list, t) * scale; }); };
+}
+
+export function solveLeg(out, side, target, pitch, bend = 0) {
+  const s = side > 0 ? 'L' : 'R', { hip, out: apart, thigh, shin } = LEG;
+  let x = target[0] - out.hipX, y = target[1] - (hip + out.hipY), z = target[2] - out.hipZ;
+  const turn = (a, b, angle) => { const c = Math.cos(angle), n = Math.sin(angle); return [a * c + b * n, b * c - a * n]; };
+  [y, z] = turn(y, z, out.hipsx);
+  [z, x] = turn(z, x, out.hipsy);
+  [x, y] = turn(x, y, out.hipsz);
+  x -= side * apart;
+  const full = thigh + shin, reach = clamp(Math.hypot(x, y, z), 0.5, full * 0.992), length = Math.hypot(x, y, z) || 1;
+  const sway = Math.asin(clamp(x / length, -0.95, 0.95)), swing = Math.atan2(-z, -y);
+  const fold = Math.acos(clamp((thigh * thigh + reach * reach - shin * shin) / (2 * thigh * reach), -1, 1));
+  const knee = Math.PI - Math.acos(clamp((thigh * thigh + shin * shin - reach * reach) / (2 * thigh * shin), -1, 1));
+  aim.makeRotationX(swing).multiply(part.makeRotationZ(sway)).multiply(part.makeRotationY(side * bend)).multiply(part.makeRotationX(-fold));
+  angles.setFromRotationMatrix(aim, 'XYZ');
+  out[`leg${s}x`] = angles.x;
+  out[`leg${s}y`] = angles.y;
+  out[`leg${s}z`] = angles.z;
+  out[`shin${s}x`] = knee;
+  out[`foot${s}x`] = clamp(pitch - (out.hipsx + swing - fold + knee), -0.75, 1.15);
+  out[`foot${s}z`] = -sway * 0.7;
+}
+
+function step(u, gait, ahead, side) {
+  const { duty, cycle, lift, dir, run } = gait, half = (duty * cycle) / 2, centre = -half * 0.16 * run;
+  let along, height, pitch;
+  if (u < duty) {
+    const t = u / duty;
+    along = half - 2 * half * t;
+    pitch = curve([[0, lerp(-0.32, -0.08, run)], [0.16, 0], [lerp(0.6, 0.42, run), 0], [1, lerp(0.7, 0.95, run)]], t);
+    height = LEG.ankle + Math.sin(Math.max(pitch, 0)) * LEG.toe + Math.max(-pitch, 0) * 0.12;
+    along += (1 - Math.cos(Math.max(pitch, 0))) * LEG.toe;
+  } else {
+    const t = (u - duty) / (1 - duty), t2 = t * t, t3 = t2 * t, pull = -cycle * (1 - duty) * 0.42;
+    const from = -half + (1 - Math.cos(lerp(0.7, 0.95, run))) * LEG.toe;
+    along = (2 * t3 - 3 * t2 + 1) * from + (t3 - 2 * t2 + t) * pull + (3 * t2 - 2 * t3) * half + (t3 - t2) * pull;
+    const start = LEG.ankle + Math.sin(lerp(0.7, 0.95, run)) * LEG.toe, end = LEG.ankle + lerp(0.04, 0.01, run);
+    height = lerp(start, end, smooth(0, 1, t)) + lift * Math.sin(Math.PI * t ** 0.78) ** 1.25;
+    pitch = curve([[0, lerp(0.7, 0.95, run)], [0.22, lerp(0.75, 1.5, run)], [0.55, lerp(0.05, 0.55, run)], [0.85, lerp(-0.32, -0.2, run)], [1, lerp(-0.32, -0.08, run)]], t);
+  }
+  along += centre;
+  const width = lerp(0.22, 0.11, run);
+  return { at: [side * width + dir[0] * along, height, dir[1] * along + ahead], pitch: pitch * dir[1] };
+}
+
+function locomotion(out, state, idle) {
+  const { speed, cycle: turn, local, keeper } = state;
+  const moving = smooth(0.35, 1.5, speed), run = smooth(1.8, 5.2, speed), sprint = smooth(4.6, 7.6, speed);
+  const duty = lerp(lerp(0.62, 0.4, run), 0.3, sprint), cycle = strideOf(speed);
+  const gait = { duty, cycle, lift: lerp(lerp(0.12, 0.62, run), 0.98, sprint), dir: local, run };
+  const left = wrap(turn), right = wrap(turn + 0.5), mid = Math.cos(2 * TAU * (left - duty / 2));
+  const beat = Math.cos(TAU * (left - 0.93)), forward = Math.max(local[1], 0), crab = Math.abs(local[0]);
+  const go = blank();
+  go.hipY = lerp(-0.07 + mid * 0.03, -0.13 - mid * lerp(0.07, 0.1, sprint), run) - crab * 0.1;
+  go.hipsx = run * 0.09 * local[1];
+  go.hipsy = -beat * lerp(0.1, 0.24, run) * forward;
+  go.hipsz = Math.sin(TAU * (left - duty / 2)) * lerp(0.05, 0.04, run);
+  go.spinex = lerp(0.04, lerp(0.17, 0.27, sprint), run) * (0.35 + 0.65 * forward) + mid * 0.03 * run;
+  go.spiney = beat * lerp(0.18, 0.42, run) * forward;
+  go.spinez = -go.hipsz * 1.2;
+  go.headx = -(go.hipsx + go.spinex) * 0.8;
+  go.heady = -(go.hipsy + go.spiney) * 0.9;
+  const amp = lerp(lerp(0.34, 0.72, run), 0.98, sprint) * (0.4 + 0.6 * forward), elbow = lerp(0.32, 1.52, run);
+  [['L', 1, beat], ['R', -1, -beat]].forEach(([s, side, pull]) => {
+    go[`arm${s}x`] = pull * amp + 0.08 * run;
+    go[`arm${s}y`] = side * Math.max(-pull, 0) * 0.32 * run;
+    go[`arm${s}z`] = side * lerp(0.12, 0.2, run) + side * crab * 0.35;
+    go[`fore${s}x`] = -elbow - Math.max(-pull, 0) * 0.42 * run + Math.max(pull, 0) * 0.28 * run;
+    go[`fore${s}z`] = -side * 0.22 * run;
+  });
+  if (keeper) { ['armL', 'armR', 'foreL', 'foreR'].forEach((name) => ['x', 'y', 'z'].forEach((axis) => { go[name + axis] = lerp(go[name + axis], idle[name + axis], 0.75 * (1 - sprint)); })); }
+  CHANNELS.forEach((key) => { out[key] = lerp(idle[key], go[key], moving); });
+  out.hipZ += clamp(state.push || 0, -1, 1) * 0.12;
+  out.hipsx += clamp(state.push || 0, -1, 1) * 0.12;
+  out.hipX += clamp(state.bank || 0, -1, 1) * 0.16;
+  out.spinez -= clamp(state.bank || 0, -1, 1) * 0.24;
+  out.headz = clamp(state.bank || 0, -1, 1) * 0.16;
+  [[1, left], [-1, right]].forEach(([side, u]) => {
+    const { at, pitch } = step(u, gait, 0, side), rest = side > 0 ? idle.feet[0] : idle.feet[1];
+    solveLeg(out, side, at.map((v, i) => lerp(rest[i], v, moving)), lerp(rest[3] || 0, pitch, moving), lerp(rest[4] ?? 0.16, 0.03, moving));
+  });
+}
+
+export const strideOf = (speed) => clamp(1.5 + speed * 0.58, 1.6, 5.9);
+
+function standing(state) {
+  const { now, seed, keeper, alert = 0, mood } = state, out = blank();
+  const breath = calm ? 0 : Math.sin(now * 1.9 + seed), shift = calm ? 0.4 : Math.sin(now * 0.55 + seed * 1.7);
+  if (keeper) {
+    const bounce = calm ? 0 : Math.max(0, Math.sin(now * 5 + seed)) * 0.05 * alert;
+    Object.assign(out, { hipY: -0.24 - alert * 0.1 + bounce, hipZ: -0.16, hipX: shift * 0.05, hipsx: 0.3, spinex: 0.22 + breath * 0.02, headx: -0.42,
+      armLx: -0.42, armLz: 0.5, foreLx: -1.05, foreLz: 0.1, armRx: -0.42, armRz: -0.5, foreRx: -1.05, foreRz: -0.1 });
+    out.feet = [[0.5, LEG.ankle, 0.02, 0, 0.3], [-0.5, LEG.ankle, 0.02, 0, 0.3]];
+    return out;
+  }
+  if (mood == 'sad') {
+    const hips = seed % 3 < 1.5;
+    Object.assign(out, { hipY: -0.05, hipX: 0.05, spinex: 0.2 + breath * 0.02, headx: 0.42, heady: shift * 0.2 });
+    if (hips) Object.assign(out, { armLx: 0.35, armLz: 0.82, foreLx: -1.1, foreLz: -1.25, armRx: 0.35, armRz: -0.82, foreRx: -1.1, foreRz: 1.25 });
+    else Object.assign(out, { armLx: -2.35, armLz: 0.75, foreLx: -1.5, foreLz: -0.9, armRx: -2.35, armRz: -0.75, foreRx: -1.5, foreRz: 0.9 });
+    out.feet = [[0.3, LEG.ankle, 0.04, 0, 0.2], [-0.28, LEG.ankle, -0.05, 0, 0.2]];
+    return out;
+  }
+  Object.assign(out, {
+    hipY: lerp(-0.045, -0.2, alert) + Math.abs(shift) * -0.01, hipX: shift * lerp(0.09, 0.05, alert), hipZ: -alert * 0.1, hipsz: shift * 0.05, hipsx: alert * 0.16, hipsy: 0.08,
+    spinex: lerp(0.02, 0.2, alert) + breath * 0.02, spinez: -shift * 0.07, spiney: -0.06, headx: -alert * 0.3 + breath * 0.01, headz: shift * 0.03,
+    armLx: lerp(0.06, 0.02, alert), armLz: lerp(0.13, 0.32, alert) + breath * 0.015, foreLx: lerp(-0.28, -0.95, alert), foreLz: -0.08,
+    armRx: lerp(0.0, -0.1, alert), armRz: lerp(-0.13, -0.32, alert) - breath * 0.015, foreRx: lerp(-0.34, -1.05, alert), foreRz: 0.08,
+  });
+  out.feet = [[lerp(0.24, 0.38, alert), LEG.ankle, 0.1, 0, 0.24], [lerp(-0.24, -0.38, alert), LEG.ankle, -0.12, 0, 0.3]];
+  return out;
+}
+
+const SHOT = track([
+  [-1, { legRx: 0.5, shinRx: 0.7, footRx: 0.3, spiney: -0.2, hipsy: -0.15, spinex: 0.1, hipsx: 0, armLx: -0.3, armLz: 0.7, foreLx: -0.6, armRx: 0.4, armRz: -0.4, foreRx: -0.8, hipY: -0.12, headx: 0.1, legRy: 0, legRz: -0.1, rootY: 0, spinez: 0 }],
+  [-0.35, { legRx: 0.95, shinRx: 1.75, footRx: 0.75, spiney: -0.42, hipsy: -0.42, spinex: -0.12, hipsx: 0.05, armLx: -0.55, armLz: 1.35, foreLx: -0.5, armRx: 0.75, armRz: -0.55, foreRx: -0.7, hipY: -0.2, headx: 0.32, legRz: -0.18, spinez: 0.1 }],
+  [0, { legRx: -0.3, shinRx: 0.72, footRx: 0.8, spiney: 0.12, hipsy: 0.12, spinex: 0.22, hipsx: 0.02, armLx: 0.05, armLz: 1.15, foreLx: -0.5, armRx: 0.35, armRz: -0.7, foreRx: -0.6, hipY: -0.13, headx: 0.3, legRz: -0.14, rootY: 0 }],
+  [0.35, { legRx: -1.05, shinRx: 0.16, footRx: 0.75, spiney: 0.26, hipsy: 0.24, spinex: 0.34, armLx: 0.5, armLz: 0.8, foreLx: -0.8, armRx: -0.1, armRz: -0.85, hipY: -0.03, headx: 0.05, rootY: 0.05 }],
+  [1, { legRx: -1.55, shinRx: 0.22, footRx: 0.5, spiney: 0.36, hipsy: 0.28, spinex: 0.36, hipsx: -0.12, armLx: 0.65, armLz: 0.55, foreLx: -1, armRx: -0.55, armRz: -0.8, foreRx: -0.5, hipY: 0, headx: -0.2, rootY: 0.2 }],
+  [1.8, { legRx: -0.95, shinRx: 0.6, footRx: 0.2, spiney: 0.3, hipsy: 0.2, spinex: 0.25, hipsx: 0, armLx: 0.3, armLz: 0.4, foreLx: -1, armRx: -0.4, armRz: -0.5, foreRx: -0.8, hipY: -0.08, headx: -0.2, rootY: 0 }],
+]);
+const PASS = track([
+  [-1, { legRx: 0.25, legRy: -0.5, shinRx: 0.6, footRx: 0, spiney: -0.1, hipsy: -0.1, spinex: 0.12, armLx: -0.2, armLz: 0.45, foreLx: -0.7, armRx: 0.2, armRz: -0.35, foreRx: -0.7, hipY: -0.12, headx: 0.2 }],
+  [-0.35, { legRx: 0.55, legRy: -1.1, shinRx: 0.95, footRx: -0.15, spiney: -0.22, hipsy: -0.2, spinex: 0.14, armLx: -0.4, armLz: 0.8, foreLx: -0.6, armRx: 0.45, armRz: -0.45, foreRx: -0.8, hipY: -0.18, headx: 0.32 }],
+  [0, { legRx: -0.25, legRy: -1.25, shinRx: 0.42, footRx: -0.2, spiney: 0.05, hipsy: 0.08, spinex: 0.24, armLx: 0.05, armLz: 0.65, foreLx: -0.7, armRx: 0.1, armRz: -0.5, hipY: -0.16, headx: 0.3 }],
+  [0.8, { legRx: -0.82, legRy: -0.95, shinRx: 0.25, footRx: -0.1, spiney: 0.2, hipsy: 0.18, spinex: 0.2, armLx: 0.3, armLz: 0.4, foreLx: -0.8, armRx: -0.25, armRz: -0.4, foreRx: -0.7, hipY: -0.1, headx: -0.05 }],
+  [1.8, { legRx: -0.4, legRy: -0.3, shinRx: 0.5, footRx: 0, spiney: 0.05, hipsy: 0.05, spinex: 0.12, armLx: 0.1, armLz: 0.25, foreLx: -0.8, armRx: 0, armRz: -0.25, hipY: -0.1, headx: -0.1 }],
+]);
+const HEAD = track([
+  [0, { rootY: 0.5, hipY: -0.12, hipsx: -0.05, spinex: -0.28, headx: -0.3, armLx: -0.9, armLz: 0.8, foreLx: -1.1, armRx: -0.9, armRz: -0.8, foreRx: -1.1, legLx: 0.25, shinLx: 0.9, footLx: 0.6, legRx: -0.1, shinRx: 0.5, footRx: 0.6 }],
+  [0.1, { rootY: 1.5, hipsx: -0.1, spinex: -0.35, headx: -0.35, armLx: -0.7, armLz: 1.15, armRx: -0.7, armRz: -1.15, legLx: 0.45, shinLx: 1.25, legRx: 0.35, shinRx: 1.05, hipY: 0 }],
+  [0.19, { rootY: 1.75, hipsx: 0.14, spinex: 0.42, headx: 0.42, armLx: 0.35, armLz: 0.95, foreLx: -0.8, armRx: 0.35, armRz: -0.95, foreRx: -0.8, legLx: -0.45, shinLx: 0.6, legRx: -0.35, shinRx: 0.5 }],
+  [0.42, { rootY: 0.45, hipsx: 0.05, spinex: 0.25, headx: 0, armLx: 0, armLz: 0.9, foreLx: -0.6, armRx: 0, armRz: -0.9, foreRx: -0.6, legLx: -0.25, shinLx: 0.25, footLx: 0.5, legRx: -0.05, shinRx: 0.25, footRx: 0.5, hipY: 0 }],
+  [0.5, { rootY: 0, hipY: -0.12, legLx: -0.4, shinLx: 0.7, footLx: -0.2, legRx: -0.3, shinRx: 0.7, footRx: -0.3 }],
+  [0.6, { hipY: -0.38, hipsx: 0.25, spinex: 0.3, headx: -0.3, armLx: 0.2, armLz: 0.6, armRx: 0.2, armRz: -0.6, legLx: -1.05, shinLx: 1.35, footLx: -0.55, legRx: -0.95, shinRx: 1.4, footRx: -0.6 }],
+  [0.85, { hipY: -0.08, hipsx: 0.05, spinex: 0.1, headx: -0.1, legLx: -0.35, shinLx: 0.5, footLx: -0.2, legRx: -0.2, shinRx: 0.45, footRx: -0.25, armLz: 0.25, armRz: -0.25 }],
+]);
+const SLIDE = track([
+  [0, { hipY: -0.35, hipsx: -0.1, spinex: 0.15, legRx: -0.7, shinRx: 0.3, footRx: -0.1, legLx: 0.1, shinLx: 1.1, footLx: 0.4, armLx: 0.4, armLz: 0.7, foreLx: -0.4, armRx: -0.6, armRz: -0.6, foreRx: -0.8, headx: 0, spinez: 0, legLz: 0.1, legLy: 0, hipZ: 0 }],
+  [0.13, { hipY: -1.34, hipsx: -0.72, spinex: 0.12, legRx: -0.86, shinRx: 0.12, footRx: 0.1, legLx: -0.7, shinLx: 1.95, footLx: 0.7, legLy: 0.75, legLz: 0.25, armLx: 0.95, armLz: 0.75, foreLx: -0.15, armRx: -0.75, armRz: -0.95, foreRx: -0.5, headx: 0.45, spinez: 0.16 }],
+  [0.46, { hipY: -1.38, hipsx: -0.62, spinex: 0.3, legRx: -0.95, shinRx: 0.08, footRx: 0.25, legLx: -0.75, shinLx: 1.95, footLx: 0.7, legLy: 0.75, legLz: 0.25, armLx: 0.8, armLz: 0.7, foreLx: -0.2, armRx: -0.5, armRz: -0.8, headx: 0.3, spinez: 0.12 }],
+  [0.72, { hipY: -0.95, hipsx: 0.1, spinex: 0.45, legRx: -1.55, shinRx: 1.5, footRx: -0.1, legLx: -0.3, shinLx: 1.75, footLx: 0.6, legLy: 0.2, legLz: 0.1, armLx: 0.1, armLz: 0.5, foreLx: -0.5, armRx: -0.9, armRz: -0.3, headx: -0.35, spinez: 0 }],
+  [0.95, { hipY: -0.15, hipsx: 0.08, spinex: 0.2, legRx: -0.5, shinRx: 0.6, footRx: -0.15, legLx: 0.1, shinLx: 0.4, footLx: -0.4, legLy: 0, legLz: 0, armLx: 0, armLz: 0.2, foreLx: -0.8, armRx: 0, armRz: -0.2, headx: -0.2 }],
+]);
+const FALL = track([
+  [0, { hipY: -0.15, hipsx: 0.3, spinex: 0.4, headx: -0.4, armLx: -0.9, armLz: 0.6, foreLx: -0.6, armRx: -1.2, armRz: -0.5, foreRx: -0.6, legLx: 0.35, shinLx: 1, footLx: 0.6, legRx: -0.5, shinRx: 0.9, footRx: 0.3, hipZ: 0, spinez: 0 }],
+  [0.16, { hipY: -0.95, hipsx: 0.95, spinex: 0.15, headx: -0.55, armLx: -1.9, armLz: 0.45, foreLx: -0.6, armRx: -2, armRz: -0.4, foreRx: -0.6, legLx: 0.1, shinLx: 1.1, legRx: -0.3, shinRx: 1.4, footRx: 0.8 }],
+  [0.3, { hipY: -1.42, hipsx: 1.42, spinex: -0.05, headx: -0.45, armLx: -2.5, armLz: 0.7, foreLx: -0.7, armRx: -2.3, armRz: -0.9, foreRx: -1.1, legLx: 0.1, shinLx: 0.7, footLx: 1, legRx: 0.02, shinRx: 0.25, footRx: 1, spinez: 0.1 }],
+  [0.4, { hipY: -1.46, hipsx: 1.46, shinLx: 0.35, spinex: -0.08, headx: -0.3 }],
+  [1, { hipY: -1.46, hipsx: 1.46, spinex: -0.15, headx: -0.4, armLx: -2.2, foreLx: -1.1, armRx: -2.2, foreRx: -1.1, shinLx: 0.2, shinRx: 0.2, legLx: 0.1, legRx: 0.05, spinez: 0 }],
+]);
+const RISE = track([
+  [0, { hipY: -1.46, hipsx: 1.46, spinex: -0.15, headx: -0.4, armLx: -2.2, armLz: 0.7, foreLx: -1.1, armRx: -2.2, armRz: -0.9, foreRx: -1.1, legLx: 0.1, shinLx: 0.2, footLx: 1, legRx: 0.05, shinRx: 0.2, footRx: 1 }],
+  [0.4, { hipY: -0.85, hipsx: 1.15, spinex: 0.2, headx: -0.6, armLx: -1.55, armLz: 0.35, foreLx: -0.1, armRx: -1.55, armRz: -0.35, foreRx: -0.1, legLx: -1.95, shinLx: 2, footLx: 0.1, legRx: -0.75, shinRx: 1.55, footRx: 0.9 }],
+  [0.75, { hipY: -0.55, hipsx: 0.45, spinex: 0.4, headx: -0.5, armLx: -0.6, armLz: 0.3, foreLx: -0.6, armRx: -0.2, armRz: -0.35, foreRx: -0.8, legLx: -1.5, shinLx: 1.45, footLx: -0.35, legRx: -0.2, shinRx: 1.1, footRx: 0.3 }],
+  [1, { hipY: -0.12, hipsx: 0.08, spinex: 0.15, headx: -0.2, armLx: 0, armLz: 0.2, foreLx: -0.6, armRx: 0, armRz: -0.2, foreRx: -0.6, legLx: -0.4, shinLx: 0.55, footLx: -0.2, legRx: 0, shinRx: 0.4, footRx: -0.35 }],
+]);
+const DIVE = track([
+  [0, { rootR: 0.12, rootY: 0, hipY: -0.42, hipsx: 0.15, spinex: 0.2, headx: -0.3, armLx: -1, armLz: 0.6, foreLx: -0.9, armRx: -1, armRz: -0.6, foreRx: -0.9, legLx: -0.95, shinLx: 1.35, footLx: -0.4, legLz: 0.35, legRx: -0.75, shinRx: 1.05, footRx: -0.35, legRz: -0.3, hipX: 0 }],
+  [0.1, { rootR: 0.55, rootY: 0.25, hipY: -0.12, hipsx: 0.05, spinex: 0.05, headx: -0.35, armLx: -2.3, armLz: 0.35, foreLx: -0.4, armRx: -2.3, armRz: -0.35, foreRx: -0.4, legLx: -0.7, shinLx: 1.2, footLx: 0.4, legLz: 0.1, legRx: 0.1, shinRx: 0.15, footRx: 0.8, legRz: -0.05 }],
+  [0.24, { rootR: 1.2, rootY: 1.1, hipY: 0, hipsx: 0, spinex: -0.1, headx: -0.35, armLx: -2.85, armLz: 0.12, foreLx: -0.12, armRx: -2.85, armRz: -0.12, foreRx: -0.12, legLx: -0.55, shinLx: 0.95, footLx: 0.7, legRx: 0.22, shinRx: 0.25, footRx: 0.8 }],
+  [0.44, { rootR: 1.48, rootY: 0.42, spinex: 0.02, headx: -0.25, armLx: -2.8, armRx: -2.75, legLx: -0.4, shinLx: 0.7, legRx: 0.05, shinRx: 0.35 }],
+  [0.66, { rootR: 1.5, rootY: 0.36, spinex: 0.25, headx: 0, armLx: -1.9, foreLx: -0.9, armRx: -1.9, foreRx: -0.9, legLx: -0.7, shinLx: 1.1, legRx: -0.4, shinRx: 0.8 }],
+  [0.88, { rootR: 0.75, rootY: 0.1, hipY: -0.6, hipsx: 0.3, spinex: 0.35, headx: -0.35, armLx: -0.8, armLz: 0.5, foreLx: -0.7, armRx: -0.9, armRz: -0.5, foreRx: -0.7, legLx: -1.2, shinLx: 1.6, footLx: -0.2, legRx: -0.8, shinRx: 1.3, footRx: -0.1 }],
+]);
+const THROW = track([
+  [-1, { armLx: -2.7, armLz: 0.2, foreLx: -1.1, armRx: -2.7, armRz: -0.2, foreRx: -1.1, spinex: -0.1, hipsx: -0.05, headx: 0, hipY: -0.08, hipZ: 0 }],
+  [-0.4, { armLx: -3, foreLx: -1.6, armRx: -3, foreRx: -1.6, spinex: -0.36, hipsx: -0.12, headx: 0.05, hipY: -0.16, hipZ: -0.08 }],
+  [0, { armLx: -2.45, foreLx: -0.45, armRx: -2.45, foreRx: -0.45, spinex: 0.12, hipsx: 0.05, hipY: -0.08, hipZ: 0.08 }],
+  [0.6, { armLx: -1.35, foreLx: -0.15, armRx: -1.35, foreRx: -0.15, spinex: 0.5, hipsx: 0.12, headx: -0.35, hipY: -0.12, hipZ: 0.12 }],
+  [1.8, { armLx: -0.4, foreLx: -0.6, armRx: -0.4, foreRx: -0.6, spinex: 0.15, hipsx: 0, headx: -0.1, hipY: -0.08, hipZ: 0 }],
+]);
+
+export const LENGTH = { kick: 0.42, head: 0.85, slide: 0.95, dive: 1, throw: 0.5, rise: 0.42 };
+const FOLLOW = { shot: 0.2, pass: 0.17, throw: 0.2 };
+
+function planted(out, side, back, state) {
+  const z = clamp(0.16 - state.speed * Math.max(back, 0) - Math.min(back, 0) * state.speed * 0.4, -0.75, 0.7);
+  const heel = clamp((-z - 0.1) * 1.3, 0, 0.8);
+  solveLeg(out, side, [side * 0.26, LEG.ankle + Math.sin(heel) * LEG.toe, z], heel, 0.12);
+}
+
+const JUMP = 0.66;
+function cheering(out, state) {
+  const { now, seed, lead } = state, style = lead ? 3 + (Math.floor(seed) % 2) : Math.floor(seed) % 3;
+  const t = calm ? 0 : wrap(now / JUMP + seed * 0.37), air = clamp((t - 0.3) / 0.52, 0, 1), up = 4 * air * (1 - air), dip = t < 0.3 ? Math.sin((t / 0.3) * Math.PI) : 0;
+  if (style == 4) {
+    Object.assign(out, { hipY: -0.94, hipsx: -0.1, spinex: -0.3, headx: -0.35, armLx: -0.5, armLz: 1.5, foreLx: -0.5, armRx: -0.5, armRz: -1.5, foreRx: -0.5, legLx: -0.25, legLz: 0.14, shinLx: 1.85, footLx: 1.1, legRx: -0.25, legRz: -0.14, shinRx: 1.85, footRx: 1.1 });
+    return;
+  }
+  if (style == 3) {
+    const roar = calm ? 0 : Math.sin(now * 9) * 0.05;
+    Object.assign(out, { hipY: -0.14, spinex: -0.2 + roar * 0.5, headx: -0.3, armLx: -0.15, armLz: 1.75 + roar, foreLx: -0.35, armRx: -0.15, armRz: -1.75 - roar, foreRx: -0.35 });
+    solveLeg(out, 1, [0.42, LEG.ankle, 0.12], 0, 0.3);
+    solveLeg(out, -1, [-0.42, LEG.ankle, -0.1], 0, 0.3);
+    return;
+  }
+  out.rootY = up * 1.05;
+  out.hipY = -0.06 - dip * 0.3;
+  out.hipsx = dip * 0.15;
+  out.spinex = dip * 0.2 - up * 0.16;
+  out.headx = -0.2 - up * 0.2;
+  const one = style == 1;
+  Object.assign(out, { armLx: lerp(-1.7, one ? -0.6 : -2.85, up), armLz: one ? 0.4 : 0.35, foreLx: lerp(-1.5, one ? -1.7 : -0.3, up), armRx: lerp(-1.9, -2.95, up), armRz: -0.3, foreRx: lerp(-1.4, -0.25, up) });
+  if (air > 0 && air < 1) Object.assign(out, { legLx: 0.1 + up * 0.25, shinLx: 0.3 + up * 1.05, footLx: 0.7, legLz: 0.08, legRx: -0.15 - up * 0.35, shinRx: 0.3 + up * 0.7, footRx: 0.7, legRz: -0.08 });
+  else { solveLeg(out, 1, [0.28, LEG.ankle, 0.05], 0, 0.2); solveLeg(out, -1, [-0.28, LEG.ankle, -0.02], 0, 0.2); }
+}
+
+function stance(out, state) {
+  const { now, seed, beat, side } = state, breath = calm ? 0 : Math.sin(now * 1.8 + seed);
+  if (state.stance == 'juggle') {
+    const up = beat < 0.3 ? Math.sin((beat / 0.3) * Math.PI) : 0, ready = beat > 0.72 ? smooth(0.72, 1, beat) : 0;
+    const rest = side > 0 ? -1 : 1, lead = -rest;
+    Object.assign(out, { hipX: rest * 0.17, hipY: -0.1 - ready * 0.03, hipsz: rest * 0.06, spinex: 0.1 + up * 0.05, spinez: -rest * 0.1, spiney: rest * up * 0.14, headx: state.look,
+      armLx: -0.25 - up * 0.1, armLz: 0.72 + up * 0.22, foreLx: -0.7, armRx: -0.25 - up * 0.1, armRz: -0.72 - up * 0.22, foreRx: -0.7 });
+    solveLeg(out, rest, [rest * 0.2, LEG.ankle, 0], 0, 0.14);
+    solveLeg(out, lead, [lead * 0.24, LEG.ankle + 0.08 + up * 0.62, 0.3 + up * 0.42], -up * 0.15 + (1 - up) * 0.25, 0.05);
+    return;
+  }
+  if (state.stance == 'boot') {
+    Object.assign(out, { hipX: 0.12, hipY: -0.07, hipsz: 0.05, hipsy: 0.12, spinex: -0.03 + breath * 0.02, spinez: -0.07, spiney: -0.1, headx: -0.04, heady: 0.02, headz: 0.04,
+      armLx: 0.32, armLz: 0.78, foreLx: -1.1, foreLz: -1.3, armRx: 0.12, armRz: -0.2, foreRx: -0.35, foreRz: 0.1 });
+    solveLeg(out, 1, [0.26, LEG.ankle, -0.02], 0, 0.2);
+    solveLeg(out, -1, [-0.3, state.top + LEG.ankle - 0.03, 0.72], 0.06, 0.12);
+    return;
+  }
+  Object.assign(out, { hipY: -0.04, hipX: Math.sin(now * 0.5 + seed) * 0.03 * (calm ? 0 : 1), spinex: -0.05 + breath * 0.018, headx: 0.02, heady: calm ? 0 : Math.sin(now * 0.43 + seed) * 0.16,
+    armLx: -0.62, armLy: 0.25, armLz: 0.2 + breath * 0.012, foreLx: -1.35, foreLz: -1.2, armRx: -0.72, armRy: -0.25, armRz: -0.2 - breath * 0.012, foreRx: -1.5, foreRz: 1.2 });
+  solveLeg(out, 1, [0.36, LEG.ankle, 0.04], 0, 0.28);
+  solveLeg(out, -1, [-0.36, LEG.ankle, -0.02], 0, 0.28);
+}
+
+function mirror(out) {
+  ['arm', 'fore', 'leg', 'shin', 'foot'].forEach((part) => ['x', 'y', 'z'].forEach((axis) => {
+    const l = `${part}L${axis}`, r = `${part}R${axis}`, flip = axis == 'x' ? 1 : -1;
+    [out[l], out[r]] = [out[r] * flip, out[l] * flip];
+  }));
+  ['rootR', 'hipX', 'hipsy', 'hipsz', 'spiney', 'spinez', 'heady', 'headz'].forEach((key) => { out[key] = -out[key]; });
+}
+
+export function compose(state) {
+  const idle = standing(state), out = blank(), { move } = state;
+  if (move && move.k == 'fall') FALL(move.t, out);
+  else if (move && move.k == 'rise') RISE(move.t / LENGTH.rise, out);
+  else if (state.cheer) cheering(out, state);
+  else if (state.stance) stance(out, state);
+  else if (move && move.k == 'kick') {
+    const { w, t, shot } = move, at = t < w ? t / w - 1 : (t - w) / (shot ? FOLLOW.shot : FOLLOW.pass);
+    (shot ? SHOT : PASS)(at, out);
+    planted(out, 1, t - w, state);
+    if (move.left) mirror(out);
+  } else if (move && move.k == 'throw') {
+    const { w, t } = move;
+    THROW(t < w ? t / w - 1 : (t - w) / FOLLOW.throw, out);
+    solveLeg(out, 1, [0.26, LEG.ankle, 0.34], 0, 0.1);
+    solveLeg(out, -1, [-0.26, LEG.ankle + 0.1, -0.36], 0.32, 0.1);
+  } else if (move && move.k == 'slide') SLIDE(move.t, out);
+  else if (move && move.k == 'head') HEAD(move.t, out);
+  else if (move && move.k == 'dive') {
+    DIVE(move.t, out);
+    out.rootY *= move.high;
+    if (move.side > 0) mirror(out);
+  } else {
+    locomotion(out, state, idle);
+    if (state.hold) Object.assign(out, { armLx: -2.7, armLz: 0.2, foreLx: -1.1, armRx: -2.7, armRz: -0.2, foreRx: -1.1, spinex: -0.05 });
+    else if (state.carry) Object.assign(out, { armLx: -0.75, armLy: 0, armLz: -0.1, foreLx: -1.15, foreLz: -0.25, armRx: -0.75, armRy: 0, armRz: 0.1, foreRx: -1.15, foreRz: 0.25 });
+  }
+  if (!move && !state.stance) {
+    const turn = clamp(state.gaze || 0, -1.25, 1.25);
+    out.spiney += turn * 0.28;
+    out.heady += turn * 0.62;
+    out.headx += clamp(state.nod || 0, -0.4, 0.35);
+  }
+  return out;
+}
+
+export class Blend {
+  constructor() {
+    this.now = null;
+    this.off = {};
+    this.age = 9;
+    this.rate = 14;
+  }
+
+  apply(target, label, dt) {
+    if (!this.now) { this.now = { ...target }; this.label = label; CHANNELS.forEach((key) => { this.off[key] = 0; }); return this.now; }
+    if (label !== this.label) {
+      this.rate = /kick|dive|slide|fall|head/.test(label) ? 30 : 13;
+      CHANNELS.forEach((key) => { this.off[key] = this.now[key] - target[key]; });
+      this.age = 0;
+      this.label = label;
+    }
+    this.age += dt;
+    const x = this.age * this.rate, left = Math.exp(-x) * (1 + x);
+    CHANNELS.forEach((key) => { this.now[key] = target[key] + this.off[key] * left; });
+    return this.now;
+  }
+}
