@@ -52,7 +52,8 @@ export class Cinema {
     this.size = `${width}x${height}`;
     this.main.setSize(width, height);
     this.small.forEach((pair, i) => pair.forEach((one) => one.setSize(Math.max(2, width >> (i + 2)), Math.max(2, height >> (i + 2)))));
-    this.soft.forEach((one) => one.setSize(Math.max(2, width >> 1), Math.max(2, height >> 1)));
+    const scale = Math.min(0.5, 440 / height);
+    this.soft.forEach((one) => one.setSize(Math.max(2, Math.round(width * scale)), Math.max(2, Math.round(height * scale))));
   }
 
   draw(scene, uniforms, to) {
@@ -90,7 +91,7 @@ export class Cinema {
     }
     if (reach) {
       this.draw(this.gather, { map: main.texture }, soft[0]);
-      const wide = main.height / 900;
+      const wide = soft[0].height / 450;
       this.smear(soft, soft[0], 1.1 * wide);
       this.smear(soft, soft[0], 2.1 * wide);
     }

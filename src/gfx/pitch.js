@@ -155,7 +155,8 @@ export function pitch(id, grass, scale, stamp = { value: blank }) {
         vec2 spot = vPlot * ${SPAN}; float tread = texture2D(uStamp, vPlot).r;
         float green = clamp((diffuseColor.g - diffuseColor.r) * 9.0, 0.0, 1.0);
         float blade = speck(spot * vec2(9.0, 4.0)) * 0.5 + speck(spot * vec2(21.0, 9.0)) * 0.5, close = 1.0 - smoothstep(0.02, 0.16, fwidth(spot.x));
-        diffuseColor.rgb *= mix(1.0, mix(0.8, 1.16, blade), close * 0.9);
+        diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.0 - 0.14 * green);
+        diffuseColor.rgb *= mix(1.0, mix(0.72, 1.16, blade), close * 0.9);
         diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.56, 0.5, 0.46), vec3(0.62, 0.7, 0.5), green), tread * 0.85);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec2 one = vec2(0.09) / ${SPAN}; float px = texture2D(uStamp, vPlot + vec2(one.x, 0.0)).r - texture2D(uStamp, vPlot - vec2(one.x, 0.0)).r, pz = texture2D(uStamp, vPlot + vec2(0.0, one.y)).r - texture2D(uStamp, vPlot - vec2(0.0, one.y)).r;
@@ -176,11 +177,11 @@ export function pitch(id, grass, scale, stamp = { value: blank }) {
   return mesh;
 }
 
-export function turfBlades(map, stamp, count, tall) {
-  const spread = [84, 58], random = seeded(3), position = [], bend = [], index = [], geometry = new T.InstancedBufferGeometry();
-  for (let i = 0; i < 4; i++) {
-    const a = i * 1.7 + 0.4, ox = Math.cos(i * 2.4) * 0.11, oz = Math.sin(i * 2.4) * 0.11, c = Math.cos(a) * 0.042, s = Math.sin(a) * 0.042;
-    position.push(ox - c, 0, oz - s, ox + c, 0, oz + s, ox + Math.cos(a + 1.5) * 0.09, 0.7 + (i % 3) * 0.17, oz + Math.sin(a + 1.5) * 0.09);
+export function turfBlades(map, stamp, count, tall, stems = 7) {
+  const thick = stems > 4 ? 0.021 : 0.03, spread = [84, 58], random = seeded(3), position = [], bend = [], index = [], geometry = new T.InstancedBufferGeometry();
+  for (let i = 0; i < stems; i++) {
+    const a = i * 1.7 + 0.4, off = 0.05 + (i % 3) * 0.055, ox = Math.cos(i * 2.4) * off, oz = Math.sin(i * 2.4) * off, c = Math.cos(a) * thick, s = Math.sin(a) * thick;
+    position.push(ox - c, 0, oz - s, ox + c, 0, oz + s, ox + Math.cos(a + 1.5) * 0.09, 0.62 + (i % 4) * 0.13, oz + Math.sin(a + 1.5) * 0.09);
     bend.push(0, 0, 1);
     index.push(i * 3, i * 3 + 1, i * 3 + 2);
   }
@@ -202,7 +203,7 @@ export function turfBlades(map, stamp, count, tall) {
         vec2 span = vec2(${spread[0]}.0, ${spread[1]}.0), root = mod(aSpot.xy - uAt + span * 0.5, span) + uAt - span * 0.5;
         vec2 plot = vec2((root.x + ${EDGE}.0) / ${WIDE}.0, 1.0 - (root.y + ${EDGE}.0) / ${DEEP}.0);
         vec3 ground = texture2D(uPlot, plot).rgb; float tread = texture2D(uStamp, plot).r;
-        float green = smoothstep(0.045, 0.12, ground.g - ground.r) * step(0.004, min(min(plot.x, plot.y), min(1.0 - plot.x, 1.0 - plot.y)));
+        float green = smoothstep(0.3, 0.46, (ground.g - ground.r) / max(ground.g, 0.01)) * step(0.004, min(min(plot.x, plot.y), min(1.0 - plot.x, 1.0 - plot.y)));
         vec2 rim = abs(root - uAt) / (span * 0.5); float show = 1.0 - smoothstep(0.86, 1.0, max(rim.x, rim.y));
         float size = green * show * uTall * (0.55 + aSpot.z * 0.75) * (1.0 - tread * 0.78), a = aSpot.w * 6.28;
         vec3 transformed = position; transformed.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * transformed.xz * (0.8 + aSpot.z * 0.5) * step(0.01, size);
@@ -210,7 +211,7 @@ export function turfBlades(map, stamp, count, tall) {
         float gust = sin(uTime * 1.7 + root.x * 0.16 + root.y * 0.1) * 0.5 + sin(uTime * 3.1 + root.x * 0.6 + aSpot.w * 5.0) * 0.25;
         transformed.x += bend * size * (0.28 * gust + 0.12 + tread * 0.6);
         transformed += vec3(root.x, 0.0, root.y);
-        vTone = ground * mix(0.84, 1.14 + aSpot.w * 0.18, bend);`);
+        vTone = mix(vec3(dot(ground, vec3(0.3, 0.6, 0.1))), ground, 0.86) * mix(0.66, 1.1 + aSpot.w * 0.26, bend) * mix(vec3(1.0), vec3(1.14, 1.02, 0.7), aSpot.z * aSpot.z * 0.6 * bend);`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTone;').replace('#include <color_fragment>', 'diffuseColor.rgb = vTone;')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); vec3 nonPerturbedNormal = normal;');
   };

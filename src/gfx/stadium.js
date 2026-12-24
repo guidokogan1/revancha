@@ -143,15 +143,16 @@ const FAN_FRAGMENT = `varying vec3 vColor; varying vec3 vWorld; uniform vec3 ton
   #include <colorspace_fragment>
   }`;
 
-let fanShape = null;
-function fanGeometry() {
-  if (fanShape) return fanShape;
+const fanShapes = {};
+function fanGeometry(fine) {
+  if (fanShapes[fine]) return fanShapes[fine];
   const out = { position: [], normal: [], part: [], index: [] };
   const put = (geometry, x, y, z, part) => {
     const start = out.position.length / 3, { position, normal } = geometry.attributes;
     for (let i = 0; i < position.count; i++) { out.position.push(position.getX(i) + x, position.getY(i) + y, position.getZ(i) + z); out.normal.push(normal.getX(i), normal.getY(i), normal.getZ(i)); out.part.push(part); }
     for (let i = 0; i < geometry.index.count; i++) out.index.push(start + geometry.index.getX(i));
   };
+  if (fine) {
   put(new T.CapsuleGeometry(0.34, 0.5, 3, 9).scale(1.12, 1, 0.76), 0, 1.36, 0, 0);
   put(new T.SphereGeometry(0.31, 9, 7).scale(1, 1.14, 1), 0, 2.24, 0.02, 1);
   put(new T.SphereGeometry(0.345, 9, 4, 0, Math.PI * 2, 0, 1.45).rotateX(-0.42), 0, 2.3, -0.03, 2);
@@ -160,13 +161,22 @@ function fanGeometry() {
     put(new T.CapsuleGeometry(0.135, 0.56, 2, 6), side * 0.18, 0.42, 0, 4);
     put(new T.SphereGeometry(0.15, 6, 4).scale(1, 0.6, 1.6), side * 0.18, 0.08, 0.08, 5);
   });
-  fanShape = out;
+  } else {
+    put(new T.CapsuleGeometry(0.34, 0.5, 1, 6).scale(1.12, 1, 0.76), 0, 1.36, 0, 0);
+    put(new T.SphereGeometry(0.31, 6, 4).scale(1, 1.14, 1), 0, 2.24, 0.02, 1);
+    put(new T.SphereGeometry(0.36, 6, 3, 0, Math.PI * 2, 0, 1.45).rotateX(-0.42), 0, 2.3, -0.03, 2);
+    [-1, 1].forEach((side) => {
+      put(new T.CylinderGeometry(0.1, 0.08, 0.86, 4, 1, true), side * 0.47, 1.34, 0, 3);
+      put(new T.CylinderGeometry(0.15, 0.11, 0.82, 4, 1, true), side * 0.18, 0.42, 0, 4);
+    });
+  }
+  fanShapes[fine] = out;
   return out;
 }
 
-function crowd(spots, share, kit, night, random, fog) {
+function crowd(spots, share, kit, night, random, fog, fine) {
   const seats = spots.filter(([, y]) => random() < share * (night ? 1.7 - y / 26 : 1));
-  const shape = fanGeometry(), geometry = new T.InstancedBufferGeometry();
+  const shape = fanGeometry(fine ? 1 : 0), geometry = new T.InstancedBufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(shape.position, 3));
   geometry.setAttribute('normal', new T.Float32BufferAttribute(shape.normal, 3));
   geometry.setAttribute('part', new T.Float32BufferAttribute(shape.part, 1));
@@ -405,7 +415,7 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
   if (front.index.length) near.add(front.mesh());
   const limit = quality ? 4200 : 2300, share = clamp(0.12 + fans * 0.86, 0.1, 1);
   const crowds = [[far, root], [close, near]].filter(([spots]) => spots.length).map(([spots, parent]) => {
-    const total = far.length + close.length, mesh = crowd(spots, Math.min(share, limit / total), kit, night, random, place.fog);
+    const total = far.length + close.length, mesh = crowd(spots, Math.min(share, limit / total), kit, night, random, place.fog, quality && total < 1400);
     parent.add(mesh);
     return mesh;
   });

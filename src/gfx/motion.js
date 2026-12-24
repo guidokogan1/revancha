@@ -316,7 +316,7 @@ function stance(out, state) {
     return;
   }
   Object.assign(out, { hipY: -0.04, hipX: Math.sin(now * 0.5 + seed) * 0.03 * (calm ? 0 : 1), spinex: -0.05 + breath * 0.018, headx: 0.02, heady: calm ? 0 : Math.sin(now * 0.43 + seed) * 0.16,
-    armLx: -0.62, armLy: 0.25, armLz: 0.2 + breath * 0.012, foreLx: -1.35, foreLz: -1.2, armRx: -0.72, armRy: -0.25, armRz: -0.2 - breath * 0.012, foreRx: -1.5, foreRz: 1.2 });
+armLx: -0.4, armLy: 0.31, armLz: -0.18 + breath * 0.012, foreLx: -0.16, foreLz: -1.45, armRx: -0.46, armRy: -0.42, armRz: 0.22 - breath * 0.012, foreRx: -0.19, foreRz: 1.4 });
   solveLeg(out, 1, [0.36, LEG.ankle, 0.04], 0, 0.28);
   solveLeg(out, -1, [-0.36, LEG.ankle, -0.02], 0, 0.28);
 }

@@ -114,7 +114,7 @@ class Engine {
     this.place = stadium(match.st, match.grass, match.crowd, kit, !touch, this.soil.stamp);
     this.soil.wipe();
     this.puffs.list = [];
-    this.blades = turfBlades(this.place.field.material.map, this.soil.stamp, touch ? 22000 : 52000, 0.24 + match.grass * 0.1);
+    this.blades = turfBlades(this.place.field.material.map, this.soil.stamp, touch ? 24000 : 60000, 0.17 + match.grass * 0.06, touch ? 4 : 7);
     this.scene.add(this.blades);
     this.scene.environment = this.air(match.st.id);
     this.scene.environmentIntensity = this.place.place.air;
@@ -147,6 +147,7 @@ class Engine {
       const actor = new Player(look, kit, number, !!person.gk);
       actor.group.scale.setScalar(1.2);
       actor.onStep = (side, power) => this.step(actor, side, power);
+      if (!person.ref) actor.weather(this.place.place.dirt, 0.42 * (1 - match.grass), 0.2);
       actor.highlight(person.t === 0 && !person.ref);
       this.scene.add(actor.group);
       this.actors.set(person, actor);
@@ -420,6 +421,7 @@ class Engine {
         if (this.actors.has(key) || !spot) return;
         const { look, kit, number } = this.describe(person, scene.teams[person.t] || scene.teams[0]), actor = new Player(look, kit, number, !!person.gk, true);
         actor.group.scale.setScalar(1.2);
+        actor.weather(this.place.place.dirt, 0.3 * (1 - scene.grass), 0.1);
         this.scene.add(actor.group);
         this.actors.set(key, actor);
       });
@@ -615,7 +617,7 @@ class Engine {
   }
 }
 
-export { HAIRS, SKINS, MANES } from './players.js';
+export { HAIRS, SKINS, maneOf } from './players.js';
 export { BALLS } from './ball.js';
 
 export function start(describe) {

@@ -150,8 +150,8 @@ function sizeCanvas(cv){const r=cv.closest('.rot')?{width:cv.clientWidth,height:
 let GFX;
 const gfx=()=>GFX===undefined?(GFX=typeof GFX3D=='undefined'?null:GFX3D.start(costume)):GFX;
 const DESIGNS=['stripes','stripes','sash','hoops','half'];
-function costume(p,tk){const {seed}=lookOf(p),k=kitColors(p,tk),A=GFX3D;let h=0;for(const c of String(tk.c1+tk.c2+(tk.name||'')))h=h*31+c.charCodeAt(0)>>>0;const pick=(list,by)=>list[(Math.imul(seed^by*7919,2654435761)>>>9)%list.length],style=pick(A.HAIRS,4);
-return{look:{skin:pick(A.SKINS,0),hair:pick(A.MANES,9),style,band:['crop','curls','mullet'].includes(style)&&seed%4==0,seed},number:p.ref?null:p.st.num,kit:{shirt:k.shirt,shorts:k.shorts,socks:k.socks,stripe:k.stripe,collar:p.gk||p.ref?'#17141f':k.stripe||'#17141f',design:tk.name==HOME.name?'stripes':DESIGNS[h%DESIGNS.length]}}}
+function costume(p,tk){const {seed}=lookOf(p),k=kitColors(p,tk),A=GFX3D;let h=0;for(const c of String(tk.c1+tk.c2+(tk.name||'')))h=h*31+c.charCodeAt(0)>>>0;const pick=(list,by)=>list[(Math.imul(seed^by*7919,2654435761)>>>9)%list.length],style=pick(A.HAIRS,4),skin=pick(A.SKINS,0);
+return{look:{skin,hair:A.maneOf(skin,seed>>>6),style,band:['crop','curls','mullet'].includes(style)&&seed%4==0,seed},number:p.ref?null:p.st.num,kit:{shirt:k.shirt,shorts:k.shorts,socks:k.socks,stripe:k.stripe,collar:p.gk||p.ref?'#17141f':k.stripe||'#17141f',design:tk.name==HOME.name?'stripes':DESIGNS[h%DESIGNS.length]}}}
 const CARDS=new Map();
 function postcard(cv,st,grass,crowd){const key=[st.id,grass.toFixed(1),crowd.toFixed(1),HOME.c1,HOME.c2].join();if(!CARDS.has(key)){const c=document.createElement('canvas');GFX.postcard(st,grass,crowd,HOME,c);CARDS.set(key,c)}
 const art=CARDS.get(key),{cw,ch,d}=sizeCanvas(cv),k=Math.max(cw*d/art.width,ch*d/art.height);const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.drawImage(art,(cw*d-art.width*k)/2,(ch*d-art.height*k)/2,art.width*k,art.height*k)}
