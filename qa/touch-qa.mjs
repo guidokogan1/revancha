@@ -8,7 +8,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const source = bundle(), hook = 'route();if(!S.onb)showOnb();requestAnimationFrame(loop);';
 if (!source.includes(hook)) throw new Error('prototype boot line changed; update the touch hook');
 const work = mkdtempSync(join(tmpdir(), 'revancha-touch-')), page = join(work, 'index.html');
-writeFileSync(page, source.replace(hook, `${hook}window.__t={get M(){return M},get S(){return S},matchOpts,startMatch,spotOf:(x,y)=>{const [a,b]=M.at(x,y);return ov.classList.contains('rot')?[innerWidth-b,a]:[a,b]}};`));
+writeFileSync(page, source.replace(hook, `${hook}window.__t={get M(){return M},get S(){return S},matchOpts,startMatch,gfx,spotOf:(x,y)=>{const [a,b]=M.at(x,y);return ov.classList.contains('rot')?[innerWidth-b,a]:[a,b]}};`));
 const SIZES = [['phone', 390, 844, true], ['phone on its side', 844, 390, true], ['desktop', 960, 600, false]].filter((_, i) => process.argv[2] == null || i == process.argv[2]);
 const checks = [], check = (name, ok, detail) => checks.push({ name, ok: !!ok, detail });
 
@@ -49,20 +49,32 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   const down = (spot) => (touch ? touches('touchStart', [spot]) : tab.mouse.move(...spot).then(() => tab.mouse.down()));
   const slide = (spot) => (touch ? touches('touchMove', [spot]) : tab.mouse.move(...spot, { steps: 4 }));
   const lift = () => (touch ? touches('touchEnd', []) : tab.mouse.up());
-  const power = () => tab.evaluate(() => __t.M.aimPower());
-  const goal = await at(99, 30);
-  await down(goal);
-  await tab.waitForTimeout(200);
-  const early = await power();
-  await until(() => __t.M.aimPower() > 0.7);
+  const mouth = (y, h) => tab.evaluate(([a, b]) => { const [x, z] = __t.M.lens.P(100, a, b); return document.querySelector('#match').classList.contains('rot') ? [innerWidth - z, x] : [x, z]; }, [y, h]);
+  const steady = async () => { await until(() => __t.M.aim && __t.gfx().near === 1); await tab.waitForTimeout(150); };
+  await press(await at(99, 30));
+  await steady();
   let now = await state();
-  check(`${name}: holding the goal aims and fills the power`, now.aim && now.deciding && !now.shot && await power() > early, `${early.toFixed(2)} to ${(await power()).toFixed(2)}`);
+  check(`${name}: a tap on the goal aims without shooting`, now.aim && now.deciding && !now.shot, JSON.stringify(now));
   if (process.env.SNAP) await tab.screenshot({ path: join(process.env.SNAP, `touch-${width}.png`) });
-  await slide(await at(76, 44));
+  const corners = [await mouth(27.5, 0), await mouth(36.5, 4.4)], big = Math.hypot(corners[0][0] - corners[1][0], corners[0][1] - corners[1][1]);
+  check(`${name}: the goal is large enough to choose with a finger`, big > 330, `${Math.round(big)} px across`);
+  for (const [label, y, h] of [['low left', 28.6, 1], ['high right', 35.4, 3.6]]) {
+    if (label === 'low left') await down(await mouth(32, 2));
+    const point = await mouth(y, h);
+    for (let step = 0; step < 6; step++) {
+      await slide([point[0] - (5 - step), point[1]]);
+      await tab.waitForTimeout(120);
+    }
+    await tab.waitForFunction(([a, b]) => Math.hypot(__t.M.aim.y - a, 0.5 + __t.M.aim.z * 1.65 - b) < 0.3, [y, h], { timeout: 4000 }).catch(() => {});
+    const aimed = await tab.evaluate(() => [__t.M.aim.y, 0.5 + __t.M.aim.z * 1.65]);
+    check(`${name}: the sight follows the finger ${label}`, Math.abs(aimed[0] - y) < 0.25 && Math.abs(aimed[1] - h) < 0.25, aimed.map((v) => v.toFixed(2)).join(' '));
+  }
+  await slide(await mouth(32, -3));
   await lift();
   await tab.waitForTimeout(250);
   now = await state();
   check(`${name}: leaving the goal cancels the shot`, !now.aim && now.deciding && !now.shot && !now.run, JSON.stringify(now));
+  await still();
   const spot = await at(80, 41), from = now;
   await press(spot);
   const ran = await until(() => __t.M.ctrl.run), reached = await until(() => __t.M.deciding);
@@ -95,11 +107,11 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   check(`${name}: a tap while running brakes`, now.deciding && now.x < 88, JSON.stringify(now));
   await setup();
   await tab.waitForTimeout(1200);
-  await down(await at(99, 34));
-  await until(() => __t.M.aimPower() > 0.6);
-  await lift();
+  await press(await at(99, 34));
+  await steady();
+  await press(await mouth(35, 3));
   const shot = await until(() => !__t.M.deciding && __t.M.ball.owner !== __t.M.ctrl);
-  check(`${name}: letting go shoots`, shot, JSON.stringify(await state()));
+  check(`${name}: a tap on the chosen point shoots`, shot, JSON.stringify(await state()));
   await setup();
   await still();
   await tab.evaluate(() => { const { M } = __t; M.mateWas = M.team(0).find((q) => !q.gk && q !== M.ctrl); M.mateWas.x = 66; M.mateWas.y = 24; });
@@ -119,7 +131,7 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   await press(disc);
   await tab.waitForTimeout(200);
   const pick = await tab.evaluate(() => { const { M } = __t; M.step = M.stepWas; return M.parry.pick; });
-  check(`${name}: tapping the lower button sends the keeper there`, spot3 && pick > 34, `${pick}`);
+  check(`${name}: tapping the right button sends the keeper there`, spot3 && pick > 34, `${pick}`);
   await tab.waitForTimeout(600);
   check(`${name}: no page errors`, !errors.length, [...new Set(errors)].join(' | '));
   await browser.close();

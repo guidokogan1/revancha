@@ -31,11 +31,11 @@ const report = await tab.evaluate(({ matches }) => {
     const mates = match.team(0).filter((q) => !q.gk && q !== p);
     if (skill === 'random') {
       const roll = Math.random();
-      if (roll < 0.4 && match.canAim(p)) return match.playShotAt(25 + Math.random() * 14, 0.3 + Math.random() * 0.7);
+      if (roll < 0.4 && match.canAim(p)) return match.playShotAt(27.8 + Math.random() * 8.4, 0.1 + Math.random() * 2.1);
       if (roll < 0.7 && !p.set) return match.playRun(p.x + (Math.random() - 0.3) * 24, p.y + (Math.random() - 0.5) * 24);
       return match.playPass(mates[(Math.random() * mates.length) | 0]);
     }
-    if (match.canAim(p) && goalDistance < 21 && Math.abs(p.y - 32) < 14) return match.playShotAt(32 + (p.y < 32 ? 3.3 : -3.3), 0.6 + Math.random() * 0.25);
+    if (match.canAim(p) && goalDistance < 21 && Math.abs(p.y - 32) < 14) return match.playShotAt(32 + (p.y < 32 ? 3 : -3), 0.6 + Math.random() * 0.6);
     const options = mates.map((q) => ({ q, value: 1 - match.laneRisk(p, q) * 1.6 + (q.x - p.x) * 0.03 + (hyp(W - q.x, 32 - q.y) < 20 ? 0.4 : 0) })).sort((a, b) => b.value - a.value);
     const rivals = match.team(1).filter((q) => !q.gk);
     const ahead = Math.min(99, ...rivals.filter((q) => q.x > p.x - 1).map((q) => hyp(q.x - p.x, q.y - p.y)));
@@ -48,7 +48,7 @@ const report = await tab.evaluate(({ matches }) => {
     let open = null; let silent = 0;
     const settle = () => { if (open) { open = null; } };
     match.o.onSay = settle; match.o.onGoal = settle;
-    match.playShotAt = (y, pow) => { shots++; open = { at: real }; match.playShot(y, pow); };
+    match.playShotAt = (y, z) => { shots++; open = { at: real }; match.playShot(y, z); };
     let shots = 0, decisions = 0, real = 0, longest = 0, still = 0, stuck = 0, rivalShots = 0;
     let lines = 0, picks = 0;
     match.o.onTell = () => { lines++; };
@@ -70,8 +70,8 @@ const report = await tab.evaluate(({ matches }) => {
   };
 
   const average = (list, key) => list.reduce((sum, item) => sum + item[key], 0) / list.length;
-  const summarise = (skill, division) => {
-    const list = Array.from({ length: matches }, () => play(skill, division));
+  const summarise = (skill, division, rounds = 1) => {
+    const list = Array.from({ length: matches * rounds }, () => play(skill, division));
     const out = {};
     Object.keys(list[0]).forEach((key) => { out[key] = +average(list, key).toFixed(2); });
     out.wins = list.filter((item) => item.gf > item.ga).length;
@@ -82,23 +82,23 @@ const report = await tab.evaluate(({ matches }) => {
     const list = Array.from({ length: 60 }, () => play('sensible', 1, chOpts(c)));
     return { id: c.id, scored: list.filter((item) => item.gf > (c.score ? c.score[0] : 0)).length, stuck: list.filter((item) => item.stuck).length };
   });
-  const strike = (aim, pow) => {
+  const strike = (aim, z) => {
     let goals = 0;
-    for (let n = 0; n < 200; n++) {
+    for (let n = 0; n < 500; n++) {
       const match = new Match(document.createElement('canvas'), { st: ST[1], grass: 0.7, crowd: 0.5, home: homeTeam(), away: cpuRival(0, n % 5), len: 120, scheme: 'jug' });
       match.pause = 0;
       match.ps.forEach((p, i) => { if (!p.gk) { p.x = 30; p.y = 5 + i * 5; } });
       const shooter = match.ps.find((p) => p.t === 0 && p.r === 'DEL');
       shooter.x = 84; shooter.y = 32;
       Object.assign(match.ball, { owner: shooter, x: 84.6, y: 32, z: 0 });
-      match.startPlay('atk'); match.decide(shooter); match.playShot(aim, pow);
+      match.startPlay('atk'); match.decide(shooter); match.playShot(aim, z);
       for (let k = 0; k < 200 && !match.score[0] && match.mode === 'atk'; k++) match.step(frame);
       goals += match.score[0];
     }
-    return goals / 200;
+    return goals / 500;
   };
-  const strikes = { softMiddle: strike(32, 0.25), hardMiddle: strike(32, 0.8), softCorner: strike(28.6, 0.25), hardCorner: strike(28.6, 0.8), wildCorner: strike(28.6, 1) };
-  return { strikes, sensible: summarise('sensible', 0), random: summarise('random', 0), harder: summarise('sensible', 2), challenges };
+  const strikes = { lowMiddle: strike(32, 0.3), highMiddle: strike(32, 1.7), lowCorner: strike(28.8, 0.5), highCorner: strike(28.8, 1.6), edge: strike(27.8, 2.2) };
+  return { strikes, sensible: summarise('sensible', 0, 3), random: summarise('random', 0, 3), harder: summarise('sensible', 2), challenges };
 }, { matches });
 await browser.close();
 
@@ -112,8 +112,8 @@ check('a match takes a minute and a half to two and a half with 1.6 s of thinkin
 check('sensible choices score 1.5 to 3.5 goals', between(s.gf, 1.5, 3.5), `${s.gf} for, ${s.ga} against`);
 check('random choices score less than half as much', r.gf < s.gf * 0.5, `${r.gf} vs ${s.gf}`);
 const { strikes } = report;
-check('a hard shot to the corner scores most, and a soft one down the middle is easy to save', strikes.hardCorner > 0.5 && strikes.softMiddle < 0.35 && strikes.hardCorner > strikes.hardMiddle * 1.4 && strikes.hardCorner > strikes.softCorner * 1.15 && strikes.wildCorner < strikes.hardCorner + 0.05, JSON.stringify(strikes));
-check('a stronger rival wins more', report.harder.wins <= s.wins, `${report.harder.wins} vs ${s.wins} wins of ${matches}`);
+check('the corners score most, the middle is easy to save, and the very edge misses more', strikes.highCorner > 0.5 && strikes.lowCorner > 0.38 && strikes.lowMiddle < 0.25 && strikes.lowCorner > strikes.highMiddle * 1.4 && strikes.edge < strikes.highCorner, JSON.stringify(strikes));
+check('a stronger rival leaves you a smaller margin', report.harder.gf - report.harder.ga < s.gf - s.ga, `${(report.harder.gf - report.harder.ga).toFixed(2)} vs ${(s.gf - s.ga).toFixed(2)} goals of difference`);
 check('every shot ends with its result on screen', s.silent + r.silent === 0, `${s.silent} silent of ${s.shots}, random ${r.silent} of ${r.shots}`);
 check('no match gets stuck', s.stuck + r.stuck + report.harder.stuck === 0 && report.challenges.every((c) => !c.stuck), JSON.stringify(report.challenges.map((c) => c.stuck)));
 check('every challenge can be scored in', report.challenges.every((c) => c.scored > 1), report.challenges.map((c) => `${c.id} ${c.scored}/60`).join(', '));

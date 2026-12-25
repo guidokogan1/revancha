@@ -523,3 +523,18 @@ Guido: "Dale ambas" (the wing rivals, and the passes).
 - **Same load:** 20 to 22 choices per match, and similar results by division.
 - **One limit moved:** the test bot may have up to 68% of the ball (before 65%). It failed on some runs before this round too: four runs give 0.61 to 0.64 with the version of two rounds ago and 0.62 to 0.65 now.
 - **Not known yet:** how it feels on a real phone.
+
+## You choose the spot, the dive and the header (2026-12-25)
+
+Guido: "sigo sin poder decidir si le pego arriba, abajo, medio, izq y derecha [...] que se ponga en primera persona del jugador quizá", "tiene que realmente atajarla si me tiré para el palo correcto", "es prácticamente imposible meter el gol de cabeza en ese" and "la red tapa a donde está la pelota y todo cuando atajas".
+
+- **Shot** (handbook R19): the camera goes behind the ball and you tap the exact point of the goal. Holding for power is gone from the tap scheme.
+- **Save** (handbook R20): the camera goes behind our goal, with up to 4 seconds to choose. In the scripted checks the right side saved 30 of 30, and the wrong one conceded 30 of 30. The net is not drawn from there, and a ring marks the ball.
+- **Header** (handbook R32): a cross stops the play and you place the header.
+- **Corner challenge**, 200 tries by a bot that always picks a corner: the header was offered in 193 and 154 ended as a headed goal.
+- **Challenges** open with a sheet that explains the three stars. The pill that covered the players is gone.
+- **Fixed:** in "Mano a mano", a shot tipped out for a corner left you alone with nobody to pass to, and the play could not go on.
+- **Checks changed with the gesture:** the check of the held power became the check of the chosen point. The comparison with a stronger rival now uses goal difference, because with 10 matches the count of wins could come out 10 against 9.
+- **Goals by spot**, 500 shots from 16 m: high corner 52%, low corner 41 to 43%, the very edge 40 to 46%, the middle 7 to 11%. Careful play scores about 3 goals in the lowest division, random taps about 1.4.
+- **Shots from beyond 17 m** are easier to save than before, because the sight no longer lets a random tap miss the goal.
+- **Not known yet:** how it feels on a real phone.

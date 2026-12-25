@@ -21,7 +21,7 @@ const ARROW_FRAGMENT = `varying vec2 vAt; uniform vec3 tint; uniform float len, 
 export class Marks {
   constructor() {
     this.scene = new T.Scene();
-    this.pools = { ring: [], arrow: [], cone: [] };
+    this.pools = { ring: [], arrow: [] };
     this.used = {};
     this.mouth = new T.Mesh(new T.PlaneGeometry(G1 - G0, BAR), new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, side: T.DoubleSide, depthWrite: false }));
     this.mouth.rotation.y = Math.PI / 2;
@@ -80,19 +80,6 @@ export class Marks {
     uniforms.dash.value = dash;
     uniforms.shift.value = shift;
     uniforms.alpha.value = alpha;
-  }
-
-  cone(x, z, ax, az, bx, bz, color) {
-    const mesh = this.take('cone', () => {
-      const geometry = new T.BufferGeometry();
-      geometry.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(9), 3));
-      const made = new T.Mesh(geometry, new T.MeshBasicMaterial({ transparent: true, opacity: 0.34, side: T.DoubleSide, depthWrite: false }));
-      made.frustumCulled = false;
-      return made;
-    });
-    mesh.geometry.attributes.position.array.set([x, 0.08, z, ax, 0.08, az, bx, 0.08, bz]);
-    mesh.geometry.attributes.position.needsUpdate = true;
-    mesh.material.color.set(color);
   }
 
   goal(alpha) {

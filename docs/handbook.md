@@ -140,19 +140,19 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 **R15. Review where Guido looks: the artifact link and screenshots at 390 and 1440.**
 - **Status:** Guido, 21/12 ("Abrimelo en un artifact... no puedo verlo desde el celu").
 
-**R19. One rule for every kick: hold longer, kick harder.**
-- **What:** press the goal, a teammate, or X, Space and TIRO; the time held is the strength. Letting go kicks, sliding off cancels. The strength, the path of the ball and the risk are drawn before letting go.
-- **Why:** Guido: "¿cómo le pego con más potencia o menos potencia a la pelota? [...] Tiene que sentirse natural cada clic, cada tapeo".
-- **Also:** strength and corner decide the goal, and the message says why a shot failed ("Al medio, la atajó", "Muy despacio, la atajó", "Muy fuerte, se fue"). A beaten keeper dives late or the wrong way.
-- **Status:** the request is Guido's, 24/12; the gesture is a proposal.
-- **Check:** `plays-qa` (strikes), `play-qa` (`longerHoldKicksHarder`, `leavingTheGoalCancels`, `oneTapPasses`), `touch-qa`.
+**R19. You choose the exact spot of the shot.**
+- **What:** a tap on the goal puts the camera behind the ball and stops the play. A tap, or a drag and release, on any point of the goal shoots there: left, right, low or high. A touch outside the goal goes back without shooting. The oval shows how far the ball can stray.
+- **Why:** Guido, 25/12: "sigo sin poder decidir si le pego arriba, abajo, medio, izq y derecha". It replaces "hold longer, kick harder".
+- **Also:** the corners score most, the middle is easy to save, and the very edge misses more. The message says why a shot failed.
+- **Status:** the request is Guido's, 25/12; the gesture is a proposal.
+- **Check:** `play-qa` (`theBallGoesToTheChosenPoint`, `leavingTheGoalCancels`, `oneTapPasses`), `plays-qa` (strikes), `touch-qa`.
 
-**R20. The team defends alone; you choose the dive.**
-- **What:** nobody has to tackle. When a rival shoots, time slows and three buttons choose where the keeper goes.
-- **Why:** the tackle ring asked for 7 to 17 reflex taps per match, on top of the choices. Guido: "termino agotado".
-- **Also:** the choice has to matter: the right side saves, the wrong side concedes.
-- **Status:** the problem is Guido's, 24/12; the cut is a proposal. It replaces "Defending is one tap at the right moment".
-- **Check:** `play-qa` (`chosenSideDecidesTheSave`), `touch-qa`.
+**R20. The team defends alone; you choose the dive, with time, and the right side saves.**
+- **What:** nobody has to tackle. When a rival shoots, the camera goes behind our goal, the ball almost stops for up to 4 seconds, and three buttons choose left, middle or right. The right side always saves. The wrong one almost always concedes.
+- **Why:** Guido, 25/12: "tengo que poder elegir con tiempo a donde tirarme y tiene que realmente atajarla si me tiré para el palo correcto".
+- **Also:** nothing covers the ball. The net is not drawn from that camera, and a white ring marks the ball. Guido, 25/12: "la red tapa a donde está la pelota".
+- **Status:** the request is Guido's, 25/12; the 4 seconds are a proposal.
+- **Check:** `play-qa` (`chosenSideDecidesTheSave`, `thereIsTimeToChooseTheSide`), `touch-qa`.
 
 **R21. Before choosing, you see where you can go.**
 - **What:** the frame fits the way ahead (36 m, or the goal), both sides of the player and the mates who are level or ahead. Mates far behind do not pull the camera back.
@@ -162,7 +162,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Check:** `touch-qa` (the way ahead and both sides; dragging to the edge).
 
 **R22. A match does not tire.**
-- **What:** 12 to 26 choices per match, about three per attack, under two and a half minutes. One gesture per action: tap grass, tap a mate, hold the goal. No reflex alarms during a run: if a rival closes in, the play stops and asks again.
+- **What:** 12 to 26 choices per match, about three per attack, under two and a half minutes. One gesture per action: tap grass, tap a mate, tap the goal and then the spot. No reflex alarms during a run: if a rival closes in, the play stops and asks again.
 - **Why:** Guido: "se sigue sintiendo muy complejo como que juego un partido y termino agotado".
 - **Also:** at most three mates are marked. Help text goes away after eight choices. A new mechanic has to replace one, not join them.
 - **Status:** the problem is Guido's, 24/12; the numbers are a proposal.
@@ -225,3 +225,9 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Why:** half the passes gained less than 3 m, the receiver was almost standing, and the match froze on the frame he got the ball.
 - **Status:** a proposal, 25/12.
 - **Check:** `play-qa`: `passGoesIntoSpace`, `touchBeforeChoosing`, `offersAreApart`.
+
+**R32. A header is placed like a shot, and the rules of a challenge come before it.**
+- **What:** when a cross reaches our player near the goal, the play stops and the header uses the same sight as a shot. A challenge opens a sheet with what to do and what each star asks for. During the play nothing explains itself over the pitch.
+- **Why:** Guido, 25/12: "me aparece la explicación arriba" and "es prácticamente imposible meter el gol de cabeza en ese".
+- **Status:** the request is Guido's, 25/12; the sheet is a proposal.
+- **Check:** `play-qa` (`youPlaceTheHeader`), `flow-qa` (the sheet and the clear pitch).

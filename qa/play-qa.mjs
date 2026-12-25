@@ -350,7 +350,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       for (let k = 0; k < 60 && !m.deciding; k++) m.step(1 / 60);
       return f;
     };
-    let windup = 0, corner = 0, throwIn = 0, header = 0, slide = 0, dive = 0, through = 0, tapPass = 0, keeperPick = 0, hugged = 0, feints = 0, counters = 0, received = 0, posts = 0, tipped = 0, bent = 0, skipped = 0, frozen = 0, cancelled = 0, dragAim = 0, dragRun = 0, tapShot = 0, heldFire = 0, fullRun = 0, braked = 0;
+    let windup = 0, corner = 0, throwIn = 0, header = 0, slide = 0, dive = 0, through = 0, tapPass = 0, keeperPick = 0, keeperRight = 0, unhurried = 0, nods = 0, hugged = 0, feints = 0, counters = 0, received = 0, posts = 0, tipped = 0, bent = 0, skipped = 0, frozen = 0, cancelled = 0, dragAim = 0, dragRun = 0, tapShot = 0, heldFire = 0, fullRun = 0, braked = 0;
     for (let i = 0; i < 20; i++) {
       match = make(); settle(match); match.human(1 / 60);
       const kicker = match.ctrl; match.inp.passPress = 1; match.step(1 / 60);
@@ -410,17 +410,21 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       {
       const g = plays(); const aimer = holdBall(g, 78, 32);
       const lane = i % 2 ? 34 : 30, wait = (m, count) => { for (let k = 0; k < count; k++) m.step(1 / 60); };
-      const strike = (hold) => { const m = plays(); holdBall(m, 78, 32); m.keyDown(W - 1, lane); wait(m, hold); const waited = m.deciding && !!m.aim && !m.ball.shot; m.keyUp(); for (let k = 0; k < 40 && !m.ball.shot; k++) m.step(1 / 60); return [waited, m.ball.shot ? hyp(m.ball.vx, m.ball.vy) : 0]; };
-      g.keyDown(W - 1, lane); wait(g, 90);
+      g.keyDown(W - 1, lane); wait(g, 20); g.keyUp(); wait(g, 90);
       if (g.deciding && g.aim && !g.ball.shot) heldFire++;
-      const speeds = [0, 30, 60].map(strike);
-      if (speeds.every(([waited, speed]) => waited && speed) && speeds[1][1] > speeds[0][1] * 1.25 && speeds[2][1] > speeds[1][1] * 1.2) tapShot++;
+      const ends = [[28.4, 0.3], [28.4, 1.9], [35.6, 0.3], [35.6, 1.9], [32, 1]].map(([y, z]) => {
+        const m = plays(); const one = holdBall(m, 78, 32); m.ps.forEach((p) => { if (!p.gk && p !== one) { p.x = 30; p.y = 5 + m.ps.indexOf(p) * 4; } });
+        m.aimSpread = () => 0; m.saveChance = () => 0; one.vx = one.vy = 0; m.decide(one); m.startAim(); wait(m, 30); Object.assign(m.aim, { y, z }); m.kickNow();
+        let last = null; for (let k = 0; k < 200 && m.ball.inGoal < 0; k++) { if (m.ball.shot) last = [m.ball.y, m.ball.z]; m.step(1 / 60); }
+        return !!last && m.ball.inGoal === 0 && Math.abs(last[0] - y) < 0.5 && Math.abs(last[1] - z) < 0.4;
+      });
+      if (ends.every(Boolean)) tapShot++;
 
       const dg = plays(); const dragger = holdBall(dg, 72, 32);
-      dg.keyDown(W - 1, lane); wait(dg, 30); dg.keyMove(80, 32, true); dg.keyUp(); wait(dg, 60);
+      dg.keyDown(W - 1, lane); dg.keyMove(80, 32, true); dg.keyUp(); wait(dg, 60);
       const safe = dg.deciding && !dg.aim && !dg.ball.shot && !dragger.run;
-      dg.keyDown(W - 1, lane); dg.keyMove(80, 32, true); dg.keyMove(W - 1, lane, true); wait(dg, 5);
-      if (safe && dg.deciding && dg.aim && dg.aim.t < 0.1) dragAim++;
+      dg.startAim(); wait(dg, 30); dg.keyDown(0, 0, 4, { x: -9999, y: 0 }); dg.keyUp(); wait(dg, 5);
+      if (safe && dg.deciding && !dg.aim && !dg.ball.shot) dragAim++;
 
       const far = plays(); const back = holdBall(far, 30, 32);
       far.keyDown(66, 20); far.keyUp(4);
@@ -465,7 +469,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       d.ps.forEach((p, n) => { if (!p.gk) { p.x = p.t ? 60 : 40; p.y = 4 + n * 5; } });
       const goalie = d.ps.find((p) => p.t === 0 && p.gk), foe = d.ps.find((p) => p.t === 1 && !p.gk); foe.x = 23; foe.y = 32;
       Object.assign(d.ball, { owner: null, x: 22, y: 32, z: 0.3, vx: -36, vy: (i % 2 ? 1 : -1) * 4.6, vz: 1, last: 1, shot: true, target: null, lock: foe, lockT: 0.3 });
-      for (let k = 0; k < 400 && !d.ball.owner && d.ball.shot; k++) { if (d.parry && d.parry.pick == null && d.parry.real > (i % 4) * 0.2) { d.parryPick(d.parry.y); d.save.ok = true; } d.step(1 / 60); }
+      for (let k = 0; k < 400 && !d.ball.owner && d.ball.shot; k++) { if (d.parry && d.parry.pick == null && d.parry.real > (i % 4) * 0.2) { d.parryPick(d.parry.y); } d.step(1 / 60); }
       flights.push(goalie.act && goalie.act.k === 'dive' ? +goalie.act.t.toFixed(2) : -1);
       const g = plays(); g.pause = 0; settle(g); g.mode = 'def'; g.beat = 0; g.plays.def = 2; g.resume();
       g.ps.forEach((p, n) => { if (!p.gk) { p.x = p.t ? 30 : 40; p.y = 4 + n * 5; } }); const thief = g.ps.find((p) => p.t === 0 && !p.gk);
@@ -498,7 +502,8 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
         e.step(1 / 60);
         const trial = i < 10 ? 32 + up * 3.1 : 32 - up * 3.1;
         e.keyDown(2, trial); for (let k = 0; k < 400 && e.parry && !e.score[1]; k++) e.step(1 / 60);
-        if (i < 10 ? !e.score[1] : e.score[1]) keeperPick++;
+        if (i < 10 && !e.score[1]) keeperRight++;
+        if (i >= 10 && e.score[1]) keeperPick++;
       }
       }
     }
@@ -511,8 +516,8 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.heldPassGoesThrough = { ok: through >= 16, detail: `${through}/20 held passes went into the space ahead of the runner` };
     out.playStopsToDecide = { ok: frozen === 20, detail: `${frozen}/20 plays stood still for a second while waiting for the choice` };
     out.holdingTheGoalOnlyAims = { ok: heldFire === 20, detail: `${heldFire}/20 held presses on the goal kept aiming, without shooting` };
-    out.longerHoldKicksHarder = { ok: tapShot === 20, detail: `${tapShot}/20 releases shot, and holding half a second and a second made the ball clearly faster each time` };
-    out.leavingTheGoalCancels = { ok: dragAim === 20, detail: `${dragAim}/20 presses that left the goal did nothing, and coming back started the power again` };
+    out.theBallGoesToTheChosenPoint = { ok: tapShot === 20, detail: `${tapShot}/20 rounds put five shots, low and high to both posts and one to the middle, on the chosen point` };
+    out.leavingTheGoalCancels = { ok: dragAim === 20, detail: `${dragAim}/20 presses that left the goal, and touches outside it while aiming, went back without shooting` };
     out.runReachesThePoint = { ok: fullRun === 20, detail: `${fullRun}/20 runs of 38 m ended on the chosen spot with a rival alongside` };
     out.tapStopsTheRun = { ok: braked === 20, detail: `${braked}/20 taps during a run stopped it to decide` };
     out.oneTapPasses = { ok: tapPass >= 16, detail: `${tapPass}/20 taps passed to the teammate, and a press that slid off him did nothing` };
@@ -525,13 +530,32 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       const roll = (y) => { const g = plays(); let said = ''; g.o.onSay = (text) => { said = text; }; free(g); g.mode = 'atk'; const gk = g.ps.find((p) => p.t === 1 && p.gk); gk.y = 32; g.saveChance = () => 0; Object.assign(g.ball, { owner: null, x: 97, y, z: 0.6, vx: 50, vy: 0, vz: 0, last: 0, shot: true, target: null }); for (let k = 0; k < 12; k++) g.tick(1 / 60); return [g.score[0], said, g.ball.vx]; };
       const [goal, said, back] = roll(i % 2 ? 27.35 : 36.65), [inside] = roll(i % 2 ? 27.8 : 36.2);
       if (!goal && /palo/.test(said) && back < 0 && inside === 1) posts++;
-      const g = plays(); free(g); const nine = holdBall(g, 82, 33); Object.assign(nine, { x: 82, y: 33, vx: 0, vy: 0 }); Object.assign(g.ball, { owner: nine, x: 82.6, y: 33, z: 0 }); g.decide(nine); g.aimError = () => 0; g.saveChance = () => 1; g.playShot(i % 2 ? 29 : 35, 0.8);
+      const g = plays(); free(g); const nine = holdBall(g, 82, 33); Object.assign(nine, { x: 82, y: 33, vx: 0, vy: 0 }); Object.assign(g.ball, { owner: nine, x: 82.6, y: 33, z: 0 }); g.decide(nine); g.aimSpread = () => 0; g.saveChance = () => 1; g.playShot(i % 2 ? 29 : 35, 0.8);
       const keep = Math.random; Math.random = () => 0.3; for (let k = 0; k < 240 && !(g.ball.owner && g.ball.owner.set === 'corner'); k++) g.tick(1 / 60); Math.random = keep;
       if (g.ball.owner && g.ball.owner.set === 'corner' && g.ball.owner.t === 0) tipped++;
-      const f = plays(); free(f); const ten = holdBall(f, 78, 32); f.decide(ten); f.aimError = () => 0; f.saveChance = () => 0; const aim = i % 2 ? 28.8 : 35.2, path = f.shotPath(ten, aim, 0.45); f.playShot(aim, 0.45); let wide = 0, last = 0;
+      const f = plays(); free(f); const ten = holdBall(f, 78, 32); f.decide(ten); f.aimSpread = () => 0; f.saveChance = () => 0; const aim = i % 2 ? 28.8 : 35.2; f.playShot(aim, 0.8); let wide = 0, last = 0;
       for (let k = 0; k < 200 && !f.score[0]; k++) { f.tick(1 / 60); const curl = f.bendAt(f.ball.x); wide = Math.max(wide, curl * Math.sign(aim - 32)); last = curl; }
-      if (f.score[0] && wide > 1 && Math.abs(last) < 0.4 && Math.abs(path[path.length - 1][1] - aim) < 1) bent++;
+      if (f.score[0] && wide > 1 && Math.abs(last) < 0.4 && Math.abs(f.ball.y - aim) < 1) bent++;
     }
+    for (let i = 0; i < 20; i++) {
+      const w = plays(); w.pause = 0; w.time = 30; w.startPlay('def'); w.ps.forEach((p) => { if (!p.gk) p.x = 50; });
+      const shooter = w.ps.find((p) => p.t === 1 && p.r === 'DEL'); Object.assign(w.ball, { owner: null, x: 8 + i, y: 32, z: 0.1, vx: -45, vy: 4, vz: 2, last: 1, shot: true, target: null, lock: shooter, lockT: 0.3 });
+      let waited = 0; w.step(1 / 60);
+      while (w.parry && waited < 3.6) { w.step(1 / 60); waited += 1 / 60; }
+      const inTime = !!w.parry; if (inTime) w.parryPick(w.parry.y);
+      for (let k = 0; k < 300 && w.parry; k++) w.step(1 / 60);
+      if (inTime && !w.score[1]) unhurried++;
+      const c = plays(); c.pause = 0; c.ps.forEach((p) => { if (!p.gk) { p.x = 40; p.y = 6 + (c.ps.indexOf(p) % 6) * 10; } });
+      const winger = holdBall(c, 90, i % 2 ? 10 : 54), nine = c.ps.find((p) => p.t === 0 && !p.gk && p !== winger);
+      Object.assign(nine, { x: 90, y: 32, vx: 0, vy: 0 }); c.decide(winger); c.aimSpread = () => 0; c.saveChance = () => 0; c.playPass(nine);
+      for (let k = 0; k < 300 && !c.deciding; k++) c.step(1 / 60);
+      const asks = c.deciding && c.aim && c.aim.head;
+      for (let k = 0; k < 30; k++) c.step(1 / 60);
+      if (asks) { c.aim.y = 28.6; c.aim.z = 1.6; c.kickNow(); for (let k = 0; k < 200 && !c.score[0]; k++) c.step(1 / 60); }
+      if (asks && c.score[0] && c.goals[0].head) nods++;
+    }
+    out.thereIsTimeToChooseTheSide = { ok: unhurried === 20, detail: `${unhurried}/20 rival shots from 8 to 27 m waited more than three and a half seconds, and the right side still saved them` };
+    out.youPlaceTheHeader = { ok: nods >= 17, detail: `${nods}/20 crosses stopped to choose the header, and it went in where it was put` };
     out.postsAreReal = { ok: posts === 20, detail: `${posts}/20 balls on the post came back and said so, and one just inside went in` };
     out.keeperTipsItToTheCorner = { ok: tipped >= 18, detail: `${tipped}/20 parried shots near the post ended as our corner` };
     out.softShotsBend = { ok: bent === 20, detail: `${bent}/20 placed shots curled out and came back to the drawn spot` };
@@ -566,7 +590,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.runnerBeatsHisMan = { ok: feints >= 18, detail: `${feints}/20 runners left the defender behind, closest ${gaps.join(' ')}` };
     out.goalsAreCelebrated = { ok: hugged >= 18, detail: `${hugged}/20 scorers ended with three mates around and nobody in front, ${seen.join(' ')}` };
     out.aTapEndsTheParty = { ok: skipped === 20, detail: `${skipped}/20 taps went on to the kick-off` };
-    out.chosenSideDecidesTheSave = { ok: keeperPick >= 48, detail: `${keeperPick}/60 shots were saved on the right side and went in on the wrong one` };
+    out.chosenSideDecidesTheSave = { ok: keeperRight === 30 && keeperPick >= 26, detail: `${keeperRight}/30 shots were saved on the right side, and ${keeperPick}/30 went in on the wrong one` };
 
     let chRuns = 0;
     CH.forEach((c) => {
