@@ -26,6 +26,28 @@ export const SKINS = ['#f6cfae', '#efc09a', '#e6ad82', '#f2c6a0', '#d99a6c', '#c
 export const MANES = ['#1d1719', '#2b1d1a', '#3f271d', '#5a3a26', '#6b4527', '#d9a445', '#8f4a2c', '#f2e2a0'];
 export const maneOf = (skin, seed) => { const tone = SKINS.indexOf(skin), dark = tone > 6, tan = tone == 4 || tone == 5; return dark ? (seed % 11 == 0 ? '#e8cf8a' : MANES[seed % 2]) : tan ? MANES[seed % 4] : MANES[seed % MANES.length]; };
 
+function lighter({ position, normal, aux, skinIndex, index }, cell, bend) {
+  const cells = new Map(), to = [], out = [], seen = new Set(), many = position.length / 3;
+  for (let i = 0; i < many; i++) {
+    let key = aux[i * 4] * 64 + skinIndex[i * 4];
+    for (let k = 0; k < 3; k++) key = (key * 256 + Math.round(position[i * 3 + k] / cell) + 128) * 3 + Math.round(normal[i * 3 + k] * bend) + 1;
+    const same = cells.get(key);
+    if (same === undefined) cells.set(key, i);
+    to.push(same === undefined ? i : same);
+  }
+  for (let i = 0; i < index.length; i += 3) {
+    const a = to[index[i]], b = to[index[i + 1]], c = to[index[i + 2]];
+    if (a === b || b === c || a === c) continue;
+    const id = a < b && a < c ? (a * many + b) * many + c : b < a && b < c ? (b * many + c) * many + a : (c * many + a) * many + b;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push(a, b, c);
+  }
+  return out;
+}
+
+const touch = matchMedia('(pointer: coarse)').matches;
+const CLOSE = 42;
 const geometries = new Map();
 function bodyGeometry(look, keeper, fine) {
   const key = [look.face, look.style, look.beard, keeper, look.band, fine].join();
@@ -77,7 +99,10 @@ function bodyGeometry(look, keeper, fine) {
   geometry.setAttribute('aux', new T.Float32BufferAttribute(out.aux, 4));
   geometry.setAttribute('skinIndex', new T.Uint16BufferAttribute(out.skinIndex, 4));
   geometry.setAttribute('skinWeight', new T.Float32BufferAttribute(out.skinWeight, 4));
-  geometry.setIndex(out.index);
+  const mid = fine ? out.index : lighter(out, 0.09, 0.8), low = lighter(out, 0.19, 0);
+  geometry.setIndex([...out.index, ...mid, ...low]);
+  geometry.userData.parts = { full: [0, out.index.length], mid: [out.index.length, mid.length], low: [out.index.length + mid.length, low.length] };
+  geometry.setDrawRange(0, out.index.length);
   geometries.set(key, geometry);
   if (geometries.size > 40) { const [oldest, spare] = geometries.entries().next().value; spare.dispose(); geometries.delete(oldest); }
   return geometry;
@@ -324,6 +349,13 @@ export class Player {
     this.tilt.add(this.body);
     this.body.castShadow = true;
     this.body.receiveShadow = true;
+    const { geometry } = this.body, { parts } = geometry.userData;
+    this.close = !!fine;
+    this.body.onBeforeRender = (_renderer, _scene, camera) => {
+      this.close = !!fine || camera.position.distanceTo(this.group.position) < CLOSE;
+      geometry.setDrawRange(...parts[touch && !this.close ? 'mid' : 'full']);
+    };
+    this.body.onBeforeShadow = () => geometry.setDrawRange(...parts[this.close ? 'full' : 'low']);
     this.keeper = keeper;
     this.lazy = ((look.seed >>> 3) % 5) * 0.075;
     this.face = 0;

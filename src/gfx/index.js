@@ -367,8 +367,8 @@ class Engine {
     this.push.lerp(round.sub(seat), 1 - Math.exp(-clock * 26));
     seat.add(this.push);
     seat.y = Math.max(seat.y, 0.5);
-    const most = Math.max(1.4 * speed, 44) * clock * 1.1 + 0.06, leap = seat.distanceTo(this.seat);
-    if (mode == 'feet' && !event && !placed && clock > 0 && leap > most && leap < 3) seat.lerpVectors(this.seat, seat, most / leap);
+    const most = Math.max(1.4 * Math.hypot(speed, (ball.vz || 0) * LIFT), 44) * clock * 1.1 + 0.06, leap = seat.distanceTo(this.seat);
+    if ((mode == 'feet' || mode == 'free') && !event && !placed && clock > 0 && leap > most && leap < 3) seat.lerpVectors(this.seat, seat, most / leap);
     const step = seat.clone().sub(this.seat), along = Math.hypot(step.x, step.z);
     if (along > 0.0005 && along < 6 && clock > 0) {
       if (seat.y < 0.75) this.spin.set(step.z, 0, -step.x).multiplyScalar(1 / size); else if (mode == 'keeper' || mode == 'throw') this.spin.set(0, 0, 0);
@@ -380,7 +380,7 @@ class Engine {
     const fell = hop.vz < -2 && ball.z < 0.25 && (ball.vz || 0) >= 0 && !keeper, power = clamp(-hop.vz / 13, 0, 1);
     if (fell && dt > 0) {
       const { chip, dust } = this.tone(ball.x, ball.y);
-      hop.squash = 0.18 + power * 0.42;
+      hop.squash = (0.18 + power * 0.42) * (owner ? 0.35 : 1);
       hop.speed = 0;
       this.soil.print(ball.x, ball.y, 0.7 + power * 0.5, 0.7 + power * 0.5, 0);
       this.puffs.kick(ball.x, ball.y, ball.vx * 0.04, ball.vy * 0.04, 0.3 + power * 0.9, dust, chip);

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { W, H, G0, G1, BAR, Builder, clay, canvasTexture, seeded, clamp, lerp } from './core.js';
+import { W, H, G0, G1, BAR, Builder, clay, canvasTexture, seeded, clamp, lerp, slices, sectorOf } from './core.js';
 import { PLACES } from './places.js';
 import { pitch } from './pitch.js';
 import { WALLS, Blocks, sign, tree, house, flats, cars, traffic, road, parking, garage, church, crane, lamp, birds } from './town.js';
@@ -174,15 +174,22 @@ function fanGeometry(fine) {
   return out;
 }
 
+const SECTORS = 12;
 function crowd(spots, share, kit, night, random, fog, fine) {
-  const seats = spots.filter(([, y]) => random() < share * (night ? 1.7 - y / 26 : 1));
+  const seats = spots.filter(([, y]) => random() < share * (night ? 1.7 - y / 26 : 1)), sectors = Array.from({ length: SECTORS }, () => []), stand = new T.Group();
+  seats.forEach((seat) => sectors[sectorOf(seat[0], seat[2], SECTORS)].push(seat));
+  stand.uniforms = { time: { value: 0 }, hype: { value: 0 }, night: { value: night ? 1 : 0 }, tone: { value: new T.Color(night ? '#d3cff0' : '#fff1dc') }, haze: { value: new T.Color(fog) } };
+  sectors.filter((list) => list.length).forEach((list) => stand.add(sector(list, stand.uniforms, kit, random, fine)));
+  return stand;
+}
+
+function sector(seats, uniforms, kit, random, fine) {
   const shape = fanGeometry(fine ? 1 : 0), geometry = new T.InstancedBufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(shape.position, 3));
   geometry.setAttribute('normal', new T.Float32BufferAttribute(shape.normal, 3));
   geometry.setAttribute('part', new T.Float32BufferAttribute(shape.part, 1));
   geometry.setIndex(shape.index);
   const shirt = new Float32Array(seats.length * 3), skin = new Float32Array(seats.length * 3), hair = new Float32Array(seats.length * 3), seed = new Float32Array(seats.length);
-  const uniforms = { time: { value: 0 }, hype: { value: 0 }, night: { value: night ? 1 : 0 }, tone: { value: new T.Color(night ? '#d3cff0' : '#fff1dc') }, haze: { value: new T.Color(fog) } };
   const mesh = new T.InstancedMesh(geometry, new T.ShaderMaterial({ uniforms, vertexShader: FAN_VERTEX, fragmentShader: FAN_FRAGMENT }), seats.length);
   const colors = [kit.c1, kit.c1, kit.c1, kit.c1, kit.c2, kit.c2, '#2b2a38', '#f3e6cf', '#5d7fb8'].map((hex) => new T.Color(hex));
   const tones = ['#f0c49c', '#d89a6a', '#b9784a', '#8a5433', '#f5d3b5'].map((hex) => new T.Color(hex));
@@ -201,8 +208,9 @@ function crowd(spots, share, kit, night, random, fog, fine) {
   geometry.setAttribute('aSkin', new T.InstancedBufferAttribute(skin, 3));
   geometry.setAttribute('aHair', new T.InstancedBufferAttribute(hair, 3));
   geometry.setAttribute('aSeed', new T.InstancedBufferAttribute(seed, 1));
-  mesh.frustumCulled = false;
-  mesh.uniforms = uniforms;
+  geometry.computeBoundingSphere();
+  geometry.boundingSphere.radius += 1.5;
+  mesh.computeBoundingSphere();
   return mesh;
 }
 
@@ -410,7 +418,7 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
     [[-34, -64], [134, -64]].forEach(([bx, bz]) => back.box(bx, 3, bz, 9, 6, 6, kit.c1).box(bx, 6.4, bz, 10, 0.8, 7, '#f6ecd8'));
   }
 
-  root.add(back.mesh(), ...blocks.meshes(), cars(parked));
+  root.add(slices(back.mesh()), ...blocks.meshes(), cars(parked));
   movers.forEach((lane) => root.add(lane));
   if (front.index.length) near.add(front.mesh());
   const limit = quality ? 4200 : 2300, share = clamp(0.12 + fans * 0.86, 0.1, 1);

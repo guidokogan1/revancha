@@ -195,3 +195,15 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Also:** it never adds plays to a match where he already attacks more.
 - **Status:** a proposal, 25/12.
 - **Check:** `play-qa` (`aRecoveryIsACounter`) and `plays-qa` (12 to 26 choices).
+
+**R27. The ball goes where the line says.**
+- **What:** the line before a pass ends where the receiver takes the ball, and the ball leaves along it. A teammate standing in the way lets it go by.
+- **Why:** the word on a pass is a promise: "limpio" arrives nine times out of ten. Before, it was eight, and the ball left 12 to 14° off.
+- **Status:** a proposal, 25/12.
+- **Check:** `play-qa` (`passFollowsItsLine`).
+
+**R28. Draw only what the camera sees.**
+- **What:** anything big in the stadium (stands, streets, cars) is cut in sectors with `slices` or `sectorOf`, so the engine skips the ones off screen. Shadows, and bodies on a phone, use a light version of the figure away from the camera; close-ups use the full one.
+- **Why:** the whole crowd was drawn on every frame to show one corner of it.
+- **Status:** a proposal, 25/12.
+- **Check:** `gfx-qa stadiums` prints the triangles of each stadium.

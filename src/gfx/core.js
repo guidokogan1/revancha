@@ -152,3 +152,26 @@ export function dispose(root) {
     });
   });
 }
+
+export const sectorOf = (x, z, count) => Math.min(count - 1, Math.floor((Math.atan2(z - H / 2, x - W / 2) / (Math.PI * 2) + 0.5) * count));
+
+export function slices(mesh, count = 10) {
+  const { geometry } = mesh, place = geometry.attributes.position, index = geometry.index.array, lists = Array.from({ length: count }, () => []), group = new T.Group(), at = new T.Vector3();
+  for (let i = 0; i < index.length; i += 3) {
+    const [a, b, c] = [index[i], index[i + 1], index[i + 2]];
+    lists[sectorOf((place.getX(a) + place.getX(b) + place.getX(c)) / 3, (place.getZ(a) + place.getZ(b) + place.getZ(c)) / 3, count)].push(a, b, c);
+  }
+  lists.filter((list) => list.length).forEach((list) => {
+    const part = new T.BufferGeometry(), box = new T.Box3();
+    Object.entries(geometry.attributes).forEach(([name, value]) => part.setAttribute(name, value));
+    part.setIndex(list);
+    list.forEach((id) => box.expandByPoint(at.fromBufferAttribute(place, id)));
+    part.boundingBox = box;
+    part.boundingSphere = box.getBoundingSphere(new T.Sphere());
+    const piece = new T.Mesh(part, mesh.material);
+    piece.castShadow = mesh.castShadow;
+    piece.receiveShadow = mesh.receiveShadow;
+    group.add(piece);
+  });
+  return group;
+}

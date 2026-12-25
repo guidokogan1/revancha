@@ -20,7 +20,7 @@ const TARGETS = {
   goalsPerMatch: [2, 6],
   shotsPerMatch: [8, 24],
   onTargetRate: [0.35, 0.7],
-  passCompletion: [0.65, 0.9],
+  passCompletion: [0.65, 0.93],
   botPossession: [0.35, 0.65],
   bunchingNearBall: [0, 4],
   stuckBalls: [0, 0],
@@ -338,8 +338,8 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.mentalityChangesShape = { ok: attack - defend > 6, detail: `average team depth ${defend.toFixed(1)} m defending vs ${attack.toFixed(1)} m attacking` };
 
     const steps = (m, n) => { for (let k = 0; k < n; k++) m.step(1 / 60); };
-    const seen = [], gaps = [], flights = [];
-    let windup = 0, corner = 0, throwIn = 0, header = 0, slide = 0, dive = 0, through = 0, tapPass = 0, keeperPick = 0, hugged = 0, feints = 0, counters = 0, skipped = 0, frozen = 0, cancelled = 0, dragAim = 0, dragRun = 0, tapShot = 0, heldFire = 0, fullRun = 0, braked = 0;
+    const seen = [], gaps = [], flights = [], astray = [];
+    let windup = 0, corner = 0, throwIn = 0, header = 0, slide = 0, dive = 0, through = 0, tapPass = 0, keeperPick = 0, hugged = 0, feints = 0, counters = 0, received = 0, skipped = 0, frozen = 0, cancelled = 0, dragAim = 0, dragRun = 0, tapShot = 0, heldFire = 0, fullRun = 0, braked = 0;
     for (let i = 0; i < 20; i++) {
       match = make(); settle(match); match.human(1 / 60);
       const kicker = match.ctrl; match.inp.passPress = 1; match.step(1 / 60);
@@ -471,6 +471,15 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       g.ps.forEach((p, n) => { if (!p.gk) { p.x = p.t ? 30 : 40; p.y = 4 + n * 5; } }); const thief = g.ps.find((p) => p.t === 0 && !p.gk);
       Object.assign(g.ball, { owner: thief, x: thief.x, y: thief.y, z: 0, last: 0, target: null, shot: false }); thief.set = null;
       g.watch(1 / 60); if (g.mode === 'atk' && g.steps < 0) counters++;
+      const h = plays(); h.pause = 0; settle(h);
+      h.ps.forEach((p, n) => { if (!p.gk) { p.x = p.t ? 20 : 44 + n * 5; p.y = p.t ? 4 + n * 5 : 8 + n * 11; const way = (n * 1.7 + i) % 6.28; p.vx = Math.cos(way) * 11; p.vy = Math.sin(way) * 11; p.dvx = p.vx; p.dvy = p.vy; } });
+      const from = holdBall(h, 55, 32), mate = h.ps.filter((p) => p.t === 0 && !p.gk && p !== from)[i % 3]; h.decide(from);
+      h.playPass(mate); const line = h.trail;
+      for (let k = 0; k < 40 && h.ball.owner; k++) h.step(1 / 60);
+      const start = [h.ball.x, h.ball.y], turn = Math.atan2(h.ball.vy, h.ball.vx) - Math.atan2(line.y - start[1], line.x - start[0]);
+      const off = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) * 57.3;
+      for (let k = 0; k < 240 && !h.ball.owner; k++) h.step(1 / 60);
+      astray.push(+off.toFixed(1)); if (h.ball.owner === mate) received++;
       }
       const f = plays(), keep = Math.random; f.pause = 0;
       f.ps.forEach((p, n) => { if (!p.gk) { p.x = p.t ? 30 : 40; p.y = 4 + n * 5; } });
@@ -509,6 +518,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.shortDragCancels = { ok: cancelled === 20, detail: `${cancelled}/20 drags brought back to the player did nothing` };
     out.keeperIsFlyingWhenTheBallArrives = { ok: flights.filter((t) => t > 0.1 && t < 0.5).length >= 17, detail: `seconds into the dive: ${flights.join(' ')}` };
     out.aRecoveryIsACounter = { ok: counters === 20, detail: `${counters}/20 recoveries went on as a counter while the team had attacked less` };
+    out.passFollowsItsLine = { ok: astray.filter((v) => v < 6).length >= 19 && received >= 19, detail: `${received}/20 received by the chosen mate, degrees off the line: ${astray.join(' ')}` };
     out.runnerBeatsHisMan = { ok: feints >= 18, detail: `${feints}/20 runners left the defender behind, closest ${gaps.join(' ')}` };
     out.goalsAreCelebrated = { ok: hugged >= 18, detail: `${hugged}/20 scorers ended with three mates around and nobody in front, ${seen.join(' ')}` };
     out.aTapEndsTheParty = { ok: skipped === 20, detail: `${skipped}/20 taps went on to the kick-off` };

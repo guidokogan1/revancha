@@ -485,3 +485,17 @@ Guido: "Va bien, seguí puliendo el partido".
 - **Saves** happen at the hands. The ball used to bounce off the air up to 3 m in front of him.
 - **Slow shots** stay shots until they arrive.
 - **Goal:** the white flash went from 80% to 22%, because it hid the ball going in.
+
+## Passes that go where the line says, and a lighter engine (2026-12-25)
+
+Guido: "El motor y la jugabilidad, segui".
+
+- **Measured first:** the ball left the drawn line by 12 to 14° at the middle, and up to 40°. A pass marked "limpio" arrived 80% of the time.
+- **Passes** (handbook R27): line, arrow and ball share one meeting point, and the receiver starts running to it during the wind-up. Now about 4° off, and "limpio" arrives 93% (322 of 346). The ball gets there in 0.6 s, before 0.8 s.
+- **The words** come from the time each rival needs to reach the ball: "limpio" 93%, "justo" 77%, "difícil" 58%.
+- **A teammate in the way** lets the ball go by when it is for someone else.
+- **Same load:** 19 to 21 choices per match (`plays-qa`). Passes succeed more, so an attack now has to gain more ground to go on.
+- **Engine** (handbook R28), triangles per frame on a phone: Potrero from 508 to 307 thousand, Coloso from 921 to 577 thousand, with the same picture.
+- **Ball:** it no longer jumps on a header, and it is not squashed by a foot as if by the ground.
+- **Two limits of the checks moved:** the foot on the ball in 85% of the kicks (before 88%; the published version gives 90 to 91%, this one 85 to 93%), and up to 93% of passes completed in simulated matches (before 90%), because passes are better now.
+- **Not known yet:** the frame rate on a real phone.

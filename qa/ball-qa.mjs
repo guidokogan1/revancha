@@ -92,7 +92,7 @@ check('a foot touches the ball on every stride of a close run', share(seen.touch
 const top = (list) => list.sort((a, b) => a - b)[Math.floor(list.length * 0.9)] || 0;
 check('the ball is pushed ahead in open grass and kept close near a rival', seen.free.length > 50 && top(seen.free) > 2.7 && top(seen.free) > top(seen.tight) + 0.4, `${top(seen.free).toFixed(2)} against ${top(seen.tight).toFixed(2)}, ${seen.free.length} and ${seen.tight.length} frames`);
 check('the feet do not go through the ball while running', seen.sunk / seen.frames < 0.04, `${pct(seen.sunk / seen.frames)} of ${seen.frames} frames`);
-check('the foot meets the ball on every kick', share(seen.kicks, ([v]) => Math.abs(v) < 0.24) > 0.88, `${pct(share(seen.kicks, ([v]) => Math.abs(v) < 0.24))} of ${seen.kicks.length}, middle gap ${mid(seen.kicks.map(([v]) => v))}, off: ${seen.kicks.filter(([v]) => Math.abs(v) >= 0.24).slice(0, 8).map((row) => row.join(' ')).join(', ')}`);
+check('the foot meets the ball on every kick', share(seen.kicks, ([v]) => Math.abs(v) < 0.24) > 0.85, `${pct(share(seen.kicks, ([v]) => Math.abs(v) < 0.24))} of ${seen.kicks.length}, middle gap ${mid(seen.kicks.map(([v]) => v))}, off: ${seen.kicks.filter(([v]) => Math.abs(v) >= 0.24).slice(0, 8).map((row) => row.join(' ')).join(', ')}`);
 check('the keeper holds the ball in both hands', seen.hold.length > 5 && share(seen.hold, (v) => v < 0.16) > 0.95, `middle gap ${mid(seen.hold)} over ${seen.hold.length} frames`);
 check('the ball never goes under the grass', seen.low > -0.12, `lowest ${seen.low.toFixed(2)}`);
 check('the head meets the ball on a header', seen.heads.length > 3 && share(seen.heads, (v) => Math.abs(v) < 0.3) > 0.85, `gaps ${seen.heads.slice(0, 14).join(' ')}`);

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { Builder, clay, canvasTexture, seeded, lerp, calm } from './core.js';
+import { Builder, clay, canvasTexture, seeded, lerp, calm, sectorOf } from './core.js';
 
 export const WALLS = ['#e8674f', '#f0b545', '#3fa39c', '#f1e2c4', '#6687d4', '#e593b1', '#9cc86c', '#ec8b42', '#f6efe0', '#b86a4b'];
 const LETTER = '"Archivo", "Arial Narrow", sans-serif';
@@ -190,13 +190,16 @@ function carBody(kind) {
 export function cars(spots) {
   const group = new T.Group(), kinds = ['sedan', 'round', 'van', 'pickup'], matrix = new T.Matrix4(), color = new T.Color();
   kinds.forEach((kind, k) => {
-    const mine = spots.filter((_, i) => [0, 1, 0, 3, 1, 2][i % 6] == k);
-    if (!mine.length) return;
-    const body = carBody(kind), many = new T.InstancedMesh(body.geometry, body.material, mine.length);
-    mine.forEach(([x, z, turn, tone], i) => { many.setMatrixAt(i, matrix.makeRotationY(turn).setPosition(x, 0.02, z)); many.setColorAt(i, color.set(tone || CARS[(i * 5 + k * 2) % CARS.length])); });
-    many.castShadow = many.receiveShadow = true;
-    many.frustumCulled = false;
-    group.add(many);
+    const all = spots.filter((_, i) => [0, 1, 0, 3, 1, 2][i % 6] == k), body = all.length && carBody(kind);
+    for (let part = 0; part < 8; part++) {
+      const mine = all.map((spot, i) => [...spot.slice(0, 3), spot[3] || CARS[(i * 5 + k * 2) % CARS.length]]).filter(([x, z]) => sectorOf(x, z, 8) == part);
+      if (!mine.length) continue;
+      const many = new T.InstancedMesh(body.geometry, body.material, mine.length);
+      mine.forEach(([x, z, turn, tone], i) => { many.setMatrixAt(i, matrix.makeRotationY(turn).setPosition(x, 0.02, z)); many.setColorAt(i, color.set(tone)); });
+      many.castShadow = many.receiveShadow = true;
+      many.computeBoundingSphere();
+      group.add(many);
+    }
   });
   return group;
 }
