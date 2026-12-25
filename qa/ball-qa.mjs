@@ -15,7 +15,7 @@ tab.on('pageerror', (error) => errors.push(error.message));
 await tab.addInitScript(() => { let n = 7; Math.random = () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 2 ** 32; }; });
 await tab.goto(`file://${page}`);
 const seen = await tab.evaluate((matches) => {
-  const STEP = 1 / 60, out = { jumps: [], touch: [], sunk: 0, low: 9, frames: 0, kicks: [], hold: [], heads: [], throws: [], still: [] };
+  const STEP = 1 / 60, out = { jumps: [], touch: [], sunk: 0, low: 9, frames: 0, kicks: [], hold: [], heads: [], throws: [], still: [], free: [], tight: [], long: [] };
   const { S } = __t;
   S.onb = 1;
   S.opt.scheme = 'keys';
@@ -26,11 +26,14 @@ const seen = await tab.evaluate((matches) => {
     M.draw();
     const V = E.ball.position.constructor, spot = (bone, x, y, z) => bone.localToWorld(new V(x, y, z));
     const gapTo = (p, a, b, thick, size) => { const line = b.clone().sub(a), t = Math.max(0, Math.min(1, p.clone().sub(a).dot(line) / line.lengthSq())); return p.distanceTo(a.clone().addScaledVector(line, t)) - thick - size; };
-    let last = null, owner = null, run = null, wind = null, nods = [], spotted = null;
+    let last = null, owner = null, run = null, wind = null, nods = [], spotted = null, sprint = null;
     for (let i = 0; i < 60 * 45; i++) {
       const { ball: sent } = M, near = M.ps.find((q) => !q.gk && !q.act && q.stun <= 0 && Math.abs(q.x - 50) < 30);
       if (i % 180 == 60 && i % 720 != 420 && near) Object.assign(sent, { owner: null, x: near.x + near.fx * 3 + near.vx * 0.4, y: near.y + near.fy * 3 + near.vy * 0.4, z: 3.2, vx: -near.fx * 8, vy: -near.fy * 8, vz: 1, last: 1 - near.t, target: null, lock: null, shot: false });
       if (i % 720 == 640) { if (sent.owner) { sent.owner.wind = null; sent.owner.set = null; } Object.assign(sent, { owner: null, x: 40 + (i % 20), y: 63.9, z: 0, vx: 0, vy: 14, vz: 0, target: null, shot: false }); }
+      if (i % 720 == 200 && sent.owner && !sent.owner.gk) { const p = sent.owner; p.set = null; p.wind = null; p.run = { x: p.x < 50 ? 92 : 8, y: 32, t: 0 }; sprint = p; }
+      if (sprint && (sent.owner !== sprint || i % 720 > 330 || Math.hypot(sprint.run.x - sprint.x, sprint.run.y - sprint.y) < 3)) { sprint.run = null; sprint = null; }
+      if (sprint) { sprint.run.t += STEP; M.ps.forEach((q) => { if (q.t != sprint.t && !q.gk && Math.hypot(q.x - sprint.x, q.y - sprint.y) < 14) { const a = Math.atan2(q.y - sprint.y, q.x - sprint.x); q.x = sprint.x + Math.cos(a) * 14; q.y = sprint.y + Math.sin(a) * 14; } }); }
       const home = M.ps.find((q) => q.gk && q.t == 0);
       if (i % 720 == 400) { if (sent.owner) { sent.owner.wind = null; sent.owner.set = null; } Object.assign(sent, { owner: null, x: home.x + 5, y: home.y, z: 0, vx: -12, vy: 0, vz: 0, last: 1, target: null, lock: null, shot: false }); }
       if (i % 180 == 60 || i % 720 == 640 || i % 720 == 400) { last = null; E.seat = null; }
@@ -52,11 +55,14 @@ const seen = await tab.evaluate((matches) => {
       last = { at, speed: Math.hypot(ball.vx, ball.vy, ball.vz * 1.65), pause: M.pause > 0 };
       const p = ball.owner;
       if (p && !p.gk && !p.set && !p.wind && !actor(p).move && actor(p).speed > 2.5) {
+        const lead = Math.hypot(at.x - actor(p).group.position.x, at.z - actor(p).group.position.z);
+        if (actor(p).speed > 9 && p.room > 8.5) out.free.push(lead); else if (p.room < 4.5) out.tight.push(lead);
         const gap = Math.min(...feet(p)), beat = Math.floor(actor(p).cycle);
         out.frames++;
         if (gap < -0.16) out.sunk++;
         if (!run || run.p !== p) run = { p, beat, low: 9, whole: false };
-        if (beat !== run.beat) { if (run.whole) out.touch.push(+run.low.toFixed(2)); run = { p, beat, low: 9, whole: true }; }
+        if (p.room > 4.5 && actor(p).speed > 6.8) run.open = true;
+        if (beat >= run.beat + (run.open ? 2 : 1)) { if (run.whole) (run.open ? out.long : out.touch).push(+run.low.toFixed(2)); run = { p, beat, low: 9, whole: true }; }
         run.low = Math.min(run.low, gap);
       } else run = null;
       if (wind && !p && wind.p.act) {
@@ -81,7 +87,10 @@ const share = (list, test) => (list.length ? list.filter(test).length / list.len
 const mid = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
 const tally = (list) => Object.entries(list.reduce((all, row) => ({ ...all, [row[1]]: (all[row[1]] || 0) + 1 }), {})).map(([key, n]) => `${key} ${n}`).join(', ');
 check('the ball never jumps from one place to another', seen.jumps.length < 4, `${seen.jumps.length}: ${tally(seen.jumps)}, worst ${Math.max(0, ...seen.jumps.map(([v]) => v))}`);
-check('a foot touches the ball on every stride of a run', share(seen.touch, (v) => Math.abs(v) < 0.2) > 0.85, `${pct(share(seen.touch, (v) => Math.abs(v) < 0.2))} of ${seen.touch.length}, middle gap ${mid(seen.touch)}`);
+check('a foot touches the ball at least every second stride at full speed', seen.long.length > 40 && share(seen.long, (v) => Math.abs(v) < 0.2) > 0.85, `${pct(share(seen.long, (v) => Math.abs(v) < 0.2))} of ${seen.long.length}, middle gap ${mid(seen.long)}`);
+check('a foot touches the ball on every stride of a close run', share(seen.touch, (v) => Math.abs(v) < 0.2) > 0.85, `${pct(share(seen.touch, (v) => Math.abs(v) < 0.2))} of ${seen.touch.length}, middle gap ${mid(seen.touch)}`);
+const top = (list) => list.sort((a, b) => a - b)[Math.floor(list.length * 0.9)] || 0;
+check('the ball is pushed ahead in open grass and kept close near a rival', seen.free.length > 50 && top(seen.free) > 2.7 && top(seen.free) > top(seen.tight) + 0.4, `${top(seen.free).toFixed(2)} against ${top(seen.tight).toFixed(2)}, ${seen.free.length} and ${seen.tight.length} frames`);
 check('the feet do not go through the ball while running', seen.sunk / seen.frames < 0.04, `${pct(seen.sunk / seen.frames)} of ${seen.frames} frames`);
 check('the foot meets the ball on every kick', share(seen.kicks, ([v]) => Math.abs(v) < 0.24) > 0.88, `${pct(share(seen.kicks, ([v]) => Math.abs(v) < 0.24))} of ${seen.kicks.length}, middle gap ${mid(seen.kicks.map(([v]) => v))}, off: ${seen.kicks.filter(([v]) => Math.abs(v) >= 0.24).slice(0, 8).map((row) => row.join(' ')).join(', ')}`);
 check('the keeper holds the ball in both hands', seen.hold.length > 5 && share(seen.hold, (v) => v < 0.16) > 0.95, `middle gap ${mid(seen.hold)} over ${seen.hold.length} frames`);

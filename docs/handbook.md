@@ -174,3 +174,10 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Also:** it asks for nothing. A tap or any play key skips it. Nobody stands between the scorer and the camera.
 - **Status:** a proposal, 24/12.
 - **Check:** `play-qa` (`goalsAreCelebrated`, `aTapEndsTheParty`).
+
+**R24. The ball is run after, not carried.**
+- **What:** in open grass the runner pushes the ball ahead and catches it, a touch every second stride. Near a rival the ball stays close, a touch on every stride.
+- **Why:** a ball at a fixed distance looks glued to the foot.
+- **Also:** the runner beats his man alone, once per run, more often if he is quicker. If he cannot, the match stops and asks.
+- **Status:** a proposal, 25/12.
+- **Check:** `ball-qa` (pushed ahead in open grass, kept close near a rival) and `play-qa` (`runnerBeatsHisMan`).

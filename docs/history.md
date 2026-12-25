@@ -464,3 +464,14 @@ Guido, on the lighter match: "Mucho mejor, seguí".
 - **Shots from far** were too good: a random shot from 42 m went in 16% of the time (12% after). Random choices now score about a quarter of what sensible ones do; before it was about half.
 - **Every shot says how it ended.** One in about a hundred ended silent, when the rebound fell to a mate behind.
 - **Ball at the feet:** a cap on how far it can move between two frames. The longest jump seen went from 0.4 m to 0.16 m.
+
+## Faster, and the ball runs (2026-12-25)
+
+Guido: "Hacelo todavía más entretenido al partido, dinámico, más rápidos los jugadores, que lleven la pelota de forma más real".
+
+- **Speed:** a run on screen is about 30% faster (player speed, sprint and match tempo together), and it starts with a burst.
+- **Ball** (handbook R24): long touches in open grass (up to about 3.1 m ahead), short ones near a rival (about 2.4 m).
+- **Feints:** the runner cuts past the first defender in his way, in slow motion, and the defender slides by. About two per match. It asks for nothing.
+- **Give and go:** after a pass, the passer keeps running forward.
+- **Camera:** closer during a run, and it looks further ahead.
+- **Same load:** 21.5 choices and 116 s per match, with 2.9 goals (sensible play, first division).

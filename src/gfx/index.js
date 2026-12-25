@@ -13,6 +13,7 @@ import { shotOf, setOf, trophy, ease } from './scenes.js';
 import { Confetti, Smoke, Puffs, Shades, Trail, veil } from './fx.js';
 
 const FOV = 26, GOLD = '#ffd23f';
+const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
 const touch = matchMedia('(pointer: coarse)').matches;
 
 function lamps(place) {
@@ -312,8 +313,8 @@ class Engine {
     if (lane.of === owner) lane.face += clamp(turn, -dt * 9, dt * 9); else { const gap = this.seat.clone().sub(group.position); lane.face = gap.length() < 2.6 ? Math.atan2(gap.x, gap.z) : face; }
     const f = new T.Vector3(Math.sin(lane.face), 0, Math.cos(lane.face)), side = new T.Vector3(f.z, 0, -f.x), pace = actor.speed * 1.2;
     if (lane.of !== owner) { const gap = this.seat.clone().sub(group.position); Object.assign(lane, { of: owner, s: clamp(gap.dot(f), 1.1, 2.4), x: clamp(gap.dot(side), -0.3, 0.3), v: 0 }); }
-    const striking = !!owner.wind || (move && move.k == 'kick'), calmly = striking || pace < 1.6 || owner.set, stride = strideOf(actor.speed) * 1.2, beat = stride / Math.max(pace, 1), roll = stride * 0.085;
-    if (calmly) { lane.s = lerp(lane.s, 1.2, 1 - Math.exp(-dt * (striking ? 19 : 11))); lane.v = 0; } else { lane.v -= (8 * roll / (beat * beat)) * dt; lane.s += lane.v * dt; }
+    const striking = !!owner.wind || (move && move.k == 'kick'), calmly = striking || pace < 1.6 || owner.set, stride = strideOf(actor.speed) * 1.2, space = owner.room == null ? 9 : owner.room, open = smooth(4, 8.5, space) * smooth(6.8, 9.8, actor.speed), beat = (stride / Math.max(pace, 1)) * (1 + Math.round(open * 1.4)), roll = stride * (0.068 + open * 0.2);
+    if (calmly) { lane.s = lerp(lane.s, 1.2, 1 - Math.exp(-dt * (striking ? 27 : 11))); lane.v = 0; } else { lane.v -= (8 * roll / (beat * beat)) * dt; lane.s += lane.v * dt; }
     lane.x = lerp(lane.x, striking && move ? (move.left ? 0.26 : -0.26) : -0.12, 1 - Math.exp(-dt * 13));
     if (!striking) {
       group.updateMatrixWorld(true);
@@ -326,7 +327,8 @@ class Engine {
         });
       });
     }
-    lane.s = Math.min(lane.s, 3.4);
+    const far = 2.5 + open * 2.1;
+    if (lane.s > far) { lane.s = lerp(lane.s, far, 1 - Math.exp(-dt * 9)); lane.v = Math.min(lane.v, 0); }
     return group.position.clone().addScaledVector(f, lane.s).addScaledVector(side, lane.x).setY(0.5);
   }
 
