@@ -311,7 +311,27 @@ meetSpot(p,q){
   const far=hyp(q.x-p.x,q.y-p.y),t=clamp(far/Math.max(1,clamp(far*1.25+17,22,44)*.8)+.15,.3,1.4)*.62,sp=hyp(q.vx,q.vy)||1,go=Math.min(sp*t,6);
   let x=q.x+q.vx/sp*go,y=q.y+q.vy/sp*go;const d=hyp(x-p.x,y-p.y);
   if(d<7){const e=far||1,ux=(q.x-p.x)/e,uy=(q.y-p.y)/e;x=p.x+ux*Math.max(7,far);y=p.y+uy*Math.max(7,far)}
-  return{x:clamp(x,3,W-3),y:clamp(y,3,H-3)};
+  const feet={x:clamp(x,3,W-3),y:clamp(y,3,H-3)};
+  return this.key&&!this.demo&&!q.t&&!p.set&&!this.crosses(p,q)?this.intoSpace(p,q,feet):feet;
+}
+intoSpace(p,q,feet){
+  const gx=W-q.x,gy=32-q.y,l=hyp(gx,gy*.6)||1,pace=this.spd(q)*1.05;let best=feet,score=-this.riskTo(p,feet)*1.4;
+  for(const lead of[3,5,7,9]){
+    const to={x:clamp(q.x+gx/l*lead,3,W-7),y:clamp(q.y+gy*.6/l*lead,3,H-3)},d=hyp(to.x-p.x,to.y-p.y);
+    if(d<7||d>27||q.x<p.x-6&&lead>3||lead>pace*(d/(clamp(d*1.25+17,22,44)*.8)+.2))continue;
+    if(this.nearest(this.team(1),to.x,to.y)[1]<lead+2)continue;
+    const risk=this.riskTo(p,to);if(risk>.3)continue;
+    const worth=lead*.07-risk*1.4;if(worth>score){score=worth;best=to}
+  }
+  return best;
+}
+raiders(){
+  const b=this.ball,o=b.owner,spots=new Map();
+  if(!this.key||this.mode!='def'||!this.way.wing||!(o?o.t&&!o.gk&&o.x<38&&Math.abs(o.y-32)>11:this.served&&b.target&&b.target.t))return spots;
+  const side=Math.sign(b.y-32)||1,far=q=>hyp(q.x-11,q.y-32),line=o?o.x-7:0;
+  this.team(1).filter(q=>!q.gk&&q!==o&&q!==b.target).sort((a,c)=>far(a)-far(c)).slice(0,2).sort((a,c)=>(c.y-a.y)*side)
+    .forEach((q,k)=>spots.set(q,{x:Math.max(k?13:9,line),y:32+side*(k?-4:3)}));
+  return spots;
 }
 ballIn(t){const b=this.ball,k=b.z>0||b.vz>0?.105:-Math.log(lerp(.32,.55,this.grass)),f=(1-Math.exp(-k*t))/k;return{x:clamp(b.x+b.vx*f,2,W-2),y:clamp(b.y+b.vy*f,2,H-2)}}
 chase(p){
@@ -321,7 +341,7 @@ chase(p){
   return at;
 }
 pass(p,q){const to=this.meetSpot(p,q),lx=to.x,ly=to.y;const D=hyp(lx-p.x,ly-p.y);let a=Math.atan2(ly-p.y,lx-p.x);if(!this.ball.owner||p.gk)a+=(Math.random()-.5)*2*(1-p.st.pas/100)*.08;
-const thr=p.set=='throw',loft=D>26||thr;const v=thr?clamp(D*1.1+6,10,22):loft?clamp(D*.95+9,20,38):clamp(D*1.25+17,22,44);const vz=loft?GRAV*(D/v)*.5*(thr?.7:.92):0;this.kick(p,Math.cos(a)*v,Math.sin(a)*v,vz,false,false,loft?'drive':v<27?'tap':'pass');this.ball.target=q;if(p.wind)p.wind.to=to;q.meet=to;q.meetT=1.2}
+const thr=p.set=='throw',loft=D>26||thr;const v=thr?clamp(D*1.1+6,10,22):loft?clamp(D*.95+9,20,38):clamp(D*1.25+17,22,44);const vz=loft?GRAV*(D/v)*.5*(thr?.7:.92):0;this.kick(p,Math.cos(a)*v,Math.sin(a)*v,vz,false,false,loft?'drive':v<27?'tap':'pass');this.ball.target=q;q.fresh=this.key;if(p.wind)p.wind.to=to;q.meet=to;q.meetT=1.2}
 shotPlan(p,pow){return p.t==0&&!this.demo?{v:STRIKE.slow+pow*(STRIKE.fast-STRIKE.slow),vz:.9+pow*5.6+Math.max(0,pow-STRIKE.wild)*42}:{v:30+pow*36,vz:1.5+pow*5.5+(pow>.9?(pow-.9)*30:0)}}
 shoot(p,aimY,pow){const gx=p.t?-1:W+1,mine=p.t==0&&!this.demo;this.curl=mine?this.bendOf(p,aimY,pow):0;let a=Math.atan2(aimY-p.y,gx-p.x);const e=mine?this.aimError(p,pow):.11+(1-p.st.sho/100)*.16+Math.max(0,hyp(gx-p.x,32-p.y)-12)*.005+(pow>.88?(pow-.88)*.8:0)+(p.t==1?this.err*.4:0);a+=(Math.random()-.5)*2*e;const {v,vz}=this.shotPlan(p,pow);this.kick(p,Math.cos(a)*v,Math.sin(a)*v,vz+Math.random()*(mine?.4+pow*.9:1),true);this.ball.target=null;this.shotPow=mine?pow:null;this.shotFar=hyp(gx-p.x,32-p.y);this.shake=pow>.7&&!RM?.08+pow*.14:0}
 bendOf(p,y,pow){const far=W-p.x,side=Math.sign(y-32),wide=clamp((Math.abs(y-32)-1)/2,0,1),soft=clamp((.8-pow)/.25,0,1)*clamp((pow-.2)/.15,0,1);return side*wide*soft*clamp((far-8)*.18,0,2.4)}
@@ -388,7 +408,7 @@ for(let t=0;t<2;t++){const m=ment[t],bu=U(t,b.x),has=atk==t&&(b.owner?b.owner.t=
 let dl,ml,fl;if(has){dl=clamp(bu-28+m*11,12,60);ml=clamp(bu-8+m*9,24,78);fl=clamp(bu+14+m*6,38,92)}else{dl=clamp(bu-20+m*11,8,50);ml=clamp(dl+13+m*3,20,62);fl=clamp(ml+15+m*3,28,74)}
 const wide=has?1.3:.72,shift=has?.15:.4;
 shape[t]={has,dl,ml,fl,pos:i=>{const s=this.fs[t].slots[i],r=this.fs[t].pos[i];const u=r=='DEL'?fl:r=='MED'?ml:dl;const lane=s[1]-32;return{x:X(t,u),y:clamp(32+lane*wide+(b.y-32)*shift,3,61)}}}}
-const roles=new Map();
+const roles=new Map(),raid=this.raiders();
 for(let t=0;t<2;t++){const mine=this.team(t).filter(p=>!p.gk&&(this.key||p!==this.ctrl));
 if(b.owner&&b.owner.t==t){const o=b.owner;const near=mine.filter(p=>p!==o).sort((p,q)=>hyp(p.x-o.x,p.y-o.y)-hyp(q.x-o.x,q.y-o.y));if(near[0])roles.set(near[0],'support1');if(near[1])roles.set(near[1],'support2');const run=mine.find(p=>p.r=='DEL'&&p!==o)||mine.find(p=>p.r=='MED'&&p!==o);if(run&&!roles.has(run))roles.set(run,'run');continue}
 if(!b.owner&&b.target&&b.target.t==t){roles.set(b.target,'chase');continue}
@@ -407,13 +427,13 @@ else if(p.gk){tx=p.x;ty=32;if(p.hold>.9){const q=this.bestPass(p,null);if(q)this
 else if(p.run){tx=p.run.x;ty=p.run.y;max*=1.2+.22*clamp(1-p.run.t/1.3,0,1)}
 else{const os=opp(p.t);const[o,od]=this.nearest(os,p.x+p.fx*2,p.y+p.fy*2);const tg=hyp(goalX-p.x,32-p.y);
 tx=goalX;ty=lerp(p.y,32,.35);if(od<6){const ax=p.x-o.x,ay=p.y-o.y,al=hyp(ax,ay)||1;tx=p.x+dir*5+ax/al*3;ty=p.y+ay/al*5}
-const wide=Math.abs(p.y-32)>14,deep=Math.abs(goalX-p.x)<14,way=this.key&&p.t==1&&this.mode=='def'?this.way.wing&&this.served?PLAIN:this.way:PLAIN;
+const wide=Math.abs(p.y-32)>14,deep=Math.abs(goalX-p.x)<(this.key&&p.t&&this.way.wing?21:14),way=this.key&&p.t==1&&this.mode=='def'?this.way.wing&&this.served?PLAIN:this.way:PLAIN;
 if(way.wing&&!deep&&!this.served){tx=p.x-9;ty=lerp(p.y,p.y<32?9:55,.7);max*=1.12}
 if(p.think<=0&&!(this.key&&p.t==0&&this.mode!='fast')){if(this.key&&p.t==1&&this.mode=='fast'&&tg<36){p.think=.4;if(this.time>=this.nextPlay&&this.beat<=0&&!(this.inRow>(this.plays.def>3?0:1)))this.startPlay('def');else this.recycle(p);return}if(this.key&&p.t==0&&this.mode=='fast'&&tg<34){p.think=.4;if(this.time>=this.nextPlay&&this.beat<=0)this.startPlay('atk');else this.recycle(p);return}p.think=(.28+Math.random()*.35)*(p.t?this.slow:1);
 if(tg<way.range&&Math.abs(p.y-32)<16&&Math.random()<(tg<20?.85:.6))this.shoot(p,32+(this.key&&p.t==1?(Math.floor(Math.random()*3)-1)*(3+Math.random()*1.3)+(Math.random()-.5):(Math.random()<.5?-1:1)*(3.4+Math.random()*2.6)),.45+Math.random()*.45);
-else if(wide&&deep&&Math.random()<(way.wing?.95:.7)){if(p.t==1)this.served=true;const box=this.team(p.t).filter(q=>!q.gk&&q!==p&&Math.abs(goalX-q.x)<18&&Math.abs(q.y-32)<12);const opp2=this.team(1-p.t),free=q=>Math.min(...opp2.map(o=>hyp(o.x-q.x,o.y-q.y)));box.sort((a,c)=>free(c)-free(a));const q=(box[0]&&free(box[0])>3.2?box[0]:null)||this.bestPass(p,null);if(q)(q===box[0]&&Math.abs(q.y-p.y)>8?this.cross(p,q):this.pass(p,q))}
+else if(wide&&deep&&Math.random()<(way.wing?.95:.7)){const box=this.team(p.t).filter(q=>!q.gk&&q!==p&&Math.abs(goalX-q.x)<18&&Math.abs(q.y-32)<12);const opp2=this.team(1-p.t),free=q=>Math.min(...opp2.map(o=>hyp(o.x-q.x,o.y-q.y)));box.sort((a,c)=>free(c)-free(a));const q=(box[0]&&free(box[0])>(way.wing?1.6:3.2)?box[0]:null)||(way.wing&&p.hold<2.4&&p.x>7?null:this.bestPass(p,null));if(q&&p.t)this.served=true;if(q)(q===box[0]&&Math.abs(q.y-p.y)>8?this.cross(p,q):this.pass(p,q))}
 else if((od<3.4&&Math.random()<way.hurry)||p.hold>2.8||Math.random()<way.pass){const q=this.bestPass(p,null);if(q)this.pass(p,q)}}}
-max*=.88}
+if(this.key&&!p.set&&!p.gk){tx=clamp(tx,3,W-3);ty=clamp(ty,3,H-3)}max*=.88}
 else if(p.gk){const lx=ownX+(p.t?-1.8:1.8);tx=lx;ty=clamp(32+(b.y-32)*.4,G0+1.5,G1-1.5);
 if(!b.owner&&b.shot&&Math.sign(b.vx)==(p.t?1:-1)){const tt=this.arrives(lx);if(tt>0&&tt<1.6){ty=clamp(b.y+b.vy*tt,G0-1.2,G1+1.2);if(p.t==1&&!this.demo){if(!this.save)this.save={ok:Math.random()<this.saveChance(p)};}const mine=p.t==0&&this.parry;if(mine&&!this.save&&tt<.2)this.save={ok:Math.random()<.3};const late=(p.t==1||mine)&&this.save&&!this.save.ok;if(mine&&!this.save)ty=p.y;else if(late){const to=this.save.toward,gap=ty-p.y,far=Math.abs(gap)>2.2;ty=p.y;if(tt<.3&&!p.act&&(to==null||Math.abs(to-p.y)>1))p.act={k:'dive',t:0,d:.9,mv:1,dx:0,dy:to!=null?Math.sign(to-p.y):(Math.sign(gap)||1)*(far?1:-1),dv:far?7:9}}else{const gap=ty-p.y,sg=Math.sign(gap);if(Math.abs(gap)>.9&&!p.act){if(tt<.32)p.act={k:'dive',t:0,d:.9,mv:1,dx:0,dy:sg,dv:clamp(Math.abs(gap)*6.4,6,14)};else ty=Math.abs(gap)>2.4?ty-sg*2.2:p.y}}}}
 max=b.shot?24:14;if(hyp(b.x-lx,b.y-32)<13&&!b.owner&&!b.shot){tx=b.x;ty=b.y}
@@ -421,19 +441,20 @@ if(b.owner&&b.owner.t!=p.t&&hyp(b.owner.x-ownX,b.owner.y-32)<14){tx=lerp(lx,b.ow
 else if(!b.owner&&b.target===p&&hyp(b.vx,b.vy)>3){const at=this.chase(p);tx=at.x;ty=at.y}
 else if(p.meetT>0&&b.owner&&b.owner.wind&&b.target===p){tx=p.meet.x;ty=p.meet.y}
 else if(p.go>0&&this.key&&this.mode=='atk'){tx=clamp(p.x+dir*13,3,93);ty=lerp(p.y,32+(p.y<32?-9:9),.25);max*=1.18}
+else if(raid.has(p)){tx=raid.get(p).x;ty=raid.get(p).y;max*=1.2}
 else{const r=roles.get(p);
 if(r=='chase'&&this.key&&this.mode=='def'&&p.t==0&&b.owner){const o=b.owner,gx=ownX-o.x,gy=32-o.y,l=hyp(gx,gy)||1,k=Math.min(3.3,l*.5);tx=o.x+gx/l*k+o.vx*.2;ty=o.y+gy/l*k+o.vy*.2}
 else if(r=='chase'){let px=b.x+b.vx*.22,py=b.y+b.vy*.22;const o=b.owner;if(o){px=o.x+o.vx*.15+(ownX-o.x)*.04;py=o.y+o.vy*.15}tx=px;ty=py;
 const od=o?hyp(o.x-p.x,o.y-p.y):99;if(o&&o.t!=p.t&&p.cool<=0&&od<2.2)this.tackle(p,o,p.t==1?.03*this.rs:0);else if(o&&o.t!=p.t&&p.cool<=0&&od<3.6&&Math.random()<dt*.25)this.slide(p,o.x+o.vx*.2-p.x,o.y+o.vy*.2-p.y)}
 else if(r=='cover'&&b.owner){tx=lerp(b.x,ownX,.3);ty=lerp(b.y,32,.35)}
-else if((r=='support1'||r=='support2')&&b.owner){const o=b.owner;const side=Math.sign(p.y-o.y)||(r=='support1'?1:-1);const fw=r=='support1'?9:-5;tx=clamp(o.x+dir*fw,3,97);ty=clamp(o.y+side*(r=='support1'?9:11),3,61)}
+else if((r=='support1'||r=='support2')&&b.owner){const o=b.owner;const side=Math.sign(p.y-o.y)||(r=='support1'?1:-1);const go=this.key&&p.t==0&&!this.demo&&b.x>30,fw=r=='support1'?(go?12:9):go?6:-5;tx=clamp(o.x+dir*fw,3,go?88:97);ty=clamp(o.y+side*(r=='support1'?9:go?16:11),3,61);if(go)max*=1.18}
 else if(r=='run'){const od=this.team(1-p.t).filter(q=>!q.gk&&q.r=='DEF');const line=od.length?(p.t?Math.max(...od.map(q=>q.x)):Math.min(...od.map(q=>q.x))):50;const depth=p.t?Math.min(line,b.x+dir*20):Math.max(line,b.x+dir*20);p.runIn=(p.runIn||0)+dt;const burst=Math.sin(p.runIn*1.3)>.2?3:-2;tx=clamp(depth+dir*burst,4,96);ty=clamp(lerp(p.sy,32,.5)+Math.sin(p.runIn*.9)*8,8,56)}
 else{const base=sh.pos(p.i);tx=base.x;ty=base.y;
 if(!sh.has&&p.r!='DEL'){const os=opp(p.t);const[o,od]=this.nearest(os,base.x,base.y);if(o&&o!==b.owner&&od<(p.r=='DEF'?11:8)){tx=lerp(o.x,ownX,.14);ty=lerp(o.y,32,.12)}}}
 this.team(p.t).forEach(q=>{if(q===p||q.gk)return;const dx=tx-q.x,dy=ty-q.y,d=hyp(dx,dy);if(d<6&&d>0){tx+=dx/d*(6-d)*.6;ty+=dy/d*(6-d)*.6}});
 tx=clamp(tx,2,98);ty=clamp(ty,2,62)}
 if(p.dash>0){const a=Math.atan2(b.y-p.y,b.x-p.x);tx=p.x+Math.cos(a)*5;ty=p.y+Math.sin(a)*5;max*=1.45}
-const dx=tx-p.x,dy=ty-p.y,d=hyp(dx,dy);const sp=d<.25?0:max*clamp(d/3.2,.15,1)*(p.wind?.45:1);p.dvx=d?dx/d*sp:0;p.dvy=d?dy/d*sp:0})}
+const dx=tx-p.x,dy=ty-p.y,d=hyp(dx,dy);const sp=d<.25?0:max*clamp(d/3.2,this.key&&!p.t&&b.target===p&&!b.owner?.7:.15,1)*(p.wind?.45:1);p.dvx=d?dx/d*sp:0;p.dvy=d?dy/d*sp:0})}
 physics(dt,cele){const b=this.ball;
 this.ps.forEach(p=>{if(p.act){p.act.t+=dt;if(p.act.t>=p.act.d)p.act=null}if(p.wind){p.wind.t-=dt;if(b.owner!==p)p.wind=null;else if(p.wind.t<=0){const {a,how,to}=p.wind,tg=b.target;if(to){const v=hyp(a[0],a[1]),err=(Math.random()-.5)*2*((1-p.st.pas/100)*.08+(p.t==1?this.err*.7:0)),w=Math.atan2(to.y-b.y,to.x-b.x)+err;a[0]=Math.cos(w)*v;a[1]=Math.sin(w)*v}p.wind=null;this.kick(p,a[0],a[1],a[2],a[3],true,how);b.target=tg}}});
 this.ps.forEach(p=>{if(p.out)return;const A=p.act;if(A&&A.mv){const k=A.k=='slide'?clamp(1-A.t/.4,0,1):clamp(1-A.t/.3,0,1);const v=(A.k=='slide'?13:A.dv||10)*k;p.vx=A.dx*v;p.vy=A.dy*v;if(A.k=='slide'&&k>.2&&Math.random()<.35)this.puff(p.x,p.y,1)}
@@ -446,7 +467,7 @@ p.x=clamp(p.x+p.vx*dt,p.gk?-.5:-1,p.gk?W+.5:W+1);p.y=clamp(p.y+p.vy*dt,-1,H+1);c
 for(let i=0;i<this.ps.length;i++)for(let j=i+1;j<this.ps.length;j++){const p=this.ps[i],q=this.ps[j];if(p.out||q.out||(p.act&&p.act.k=='slide')||(q.act&&q.act.k=='slide'))continue;const dx=q.x-p.x,dy=q.y-p.y,d=hyp(dx,dy);if(d>0&&d<1.9){const k=(1.9-d)/2/d,a=this.hero===p?0:this.hero===q?2:1;p.x-=dx*k*a;p.y-=dy*k*a;q.x+=dx*k*(2-a);q.y+=dy*k*(2-a)}}
 this.ps.forEach(p=>{const A=p.act;if(!A||A.k!='slide'||A.hit||A.t>.42||cele)return;const o=b.owner;if(o&&o.t!=p.t&&!o.wind&&hyp(o.x-p.x,o.y-p.y)<2){A.hit=1;const ch=.5+(p.st.def-o.st.spd)/250+(p.t==0&&!this.demo?.1:0);if(Math.random()<ch){b.owner=null;b.last=p.t;b.target=null;b.lock=p;b.lockT=.2;b.vx=A.dx*9+o.vx*.3;b.vy=A.dy*9+o.vy*.3;b.vz=1.5;b.z=.05;o.stun=.6;o.wind=null;o.set=null;if(!this.demo)this.say(p.t==0?'¡Barrida limpia!':'Te barrieron')}}else if(!b.owner&&b.z<1&&hyp(b.x-p.x,b.y-p.y)<1.6){A.hit=1;b.last=p.t;b.lock=p;b.lockT=.2;b.vx=A.dx*11;b.vy=A.dy*11;b.target=null;b.shot=false}});
 b.lockT-=dt;
-if(b.owner&&!cele){const o=b.owner;if(!o.gk){o.x=clamp(o.x,1,W-1);o.y=clamp(o.y,1,H-1)}const sp=hyp(o.vx,o.vy);const lead=o.set=='throw'?.1:1.15+sp*.03+Math.sin(o.ph*1.0)*.25*clamp(sp/10,0,1);b.x=clamp(o.x+o.fx*lead,-.5,W+.5);b.y=clamp(o.y+o.fy*lead,-.5,H+.5);b.z=o.set=='throw'?2.35:o.gk&&o.hold<.9?1.6:0;b.vx=o.vx;b.vy=o.vy;b.vz=0;b.spin+=sp*dt*1.4;b.shot=false;return}
+if(b.owner&&!cele){const o=b.owner;if(!o.gk){o.x=clamp(o.x,1,W-1);o.y=clamp(o.y,1,H-1)}const sp=hyp(o.vx,o.vy);const lead=o.set=='throw'?.1:1.15+sp*.03+Math.sin(o.ph*1.0)*.25*clamp(sp/10,0,1);b.x=clamp(o.x+o.fx*lead,.2,W-.2);b.y=clamp(o.y+o.fy*lead,.2,H-.2);b.z=o.set=='throw'?2.35:o.gk&&o.hold<.9?1.6:0;b.vx=o.vx;b.vy=o.vy;b.vz=0;b.spin+=sp*dt*1.4;b.shot=false;return}
 const air=b.z>0||b.vz>0;
 if(air){b.vz-=GRAV*dt;b.z+=b.vz*dt;if(b.z<=0){b.z=0;const hard=b.vz<-4;b.vx*=hard?.62:.85;b.vy*=hard?.62:.85;if(hard){b.vz=-b.vz*.42;this.puff(b.x,b.y,2)}else b.vz=0}}
 const ret=air?Math.pow(.9,dt):Math.pow(lerp(.32,.55,this.grass),dt);b.vx*=ret;b.vy*=ret;const sp=hyp(b.vx,b.vy);b.spin+=sp*dt*1.4;
@@ -509,7 +530,7 @@ this.parts.forEach(q=>{const [X,Y]=P(q.x,q.y);ctx.globalAlpha=clamp(q.life,0,1);
 toWorld(dx,dy){return this.por?{x:-dy,y:dx}:{x:dx,y:dy}}
 }
 
-const PLAY={speed:{fast:4,atk:1.18,def:1.28,shot:.62},clock:.35,gap:12,atkFrom:63,relief:12,room:8,steps:4,closeTo:26,defFrom:34,maxRun:44,aimFrom:50,see:36,side:17,behind:14,offers:3};
+const PLAY={speed:{fast:4,atk:1.18,def:1.28,shot:.62},clock:.35,gap:12,atkFrom:63,relief:12,room:8,steps:4,closeTo:26,defFrom:34,maxRun:44,aimFrom:50,see:36,side:17,behind:14,offers:3,apart:.42,touch:.3};
 const AIM=[28.3,35.7];
 const POSTS=[28.9,32,35.1];
 const powerSay=v=>v<.38?'Suave':v<.62?'Con pie':v<=STRIKE.wild?'Fuerte':'Bombazo';
@@ -586,7 +607,8 @@ watchAttack(h,o){
   if(o.gk){this.endPlay();return}
   if(o.wind||o.set&&o.set!='corner')return;
   if(!this.always&&!o.run&&!o.set&&(o.x<this.from||this.steps>=PLAY.steps&&hyp(W-o.x,32-o.y)>PLAY.closeTo)){this.endPlay(o.x<this.from?null:'Se cerraron atrás');return}
-  if(!o.run){this.decide(o);return}
+  if(!o.run&&!o.set&&o.fresh&&o.hold<PLAY.touch&&this.nearest(this.team(1),o.x,o.y)[1]>2.6)return;
+  if(!o.run){o.fresh=false;this.decide(o);return}
   const run=o.run;run.t+=h;
   if(run.cut){this.cutPast(h,o,run);return}
   const [rival,gap]=this.nearest(this.team(1).filter(q=>!q.gk&&q.stun<=0),o.x,o.y),ahead=rival&&(rival.x-o.x)*(run.x-o.x)+(rival.y-o.y)*(run.y-o.y)>0;
@@ -654,7 +676,10 @@ decide(p){
   this.owed=false;this.steps++;this.offers=this.bestMates(p);this.fit=this.framing(p);this.peek={x:0,y:0};
   this.o.onPlay&&this.o.onPlay('decide',this);
 },
-bestMates(p){const near=q=>hyp(W-q.x,32-q.y),worth=q=>(near(p)-near(q))*.03-this.laneRisk(p,q)*1.3;return this.team(0).filter(q=>!q.gk&&q!==p&&!q.out).sort((a,c)=>worth(c)-worth(a)).slice(0,PLAY.offers)},
+bestMates(p){const near=q=>hyp(W-q.x,32-q.y);const free=this.team(0).filter(q=>!q.gk&&q!==p&&!q.out),apart=free.filter(q=>hyp(q.x-p.x,q.y-p.y)>5),all=(apart.length?apart:free).map(q=>{const to=this.meetSpot(p,q);return{q,to,way:Math.atan2(to.y-p.y,to.x-p.x),w:(near(p)-near(to))*.035-this.laneRisk(p,q)*1.3}}),list=[];
+  const same=(a,c)=>Math.abs(Math.atan2(Math.sin(a.way-c.way),Math.cos(a.way-c.way)))<PLAY.apart;
+  while(all.length&&list.length<PLAY.offers){all.sort((a,c)=>c.w-(list.some(o=>same(o,c))?.9:0)-a.w+(list.some(o=>same(o,a))?.9:0));list.push(all.shift())}
+  return list.map(o=>o.q)},
 mark(p,x,y,k){this.trail={x0:p.x,y0:p.y,x,y,k,t:k=='run'?3:1.6}},
 canAim(p){return !p.set&&p.x>=PLAY.aimFrom},
 sights(p){
@@ -685,9 +710,10 @@ narrate(o){
   const a=lastN(was.st.n),b=lastN(o.st.n),s=this.T[1].short;
   this.tell(o.gk?TELL.keeper(b):was.t==o.t?(o.t?TELL.theirs(a,b,s):TELL.pass(a,b)):o.t?TELL.lost(a,b,s):TELL.won(a,b));
 },
-laneRisk(p,mate){
-  const to=this.meetSpot(p,mate),dx=to.x-p.x,dy=to.y-p.y,d=hyp(dx,dy),high=this.crosses(p,mate)||d>26,v=clamp(d*1.25+17,22,44)*.85;let room=9;
-  this.team(1).forEach(o=>{for(let u=.1;u<1.01;u+=.1){if(high&&u<.75)continue;room=Math.min(room,hyp(o.x-p.x-dx*u,o.y-p.y-dy*u)-1.4-5*(.1+d*u/v))}});
+laneRisk(p,mate){return this.riskTo(p,this.meetSpot(p,mate),this.crosses(p,mate))},
+riskTo(p,to,cross){
+  const dx=to.x-p.x,dy=to.y-p.y,d=hyp(dx,dy),high=cross||d>26,v=clamp(d*1.25+17,22,44)*.85;let room=9;
+  this.team(1).forEach(o=>{for(let u=.1;u<1.01;u+=.1){if(high&&u<.75)continue;room=Math.min(room,hyp(o.x-p.x-dx*u,o.y-p.y-dy*u)-1.4-(5+u*2)*(.1+d*u/v))}});
   return clamp(.35-room*.2,0,1);
 },
 crosses(p,q){return p.set=='corner'||!p.set&&p.x>80&&Math.abs(p.y-32)>13&&Math.abs(W-q.x)<20&&Math.abs(q.y-32)<14},

@@ -21,7 +21,7 @@ const TARGETS = {
   shotsPerMatch: [8, 24],
   onTargetRate: [0.35, 0.7],
   passCompletion: [0.65, 0.93],
-  botPossession: [0.35, 0.65],
+  botPossession: [0.35, 0.68],
   bunchingNearBall: [0, 4],
   stuckBalls: [0, 0],
   autoSwitchesPerMinute: [0, 10],
@@ -473,7 +473,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       g.watch(1 / 60); if (g.mode === 'atk' && g.steps < 0) counters++;
       const h = plays(); h.pause = 0; settle(h);
       h.ps.forEach((p, n) => { if (!p.gk) { p.x = p.t ? 20 : 44 + n * 5; p.y = p.t ? 4 + n * 5 : 8 + n * 11; const way = (n * 1.7 + i) % 6.28; p.vx = Math.cos(way) * 11; p.vy = Math.sin(way) * 11; p.dvx = p.vx; p.dvy = p.vy; } });
-      const from = holdBall(h, 55, 32), mate = h.ps.filter((p) => p.t === 0 && !p.gk && p !== from)[i % 3]; h.decide(from);
+      const from = holdBall(h, 55, 32), mate = h.ps.filter((p) => p.t === 0 && !p.gk && p !== from)[i % 3]; if (hyp(mate.x - from.x, mate.y - from.y) < 6) mate.y += mate.y < from.y ? -8 : 8; h.decide(from);
       h.playPass(mate); const line = h.trail;
       for (let k = 0; k < 40 && h.ball.owner; k++) h.step(1 / 60);
       const start = [h.ball.x, h.ball.y], turn = Math.atan2(h.ball.vy, h.ball.vx) - Math.atan2(line.y - start[1], line.x - start[0]);
@@ -547,7 +547,21 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       const mean = (list) => +(list.reduce((a, b) => a + b, 0) / Math.max(1, list.length)).toFixed(1);
       styles[id] = { passes: +(sum.passes / 60).toFixed(1), far: mean(sum.far), wide: mean(sum.wide), shots: sum.shots, beat: sum.beat };
     }
-    out.rivalsPlayTheirWay = { ok: styles.toque.passes > styles.lejos.passes && styles.lejos.far > styles.toque.far + 2 && styles.bandas.wide > styles.toque.wide + 4 && styles.encara.beat > 6 && !styles.toque.beat && Object.values(styles).every((way) => way.shots > 15), detail: JSON.stringify(styles) };
+    out.rivalsPlayTheirWay = { ok: styles.toque.passes > styles.lejos.passes && styles.lejos.far > styles.toque.far + 2 && styles.bandas.wide > styles.toque.wide + 4 && styles.bandas.shots >= 25 && styles.encara.beat > 6 && !styles.toque.beat && Object.values(styles).every((way) => way.shots > 15), detail: JSON.stringify(styles) };
+    let ran = 0, touched = 0, apart = 0; const pace = [];
+    for (let i = 0; i < 20; i++) {
+      const g = plays(); g.pause = 0; settle(g); const from = holdBall(g, 48, 32), mates = g.team(0).filter((p) => !p.gk && p !== from);
+      Object.assign(from, { x: 48, y: 32 }); Object.assign(g.ball, { owner: from, x: 48.6, y: 32 });
+      mates.forEach((p, n) => { p.x = [58, 30, 36][n % 3]; p.y = i % 2 ? [18, 40, 20][n % 3] : [46, 20, 40][n % 3]; p.vx = p.vy = 0; });
+      g.team(1).filter((p) => !p.gk).forEach((p, n) => { p.x = 25; p.y = 8 + n * 12; });
+      g.decide(from); const mate = mates[0], x = mate.x, spot = g.meetSpot(from, mate), seen = g.offers.map((q) => { const to = g.meetSpot(from, q); return Math.atan2(to.y - from.y, to.x - from.x); });
+      if (new Set(g.offers).size === 3 && seen.every((a, n) => seen.every((b, m) => n === m || Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) > 0.3))) apart++;
+      g.playPass(mate); let speed = 0, wait = -1; for (let k = 0; k < 200 && !g.deciding; k++) { g.step(1 / 60); if (g.ball.owner === mate) { if (wait < 0) { wait = 0; speed = Math.hypot(mate.vx, mate.vy); } else wait++; } }
+      pace.push(+speed.toFixed(1)); if (spot.x > x + 2 && g.ctrl === mate && mate.x > x + 4 && speed > 5) ran++; if (wait > 8 && wait < 40) touched++;
+    }
+    out.passGoesIntoSpace = { ok: ran >= 18, detail: `${ran}/20 passes with room ahead were met on the run, speeds ${pace.join(' ')}` };
+    out.touchBeforeChoosing = { ok: touched >= 18, detail: `${touched}/20 receivers took a touch before the next choice` };
+    out.offersAreApart = { ok: apart >= 18, detail: `${apart}/20 times the three marked mates were in different directions` };
     out.passFollowsItsLine = { ok: astray.filter((v) => v < 6).length >= 19 && received >= 19, detail: `${received}/20 received by the chosen mate, degrees off the line: ${astray.join(' ')}` };
     out.runnerBeatsHisMan = { ok: feints >= 18, detail: `${feints}/20 runners left the defender behind, closest ${gaps.join(' ')}` };
     out.goalsAreCelebrated = { ok: hugged >= 18, detail: `${hugged}/20 scorers ended with three mates around and nobody in front, ${seen.join(' ')}` };

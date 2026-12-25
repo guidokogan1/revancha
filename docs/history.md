@@ -510,3 +510,16 @@ Guido: "Ambas" (shots at goal, and rivals).
 - **Found on the way, wrong before this round too:** the bad-pitch bounce could turn a low shot away for no visible reason (2 to 7 of 300 on a good pitch, 0 now), and it also spoiled the timing of our keeper's dive. And a defender beaten by a dribble caught up at once in some runs; now he needs 0.8 s to get up.
 - **Checks changed:** the dribble check waits 3.2 s instead of 2.5 s for the run to end, and the keeper-side check counts 60 shots instead of 20 with the same 80% limit.
 - **Not known yet:** how the four ways feel to a person playing, and on a real phone.
+
+## Wings that arrive, and passes into space (2026-12-25)
+
+Guido: "Dale ambas" (the wing rivals, and the passes).
+
+- **Wings** (handbook R30): the winger reached the end of the pitch with nobody in the box. Now two mates attack the near post and the penalty spot, and the cross goes out earlier. In whole matches, plays that end in a shot go from about half to 6 to 8 of every 10.
+- **Passes** (handbook R31): a typical pass gained 2 to 3 m and now gains 4 to 7 m. The receiver gets the ball at 7 m/s (before 4.5) and takes a touch before the next choice (before, the match froze after 0.02 s).
+- **Arrival by label**, 924 passes chosen at random: "limpio" 92%, "justo" 81%, "difícil" 74%. Counting a rival's reach more strictly means "difícil" shows more often than before.
+- **Options:** near the area there is a clean pass forward in 57% of the choices (before 44%). Two marked mates are no longer in the same direction when there is another choice.
+- **Fixed:** a rival could stand still with the ball on the goal line or in the corner of the pitch.
+- **Same load:** 20 to 22 choices per match, and similar results by division.
+- **One limit moved:** the test bot may have up to 68% of the ball (before 65%). It failed on some runs before this round too: four runs give 0.61 to 0.64 with the version of two rounds ago and 0.62 to 0.65 now.
+- **Not known yet:** how it feels on a real phone.

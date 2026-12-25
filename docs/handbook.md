@@ -219,3 +219,9 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Why:** the 15 rivals measured attacked the same way, so the next match felt like the last one.
 - **Status:** a proposal, 25/12. No new gesture (R22).
 - **Check:** `play-qa`: `rivalsPlayTheirWay`.
+
+**R31. A pass gains ground, and you see the touch before you choose.**
+- **What:** with room ahead, the line points in front of the mate and he meets the ball on the run (`intoSpace`). He takes a touch of 0.3 s before the next choice, unless a rival is on him. The marked mates are in different directions, and two of them look for the ball ahead of it.
+- **Why:** half the passes gained less than 3 m, the receiver was almost standing, and the match froze on the frame he got the ball.
+- **Status:** a proposal, 25/12.
+- **Check:** `play-qa`: `passGoesIntoSpace`, `touchBeforeChoosing`, `offersAreApart`.
