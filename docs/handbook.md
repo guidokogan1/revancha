@@ -181,3 +181,17 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Also:** the runner beats his man alone, once per run, more often if he is quicker. If he cannot, the match stops and asks.
 - **Status:** a proposal, 25/12.
 - **Check:** `ball-qa` (pushed ahead in open grass, kept close near a rival) and `play-qa` (`runnerBeatsHisMan`).
+
+**R25. Bodies live in the time of the play.**
+- **What:** in slow motion the bodies slow down as much as the ball. The keeper waits, and he is in the air when the ball arrives.
+- **Why:** the poses ran in real time, so in slow motion the keeper was already getting up when the shot came.
+- **Also:** nothing covers the ball at the key moment: no white flash on the goal, and the dive button goes away once it is pressed.
+- **Status:** a proposal, 25/12.
+- **Check:** `play-qa` (`keeperIsFlyingWhenTheBallArrives`).
+
+**R26. Defending well gives you the ball.**
+- **What:** a recovery or a save while the team has attacked less than it has defended goes on as a counter.
+- **Why:** against strong rivals he watched more than he played: 3.4 attacks against 5.5 defences.
+- **Also:** it never adds plays to a match where he already attacks more.
+- **Status:** a proposal, 25/12.
+- **Check:** `play-qa` (`aRecoveryIsACounter`) and `plays-qa` (12 to 26 choices).

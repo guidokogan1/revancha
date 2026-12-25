@@ -475,3 +475,13 @@ Guido: "Hacelo todavía más entretenido al partido, dinámico, más rápidos lo
 - **Give and go:** after a pass, the passer keeps running forward.
 - **Camera:** closer during a run, and it looks further ahead.
 - **Same load:** 21.5 choices and 116 s per match, with 2.9 goals (sensible play, first division).
+
+## Counters, and a keeper who dives on time (2026-12-25)
+
+Guido: "Va bien, seguí puliendo el partido".
+
+- **Counters** (handbook R26): against the strongest division, attacks per match go from 3.4 to 6.1 and choices from 10.4 to 22.7. The first division stays the same (about 24). Those rivals still win most matches of the simulation (17 of 30).
+- **Keeper** (handbook R25): he waits, dives when the ball is 0.3 s away and lands with it. Before, he dived on the tap and was getting up when the shot arrived. The time left now counts how much the grass brakes the ball.
+- **Saves** happen at the hands. The ball used to bounce off the air up to 3 m in front of him.
+- **Slow shots** stay shots until they arrive.
+- **Goal:** the white flash went from 80% to 22%, because it hid the ball going in.

@@ -242,7 +242,7 @@ class Engine {
   }
 
   act(match, people, clock, now) {
-    const { ball } = match, frozen = match.deciding && !match.demo, dt = frozen ? 0 : clock;
+    const { ball } = match, frozen = match.deciding && !match.demo, dt = frozen ? 0 : clock * (match.key && !match.demo && !(match.cele > 0) ? clamp(match.tempo, 0.15, 1.3) : 1);
     people.forEach((person) => {
       const actor = this.actors.get(person);
       actor.group.visible = !person.out;
@@ -418,7 +418,7 @@ class Engine {
     if (cele > 0 && !this.scored) {
       const side = ball.x > 50 ? 1 : 0, kit = match.T[match.celeTeam];
       this.confetti.burst(side ? 78 : 22, 30, kit.c1, kit.c2);
-      this.flash = calm ? 0 : 0.8;
+      this.flash = calm ? 0 : 0.22;
       const { wave } = this.place.goals[side];
       wave.hit.value.set(side ? W : 0, clamp(ball.z * LIFT, 0.8, BAR), ball.y);
       wave.power.value = 2.4;
