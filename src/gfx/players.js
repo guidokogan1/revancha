@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { clamp, lerp, canvasTexture, seeded, rim, glow, calm } from './core.js';
 import { LEG, LENGTH, Blend, compose, strideOf, strikeTime, meetBall } from './motion.js';
+import { plan, saveTime } from './keeper.js';
 import { TABLE, DATA } from './bodies.js';
 
 import { FACE } from './eyes.js';
@@ -415,17 +416,42 @@ export class Player {
       const { k, w = 0.07, t = 0, how = 'poke', power = 0.5 } = act, planted = this.cycle - Math.floor(this.cycle) < 0.5;
       this.acted = act;
       if (k == 'head' && this.move && this.move.k == 'head') { this.move.t = clamp(this.move.t, 0.09, 0.19); return; }
-      this.move = { id: this.moves++, k, t: k == 'head' ? 0.09 : state.punt ? 0 : Math.min(t, 0.06), leap: state.leapNow ?? 0.4, w: state.punt && k == 'kick' ? 0.15 : Math.max(w, 0.05), how, power, speed: this.speed, left: this.speed > 3 ? !planted : this.seed % 5 < 1, high: clamp(0.35 + (state.ballZ || 0.6) * 0.5, 0.45, 1.25) };
-      if (k == 'dive') this.move.side = Math.sign(Math.cos(this.face) * act.dx - Math.sin(this.face) * act.dy) || 1;
+      this.move = { id: this.moves++, k, t: k == 'head' ? 0.09 : state.punt ? 0 : Math.min(t, 0.06), leap: state.leapNow ?? 0.4, w: state.punt && k == 'kick' ? 0.15 : Math.max(w, 0.05), how, power, speed: this.speed, left: this.speed > 3 ? !planted : this.seed % 5 < 1 };
+      if (k == 'dive') this.dive(act);
     }
     const { move } = this;
     if (!move) return;
     move.t += dt;
+    if (move.k == 'dive') { this.lunge(act, state); return; }
     if (move.k == 'fall') { if (stun < LENGTH.rise * 0.6 || !(stun > 0)) this.move = { k: 'rise', t: 0, id: this.moves++ }; return; }
     const done = move.k == 'kick' ? move.w + strikeTime(move.how, this.speed) : (move.k == 'throw' ? move.w : 0) + LENGTH[move.k];
     if (move.t <= done) return;
     if (move.k == 'kick') this.cycle = Math.floor(this.cycle) + (move.left ? 0.92 : 0.42);
     this.move = null;
+  }
+
+  dive({ dx = 0, dy = 0, at = 0.3, y1, ok = true, face = Math.round(this.face / (Math.PI / 2)) * (Math.PI / 2), hit = [this.group.position.x + dx * 3, 1.4, this.group.position.z + dy * 3] }) {
+    const { x, z } = this.group.position;
+    this.move.home = [x, y1 ?? z];
+    this.move.start = [x, z];
+    this.move.spot = hit;
+    this.move.hit = this.near(hit, this.move.home);
+    this.move.side = Math.sign(this.move.hit[0]) || 1;
+    this.move.save = plan(this.near(hit, this.move.home, face)[0], this.move.hit[1], Math.max(at, 0.06), ok);
+  }
+
+  near([x, height, z], [px, pz], face = this.face) {
+    const dx = (x - px) / 1.2, dz = (z - pz) / 1.2, c = Math.cos(face), s = Math.sin(face);
+    return [dx * c - dz * s, height / 1.2, clamp(dx * s + dz * c, 0.3, 1)];
+  }
+
+  lunge(act, state) {
+    const { move } = this, { x, z } = this.group.position, c = Math.cos(this.face), s = Math.sin(this.face);
+    if (act && act === this.acted && act.k == 'dive' && act.t != null) move.t = act.t;
+    move.held = move.held || !!state.carry;
+    if (move.t <= move.save.at) { move.hit = this.near(act && act.hit || move.spot, [x, z]); move.moved = ((x - move.start[0]) * c - (z - move.start[1]) * s) / 1.2; }
+    const loose = !act && !state.carry && state.speed > 1.8 && move.t > move.save.at + move.save.fall + 0.2;
+    if (loose || move.t > saveTime(move.save, !!state.carry)) this.move = null;
   }
 
   dirt(more) { const { uGrime } = this.body.material.tones; uGrime.value = Math.min(1, uGrime.value + more); }

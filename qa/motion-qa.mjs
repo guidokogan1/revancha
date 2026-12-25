@@ -134,6 +134,29 @@ const seen = await tab.evaluate(() => {
       soles(player).forEach(([heel, toe]) => { const low = Math.min(heel.y, toe.y); if (low < -0.16) out.sunk.push([label, +(i * STEP).toFixed(1), +low.toFixed(2)]); });
     }
   }
+  out.saves = [];
+  const names = ['hips', 'spine', 'head', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR'];
+  [-5, -3.4, -2, -0.8, 0, 1.2, 2.6, 4.2].forEach((across) => [0.6, 1.5, 2.8, 4.3].forEach((height) => [0.24, 0.44].forEach((at) => [[true, true], [true, false], [false, false]].forEach(([ok, held]) => {
+    const player = make(11, true), far = Math.abs(across), end = far <= 1.9 ? across : across - Math.sign(across) * Math.min(far, 2.5), hit = [-1.1, height, across], ball = new T.Vector3(...hit);
+    player.face = -Math.PI / 2;
+    for (let i = 0; i < 40; i++) { player.turn(-1, 0, STEP); player.pose({ speed: 0, alert: 1, brace: 1 }, STEP, i * STEP); }
+    const act = { k: 'dive', t: 0, at, ok, hit, y1: end, face: -Math.PI / 2, dx: 0, dy: Math.sign(across) };
+    let gap = 9, jump = 0, low = 9, before = null;
+    for (let i = 1; i < 150; i++) {
+      act.t += STEP;
+      const u = Math.min(act.t / at, 1);
+      player.group.position.z = end * u * u * (3 - 2 * u);
+      player.pose({ speed: 0, alert: 1, act: act.t < at + 1.2 ? act : null, carry: held && act.t >= at, brace: 0 }, STEP, 1 + i * STEP);
+      player.group.updateMatrixWorld(true);
+      if (act.t > at - STEP * 1.5 && act.t < at + STEP * 1.5) gap = Math.min(gap, ...['foreL', 'foreR'].map((name) => player.bones[name].localToWorld(new T.Vector3(0, -0.66, 0.02)).distanceTo(ball) - 0.55));
+      const pose = names.map((name) => player.bones[name].quaternion.clone());
+      if (before) jump = Math.max(jump, ...pose.map((spin, k) => spin.angleTo(before[k])));
+      before = pose;
+      low = Math.min(low, ...['head', 'hips', 'foreL', 'foreR'].map((name) => player.bones[name].getWorldPosition(new T.Vector3()).y));
+      limits(player, out.bad, 'save');
+    }
+    out.saves.push({ across, height, at, ok, held, gap: +gap.toFixed(2), jump: +jump.toFixed(2), low: +low.toFixed(2) });
+  }))));
   return out;
 });
 await browser.close();
@@ -163,5 +186,9 @@ check('every strike meets the ball in front and low', Object.values(kicks).every
 check('the supporting foot stays put through the strike', Object.values(kicks).every((row) => row.drift < 0.1), Object.entries(kicks).map(([name, row]) => `${name} ${row.drift}`).join(', '));
 check('every juggle touch is with the boot', seen.juggle.touches.length > 20 && seen.juggle.touches.every((v) => Math.abs(v) < 0.14), `${seen.juggle.touches.length} touches, gaps ${Math.min(...seen.juggle.touches)} to ${Math.max(...seen.juggle.touches)}`);
 check('the juggled ball never reaches the knee', seen.juggle.knee > 0.05, `closest ${seen.juggle.knee}`);
+const worst = (key, sign) => [...seen.saves].sort((a, b) => (b[key] - a[key]) * sign).slice(0, 3).map((row) => `${row[key]} at ${row.across},${row.height} in ${row.at}s${row.held ? ' held' : row.ok ? '' : ' beaten'}`).join('; ');
+check('the gloves are on the ball when he saves it', seen.saves.every((row) => row.gap < 0.6), worst('gap', 1));
+check('no limb jumps during a save', seen.saves.every((row) => row.jump < 1.2), worst('jump', 1));
+check('nothing goes into the grass during a save', seen.saves.every((row) => row.low > -0.12), worst('low', -1));
 check('no page errors', !errors.length, errors.join('; '));
 process.exit(failed ? 1 : 0);

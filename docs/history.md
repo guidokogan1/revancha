@@ -538,3 +538,20 @@ Guido: "sigo sin poder decidir si le pego arriba, abajo, medio, izq y derecha [.
 - **Goals by spot**, 500 shots from 16 m: high corner 52%, low corner 41 to 43%, the very edge 40 to 46%, the middle 7 to 11%. Careful play scores about 3 goals in the lowest division, random taps about 1.4.
 - **Shots from beyond 17 m** are easier to save than before, because the sight no longer lets a random tap miss the goal.
 - **Not known yet:** how it feels on a real phone.
+
+## You draw the shot, and a new keeper (2026-12-25)
+
+Guido: "que sea más como en esos juegos que haces el tiro vos con el gesto, tipo dibujas el disparo, ya sea con comba o recto y mientras más rápido lo haces el dibujo más fuerte le pega y mientras más despacio más lento, y que el arquero sea mejor en animación y gestos, es muy trucho como las ataja".
+
+- **Shot** (handbook R19): the finger draws it. The end is the spot, the curve is the bend, the speed is the power. The camera sits low behind the ball with a longer lens, then follows it to the goal.
+- **Keeper** (handbook R33): a new module, `src/gfx/keeper.js`, replaces the canned dive. The body and the gloves go to the real point where the ball arrives. He scoops, hugs, jumps or flies, lands, and gets up. He used to pass the ball while still on the ground.
+- **Arrival:** the keeper now simulates the bounce and the grass to know when the ball gets there. Before, low shots reached him up to 0.4 s later than he expected.
+- **Real bend:** a curved shot goes around rivals. Before, the curve was only drawn.
+- **Beaten keeper:** he cannot grab a rebound while he is on the ground, so a ball off the post is alive.
+- **Corners after a save:** the ball is seen going out before the corner starts, and the camera cuts instead of crossing the players.
+- **Fixed, from before this round:** a pass into space could be too hard for the runner and end with the rival keeper. The pace now fits the runner: 120 of 120 in the check, before 69 of 80.
+- **Goals from 21 m to a high corner**, 150 shots each: straight and slow 13%, medium 25%, quick 35%, quickest 33% with 15% wide. The middle stays under 10% in every case.
+- **Header:** its own camera from above, so the stroke still goes up toward the goal, then a low camera for the flight. It is you against the keeper: the other players are hidden until the outcome is seen, and they cannot block it.
+- **Checks changed with the gesture:** the check of the sight became the checks of the stroke (end, curve, speed). The aiming goal measures 287 px across on a phone, before more than 330, because the ball is now in the picture too.
+- **Random against careful play:** 1.35 goals against 3.08 over three runs of `plays-qa` (44%, the limit is 50%). One of the three runs failed alone, with 1.49 against 2.83; the limit was not changed.
+- **Not known yet:** how the gesture feels under a real finger, and on a real phone.

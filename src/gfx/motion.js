@@ -1,5 +1,6 @@
 import { Euler, Matrix4, Vector3 } from 'three';
 import { clamp, lerp, calm } from './core.js';
+import { saving } from './keeper.js';
 
 const aim = new Matrix4(), part = new Matrix4(), angles = new Euler();
 
@@ -141,10 +142,11 @@ function standing(state) {
   const { now, seed, keeper, alert = 0, mood } = state, out = blank();
   const breath = calm ? 0 : Math.sin(now * 1.9 + seed), shift = calm ? 0.4 : Math.sin(now * 0.55 + seed * 1.7);
   if (keeper && mood != 'sad') {
-    const bounce = calm ? 0 : Math.max(0, Math.sin(now * 5 + seed)) * 0.05 * alert;
-    Object.assign(out, { hipY: -0.24 - alert * 0.1 + bounce, hipZ: -0.16, hipX: shift * 0.05, hipsx: 0.3, spinex: 0.22 + breath * 0.02, headx: -0.42,
-      armLx: -0.42, armLz: 0.5, foreLx: -1.05, foreLz: 0.1, armRx: -0.42, armRz: -0.5, foreRx: -1.05, foreRz: -0.1 });
-    out.feet = [[0.5, LEG.ankle, 0.02, 0, 0.3], [-0.5, LEG.ankle, 0.02, 0, 0.3]];
+    const set = state.brace || 0, bounce = calm ? 0 : Math.max(0, Math.sin(now * 5 + seed)) * 0.05 * alert * (1 - set), sway = calm ? 0 : Math.sin(now * 2.3 + seed) * 0.05 * (1 - set);
+    Object.assign(out, { hipY: -0.24 - alert * 0.1 - set * 0.14 + bounce, hipZ: -0.16 - set * 0.06, hipX: shift * 0.05 * (1 - set), hipsx: 0.3 + set * 0.06, spinex: 0.22 + set * 0.1 + breath * 0.02, headx: -0.42 - set * 0.12,
+      armLx: -0.42 - set * 0.12 + sway, armLz: 0.5 + set * 0.32, foreLx: -1.05 + set * 0.18, foreLz: 0.1, armRx: -0.42 - set * 0.12 - sway, armRz: -0.5 - set * 0.32, foreRx: -1.05 + set * 0.18, foreRz: -0.1 });
+    const wide = 0.5 + set * 0.12;
+    out.feet = [[wide, LEG.ankle, 0.02, 0, 0.3], [-wide, LEG.ankle, 0.02, 0, 0.3]];
     return out;
   }
   if (mood == 'sad') {
@@ -255,15 +257,6 @@ const RISE = track([
   [0.75, { hipY: -0.55, hipsx: 0.45, spinex: 0.4, headx: -0.5, armLx: -0.6, armLz: 0.3, foreLx: -0.6, armRx: -0.2, armRz: -0.35, foreRx: -0.8, legLx: -1.5, shinLx: 1.45, footLx: -0.35, legRx: -0.2, shinRx: 1.1, footRx: 0.3 }],
   [1, { hipY: -0.12, hipsx: 0.08, spinex: 0.15, headx: -0.2, armLx: 0, armLz: 0.2, foreLx: -0.6, armRx: 0, armRz: -0.2, foreRx: -0.6, legLx: -0.4, shinLx: 0.55, footLx: -0.2, legRx: 0, shinRx: 0.4, footRx: -0.35 }],
 ]);
-const DIVE = track([
-  [0, { rootR: 0.12, rootY: 0, hipY: -0.42, hipsx: 0.15, spinex: 0.2, headx: -0.3, armLx: -1, armLz: 0.6, foreLx: -0.9, armRx: -1, armRz: -0.6, foreRx: -0.9, legLx: -0.95, shinLx: 1.35, footLx: -0.4, legLz: 0.35, legRx: -0.75, shinRx: 1.05, footRx: -0.35, legRz: -0.3, hipX: 0 }],
-  [0.1, { rootR: 0.55, rootY: 0.25, hipY: -0.12, hipsx: 0.05, spinex: 0.05, headx: -0.35, armLx: -2.3, armLz: 0.35, foreLx: -0.4, armRx: -2.3, armRz: -0.35, foreRx: -0.4, legLx: -0.7, shinLx: 1.2, footLx: 0.4, legLz: 0.1, legRx: 0.1, shinRx: 0.15, footRx: 0.8, legRz: -0.05 }],
-  [0.24, { rootR: 1.2, rootY: 1.1, hipY: 0, hipsx: 0, spinex: -0.1, headx: -0.35, armLx: -2.85, armLz: 0.12, foreLx: -0.12, armRx: -2.85, armRz: -0.12, foreRx: -0.12, legLx: -0.55, shinLx: 0.95, footLx: 0.7, legRx: 0.22, shinRx: 0.25, footRx: 0.8 }],
-  [0.44, { rootR: 1.48, rootY: 0.42, spinex: 0.02, headx: -0.25, armLx: -2.8, armRx: -2.75, legLx: -0.4, shinLx: 0.7, legRx: 0.05, shinRx: 0.35 }],
-  [0.66, { rootR: 1.5, rootY: 0.36, spinex: 0.25, headx: 0, armLx: -1.9, foreLx: -0.9, armRx: -1.9, foreRx: -0.9, legLx: -0.7, shinLx: 1.1, legRx: -0.4, shinRx: 0.8 }],
-  [0.8, { rootR: 0.75, rootY: 0.1, hipY: -0.6, hipsx: 0.3, spinex: 0.35, headx: -0.35, armLx: -0.8, armLz: 0.5, foreLx: -0.7, armRx: -0.9, armRz: -0.5, foreRx: -0.7, legLx: -1.2, shinLx: 1.6, footLx: -0.2, legRx: -0.8, shinRx: 1.3, footRx: -0.1 }],
-  [1, { rootR: 0.12, rootY: 0, hipY: -0.24, hipsx: 0.16, spinex: 0.2, headx: -0.25, armLx: -0.45, armLz: 0.35, foreLx: -1, armRx: -0.45, armRz: -0.35, foreRx: -1, legLx: -0.7, shinLx: 1.05, footLx: -0.3, legRx: -0.5, shinRx: 0.85, footRx: -0.3 }],
-]);
 const THROW = track([
   [-1, { armLx: -2.7, armLz: 0.2, foreLx: -1.1, foreLz: -0.36, armRx: -2.7, armRz: -0.2, foreRx: -1.1, foreRz: 0.36, spinex: -0.1, hipsx: -0.05, headx: 0, hipY: -0.08, hipZ: 0 }],
   [-0.4, { armLx: -3, foreLx: -1.6, foreLz: -0.36, armRx: -3, foreRx: -1.6, foreRz: 0.36, spinex: -0.36, hipsx: -0.12, headx: 0.05, hipY: -0.16, hipZ: -0.08 }],
@@ -272,7 +265,7 @@ const THROW = track([
   [1.8, { armLx: -0.4, foreLx: -0.6, foreLz: -0.36, armRx: -0.4, foreRx: -0.6, foreRz: 0.36, spinex: 0.15, hipsx: 0, headx: -0.1, hipY: -0.08, hipZ: 0 }],
 ]);
 
-export const LENGTH = { trap: 0.3, head: 0.85, slide: 0.95, dive: 1, throw: 0.5, rise: 0.42 };
+export const LENGTH = { trap: 0.3, head: 0.85, slide: 0.95, throw: 0.5, rise: 0.42 };
 const THROWN = 0.2;
 
 function planted(out, side, back, state) {
@@ -392,10 +385,7 @@ export function compose(state) {
   } else if (move && move.k == 'slide') SLIDE(move.t, out);
   else if (move && move.k == 'head') { HEAD(move.t, out); out.rootY *= move.leap ?? 0.5; }
   else if (move && move.k == 'dive') {
-    DIVE(move.t, out);
-    out.rootY *= move.high;
-    if (state.carry) { const k = smooth(0.24, 0.5, move.t); Object.entries(HUG).forEach(([name, value]) => { out[name] = lerp(out[name], value, k); }); }
-    if (move.side > 0) mirror(out);
+    saving(out, move, !!state.carry);
   } else {
     locomotion(out, state.carry ? { ...state, keeper: false } : state, idle);
     if (state.hold) Object.assign(out, { armLx: -2.7, armLy: 0, armLz: 0.2, foreLx: -1.1, foreLz: -0.36, armRx: -2.7, armRy: 0, armRz: -0.2, foreRx: -1.1, foreRz: 0.36, spinex: -0.05 });
@@ -445,7 +435,7 @@ function sole(out, s) {
 }
 
 export function settle(out, last, dt) {
-  const upright = (1 - smooth(0.2, 0.6, Math.abs(out.rootR))) * (1 - smooth(0.5, 1, Math.abs(out.hipsx + out.rootP)));
+  const upright = (1 - smooth(0.2, 0.6, Math.abs(out.rootR) + Math.max(0, Math.abs(out.hipsz) - 0.3))) * (1 - smooth(0.5, 1, Math.abs(out.hipsx + out.rootP)));
   let under = 0;
   ['L', 'R'].forEach((s) => {
     out[`shin${s}x`] = clamp(out[`shin${s}x`], 0, 2.4);

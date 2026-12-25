@@ -423,8 +423,11 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       const dg = plays(); const dragger = holdBall(dg, 72, 32);
       dg.keyDown(W - 1, lane); dg.keyMove(80, 32, true); dg.keyUp(); wait(dg, 60);
       const safe = dg.deciding && !dg.aim && !dg.ball.shot && !dragger.run;
-      dg.startAim(); wait(dg, 30); dg.keyDown(0, 0, 4, { x: -9999, y: 0 }); dg.keyUp(); wait(dg, 5);
-      if (safe && dg.deciding && !dg.aim && !dg.ball.shot) dragAim++;
+      dg.startAim(); wait(dg, 30); const draw = (points) => points.forEach(([x, y], n) => (n ? dg.keyMove(0, 0, true, 3, { x, y }) : dg.keyDown(0, 0, 4, { x, y })));
+      const [bx, by] = dg.ballAt(); draw([[bx, by], [bx + 5, by - 12]]); dg.keyUp(); draw([[bx, by - 60], [bx, by]]); dg.keyUp(); wait(dg, 5);
+      const kept = dg.deciding && dg.aim && !dg.ball.shot;
+      draw([dg.exitAt()]); dg.keyUp(); wait(dg, 5);
+      if (safe && kept && dg.deciding && !dg.aim && !dg.ball.shot) dragAim++;
 
       const far = plays(); const back = holdBall(far, 30, 32);
       far.keyDown(66, 20); far.keyUp(4);
@@ -517,7 +520,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.playStopsToDecide = { ok: frozen === 20, detail: `${frozen}/20 plays stood still for a second while waiting for the choice` };
     out.holdingTheGoalOnlyAims = { ok: heldFire === 20, detail: `${heldFire}/20 held presses on the goal kept aiming, without shooting` };
     out.theBallGoesToTheChosenPoint = { ok: tapShot === 20, detail: `${tapShot}/20 rounds put five shots, low and high to both posts and one to the middle, on the chosen point` };
-    out.leavingTheGoalCancels = { ok: dragAim === 20, detail: `${dragAim}/20 presses that left the goal, and touches outside it while aiming, went back without shooting` };
+    out.onlyADrawnStrokeShoots = { ok: dragAim === 20, detail: `${dragAim}/20 times a short stroke or one drawn backwards did not shoot, and the back button left the aim` };
     out.runReachesThePoint = { ok: fullRun === 20, detail: `${fullRun}/20 runs of 38 m ended on the chosen spot with a rival alongside` };
     out.tapStopsTheRun = { ok: braked === 20, detail: `${braked}/20 taps during a run stopped it to decide` };
     out.oneTapPasses = { ok: tapPass >= 16, detail: `${tapPass}/20 taps passed to the teammate, and a press that slid off him did nothing` };
@@ -551,11 +554,17 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       for (let k = 0; k < 300 && !c.deciding; k++) c.step(1 / 60);
       const asks = c.deciding && c.aim && c.aim.head;
       for (let k = 0; k < 30; k++) c.step(1 / 60);
-      if (asks) { c.aim.y = 28.6; c.aim.z = 1.6; c.kickNow(); for (let k = 0; k < 200 && !c.score[0]; k++) c.step(1 / 60); }
+      if (asks) {
+        const from = c.ballAt(), to = c.mouthAt(28.6, 3.1);
+        for (let k = 0; k <= 8; k++) { const at = { x: from[0] + (to[0] - from[0]) * k / 8, y: from[1] + (to[1] - from[1]) * k / 8, t: 1000 + k * 25 }; if (k) c.keyMove(0, 0, true, 3, at); else c.keyDown(0, 0, 4, at); }
+        const drawn = c.press && c.inkShot(c.press.path); c.keyUp();
+        if (!drawn || Math.abs(drawn.y - 28.6) > 0.2 || Math.abs(drawn.z - 1.58) > 0.2) continue;
+        for (let k = 0; k < 200 && !c.score[0]; k++) c.step(1 / 60);
+      }
       if (asks && c.score[0] && c.goals[0].head) nods++;
     }
     out.thereIsTimeToChooseTheSide = { ok: unhurried === 20, detail: `${unhurried}/20 rival shots from 8 to 27 m waited more than three and a half seconds, and the right side still saved them` };
-    out.youPlaceTheHeader = { ok: nods >= 17, detail: `${nods}/20 crosses stopped to choose the header, and it went in where it was put` };
+    out.youPlaceTheHeader = { ok: nods >= 17, detail: `${nods}/20 crosses stopped to draw the header, and it went in where the stroke ended` };
     out.postsAreReal = { ok: posts === 20, detail: `${posts}/20 balls on the post came back and said so, and one just inside went in` };
     out.keeperTipsItToTheCorner = { ok: tipped >= 18, detail: `${tipped}/20 parried shots near the post ended as our corner` };
     out.softShotsBend = { ok: bent === 20, detail: `${bent}/20 placed shots curled out and came back to the drawn spot` };

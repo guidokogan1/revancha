@@ -140,12 +140,14 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 **R15. Review where Guido looks: the artifact link and screenshots at 390 and 1440.**
 - **Status:** Guido, 21/12 ("Abrimelo en un artifact... no puedo verlo desde el celu").
 
-**R19. You choose the exact spot of the shot.**
-- **What:** a tap on the goal puts the camera behind the ball and stops the play. A tap, or a drag and release, on any point of the goal shoots there: left, right, low or high. A touch outside the goal goes back without shooting. The oval shows how far the ball can stray.
-- **Why:** Guido, 25/12: "sigo sin poder decidir si le pego arriba, abajo, medio, izq y derecha". It replaces "hold longer, kick harder".
-- **Also:** the corners score most, the middle is easy to save, and the very edge misses more. The message says why a shot failed.
-- **Status:** the request is Guido's, 25/12; the gesture is a proposal.
-- **Check:** `play-qa` (`theBallGoesToTheChosenPoint`, `leavingTheGoalCancels`, `oneTapPasses`), `plays-qa` (strikes), `touch-qa`.
+**R19. You draw the shot.**
+- **What:** a tap on the goal puts the camera behind the ball and stops the play. Then the finger draws the shot, from anywhere on the screen. The end of the stroke is the spot: side and height. A curved stroke bends the ball, and the bend goes around rivals. A quick stroke hits hard, a slow one places it.
+- **Why:** Guido, 25/12: "que sea más como en esos juegos que haces el tiro vos con el gesto, tipo dibujas el disparo, ya sea con comba o recto y mientras más rápido lo haces el dibujo más fuerte le pega y mientras más despacio más lento". It replaces tapping the point.
+- **The trade:** hard is less exact and harder to save. Slow is exact and easier to reach. The corners score most and the middle is easy to save.
+- **Never a surprise:** a stroke under 30 px, or one drawn backwards, does not shoot. Up to 0.7 m outside a post counts as inside. The round back button, or Escape, leaves the shot. Speed is read from the time of each touch, so a slow phone does not weaken the shot.
+- **Keyboard:** the arrows move a sight and X shoots, at medium power.
+- **Status:** the gesture is Guido's request, 25/12; the numbers are a proposal.
+- **Check:** `touch-qa` (end, curve, speed, tap, back button), `play-qa` (`theBallGoesToTheChosenPoint`, `onlyADrawnStrokeShoots`, `softShotsBend`), `plays-qa` (strikes).
 
 **R20. The team defends alone; you choose the dive, with time, and the right side saves.**
 - **What:** nobody has to tackle. When a rival shoots, the camera goes behind our goal, the ball almost stops for up to 4 seconds, and three buttons choose left, middle or right. The right side always saves. The wrong one almost always concedes.
@@ -227,7 +229,14 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Check:** `play-qa`: `passGoesIntoSpace`, `touchBeforeChoosing`, `offersAreApart`.
 
 **R32. A header is placed like a shot, and the rules of a challenge come before it.**
-- **What:** when a cross reaches our player near the goal, the play stops and the header uses the same sight as a shot. A challenge opens a sheet with what to do and what each star asks for. During the play nothing explains itself over the pitch.
+- **What:** when a cross reaches our player near the goal, the play stops and the header is drawn like a shot, without a bend. A challenge opens a sheet with what to do and what each star asks for. During the play nothing explains itself over the pitch.
 - **Why:** Guido, 25/12: "me aparece la explicación arriba" and "es prácticamente imposible meter el gol de cabeza en ese".
 - **Status:** the request is Guido's, 25/12; the sheet is a proposal.
 - **Check:** `play-qa` (`youPlaceTheHeader`), `flow-qa` (the sheet and the clear pitch).
+
+**R33. The keeper reaches for the real ball.**
+- **What:** no save is a canned clip. The keeper knows where and when the ball arrives, and the body and both gloves go there. Low in the middle he scoops it on one knee, at the chest he hugs it, above the head he jumps, and to the sides he flies. Then he lands on his side, hugs the ball or watches it go, and gets up through one knee.
+- **Before and after:** he crouches with open arms when the rival prepares the shot. Beaten, he stays longer on the ground. The camera follows the shot to the goal and waits until the save is seen.
+- **Why:** Guido, 25/12: "que el arquero sea mejor en animación y gestos, es muy trucho como las ataja".
+- **Status:** the request is Guido's, 25/12; the poses are a proposal.
+- **Check:** `motion-qa` (192 saves: gloves on the ball, no limb jumps, nothing in the grass), `ball-qa` (both hands), `play-qa` (`keeperIsFlyingWhenTheBallArrives`).

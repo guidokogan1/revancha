@@ -45,10 +45,13 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   await still();
 
   const cdp = await tab.context().newCDPSession(tab);
-  const touches = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y })) });
-  const down = (spot) => (touch ? touches('touchStart', [spot]) : tab.mouse.move(...spot).then(() => tab.mouse.down()));
-  const slide = (spot) => (touch ? touches('touchMove', [spot]) : tab.mouse.move(...spot, { steps: 4 }));
-  const lift = () => (touch ? touches('touchEnd', []) : tab.mouse.up());
+  let clock = Date.now() / 1000;
+  const touches = (type, points, after = 0.016) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: (clock = after < 1 ? clock + after : after), touchPoints: points.map(([x, y]) => ({ x, y })) });
+  let here = [0, 0];
+  const mouse = (type, spot, after = 0.016, buttons = 0) => cdp.send('Input.dispatchMouseEvent', { type, x: (here = spot)[0], y: spot[1], timestamp: (clock += after), button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
+  const down = (spot) => (touch ? touches('touchStart', [spot]) : mouse('mouseMoved', spot).then(() => mouse('mousePressed', spot)));
+  const slide = (spot, after) => (touch ? touches('touchMove', [spot], after) : mouse('mouseMoved', spot, after, 1));
+  const lift = () => (touch ? touches('touchEnd', []) : mouse('mouseReleased', here));
   const mouth = (y, h) => tab.evaluate(([a, b]) => { const [x, z] = __t.M.lens.P(100, a, b); return document.querySelector('#match').classList.contains('rot') ? [innerWidth - z, x] : [x, z]; }, [y, h]);
   const steady = async () => { await until(() => __t.M.aim && __t.gfx().near === 1); await tab.waitForTimeout(150); };
   await press(await at(99, 30));
@@ -57,23 +60,44 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   check(`${name}: a tap on the goal aims without shooting`, now.aim && now.deciding && !now.shot, JSON.stringify(now));
   if (process.env.SNAP) await tab.screenshot({ path: join(process.env.SNAP, `touch-${width}.png`) });
   const corners = [await mouth(27.5, 0), await mouth(36.5, 4.4)], big = Math.hypot(corners[0][0] - corners[1][0], corners[0][1] - corners[1][1]);
-  check(`${name}: the goal is large enough to choose with a finger`, big > 330, `${Math.round(big)} px across`);
-  for (const [label, y, h] of [['low left', 28.6, 1], ['high right', 35.4, 3.6]]) {
-    if (label === 'low left') await down(await mouth(32, 2));
-    const point = await mouth(y, h);
-    for (let step = 0; step < 6; step++) {
-      await slide([point[0] - (5 - step), point[1]]);
-      await tab.waitForTimeout(120);
+  check(`${name}: the goal is large enough to draw at with a finger`, big > 240, `${Math.round(big)} px across`);
+  const screen = (x, y) => tab.evaluate(([a, b]) => (document.querySelector('#match').classList.contains('rot') ? [innerWidth - b, a] : [a, b]), [x, y]);
+  const ball = await screen(...await tab.evaluate(() => __t.M.ballAt()));
+  const draw = async (target, { bow = 0, rest = 16, from = ball } = {}) => {
+    const dx = target[0] - from[0], dy = target[1] - from[1];
+    clock = Math.max(clock, Date.now() / 1000);
+    await down(from);
+    for (let n = 1; n <= 10; n++) {
+      const u = n / 10, w = Math.sin(Math.PI * u) * bow;
+      await slide([from[0] + dx * u - dy * w, from[1] + dy * u + dx * w], rest / 1000);
+      await tab.waitForTimeout(60);
     }
-    await tab.waitForFunction(([a, b]) => Math.hypot(__t.M.aim.y - a, 0.5 + __t.M.aim.z * 1.65 - b) < 0.3, [y, h], { timeout: 4000 }).catch(() => {});
-    const aimed = await tab.evaluate(() => [__t.M.aim.y, 0.5 + __t.M.aim.z * 1.65]);
-    check(`${name}: the sight follows the finger ${label}`, Math.abs(aimed[0] - y) < 0.25 && Math.abs(aimed[1] - h) < 0.25, aimed.map((v) => v.toFixed(2)).join(' '));
+    await tab.waitForTimeout(250);
+  };
+  const planned = () => tab.evaluate(() => { const { M } = __t, shot = M.inkShot(M.press.path); return shot && { y: shot.y, h: 0.5 + shot.z * 1.65, pow: shot.pow, bend: shot.bend }; });
+  const swift = {};
+  for (const [label, y, h, bow, rest] of [['low left', 28.6, 1, 0, 140], ['high right', 35.4, 3.6, 0.12, 12]]) {
+    await tab.evaluate(() => { __t.M.playWas = __t.M.playWas || __t.M.playShot; __t.M.playShot = () => {}; });
+    await draw(await mouth(y, h), { bow, rest });
+    const plan = await planned();
+    swift[label] = plan;
+    check(`${name}: the stroke ends where the ball goes, ${label}`, plan && Math.abs(plan.y - y) < 0.3 && Math.abs(plan.h - h) < 0.3, JSON.stringify(plan));
+    await lift();
+    await tab.waitForTimeout(150);
   }
-  await slide(await mouth(32, -3));
-  await lift();
+  const straight = swift['low left'], curved = swift['high right'];
+  check(`${name}: a straight stroke goes straight and a curved one bends`, straight && curved && straight.bend === 0 && curved.bend > 0.8, `${straight.bend} and ${curved.bend.toFixed(2)}`);
+  check(`${name}: a quick stroke hits harder than a slow one`, curved.pow > straight.pow + 0.15, `${straight.pow.toFixed(2)} and ${curved.pow.toFixed(2)}`);
+  await tab.evaluate(() => { __t.M.playShot = __t.M.playWas; });
+  await press(ball);
+  await tab.waitForTimeout(200);
+  now = await state();
+  check(`${name}: a tap without a stroke does not shoot`, now.aim && !now.shot, JSON.stringify(now));
+  const back = await screen(...await tab.evaluate(() => __t.M.exitAt()));
+  await press(back);
   await tab.waitForTimeout(250);
   now = await state();
-  check(`${name}: leaving the goal cancels the shot`, !now.aim && now.deciding && !now.shot && !now.run, JSON.stringify(now));
+  check(`${name}: the back button leaves the shot`, !now.aim && now.deciding && !now.shot && !now.run, JSON.stringify(now));
   await still();
   const spot = await at(80, 41), from = now;
   await press(spot);
@@ -109,9 +133,10 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   await tab.waitForTimeout(1200);
   await press(await at(99, 34));
   await steady();
-  await press(await mouth(35, 3));
+  await draw(await mouth(35, 3));
+  await lift();
   const shot = await until(() => !__t.M.deciding && __t.M.ball.owner !== __t.M.ctrl);
-  check(`${name}: a tap on the chosen point shoots`, shot, JSON.stringify(await state()));
+  check(`${name}: a drawn stroke shoots`, shot, JSON.stringify(await state()));
   await setup();
   await still();
   await tab.evaluate(() => { const { M } = __t; M.mateWas = M.team(0).find((q) => !q.gk && q !== M.ctrl); M.mateWas.x = 66; M.mateWas.y = 24; });
@@ -126,7 +151,8 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
     M.step(1 / 60); M.frames = 1; M.draw(); M.stepWas = M.step; M.step = () => {};
     return true;
   });
-  await tab.waitForTimeout(2500);
+  await until(() => __t.gfx().near === 1);
+  await tab.waitForTimeout(400);
   const disc = await tab.evaluate(() => { const { M } = __t, [x, y] = M.parry.spots[2]; return document.querySelector('#match').classList.contains('rot') ? [innerWidth - y, x] : [x, y]; });
   await press(disc);
   await tab.waitForTimeout(200);
