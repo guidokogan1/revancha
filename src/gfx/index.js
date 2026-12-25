@@ -333,7 +333,7 @@ class Engine {
   }
 
   roll(match, dt, clock = dt) {
-    const { ball } = match, { owner } = ball, speed = Math.hypot(ball.vx, ball.vy), keeper = owner && owner.gk, hop = this.bounce, height = ballHeight(ball.z), size = 0.5 * this.ball.steady.scale.x;
+    const { owner } = match.ball, ball = match.ball.bend ? { ...match.ball, y: match.ball.y + match.bendAt(match.ball.x) } : match.ball, speed = Math.hypot(ball.vx, ball.vy), keeper = owner && owner.gk, hop = this.bounce, height = ballHeight(ball.z), size = 0.5 * this.ball.steady.scale.x;
     this.ball.wear(match.ballKind || this.place.place.ball, match.st.id == 'potrero' ? 0.35 : 0);
     this.ball.visible = true;
     this.seat = this.seat || new T.Vector3(ball.x, height, ball.y);

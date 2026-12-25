@@ -459,9 +459,9 @@ kbd{font:700 var(--t-xs)/1 var(--tx);background:var(--ink3);color:var(--white);b
 .curtain.on{display:block}
 .wipe{position:absolute;inset:0 -30%;background:var(--club);border-inline:14px solid var(--ink);animation:wipe .68s cubic-bezier(.6,0,.4,1) both}
 @keyframes wipe{0%{transform:translateX(-115%) skewX(-12deg)}42%,56%{transform:translateX(0) skewX(-12deg)}100%{transform:translateX(115%) skewX(-12deg)}}
-.half{position:absolute;top:0;bottom:0;width:58%;display:grid;place-content:center;justify-items:center;gap:var(--sp3);text-align:center}
+.half{position:absolute;top:0;bottom:0;width:58%;display:grid;place-content:center;justify-items:center;padding-inline:3%;gap:var(--sp3);text-align:center}
 .half .crest{width:clamp(72px,22vh,150px);animation:pop .4s var(--pop) .25s both}
-.half b{font:italic 900 var(--t-xl)/.95 var(--tx);font-stretch:76%;max-width:9em;text-wrap:balance}
+.half b{font:italic 900 var(--t-l)/1 var(--tx);font-stretch:76%;max-width:9em;text-wrap:balance}
 .half.home{left:0;padding-right:12%;background:var(--club);color:var(--club-ink);clip-path:polygon(0 0,100% 0,76% 100%,0 100%);animation:shutL .3s var(--ease),shutL .45s cubic-bezier(.7,0,.9,.4) 1.5s reverse both}
 .half.away{right:0;padding-left:12%;background:var(--ink);clip-path:polygon(24% 0,100% 0,100% 100%,0 100%);animation:shutR .3s var(--ease),shutR .45s cubic-bezier(.7,0,.9,.4) 1.5s reverse both}
 .curtain>i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:italic 900 var(--t-2xl)/1 var(--tx);font-stretch:70%;color:var(--white);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;animation:gone 1.5s both}

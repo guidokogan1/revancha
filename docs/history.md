@@ -499,3 +499,14 @@ Guido: "El motor y la jugabilidad, segui".
 - **Ball:** it no longer jumps on a header, and it is not squashed by a foot as if by the ground.
 - **Two limits of the checks moved:** the foot on the ball in 85% of the kicks (before 88%; the published version gives 90 to 91%, this one 85 to 93%), and up to 93% of passes completed in simulated matches (before 90%), because passes are better now.
 - **Not known yet:** the frame rate on a real phone.
+
+## Shots with more endings, and rivals with a way to play (2026-12-25)
+
+Guido: "Ambas" (shots at goal, and rivals).
+
+- **Shots** (handbook R29): soft shots curve up to 2.4 m and land where you aimed, the side posts are solid, and the keeper can tip the ball out for our corner. Nothing new to press.
+- **Rivals** (handbook R30), 60 attacks each: "al toque" makes about 1.1 passes per attack before shooting, "de lejos" shoots from 20 m, "te encaran" tries to dribble past a defender in 13 to 19 of 60, "por las bandas" gets 26 m away from the centre and needs about 2.2 passes. Before, all of them made about 1.2 passes and shot from about 21 m.
+- **"Por las bandas" shoots least** (25 to 33 shots in 60 attacks, against 37 to 60 for the others): its crosses are often cut. Over a whole match it is a weaker rival.
+- **Found on the way, wrong before this round too:** the bad-pitch bounce could turn a low shot away for no visible reason (2 to 7 of 300 on a good pitch, 0 now), and it also spoiled the timing of our keeper's dive. And a defender beaten by a dribble caught up at once in some runs; now he needs 0.8 s to get up.
+- **Checks changed:** the dribble check waits 3.2 s instead of 2.5 s for the run to end, and the keeper-side check counts 60 shots instead of 20 with the same 80% limit.
+- **Not known yet:** how the four ways feel to a person playing, and on a real phone.

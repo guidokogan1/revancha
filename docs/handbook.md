@@ -207,3 +207,15 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Why:** the whole crowd was drawn on every frame to show one corner of it.
 - **Status:** a proposal, 25/12.
 - **Check:** `gfx-qa stadiums` prints the triangles of each stadium.
+
+**R29. A shot ends in more than goal or save.**
+- **What:** a soft or medium shot to a corner curves to the spot you aimed at. The side posts are solid. A keeper who parries near a post can put the ball out for our corner, once per play. The pitch never bends a shot.
+- **Why:** in 2,800 shots no ball hit a post, and all of them flew straight. On a bad pitch, a low shot could turn away with nothing on screen to explain it.
+- **Status:** a proposal, 25/12.
+- **Check:** `play-qa`: `postsAreReal`, `keeperTipsItToTheCorner`, `softShotsBend`.
+
+**R30. Each rival plays its own way, and you know it before kick-off.**
+- **What:** there are four ways in `WAYS`: short passes, long shots, dribbling and wings. Every club keeps one. The scout report and the screen before the match say it in one line.
+- **Why:** the 15 rivals measured attacked the same way, so the next match felt like the last one.
+- **Status:** a proposal, 25/12. No new gesture (R22).
+- **Check:** `play-qa`: `rivalsPlayTheirWay`.
