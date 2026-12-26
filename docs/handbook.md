@@ -22,6 +22,8 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 | `node qa/flow-qa.mjs` | The whole game flow: onboarding, practice, league, cups, events, squad, market, stadium, inbox, wipe |
 | `node qa/play-qa.mjs` | The match engine: 11 metrics and the scenarios of the match and the key plays |
 | `node qa/touch-qa.mjs` | Key plays with real taps and clicks at 3 sizes: holding the goal fills the power, leaving it cancels, letting go shoots, one tap passes, runs that reach the spot, braking, page errors |
+| `node qa/human-qa.mjs` | Shots drawn by five kinds of human thumb: what each stroke becomes, what covers the ball, the size of the goal, where the ball lands, how many go in. `TRIES=14` for a full run |
+| `node qa/drill-qa.mjs` | The 20 practice situations played with human gestures: passes, through passes, saves and defence. `ROUNDS=5` for a full run |
 | `node qa/rate-qa.mjs` | The camera, a slide, a turn and the ball give the same result at 30, 60 and 120 fps. |
 | `node qa/screens-qa.mjs` | 16 states at 320, 390, 844×390 and 1440: sideways scroll, touch targets under 44, labels that wrap, clipped text, contrast, overlapping buttons. Writes `qa/screens-report.md`. `SHOTS=<dir>` saves the screenshots |
 | `node qa/motion-qa.mjs` | The bodies: feet slipping or sinking in the grass, air time, knees, lean and arms from walk to sprint, joint limits, jumps between poses, kicks that differ from each other. `TABLE=1` prints the numbers |
@@ -140,21 +142,24 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 **R15. Review where Guido looks: the artifact link and screenshots at 390 and 1440.**
 - **Status:** Guido, 21/12 ("Abrimelo en un artifact... no puedo verlo desde el celu").
 
-**R19. You draw the shot.**
-- **What:** a tap on the goal puts the camera behind the ball and stops the play. Then the finger draws the shot, from anywhere on the screen. The end of the stroke is the spot: side and height. A curved stroke bends the ball, and the bend goes around rivals. A quick stroke hits hard, a slow one places it.
-- **Why:** Guido, 25/12: "que sea más como en esos juegos que haces el tiro vos con el gesto, tipo dibujas el disparo, ya sea con comba o recto y mientras más rápido lo haces el dibujo más fuerte le pega y mientras más despacio más lento". It replaces tapping the point.
-- **The trade:** hard is less exact and harder to save. Slow is exact and easier to reach. The corners score most and the middle is easy to save.
-- **Never a surprise:** a stroke under 30 px, or one drawn backwards, does not shoot. Up to 0.7 m outside a post counts as inside. The round back button, or Escape, leaves the shot. Speed is read from the time of each touch, so a slow phone does not weaken the shot.
+**R19. You draw the shot, and a good stroke scores.**
+- **What:** a tap on the goal puts the camera behind and to the right of the ball and stops the play. Then the finger draws the shot, from anywhere on the screen. The end of the stroke is the spot: side and height. A curved stroke bends the ball. A quick stroke hits hard, a slow one places it.
+- **Why:** Guido, 25/12: "tipo dibujas el disparo, ya sea con comba o recto y mientras más rápido lo haces el dibujo más fuerte le pega". And after friends played it, 26/12: "es casi imposible meter goles, hasta la gente tuvo sensación de que se achica el arco cuando tenes que pegarle".
+- **The goal never shrinks:** it is 13 m wide and fills at least 38% of the screen while you draw and while the ball flies.
+- **The trade:** the corners score, the middle is saved. The keeper reaches further in each division.
+- **Never a surprise:** a stroke under 30 px, or one drawn backwards, does not shoot. The natural arc of a thumb counts as straight. The round back button, or Escape, leaves the shot. Speed is read from the time of each touch, so a slow phone does not weaken the shot.
 - **Keyboard:** the arrows move a sight and X shoots, at medium power.
-- **Status:** the gesture is Guido's request, 25/12; the numbers are a proposal.
-- **Check:** `touch-qa` (end, curve, speed, tap, back button), `play-qa` (`theBallGoesToTheChosenPoint`, `onlyADrawnStrokeShoots`, `softShotsBend`), `plays-qa` (strikes).
+- **Status:** the gesture and the complaint are Guido's; the numbers are a proposal.
+- **Check:** `human-qa` (people who aim score between 30% and 75%), `touch-qa`, `play-qa` (`theBallGoesToTheChosenPoint`, `softShotsBend`), `plays-qa`.
 
-**R20. The team defends alone; you choose the dive, with time, and the right side saves.**
-- **What:** nobody has to tackle. When a rival shoots, the camera goes behind our goal, the ball almost stops for up to 4 seconds, and three buttons choose left, middle or right. The right side always saves. The wrong one almost always concedes.
-- **Why:** Guido, 25/12: "tengo que poder elegir con tiempo a donde tirarme y tiene que realmente atajarla si me tiré para el palo correcto".
-- **Also:** nothing covers the ball. The net is not drawn from that camera, and a white ring marks the ball. Guido, 25/12: "la red tapa a donde está la pelota".
-- **Status:** the request is Guido's, 25/12; the 4 seconds are a proposal.
-- **Check:** `play-qa` (`chosenSideDecidesTheSave`, `thereIsTimeToChooseTheSide`), `touch-qa`.
+**R20. You defend by reading an arrow, and save by following a circle.**
+- **What, defending:** when a rival has the ball near our goal, the play can stop. Each option has its label ("Apretar", "Cortar pase") and a red arrow shows what the rival is about to do. Tap where the arrow goes. The right read always wins the ball; the wrong one leaves the rival free to shoot. Stronger rivals sometimes fake first. The rest of the time the team marks alone.
+- **What, saving:** the camera goes behind our goal and the shot slows down. A wide circle closes on the real spot. Bring the gloves there with the finger; the keeper dives when you lift it, or when the ball arrives.
+- **Why:** Guido, 26/12: "no es claro tampoco como defender y cuando, atajar tmb es raro todo se siente medio raro todavía". And 25/12: "tiene que realmente atajarla si me tiré para el palo correcto".
+- **Also:** the camera holds still while saving, our net is not drawn, and our goal frame and keeper are translucent until the dive. Guido, 25/12: "la red tapa a donde está la pelota".
+- **Keyboard:** the arrows choose or move the gloves, Space or Enter confirms.
+- **Status:** the request is Guido's; the arrow, the circle and the numbers are a proposal.
+- **Check:** `drill-qa` (read and won, saves, camera still), `play-qa` (`thereIsTimeToChooseTheSide`), `touch-qa`.
 
 **R21. Before choosing, you see where you can go.**
 - **What:** the frame fits the way ahead (36 m, or the goal), both sides of the player and the mates who are level or ahead. Mates far behind do not pull the camera back.
@@ -164,11 +169,12 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Check:** `touch-qa` (the way ahead and both sides; dragging to the edge).
 
 **R22. A match does not tire.**
-- **What:** 12 to 26 choices per match, about three per attack, under two and a half minutes. One gesture per action: tap grass, tap a mate, tap the goal and then the spot. No reflex alarms during a run: if a rival closes in, the play stops and asks again.
+- **What:** 12 to 28 choices per match counting attack, defence and saves, about three per attack, in two and a half minutes at most. One gesture per action: tap a mate to pass, drag to pass into space, tap the grass to run, tap the goal and draw to shoot. No reflex alarms during a run.
 - **Why:** Guido: "se sigue sintiendo muy complejo como que juego un partido y termino agotado".
-- **Also:** at most three mates are marked. Help text goes away after eight choices. A new mechanic has to replace one, not join them.
+- **Also:** at most three mates are marked. Help text goes away after eight choices. A new mechanic has to replace one, not join them: the drawn pass took the place of the drawn run, and the circle took the place of the three buttons.
+- **Both ways:** after two attacks in a row the next play is a rival attack.
 - **Status:** the problem is Guido's, 24/12; the numbers are a proposal.
-- **Check:** `plays-qa` (choices, length, lines told).
+- **Check:** `plays-qa` (choices, length, goals for and against).
 
 **R23. A goal is the best moment of the match.**
 - **What:** the scorer runs with open arms, the mates chase and gather around, the rivals walk away, and the camera goes close to the faces. A wipe covers the jump to the kick-off.
@@ -240,3 +246,22 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Why:** Guido, 25/12: "que el arquero sea mejor en animación y gestos, es muy trucho como las ataja".
 - **Status:** the request is Guido's, 25/12; the poses are a proposal.
 - **Check:** `motion-qa` (192 saves: gloves on the ball, no limb jumps, nothing in the grass), `ball-qa` (both hands), `play-qa` (`keeperIsFlyingWhenTheBallArrives`).
+
+**R34. A pass can go into space.**
+- **What:** drag from the ball to an empty spot and the pass goes there, ahead of the mate who gets there first. Start the drag on a mate to choose who runs. Before lifting, a label says who and how likely: "limpio", "justo" or "difícil". If a rival is in the way, the ball goes over the top.
+- **Why:** Guido, 26/12: "mismo me falta la posibilidad del pase en profundidad".
+- **Keyboard:** V sends it to the best run.
+- **Status:** the request is Guido's; the gesture is a proposal.
+- **Check:** `drill-qa` (through passes that arrive), `play-qa` (`dragSendsItIntoSpace`, `shortDragCancels`).
+
+**R35. Everything you do in a match can be practised alone.**
+- **What:** "Entrenar" on the menu opens four round buttons: shot, pass, save, defend. 20 situations in all, one after the other, with no clock and no prizes. Two arrows change the situation, and each try ends with what happened and why.
+- **Why:** Guido, 26/12: "quiero que agregues tmb un modo de prueba de okey proba pegarle al arco en diferentes escenarios así voy testeand eso, lo mismo para pases y lo mismo para atajadas".
+- **Status:** Guido's request; the list of situations is a proposal.
+- **Check:** `drill-qa` (every situation asks for a gesture and ends with a result).
+
+**R36. It is tested with human hands, and nothing covers the ball.**
+- **What:** the robots draw like people: careful, quick, clumsy and curling thumbs, with a tremble, an arc and uneven speed. While aiming and while the ball flies, no body covers the ball, the target or the keeper, and the ball never leaves the frame.
+- **Why:** Guido, 26/12: "que nada tape a la cámara durante, que nada se sienta raro, vos tratarlo con robots que se sientan humanos, con gestos bien humanos".
+- **Status:** Guido's request. The limits (5% of frames) are a proposal. A real phone in a real hand still says more.
+- **Check:** `human-qa`, `drill-qa`.

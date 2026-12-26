@@ -16,7 +16,9 @@
     "qa:rate": "node qa/rate-qa.mjs",
     "ds": "node qa/ds-check.mjs",
     "econ": "node qa/econ.mjs",
-    "qa:gfx": "node qa/gfx-qa.mjs"
+    "qa:gfx": "node qa/gfx-qa.mjs",
+    "qa:human": "node qa/human-qa.mjs",
+    "qa:drill": "node qa/drill-qa.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

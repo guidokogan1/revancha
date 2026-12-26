@@ -358,6 +358,7 @@ export class Player {
     };
     this.body.onBeforeShadow = () => geometry.setDrawRange(...parts[this.close ? 'full' : 'low']);
     this.keeper = keeper;
+    this.body.material.transparent = true;
     this.lazy = ((look.seed >>> 3) % 5) * 0.075;
     this.face = 0;
     this.seed = look.seed % 97;
@@ -548,6 +549,8 @@ export class Player {
     this.group.updateMatrixWorld(true);
     return this.bones.head.getWorldPosition(new T.Vector3());
   }
+
+  fade(to, by) { const { material } = this.body; material.opacity += (to - material.opacity) * Math.min(1, by); }
 
   remove() {
     this.group.removeFromParent();

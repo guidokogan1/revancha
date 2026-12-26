@@ -74,7 +74,7 @@ export function goal(side) {
   group.add(frame, net);
   frame.layers.enable(1);
   net.layers.enable(1);
-  Object.assign(group, { wave, net });
+  Object.assign(group, { wave, net, frame, solid: frame.material });
   return group;
 }
 

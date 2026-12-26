@@ -8,7 +8,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const source = bundle(), hook = 'route();if(!S.onb)showOnb();requestAnimationFrame(loop);';
 if (!source.includes(hook)) throw new Error('prototype boot line changed; update the touch hook');
 const work = mkdtempSync(join(tmpdir(), 'revancha-touch-')), page = join(work, 'index.html');
-writeFileSync(page, source.replace(hook, `${hook}window.__t={get M(){return M},get S(){return S},matchOpts,startMatch,gfx,spotOf:(x,y)=>{const [a,b]=M.at(x,y);return ov.classList.contains('rot')?[innerWidth-b,a]:[a,b]}};`));
+writeFileSync(page, source.replace(hook, `${hook}window.__t={get M(){return M},get S(){return S},SAVE,matchOpts,startMatch,gfx,spotOf:(x,y)=>{const [a,b]=M.at(x,y);return ov.classList.contains('rot')?[innerWidth-b,a]:[a,b]}};`));
 const SIZES = [['phone', 390, 844, true], ['phone on its side', 844, 390, true], ['desktop', 960, 600, false]].filter((_, i) => process.argv[2] == null || i == process.argv[2]);
 const checks = [], check = (name, ok, detail) => checks.push({ name, ok: !!ok, detail });
 
@@ -59,7 +59,7 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   let now = await state();
   check(`${name}: a tap on the goal aims without shooting`, now.aim && now.deciding && !now.shot, JSON.stringify(now));
   if (process.env.SNAP) await tab.screenshot({ path: join(process.env.SNAP, `touch-${width}.png`) });
-  const corners = [await mouth(27.5, 0), await mouth(36.5, 4.4)], big = Math.hypot(corners[0][0] - corners[1][0], corners[0][1] - corners[1][1]);
+  const corners = [await mouth(26, 0), await mouth(38, 5.4)], big = Math.hypot(corners[0][0] - corners[1][0], corners[0][1] - corners[1][1]);
   check(`${name}: the goal is large enough to draw at with a finger`, big > 240, `${Math.round(big)} px across`);
   const screen = (x, y) => tab.evaluate(([a, b]) => (document.querySelector('#match').classList.contains('rot') ? [innerWidth - b, a] : [a, b]), [x, y]);
   const ball = await screen(...await tab.evaluate(() => __t.M.ballAt()));
@@ -76,7 +76,7 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   };
   const planned = () => tab.evaluate(() => { const { M } = __t, shot = M.inkShot(M.press.path); return shot && { y: shot.y, h: 0.5 + shot.z * 1.65, pow: shot.pow, bend: shot.bend }; });
   const swift = {};
-  for (const [label, y, h, bow, rest] of [['low left', 28.6, 1, 0, 140], ['high right', 35.4, 3.6, 0.12, 12]]) {
+  for (const [label, y, h, bow, rest] of [['low left', 27.2, 1, 0, 140], ['high right', 36.8, 3.6, 0.12, 12]]) {
     await tab.evaluate(() => { __t.M.playWas = __t.M.playWas || __t.M.playShot; __t.M.playShot = () => {}; });
     await draw(await mouth(y, h), { bow, rest });
     const plan = await planned();
@@ -153,11 +153,11 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   });
   await until(() => __t.gfx().near === 1);
   await tab.waitForTimeout(400);
-  const disc = await tab.evaluate(() => { const { M } = __t, [x, y] = M.parry.spots[2]; return document.querySelector('#match').classList.contains('rot') ? [innerWidth - y, x] : [x, y]; });
+  const disc = await tab.evaluate(() => { const { M } = __t, ring = M.parryRing(), [x, y] = M.lens.P(__t.SAVE.line, 36, ring.h); return document.querySelector('#match').classList.contains('rot') ? [innerWidth - y, x] : [x, y]; });
   await press(disc);
   await tab.waitForTimeout(200);
-  const pick = await tab.evaluate(() => { const { M } = __t; M.step = M.stepWas; return M.parry.pick; });
-  check(`${name}: tapping the right button sends the keeper there`, spot3 && pick > 34, `${pick}`);
+  const pick = await tab.evaluate(() => { const { M } = __t; M.step = M.stepWas; return M.parry && M.parry.pick && M.parry.pick.y; });
+  check(`${name}: a tap by the right post sends the gloves there`, spot3 && Math.abs(pick - 36) < 0.8, `${pick}`);
   await tab.waitForTimeout(600);
   check(`${name}: no page errors`, !errors.length, [...new Set(errors)].join(' | '));
   await browser.close();

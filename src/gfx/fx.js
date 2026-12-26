@@ -24,6 +24,7 @@ export class Confetti {
           vec3 p = position; p.yz = mat2(cos(a), -sin(a), sin(a), cos(a)) * p.yz; p.xz = mat2(cos(b), -sin(b), sin(b), cos(b)) * p.xz;
           float show = step(0.001, t) * (1.0 - smoothstep(7.0, 9.0, age));
           vTint = aTint; vShade = 0.78 + 0.22 * abs(sin(a));
+          show *= smoothstep(6.0, 14.0, distance(cameraPosition, at));
           gl_Position = projectionMatrix * modelViewMatrix * vec4(at + p * show, 1.0);
         }`,
       fragmentShader: `uniform vec3 one, two; varying float vTint, vShade; void main(){ vec3 c = vTint < 0.55 ? one : vTint < 0.9 ? two : vec3(1.0, 0.65, 0.05); gl_FragColor = vec4(c * vShade, 1.0);

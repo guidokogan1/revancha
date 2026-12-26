@@ -555,3 +555,17 @@ Guido: "que sea más como en esos juegos que haces el tiro vos con el gesto, tip
 - **Checks changed with the gesture:** the check of the sight became the checks of the stroke (end, curve, speed). The aiming goal measures 287 px across on a phone, before more than 330, because the ball is now in the picture too.
 - **Random against careful play:** 1.35 goals against 3.08 over three runs of `plays-qa` (44%, the limit is 50%). One of the three runs failed alone, with 1.49 against 2.83; the limit was not changed.
 - **Not known yet:** how the gesture feels under a real finger, and on a real phone.
+
+## Friends played it: shot, defence, saves and a practice mode (2026-12-26)
+
+Guido, after friends tried it: "es casi imposible meter goles, hasta la gente tuvo sensación de que se achica el arco cuando tenes que pegarle", "me falta la posibilidad del pase en profundidad", "no es claro tampoco como defender y cuando, atajar tmb es raro". Then: "que siempre se sienta bien pegarle, que nada tape a la cámara durante [...] vos tratarlo con robots que se sientan humanos".
+
+- **Shot** (handbook R19): a wider goal, a camera beside the shooter instead of behind, a shorter run-up, and a power range tuned to real thumb speeds. Slow strokes used to be saved every time.
+- **Defence and save** (handbook R20): an arrow shows what the rival will do and you tap there. The three dive buttons are gone: you bring the gloves to a closing circle.
+- **Through pass** (handbook R34): drag to an empty spot. It replaces the drawn run; a tap on the grass still runs.
+- **Practice** (handbook R35): "Entrenar" on the menu, 20 situations of shot, pass, save and defence.
+- **Human robots** (handbook R36): `human-qa` and `drill-qa`. In the last runs, 24 of 24 strokes became shots, people who aim scored 67%, the flying ball was covered in 3.8% of frames and the keeper in none.
+- **Rhythm:** a rival attack comes after two of ours, and a rival who keeps the ball near our goal for 6 seconds shoots. The keeper now improves with each division.
+- **Fixed on the way:** during this round the flag that stops the play while you choose did not work, so each choice counted twice and attacks ended early. The old checks of the pass caught it.
+- **Checks changed with the mechanics:** the drag check became the check of the through pass; the check of spots became "a firm shot to the corner goes in"; careful play must score 2 to 4.2 goals against the weakest rival (before 1.5 to 3.5); random play must stay under 70% of careful play (before 50%), because a wider goal forgives more; the pass into space asks for a run of 3 m (before 4, which the published version also missed 3 times in 20); choices go up to 28 with defence included.
+- **Not known yet:** how it feels under a real finger, and the frame rate of a real phone.
