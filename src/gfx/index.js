@@ -194,7 +194,7 @@ class Engine {
     ['x', 'z', 'y', 'dist', 'tilt', 'yaw'].forEach((key) => { view[key] = lerp(view[key], goal[key], ease); });
     this.fresh = false;
     this.look(match, dt);
-    const own = this.place.goals[0], inside = this.near > 0.02 && !!this.spot && this.spot.k == 'save';
+    const own = this.place.goals[0], inside = this.near > 0.5 && !!this.spot && this.spot.k == 'save';
     own.net.visible = !inside;
     if (inside && !own.ghost) { own.ghost = own.solid.clone(); Object.assign(own.ghost, { transparent: true, opacity: 0.34, depthWrite: false }); }
     own.frame.material = inside ? own.ghost : own.solid;
@@ -216,6 +216,7 @@ class Engine {
   }
 
   sightline(pov) {
+    if (pov.k == 'hold') return { eye: new T.Vector3(pov.x + 15, 4.2, pov.y + (pov.y > 32 ? -4.5 : 4.5)), at: new T.Vector3(pov.x, 2.9, pov.y), fov: this.width > this.height ? 34 : 46, far: 15, x: pov.x };
     const save = pov.k == 'save', far = Math.hypot(W - pov.x, 32 - pov.y), seen = [G0, G1].flatMap((side) => [save ? 2 : 0, BAR].map((height) => new T.Vector3(save ? 0 : W, height, side)));
     const lens = new T.PerspectiveCamera(40, this.width / this.height, 0.5, 900), eye = new T.Vector3(-9.5, 5, 32), at = new T.Vector3(4, 2.9, lerp(32, pov.y, 0.08));
     if (save) seen.push(new T.Vector3(pov.x, 0, pov.y), new T.Vector3(pov.x, 5, pov.y));
@@ -314,7 +315,7 @@ class Engine {
       actor.group.visible = !person.out && !this.hides(person);
       if (person.out) return;
       const inTheWay = person.gk ? person.t === 0 && match.parry && !match.parry.pick : this.spot && this.spot.of === person && ball.strike && !ball.owner && !match.deciding;
-      actor.fade(inTheWay ? 0.26 : 1, calm ? 1 : dt * (inTheWay ? 22 : 9));
+      actor.fade(inTheWay ? 0.26 : 1, calm ? 1 : clock * (inTheWay ? 24 : 9));
       actor.group.position.set(person.x, 0, person.y);
       const { act } = person, aiming = frozen && person === match.ctrl && !!match.aim, poised = frozen && !!match.aim && !!person.gk && person.t !== match.ctrl.t;
       if (frozen && !aiming && !poised && !this.fresh && actor.posed) { actor.posed = true; return; }
@@ -448,7 +449,9 @@ class Engine {
     const step = seat.clone().sub(this.seat), along = Math.hypot(step.x, step.z);
     if (along > 0.0005 && along < 6 && clock > 0) {
       if (seat.y < 0.75) this.spin.set(step.z, 0, -step.x).multiplyScalar(1 / size); else if (mode == 'keeper' || mode == 'throw') this.spin.set(0, 0, 0);
-    } else if (seat.y < 0.75) this.spin.set(0, 0, 0);
+      else if (ball.shot) this.spin.set(-step.z, 0, step.x).multiplyScalar(0.55).setY(-Math.sign(ball.bend ? ball.bend.amt : 0) * Math.sign(ball.vx) * along * 1.1);
+      else this.spin.set(step.z, 0, -step.x).multiplyScalar(0.7);
+    } else this.spin.set(0, 0, 0);
     const turned = this.spin.length();
     if (turned > 0.0005 && clock > 0) this.ball.skin.rotateOnWorldAxis(this.spin.clone().divideScalar(turned), Math.min(turned, 0.9));
     this.seat.copy(seat);
@@ -469,7 +472,7 @@ class Engine {
     if (stretch > 0.01) { const way = new T.Vector3(ball.vx, (ball.vz || 0) * LIFT, ball.vy).normalize(); squash.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), way); squash.scale.set(1 - stretch * 0.45, 1 - stretch * 0.45, 1 + stretch); }
     else { squash.quaternion.identity(); squash.scale.set(1 + hop.squash * 0.42, 1 - hop.squash, 1 + hop.squash * 0.42); if (!keeper) this.ball.position.y -= hop.squash * 0.5; }
     this.ball.steady.quaternion.copy(squash.quaternion).invert();
-    this.trail.update(ball, height, match.still ? 0 : flight, this.camera, match.T[ball.last || 0].c1, dt);
+    this.trail.update({ ...ball, x: seat.x, y: seat.z }, seat.y, match.still ? 0 : flight, this.camera, match.T[ball.last || 0].c1, dt);
     if (this.near > 0.2) this.trail.mesh.visible = false;
   }
 
@@ -554,12 +557,13 @@ class Engine {
       }
       if (player && !match.eye && !(match.key && match.mode != 'atk')) marks.ring(player.x, player.y, 1.55, GOLD, 0.2);
     }
+    if (!match.ball.owner && match.ball.z > 0.4) marks.ring(match.ball.x, match.ball.y + match.bendAt(match.ball.x), 0.3, '#1b1220', 0.3, clamp(0.5 - match.ball.z * 0.07, 0.2, 0.45));
     marks.end();
   }
 
   frame(match, target, plan) {
     if (this.lost) return null;
-    const time = performance.now(), dt = clamp((time - this.clock) / 1000, 0, 0.05), now = time / 1000;
+    const time = performance.now(), dt = clamp(match.frames ? match.frames / 60 : (time - this.clock) / 1000, 0, 0.05), now = time / 1000;
     this.clock = time;
     glow.value = 0.26;
     this.ball.plain(true);

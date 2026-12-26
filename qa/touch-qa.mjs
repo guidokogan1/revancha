@@ -156,7 +156,7 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   const disc = await tab.evaluate(() => { const { M } = __t, ring = M.parryRing(), [x, y] = M.lens.P(__t.SAVE.line, 36, ring.h); return document.querySelector('#match').classList.contains('rot') ? [innerWidth - y, x] : [x, y]; });
   await press(disc);
   await tab.waitForTimeout(200);
-  const pick = await tab.evaluate(() => { const { M } = __t; M.step = M.stepWas; return M.parry && M.parry.pick && M.parry.pick.y; });
+  const pick = await tab.evaluate(() => { const { M } = __t; M.step = M.stepWas; return M.parry && (M.parry.pick || M.parry.go && M.parry.want || {}).y; });
   check(`${name}: a tap by the right post sends the gloves there`, spot3 && Math.abs(pick - 36) < 0.8, `${pick}`);
   await tab.waitForTimeout(600);
   check(`${name}: no page errors`, !errors.length, [...new Set(errors)].join(' | '));

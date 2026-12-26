@@ -545,7 +545,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       const w = plays(); w.pause = 0; w.time = 30; w.startPlay('def'); w.ps.forEach((p) => { if (!p.gk) p.x = 50; });
       const shooter = w.ps.find((p) => p.t === 1 && p.r === 'DEL'); Object.assign(w.ball, { owner: null, x: 8 + i, y: 32, z: 0.1, vx: -45, vy: 4, vz: 2, last: 1, shot: true, target: null, lock: shooter, lockT: 0.3 });
       let waited = 0; w.step(1 / 60);
-      while (w.parry && waited < 1.6) { w.step(1 / 60); waited += 1 / 60; }
+      while (w.parry && waited < 0.8) { w.step(1 / 60); waited += 1 / 60; }
       const inTime = !!w.parry; if (inTime) ((m, y) => { m.parry.hand = { y: y ?? m.parry.y, h: m.parry.h }; m.parry.moved = true; m.parryPick(); })(w);
       for (let k = 0; k < 300 && w.parry; k++) w.step(1 / 60);
       if (inTime && !w.score[1]) unhurried++;
@@ -564,7 +564,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       }
       if (asks && c.score[0] && c.goals[0].head) nods++;
     }
-    out.thereIsTimeToChooseTheSide = { ok: unhurried === 20, detail: `${unhurried}/20 rival shots from 8 to 27 m waited more than a second and a half, and the right side still saved them` };
+    out.thereIsTimeToChooseTheSide = { ok: unhurried === 20, detail: `${unhurried}/20 rival shots from 8 to 27 m waited at least 0.8 s, and the right side still saved them` };
     out.youPlaceTheHeader = { ok: nods >= 17, detail: `${nods}/20 crosses stopped to draw the header, and it went in where the stroke ended` };
     out.postsAreReal = { ok: posts === 20, detail: `${posts}/20 balls on the post came back and said so, and one just inside went in` };
     out.keeperTipsItToTheCorner = { ok: tipped >= 18, detail: `${tipped}/20 parried shots near the post ended as our corner` };

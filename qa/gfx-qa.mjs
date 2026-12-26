@@ -95,7 +95,7 @@ const light = async () => {
     bad.uniforms.zero = { value: 0 }; bad.uniforms.on = { value: 0 };
     bad.fragmentShader = 'uniform float zero, on; void main(){ if (on < 0.5 || fract(gl_FragCoord.x / 60.0) > 0.03) discard; gl_FragColor = vec4(vec3(zero / zero), 1.0); }';
     cone.material = bad;
-    const now = performance.now.bind(performance), still = now(); performance.now = () => still;
+    const now = performance.now.bind(performance), still = now(); performance.now = () => still; M.frames = 0;
     const shoot = (on) => { bad.uniforms.on.value = on; M.draw(); return look(); };
     shoot(0);
     const clean = shoot(0), again = shoot(0), hurt = shoot(1);

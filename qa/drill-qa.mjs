@@ -89,7 +89,7 @@ const thru = of('pass').filter((row) => row.scene == 'Al hueco'), checks = [
   ['everyone in the choice is on screen', [...of('pass'), ...of('guard')].every((row) => row.seen), bad([...of('pass'), ...of('guard')], (row) => row.seen)],
   ['a drawn through pass usually arrives', rate(thru, 'won') >= 0.6, say(rate(thru, 'won'))],
   ['passes arrive more often than not', rate(of('pass'), 'won') >= 0.6, say(rate(of('pass'), 'won'))],
-  ['following the ring with a thumb saves most shots, not all of them for free', !of('save').length || rate(of('save'), 'won') >= 0.6, say(rate(of('save'), 'won'))],
+  ['following the ring with a thumb saves most shots, not all of them for free', !of('save').length || (rate(of('save'), 'won') >= 0.55 && rate(of('save'), 'won') <= 0.92), say(rate(of('save'), 'won'))],
   ['the ball stays on screen while saving', of('save').every((row) => !row.off), bad(of('save'), (row) => !row.off)],
   ['the camera holds still while saving', of('save').every((row) => row.moved < 0.02), Math.max(...of('save').map((row) => row.moved || 0))],
   ['following the arrow always wins the ball', rate(of('guard'), 'right') >= 0.9 && of('guard').every((row) => row.won || !row.right), `${say(rate(of('guard'), 'right'))} read, ${say(rate(of('guard'), 'won'))} won`],

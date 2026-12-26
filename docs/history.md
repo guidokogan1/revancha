@@ -569,3 +569,16 @@ Guido, after friends tried it: "es casi imposible meter goles, hasta la gente tu
 - **Fixed on the way:** during this round the flag that stops the play while you choose did not work, so each choice counted twice and attacks ended early. The old checks of the pass caught it.
 - **Checks changed with the mechanics:** the drag check became the check of the through pass; the check of spots became "a firm shot to the corner goes in"; careful play must score 2 to 4.2 goals against the weakest rival (before 1.5 to 3.5); random play must stay under 70% of careful play (before 50%), because a wider goal forgives more; the pass into space asks for a run of 3 m (before 4, which the published version also missed 3 times in 20); choices go up to 28 with defence included.
 - **Not known yet:** how it feels under a real finger, and the frame rate of a real phone.
+
+## Harder saves and shots, a ball that flies, and a picky critic (2026-12-26)
+
+Guido, after playing it: "Me gusta mucho más, hay que seguir puliendo, ataje todas por ejemplo, o mismo metí todos los goles casi, y la pelota se mueve medio raro en el aire tmb". Then he sent a post about a prompt for games: "Lee esto y fíjate que podes sacar de acá". From it: a critic with no context looks at the frames at the end of the round (handbook R38).
+
+- **Flight** (handbook R37): the drawn ball had a clock of its own and a speed limit per frame, the slow motion changed during the flight, slow shots went up like lobs, and the bend ended before the goal. Now one curve, one clock and one slow motion.
+- **Shot** (R19): the keeper covers more, so halfway to the post is saved unless the shot is hard. A hard shot is less exact.
+- **Save** (R20): less time, a smaller target and gloves with a top speed. Gloves on the spot always stop the ball.
+- **Practice** (R35): the level goes up and down with the result.
+- **Bugs found on the way:** on a fast shot from close the keeper decided alone before the player could; a short tap chose before the gloves arrived; a good parry could fall at the feet of the shooter; and a hiccup of the phone at the moment of the save made the ball and the keeper vanish for the rest of the match.
+- **Seen by the critic:** the vanishing keeper, a catch nobody could see (now the camera cuts to the front), hands on the face in a dive (now the arms stay stretched), a loud ring on the ball, a net that came back late, and no shadow under a high pass. Not changed: the shooter still turns translucent when he stands in front of the ball.
+- **Checks changed with the mechanics:** a rival shot leaves at least 0.8 s to choose (before 1.6); the ball may land up to 0.6 m plus its power away from the stroke; the robots aim nearer the posts, because halfway no longer scores.
+- **Not known yet:** how it feels under a real finger, and the frame rate of a real phone.

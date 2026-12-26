@@ -435,6 +435,7 @@ export class Player {
     const { x, z } = this.group.position;
     this.move.home = [x, y1 ?? z];
     this.move.start = [x, z];
+    this.move.moved = 0;
     this.move.spot = hit;
     this.move.hit = this.near(hit, this.move.home);
     this.move.side = Math.sign(this.move.hit[0]) || 1;

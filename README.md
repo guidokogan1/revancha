@@ -23,6 +23,7 @@ Con Playwright instalado (`npm install --no-save playwright`):
 - `npm run qa:screens`: 15 pantallas a 320, 390 y 1440, con chequeos de tamaño táctil, textos partidos, contraste y superposiciones.
 - `npm run qa:play`: el motor del partido.
 - `npm run qa:human`: tiros dibujados con pulgares humanos (cuidadoso, rápido, torpe, con comba).
+- `npm run qa:flight`: el vuelo de la pelota, con cuadros parejos y desparejos.
 - `npm run qa:drill`: las 20 situaciones de "Entrenar", jugadas con gestos humanos.
 
 Las reglas de la interfaz están en `docs/handbook.md`; la historia de cada versión, en `docs/history.md`.

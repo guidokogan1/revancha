@@ -88,7 +88,7 @@ function stretch(out, move, held) {
     Object.entries(flat).forEach(([name, value]) => { out[name] = lerp(out[name], value, kept); });
   }
   const slap = ok ? 0 : Math.sin(clamp((t - landed - 0.2) / 0.3, 0, 1) * Math.PI);
-  return { k, down: Math.max(down, smooth(0.4, 0.9, go) * (1 - smooth(0.8, 1.7, tall))) * (1 - k), open: smooth(0.16, 0.86, u), gather: held ? smooth(at + 0.04, landed + 0.12, t) : 0, loose: held ? 0 : smooth(at + 0.03, landed, t), slap, ready: smooth(0.35, 1, k) };
+  return { k, down: Math.max(down, smooth(0.4, 0.9, go) * (1 - smooth(0.8, 1.7, tall))) * (1 - k), open: smooth(0.16, 0.86, u), gather: held ? smooth(at + 0.04, landed + 0.12, t) : 0, loose: held ? 0 : ok ? smooth(at + 0.03, landed, t) : smooth(landed, landed + 0.3, t), slap, ready: smooth(0.35, 1, k) };
 }
 
 function near(out, move, held) {
@@ -120,7 +120,7 @@ export function saving(out, move, held) {
     grip[0] += side * past * 0.4;
     grip[1] += past * 0.5;
     let hand = mix(inside([s * READY[0], READY[1] + out.hipY + 0.28, READY[2] + out.hipZ]), grip, act.open);
-    const flop = save.kind == 'dive' ? [s * 0.42, 1.85 + (s == side ? 0.28 : 0), 0.42 + (s == side ? 0 : 0.2 + act.slap * 0.75)] : [s * 0.72, 0.35, 0.72];
+    const flop = save.kind == 'dive' ? [s * 0.42, (save.ok ? 1.85 : 2.02) + (s == side ? 0.28 : 0), 0.42 + (s == side ? 0 : 0.2 + act.slap * 0.75)] : [s * 0.72, 0.35, 0.72];
     hand = mix(hand, flop, act.loose);
     hand = mix(hand, [s * HUG[0], HUG[1], HUG[2]], act.gather);
     if (!held && act.k > 0) hand = mix(hand, inside([s * READY[0], READY[1] - 0.28 + out.hipY + 0.56, READY[2]]), act.ready);

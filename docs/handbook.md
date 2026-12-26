@@ -146,20 +146,23 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **What:** a tap on the goal puts the camera behind and to the right of the ball and stops the play. Then the finger draws the shot, from anywhere on the screen. The end of the stroke is the spot: side and height. A curved stroke bends the ball. A quick stroke hits hard, a slow one places it.
 - **Why:** Guido, 25/12: "tipo dibujas el disparo, ya sea con comba o recto y mientras más rápido lo haces el dibujo más fuerte le pega". And after friends played it, 26/12: "es casi imposible meter goles, hasta la gente tuvo sensación de que se achica el arco cuando tenes que pegarle".
 - **The goal never shrinks:** it is 13 m wide and fills at least 38% of the screen while you draw and while the ball flies.
-- **The trade:** the corners score, the middle is saved. The keeper reaches further in each division.
+- **The trade:** the corners score, the middle is saved, and halfway only a hard shot gets in. The keeper reaches further in each division. A hard shot is less exact than a soft one, and a good finisher or free space makes it more exact.
+- **Not every shot goes in:** Guido, 26/12, after the wider goal: "ataje todas por ejemplo, o mismo metí todos los goles casi".
 - **Never a surprise:** a stroke under 30 px, or one drawn backwards, does not shoot. The natural arc of a thumb counts as straight. The round back button, or Escape, leaves the shot. Speed is read from the time of each touch, so a slow phone does not weaken the shot.
 - **Keyboard:** the arrows move a sight and X shoots, at medium power.
 - **Status:** the gesture and the complaint are Guido's; the numbers are a proposal.
-- **Check:** `human-qa` (people who aim score between 30% and 75%), `touch-qa`, `play-qa` (`theBallGoesToTheChosenPoint`, `softShotsBend`), `plays-qa`.
+- **Check:** `human-qa` (people who aim at the corners score between 30% and 75%), `touch-qa`, `play-qa` (`theBallGoesToTheChosenPoint`, `softShotsBend`), `plays-qa`.
 
 **R20. You defend by reading an arrow, and save by following a circle.**
 - **What, defending:** when a rival has the ball near our goal, the play can stop. Each option has its label ("Apretar", "Cortar pase") and a red arrow shows what the rival is about to do. Tap where the arrow goes. The right read always wins the ball; the wrong one leaves the rival free to shoot. Stronger rivals sometimes fake first. The rest of the time the team marks alone.
-- **What, saving:** the camera goes behind our goal and the shot slows down. A wide circle closes on the real spot. Bring the gloves there with the finger; the keeper dives when you lift it, or when the ball arrives.
+- **What, saving:** the camera goes behind our goal and the shot slows down. A wide circle closes on the real spot. Bring the gloves there with the finger; the keeper dives when you lift it, or when the ball arrives. The gloves have a top speed, so they do not teleport to the finger. A hard shot, a close one or a stronger rival leaves less time.
+- **The promise:** gloves on the spot always stop the ball. In hand if they were close, pushed to the side if they just got there. A rebound never lands at the feet of the rival who shot.
+- **Not every save is made:** Guido, 26/12, after the wider goal: "ataje todas por ejemplo, o mismo metí todos los goles casi".
 - **Why:** Guido, 26/12: "no es claro tampoco como defender y cuando, atajar tmb es raro todo se siente medio raro todavía". And 25/12: "tiene que realmente atajarla si me tiré para el palo correcto".
 - **Also:** the camera holds still while saving, our net is not drawn, and our goal frame and keeper are translucent until the dive. Guido, 25/12: "la red tapa a donde está la pelota".
 - **Keyboard:** the arrows choose or move the gloves, Space or Enter confirms.
 - **Status:** the request is Guido's; the arrow, the circle and the numbers are a proposal.
-- **Check:** `drill-qa` (read and won, saves, camera still), `play-qa` (`thereIsTimeToChooseTheSide`), `touch-qa`.
+- **Check:** `drill-qa` (read and won, a thumb that follows the circle saves 55% to 92%, camera still), `play-qa` (`thereIsTimeToChooseTheSide`), `touch-qa`.
 
 **R21. Before choosing, you see where you can go.**
 - **What:** the frame fits the way ahead (36 m, or the goal), both sides of the player and the mates who are level or ahead. Mates far behind do not pull the camera back.
@@ -255,7 +258,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Check:** `drill-qa` (through passes that arrive), `play-qa` (`dragSendsItIntoSpace`, `shortDragCancels`).
 
 **R35. Everything you do in a match can be practised alone.**
-- **What:** "Entrenar" on the menu opens four round buttons: shot, pass, save, defend. 20 situations in all, one after the other, with no clock and no prizes. Two arrows change the situation, and each try ends with what happened and why.
+- **What:** "Entrenar" on the menu opens four round buttons: shot, pass, save, defend. 20 situations in all, one after the other, with no clock and no prizes. Two arrows change the situation, and each try ends with what happened and why. The level goes up one step with each success and down one with each miss, from 1 to 9, so it is never too easy for long.
 - **Why:** Guido, 26/12: "quiero que agregues tmb un modo de prueba de okey proba pegarle al arco en diferentes escenarios así voy testeand eso, lo mismo para pases y lo mismo para atajadas".
 - **Status:** Guido's request; the list of situations is a proposal.
 - **Check:** `drill-qa` (every situation asks for a gesture and ends with a result).
@@ -265,3 +268,18 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Why:** Guido, 26/12: "que nada tape a la cámara durante, que nada se sienta raro, vos tratarlo con robots que se sientan humanos, con gestos bien humanos".
 - **Status:** Guido's request. The limits (5% of frames) are a proposal. A real phone in a real hand still says more.
 - **Check:** `human-qa`, `drill-qa`.
+
+**R37. The ball flies like a ball.**
+- **What:** a shot goes up once and comes down once, in one smooth curve that ends exactly at the goal line. A soft shot arcs more than a hard one, and neither is a lob. A curled shot bends all the way. The ball rolls backwards in the air, and sideways when curled. The slow motion starts before the boot meets the ball and stays the same until the goal.
+- **Drawn with the match clock:** the engine moves the ball with the same time as the match, never with a clock of its own, so an uneven phone does not make it jump.
+- **Why:** Guido, 26/12: "la pelota se mueve medio raro en el aire tmb".
+- **Status:** the request is Guido's; the numbers are a proposal.
+- **Check:** `flight-qa` (five shots, with even and uneven frames: the drawn speed changes less than 8% and 10% from one frame to the next).
+
+**R38. At the end of a visual round, someone who knows nothing looks at the frames.**
+- **What:** a reviewer with no context gets the frames in order and lists what a picky gamer would hate. The one thing that looks most fake is fixed first. What is left goes in the history.
+- **Why:** Guido, 26/12, sending a post about this: "Lee esto y fíjate que podes sacar de acá". The first time, it found a keeper that vanished in a save, which no test had seen.
+- **Status:** the post is Guido's; making it a rule is a proposal.
+- **Check:** by hand, with contact sheets of a shot, a save and a pass.
+
+**A catch is seen from the front.** When the keeper holds the ball, the camera cuts to face him for about a second (part of R33).
