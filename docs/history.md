@@ -639,3 +639,16 @@ Guido: "Segui trabajando toda esta jugabilidad, de todos los modos, del partido,
 - **Keyboard:** arrows follow the screen, in attack and in defence.
 - **Practice:** the play goes on after a steal, no empty flash between passes.
 - **Limits moved on purpose:** an attack may take five choices instead of four, because it no longer ends right after a good pass, and the total stays under 28. One caption per fast stretch, so three lines a match are enough.
+
+## Round 11 of the jury (27/12/2026)
+
+Seven judges, 6.5 to 7.5, nobody happy yet. Fixed from it:
+
+- **Camera:** the ball never leaves the picture while a rival attacks. A repeated penalty starts with the ball and the kicker in view.
+- **Fair shots:** a goal close to the keeper sends him the other way, so no goal passes through a glove. The words say whether he was close.
+- **Header:** the scorer waits in the air with the ball in front of him.
+- **Keeper:** solid at the touch, his throw cannot be cut for 1.8 s, and the rivals stop instead of fainting after a tip.
+- **Defence:** a right read can no longer be answered with a shot. The last minutes always ask.
+- **Hug:** the scorer puts his arms round the two beside him.
+- **No white veil** on the kick or the goal. `V` is the through ball in real time too.
+- **Still open:** palms on the ball in a dive, the shooter over his own line, the stick thumb near our goal, long fast stretches, a front camera for tipped saves.

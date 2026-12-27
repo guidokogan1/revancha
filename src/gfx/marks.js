@@ -93,7 +93,7 @@ export class Marks {
   goal(alpha) {
     this.mouth.visible = true;
     this.mouth.material.opacity = Math.min(1, 0.45 + alpha);
-    this.mouth.material.depthTest = false;
+    this.mouth.material.depthTest = true;
   }
 
   end() {

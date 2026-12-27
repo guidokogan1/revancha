@@ -306,10 +306,19 @@ function pumping(now, seed) {
   const burst = spring * (1 - ease(fall));
   return { load, burst, twist: hand * burst };
 }
+function embraced(out, { now, seed }) {
+  const { load, burst, twist } = pumping(now, seed), bounce = Math.max(0, Math.sin(now * 6.2 + seed)) * (calm ? 0 : 1);
+  Object.assign(out, { hipY: -0.1 - load * 0.16, spinex: 0.04 + load * 0.12 - burst * 0.16, headx: -0.1 - burst * 0.22, headz: twist * 0.12, heady: twist * 0.18, rootY: bounce * 0.16 });
+  [1, -1].forEach((side) => {
+    solveArm(out, side, [side * 1.3, 1.26 + twist * side * 0.08, -0.56], [0, 0.5, 0.9]);
+    solveLeg(out, side, [side * 0.36, LEG.ankle, side * 0.08], 0, 0.3);
+  });
+}
+
 function hugging(out, { arm, now, seed }) {
   const { load, burst, twist } = pumping(now, seed), near = arm > 0 ? 1 : -1, bounce = Math.max(0, Math.sin(now * 6.2 + seed)) * (calm ? 0 : 1);
   Object.assign(out, { hipY: -0.12 - load * 0.2, hipX: arm * 0.1, spinez: -arm * 0.2, spiney: -arm * 0.2, spinex: 0.1 + load * 0.16 - burst * 0.1, headx: -0.08 - burst * 0.12, heady: arm * 0.3, headz: -arm * 0.2 + twist * 0.05, rootY: bounce * 0.12 });
-  solveArm(out, near, [near * 1.62, 1.3, -0.42], [0, 0.5, 0.9]);
+  solveArm(out, near, [near * 1.34, 1.22, -0.56], [0, 0.5, 0.9]);
   solveArm(out, -near, burst > 0.35 ? [-near * 0.72, 2.3, 0.35] : [-near * lerp(0.7, 0.72, burst / 0.35), lerp(1.75, 2.3, burst / 0.35), lerp(0.62, 0.35, burst / 0.35)], [near * 0.8, 0.3, 0.5]);
   solveLeg(out, near, [near * 0.3, LEG.ankle, 0.1], 0, 0.3);
   solveLeg(out, -near, [-near * 0.4, LEG.ankle + bounce * 0.16, -0.1], bounce * 0.5, 0.3);
@@ -317,6 +326,7 @@ function hugging(out, { arm, now, seed }) {
 
 function cheering(out, state) {
   if (state.arm) { hugging(out, state); return; }
+  if (state.lead && state.held) { embraced(out, state); return; }
   const { now, seed, lead } = state, style = lead ? (state.held ? 3 : 3 + (Math.floor(seed) % 2)) : Math.floor(seed) % 3;
   const t = calm ? 0 : wrap(now / JUMP + seed * 0.37), air = clamp((t - 0.3) / 0.52, 0, 1), up = 4 * air * (1 - air), dip = t < 0.3 ? Math.sin((t / 0.3) * Math.PI) : 0;
   if (style == 4) {

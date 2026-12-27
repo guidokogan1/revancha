@@ -66,7 +66,7 @@ function stand(out, near, far, side) {
 
 function stretch(out, move, held) {
   const { t, save, hit, side, moved } = move, { at, fall, ok } = save, u = clamp(t / at, 0, 1), reach = Math.max(side * hit[0], 0.2), tall = hit[1];
-  const long = lerp(2.6, 3.15, smooth(1.2, 2.2, reach)), high = clamp(0.42 + tall * 0.54, FLOOR, 2.5), lean = clamp(Math.acos(clamp((tall - high) / long, -0.1, 0.9)), 0.4, 1.56), across = reach - long * Math.sin(lean);
+  const long = lerp(2.75, 3.3, smooth(1.2, 2.2, reach)), high = clamp(0.42 + tall * 0.54, FLOOR, 2.5), lean = clamp(Math.acos(clamp((tall - high) / long, -0.1, 0.9)), 0.4, 1.56), across = reach - long * Math.sin(lean);
   const landed = at + fall, up = landed + restOf(save, held), k = clamp((t - up) / UP, 0, 1), down = smooth(at, landed, t), after = Math.max(t - at, 0);
   const load = smooth(0, 0.3, u) * (1 - smooth(0.36, 0.7, u)), go = smooth(0.24, 1, u), spring = Math.pow(go, 0.8), slide = 0.3 * (1 - Math.exp(-after * 5));
   const thud = Math.sin(clamp((t - landed) / 0.16, 0, 1) * Math.PI) * 0.05;

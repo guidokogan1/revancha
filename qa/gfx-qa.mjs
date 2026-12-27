@@ -87,6 +87,40 @@ const framing = async () => {
       return out;
     });
     check(`${label}: every option of ${seen.shots} random choices is in the picture`, !seen.lost && seen.low > 3 && seen.far < 190, `${seen.lost} lost ${seen.worst}, camera ${seen.low.toFixed()} to ${seen.high.toFixed()} high, up to ${seen.far.toFixed()} away`);
+    const live = await tab.evaluate(() => {
+      const { M } = __t, engine = __t.gfx(), out = { looks: 0, lost: 0, worst: '' }, edge = 4;
+      for (let run = 0; run < 24; run++) {
+        const rivals = M.team(1).filter((p) => !p.gk), p = rivals[run % rivals.length], side = run % 2 ? 1 : -1;
+        M.deciding = false; M.guard = null; M.aim = null; M.eye = null; M.parry = null; M.fit = null; M.mode = 'def';
+        for (let k = 0; k < 80; k++) {
+          const x = 44 - k * 0.5, y = 32 + side * Math.min(27, 6 + k * 0.4);
+          Object.assign(p, { x, y, vx: -14, vy: side * 8 });
+          Object.assign(M.ball, { owner: p, target: null, shot: false, x: x - 0.6, y, z: 0, vx: 0, vy: 0, last: 1 });
+          M.frames = 1; if (!k) M.cut = true; M.draw();
+          const [px, py] = engine.project(M.ball.x, M.ball.y, 0.5);
+          out.looks++;
+          if (px < edge || py < edge || px > engine.width - edge || py > engine.height - edge) { out.lost++; out.worst = `${x.toFixed()},${y.toFixed()}`; }
+        }
+      }
+      return out;
+    });
+    check(`${label}: the ball stays in the picture while a rival runs down the wing`, live.looks > 1000 && !live.lost, `${live.lost} of ${live.looks} ${live.worst}`);
+    const again = await tab.evaluate(() => {
+      const { M } = __t, engine = __t.gfx(), seen = [];
+      M.setDrill('shot', 4);
+      for (let turn = 0; turn < 3; turn++) {
+        for (let k = 0; k < 400 && !M.aim; k++) M.step(1 / 60);
+        if (!M.aim) M.startAim();
+        for (let k = 0; k < 40; k++) { M.frames = 1; M.draw(); }
+        const [bx, by] = engine.project(M.ball.x, M.ball.y, 0.5);
+        seen.push(bx > 0 && by > 0 && bx < engine.width && by < engine.height && !!M.aim);
+        M.playShot(32, 0.6, { pow: 0.4 });
+        for (let k = 0; k < 90; k++) { M.step(1 / 60); M.frames = 1; M.draw(); }
+        M.layDrill();
+      }
+      return seen;
+    });
+    check(`${label}: every penalty in a row starts with the ball in the picture`, again.length === 3 && again.every(Boolean), again.join(' '));
     check(`${label}: no page errors`, !errors.length, errors[0]);
     await tab.close();
   }
