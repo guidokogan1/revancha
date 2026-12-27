@@ -80,7 +80,7 @@ function stretch(out, move, held) {
   out.spinex = lerp(0.24, -0.06, go) + (held ? 0.35 : 0.05) * down * (1 - k) + curve([[0, 0], [0.45, 0.42], [1, 0.26]], k);
   out.spinez = -side * lerp(0, 0.16, go) * (1 - down);
   out.spiney = side * (held ? -0.25 : ok ? -0.1 : -0.3) * down * (1 - smooth(0, 0.6, k));
-  out.headx = lerp(-0.42, -0.3, go) + (held ? 0.35 : 0) * down * (1 - k) + (!ok ? 0.55 * smooth(landed + 0.08, landed + 0.3, t) * (1 - smooth(0.2, 0.7, k)) : 0) - 0.3 * smooth(0.3, 0.8, k);
+  out.headx = lerp(-0.42, -0.3, go) + (held ? 0.04 : 0) * down * (1 - k) + (!ok ? 0.55 * smooth(landed + 0.08, landed + 0.3, t) * (1 - smooth(0.2, 0.7, k)) : 0) - 0.3 * smooth(0.3, 0.8, k);
   out.headz = side * 0.3 * go * (1 - smooth(0, 0.6, k)) * (ok ? 1 : 1 - down * 0.6);
   const drag = side * moved;
   stand(out, [lerp(0.5, 0.78, load) - drag, 0, 0.12, smooth(0.34, 0.62, u) * 0.8], [0.5 + drag, 0, -0.02, smooth(0.2, 0.45, u) * 0.6], side);
@@ -102,7 +102,7 @@ function near(out, move, held) {
   const lean = clamp(hit[0], -1.2, 1.2);
   if (kind == 'low') {
     const drop = stay;
-    Object.assign(out, { hipX: lean * 0.45 * drop, hipY: lerp(-0.28, -0.98, drop), hipZ: lerp(-0.14, -0.05, drop), hipsx: lerp(0.26, 0.5, drop), hipsz: -lean * 0.12 * drop, spinex: lerp(0.26, held ? 0.5 : 0.72, drop), headx: lerp(-0.42, -0.25, drop) });
+    Object.assign(out, { hipX: lean * 0.45 * drop, hipY: lerp(-0.28, -0.98, drop), hipZ: lerp(-0.14, -0.05, drop), hipsx: lerp(0.26, 0.36, drop), hipsz: -lean * 0.12 * drop, spinex: lerp(0.26, held ? 0.38 : 0.52, drop), headx: lerp(-0.42, -0.78, drop) });
     stand(out, [0.5, 0, lerp(0.02, 0.42, drop)], [lerp(0.5, 0.36, drop), 0.16 * drop, lerp(0.02, -0.72, drop), drop * 1.05], side);
   } else if (kind == 'chest') {
     const give = Math.sin(clamp((t - at) / 0.3, 0, 1) * Math.PI);

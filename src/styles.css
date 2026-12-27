@@ -14,7 +14,7 @@
 --glint:#ffffff26;--glint-hi:#ffffff73;
 --sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:24px;--sp6:32px;
 --t-xs:12px;--t-s:14px;--t-b:16px;--t-m:20px;--t-l:26px;--t-xl:36px;--t-2xl:52px;
---t-title:clamp(60px,18.5vw,150px);--t-hero:clamp(44px,12vw,84px);--t-goal:clamp(56px,13vh,120px);
+--t-title:clamp(60px,18.5vw,150px);--t-hero:clamp(44px,12vw,84px);--t-goal:clamp(48px,12cqh,112px);
 --head:60px;--dock:88px;
 --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);--lft:env(safe-area-inset-left,0px);--rgt:env(safe-area-inset-right,0px);
 --ease:cubic-bezier(.2,.8,.2,1);--pop:cubic-bezier(.34,1.56,.64,1);
@@ -300,7 +300,7 @@ body[data-view=menu] .tiles{visibility:hidden}
 .xiwrap{display:grid;gap:var(--sp2)}
 .sqhead{display:none}
 .bchips{display:grid;gap:2px}
-.bchip{display:grid;grid-template-columns:38px 1fr 18px auto;align-items:center;gap:var(--sp2);min-height:46px;padding:0 6px;border-radius:var(--r1);text-align:left;border-bottom:1px solid var(--line);touch-action:pan-y}
+.bchip{display:grid;grid-template-columns:38px 1fr 18px auto;align-items:center;gap:var(--sp2);min-height:54px;padding:0 6px;border-radius:var(--r1);text-align:left;border-bottom:1px solid var(--line);touch-action:pan-y}
 .bchip>i{font:700 var(--t-xs)/1 var(--tx);color:var(--mute)}
 .bchip>b{font-size:var(--t-s);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bchip>b small{display:block;color:var(--red);font-weight:600;font-size:var(--t-xs)}
@@ -393,8 +393,11 @@ body:has(#onb.on) :is(header,main,.tiles){visibility:hidden}
 .steps{display:grid;gap:var(--sp3);font-weight:700}
 .steps li{display:flex;align-items:center;gap:var(--sp3)}
 .steps i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--paper2);font-size:var(--t-b)}
+.rb.del svg{color:var(--red)}
+.rb.del.sure .disc{--face:var(--red);--side:var(--black)}
+.rb.del.sure svg{color:var(--white)}
 .wipe{display:flex;align-items:center;gap:var(--sp3);flex-wrap:wrap}
-.kits{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--sp2)}
+.kits{padding-top:var(--sp2);display:grid;grid-template-columns:repeat(5,1fr);gap:var(--sp2)}
 .kits button{width:54px;height:54px;justify-self:center;display:flex;overflow:hidden;border-radius:50%;background:var(--a);box-shadow:0 0 0 2px var(--edge);transition:transform .2s var(--pop)}
 .kits i{flex:1;background:var(--a)}
 .kits i:nth-child(2){background:var(--b)}
@@ -473,13 +476,13 @@ body:has(#end.on) :is(#hud,#pauseBtn,#tac){visibility:hidden}
 #match:has(.goal[style*=flex]) :is(.tell,.coach),#match:not(.jug):has(#flash[style*=block]) .coach{visibility:hidden}
 .tell.def{background:var(--club);color:var(--club-ink)}
 .jug .joy,.jug .btns,.jug .keys,.party :is(.joy,.btns,.keys){display:none}
-.focus :is(#tac,#hud){visibility:hidden}
+.focus :is(#tac,#hud),.gloves .drill{visibility:hidden}
 .drag .note2,.ours-gk .keys,#match:has(.tell.up.on) #tac{visibility:hidden}
 .jug .coach{top:auto;bottom:calc(14px + var(--sb));width:auto;max-width:calc(100% - 32px)}
 .flash{position:absolute;z-index:3;left:0;right:0;pointer-events:none;display:none;text-align:center}
 .note2{top:calc(62px + var(--st));font:italic 900 var(--t-l)/1.1 var(--tx);font-stretch:80%;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
 .sub2{display:none;position:absolute}
-.goal{bottom:7%;isolation:isolate;align-items:flex-end;justify-content:center;gap:var(--sp4);height:clamp(92px,20cqh,152px);color:var(--club-ink);text-align:left;transform-origin:0 50%;animation:band .4s var(--ease)}
+.goal{bottom:7%;isolation:isolate;align-items:flex-end;justify-content:center;gap:var(--sp4);height:clamp(100px,21cqh,164px);color:var(--club-ink);text-align:left;transform-origin:0 50%;animation:band .4s var(--ease)}
 .goal.theirs{color:var(--white)}
 .goal.theirs::before{background:var(--ink)}
 .goal::before{content:"";position:absolute;inset:0 -5%;z-index:-1;background:var(--club);border-block:8px solid var(--ink);transform:rotate(-2.2deg)}
@@ -619,7 +622,7 @@ header{padding-left:var(--sp5);padding-right:var(--sp5)}
 .sqhead{display:grid;gap:var(--sp2);padding:0 6px;font:700 var(--t-xs)/1 var(--tx);color:var(--mute)}
 .sqhead span:nth-child(n+4){text-align:center}
 .sv{display:block}
-.bchip{min-height:42px}
+.bchip{min-height:54px}
 .bchip>b{font-size:var(--t-b)}
 .tk{width:112px}
 .tk .face{width:70px;height:76px}

@@ -1,6 +1,6 @@
 # Screens QA
 
-Sizes 390×844; 17 states each.
+Sizes 844×390, 1440×900; 16 states each.
 
 | Check | Count |
 |---|---|

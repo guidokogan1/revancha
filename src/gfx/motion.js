@@ -290,7 +290,10 @@ function planted(out, side, back, state) {
 function gallop(out, state, idle) {
   locomotion(out, { ...state, keeper: false }, idle);
   const sway = Math.sin(TAU * state.cycle) * 0.16, glide = calm ? 0 : Math.sin(state.now * 4.2 + state.seed) * 0.36;
-  if (state.lead) Object.assign(out, { armLx: -0.2, armLy: 0, armLz: 1.45 + glide, foreLx: -0.3 - glide * 0.4, foreLz: 0, armRx: -0.2, armRy: 0, armRz: -1.45 + glide, foreRx: -0.3 + glide * 0.4, foreRz: 0, spinex: 0.06, spinez: glide * 0.55, headx: -0.26, headz: -glide * 0.4 });
+  const flair = Math.floor(state.seed) % 3, beat = Math.sin(TAU * state.cycle);
+  if (state.lead && flair == 1) Object.assign(out, { armRx: -2.7 + beat * 0.35, armRy: 0, armRz: -0.35, foreRx: -0.35 - beat * 0.3, foreRz: 0, armLx: -0.5 - beat * 0.5, armLz: 0.4, foreLx: -1.7, spinex: 0.1, spiney: beat * 0.16, spinez: 0.12, headx: -0.24, headz: 0.1 });
+  else if (state.lead && flair == 2) Object.assign(out, { armLx: -2.5 + beat * 0.3, armLy: 0, armLz: 0.75, foreLx: -0.5, foreLz: 0, armRx: -2.5 - beat * 0.3, armRy: 0, armRz: -0.75, foreRx: -0.5, foreRz: 0, spinex: -0.06, spinez: beat * 0.1, headx: -0.36 });
+  else if (state.lead) Object.assign(out, { armLx: -0.2, armLy: 0, armLz: 1.45 + glide, foreLx: -0.3 - glide * 0.4, foreLz: 0, armRx: -0.2, armRy: 0, armRz: -1.45 + glide, foreRx: -0.3 + glide * 0.4, foreRz: 0, spinex: 0.06, spinez: glide * 0.55, headx: -0.26, headz: -glide * 0.4 });
   else Object.assign(out, { armRx: -2.75 + sway, armRy: 0, armRz: -1.3, foreRx: -0.2, foreRz: 0, headx: -0.12 });
 }
 

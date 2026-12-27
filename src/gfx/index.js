@@ -223,7 +223,7 @@ class Engine {
   }
 
   sightline(pov) {
-    if (pov.k == 'hold') return { eye: new T.Vector3(pov.x + 15, 4.2, pov.y + (pov.y > 32 ? -4.5 : 4.5)), at: new T.Vector3(pov.x, 2.9, pov.y), fov: this.width > this.height ? 34 : 46, far: 15, x: pov.x };
+    if (pov.k == 'hold') return { eye: new T.Vector3(pov.x + 15, 4.2, pov.y + (pov.flat && pov.side ? -pov.side * 5.5 : pov.y > 32 ? -4.5 : 4.5)), at: new T.Vector3(pov.x, pov.flat ? 1.9 : 2.5, pov.y), fov: this.width > this.height ? 34 : 46, far: 15, x: pov.x };
     const save = pov.k == 'save', far = Math.hypot(W - pov.x, 32 - pov.y), seen = [G0, G1].flatMap((side) => [save ? 2 : 0, BAR].map((height) => new T.Vector3(save ? 0 : W, height, side)));
     const lens = new T.PerspectiveCamera(40, this.width / this.height, 0.5, 900), eye = new T.Vector3(-9.5, 5.2, 34.4), at = new T.Vector3(4, 2.9, lerp(32, pov.y, 0.08));
     if (save) seen.push(new T.Vector3(pov.x, 0, pov.y), new T.Vector3(pov.x, 5, pov.y));
@@ -269,7 +269,7 @@ class Engine {
   }
 
   blocksMouth(person, match) {
-    if (!this.spot || this.spot.k != 'aim' || this.near < 0.5 || match.cele > 0 || person.gk || person.ref || person.t !== 0 || person === this.spot.of) return false;
+    if (!this.spot || this.spot.k != 'aim' || this.near < 0.5 || person.gk || person.ref || person === this.spot.of || person.t !== 0 && !(match.cele > 0)) return false;
     const { x, z } = this.camera.position, u = (person.x - x) / (W - x);
     return u > 0 && u < 1.02 && person.y > lerp(z, G0 - 1.4, u) && person.y < lerp(z, G1 + 1.4, u);
   }
@@ -290,14 +290,22 @@ class Engine {
     return u > 0 && u < far * 2.2 && Math.abs((person.x - x) * dz - (person.y - z) * dx) / far < 3 * Math.max(1, u / far);
   }
 
+  blocksHero(person, match) {
+    const { hero } = match, on = match.cele > 0 && !match.demo && !!hero && !!match.scene && this.near < 0.5 && person !== hero && !person.ref;
+    if (!on) { person.shy = false; return false; }
+    const { x, z } = this.camera.position, dx = hero.x - x, dz = hero.y - z, far = Math.hypot(dx, dz) || 1, u = ((person.x - x) * dx + (person.y - z) * dz) / far, wide = Math.abs((person.x - x) * dz - (person.y - z) * dx) / far, blocks = u > 0 && u < far - 0.5 && wide < (person.shy ? 1.9 : 1.5);
+    person.shy = person.shy || blocks;
+    return blocks;
+  }
+
   hides(person, match) {
     const { spot } = this, { hero } = match, party = match.cele > 0 && !match.demo && !!hero && !!match.scene && match.party > 0.95 && this.near < 0.5;
     if (person === match.ctrl && (match.ball.owner === person || match.deciding) && !match.aim && !(match.cele > 0)) return false;
     if (party && !person.gk && person !== hero && Math.hypot(person.x - this.camera.position.x, person.y - this.camera.position.z) < 13) return true;
-    if (party && !person.ref && person.t !== match.celeTeam && (Math.hypot(person.x - hero.x, person.y - hero.y) < 8 || this.behindHero(person, hero))) return true;
-    if (party && person !== hero) {
+    if (party && !person.ref && !person.gk && person.t !== match.celeTeam && (Math.hypot(person.x - hero.x, person.y - hero.y) < 8 || this.behindHero(person, hero))) return true;
+    if (party && person !== hero && !(person.gk && person.t !== match.celeTeam)) {
       const { x, z } = this.camera.position, dx = hero.x - x, dz = hero.y - z, u = ((person.x - x) * dx + (person.y - z) * dz) / (dx * dx + dz * dz), wide = Math.hypot(person.x - x - dx * u, person.y - z - dz * u);
-      return u > -0.2 && (u < 0.62 && wide < 9 || person.t !== match.celeTeam && u < 1.05 && wide < 4);
+      return u > -0.2 && (u < 0.62 && wide < 9 || person.t !== match.celeTeam && u < 1.05 && wide < 7);
     }
     if (spot && spot.k == 'hold' && this.near > 0.3) {
       if (person.gk && person.t === 0) return false;
@@ -340,7 +348,9 @@ class Engine {
       const run = smooth(0, 1, spot.run || 0), mouth = new T.Vector3(W, BAR / 2, 32), sizeOf = (from, fov) => from.distanceTo(mouth) * Math.tan((fov * Math.PI) / 360), goal = new T.Vector3(Math.max(spot.eye.x, W - 15), 4.4, lerp(spot.eye.z, 32, 0.55));
       const start = sizeOf(spot.eye, spot.fov), end = Math.min(start, sizeOf(goal, Math.max(spot.fov, 33))), eye = goal.sub(spot.eye).multiplyScalar(run).add(spot.eye).add(new T.Vector3(0, 0, spot.head ? 0 : Math.sin(Math.PI * Math.sqrt(run)) * 1.6)), fov = (Math.atan(lerp(start, end, run) / eye.distanceTo(mouth)) * 360) / Math.PI;
       this.camera.position.lerp(eye, near);
-      mark.lerp(new T.Vector3(W, BAR * 0.62, 32).sub(spot.at).multiplyScalar(run).add(spot.at), near);
+      const { owner } = this.match ? this.match.ball : {}, down = spot.k == 'aim' && !this.match.aim && (this.match.cele > 0 || owner && owner.gk);
+      spot.dip = lerp(spot.dip || 0, down ? 1 : 0, 0.07);
+      mark.lerp(new T.Vector3(W, BAR * 0.62 - spot.dip * 1.5, 32).sub(spot.at).multiplyScalar(run).add(spot.at), near);
       this.camera.fov = lerp(FOV, fov, near);
     }
     this.camera.lookAt(mark);
@@ -372,10 +382,10 @@ class Engine {
       if (person.out) return;
       const close = this.spot && this.spot.k == 'aim', facing = this.spot && this.spot.k == 'save' && match.eye && match.eye.k == 'save';
       if (close && this.spot.of === person && ball.strike && !ball.owner && !match.aim && !this.spot.shot) { this.spot.shot = true; this.spot.kicked = now; }
-      const inTheWay = person.gk ? person.t === 0 && facing : this.covers(person, match), gone = !person.gk && match.cele <= 0 && close && this.spot.of === person && this.spot.shot && !match.aim && this.near > 0.5 && (this.spot.gone = this.spot.gone || now - this.spot.kicked > 0.012 && this.shadesBall(actor));
-      actor.fade(gone && person.away > 0.99 ? 0 : inTheWay ? (person.gk && (!match.parry || person.act && person.act.k == 'dive' && person.act.t > person.act.at - 0.03) ? 1 : person.gk && match.parry.pick ? 0.6 : 0.26) : 1, calm || gone || this.snap || match.cele > 0 || close && this.spot.of === person ? 1 : clock * (inTheWay ? 30 : 9));
+      const inFront = this.blocksHero(person, match), inTheWay = person.gk && !inFront ? person.t === 0 && facing   : inFront || this.covers(person, match), gone = !person.gk && close && this.spot.of === person && this.spot.shot && !match.aim && this.near > 0.5 && (this.spot.gone = this.spot.gone || now - this.spot.kicked > 0.012 && this.shadesBall(actor));
+      actor.fade(gone && person.away > 0.99 || inFront ? 0 : inTheWay ? (person.gk && (!match.parry || person.act && person.act.k == 'dive' && person.act.t > person.act.at - 0.03) ? 1 : person.gk && match.parry.pick ? 0.6 : 0.26) : 1, inFront ? clock * 14 : calm || gone || this.snap || match.cele > 0 && !person.shy || close && this.spot.of === person ? 1 : clock * (inTheWay ? 30 : 9));
       actor.group.position.set(person.x, 0, person.y);
-      person.away = gone ? Math.min(1, (person.away || 0) + clock / 0.13) : 0;
+      person.away = gone ? Math.min(1, (person.away || 0) + clock / 0.2) : 0;
       if (gone) this.stepAside(actor, person.away);
       if (close && this.spot.head && this.spot.of === person) this.behind(actor, person, match);
       const { act } = person, aiming = frozen && person === match.ctrl && !!match.aim, poised = frozen && !!match.aim && !!person.gk && person.t !== match.ctrl.t;
@@ -487,7 +497,7 @@ class Engine {
     const { owner } = match.ball, ball = match.ball.bend ? { ...match.ball, y: match.ball.y + match.bendAt(match.ball.x) } : match.ball, speed = Math.hypot(ball.vx, ball.vy), keeper = owner && owner.gk, hop = this.bounce, height = ballHeight(ball.z), size = 0.5 * this.ball.steady.scale.x;
     this.ball.wear(match.ballKind || this.place.place.ball, match.st.id == 'potrero' ? 0.35 : 0);
     this.ball.visible = true;
-    const diver = !!this.spot && this.spot.k == 'save' && !owner && match.ps.some((p) => p.gk && !p.t && p.act && p.act.k == 'dive');
+    const diver = !!this.spot && this.spot.k == 'save' && !owner && match.ps.some((p) => p.gk && !p.t && p.act && p.act.k == 'dive' && p.act.t < p.act.at + 0.02);
     if (diver !== !!this.ball.onTop) {
       this.ball.onTop = diver;
       this.ball.traverse((part) => { if (part.isMesh) { part.material.depthTest = !diver; part.material.transparent = diver; part.renderOrder = diver ? 5 : 0; } });
@@ -554,7 +564,7 @@ class Engine {
     else { squash.quaternion.identity(); squash.scale.set(1 + hop.squash * 0.42, 1 - hop.squash, 1 + hop.squash * 0.42); if (!keeper) this.ball.position.y -= hop.squash * 0.5; }
     this.ball.steady.quaternion.copy(squash.quaternion).invert();
     this.trail.update({ ...ball, x: seat.x, y: seat.z }, seat.y, match.still ? 0 : flight, this.camera, match.T[ball.last || 0].c1, dt);
-    if (this.near > 0.2) this.trail.mesh.visible = false;
+    if (this.near > 0.2 || match.still && ball.owner) this.trail.mesh.visible = false;
   }
 
   shade() {
@@ -638,7 +648,7 @@ class Engine {
       if (match.canAim(player) && !match.aim) marks.goal(match.goalOn ? 0.75 : calm ? 0.45 : 0.36 + Math.sin(now * 5) * 0.2);
     } else if (match.guard) {
       const { o, picks } = match.guard, tell = match.guardTell(), pulse = calm ? 0 : Math.sin(now * 5) * 0.14;
-      if (tell) marks.arrow(o.x, o.y, tell.x, tell.y, '#ff6b5e', { thick: 0.42 });
+      if (tell) { marks.arrow(o.x, o.y, tell.x, tell.y, '#ffffff', { thick: 0.68 }); marks.arrow(o.x, o.y, tell.x, tell.y, '#ff4a3d', { thick: 0.42 }); }
       picks.forEach((other) => marks.ring(other.x, other.y, (other === match.sel ? 2.4 : 2.1) + pulse, other === match.sel ? GOLD : '#ffffff', 0.3));
     } else if (!match.demo) {
       const { trail } = match;
@@ -648,7 +658,7 @@ class Engine {
         if (trail.to && match.ball.owner !== trail.to) marks.ring(trail.to.x, trail.to.y, 1.8, GOLD, 0.24, alpha);
         if (trail.k == 'run') marks.ring(trail.x, trail.y, 1.7, GOLD, 0.22, alpha);
       }
-      if (player && match.cele <= 0 && !match.eye && !(match.trail && match.trail.to && match.key) && !(match.key && match.mode != 'atk')) marks.ring(player.x, player.y, 1.55, GOLD, 0.2);
+      if (player && match.cele <= 0 && !match.eye && !this.near && !(match.key && match.ball.owner && match.ball.owner.t) && !(match.trail && match.trail.to && match.key) && !(match.key && match.mode != 'atk')) marks.ring(player.x, player.y, 1.55, GOLD, 0.2);
     }
     if (!match.ball.owner && match.ball.z > 0.4) marks.ring(match.ball.x, match.ball.y + match.bendAt(match.ball.x), 0.3, '#1b1220', 0.3, clamp(0.5 - match.ball.z * 0.07, 0.2, 0.45));
     marks.end();
@@ -790,9 +800,10 @@ class Engine {
       renderer.render(scene, camera);
       camera.layers.set(0);
       Object.assign(scene, { fog, background });
+      if (match.guard) { camera.layers.set(2); renderer.render(this.marks.scene, camera); camera.layers.set(0); }
     } else renderer.render(this.marks.scene, camera);
     const party = match.cele > 0, close = this.near > 0.5 ? this.depth() : null;
-    cinema.end(camera, { nooks: touch ? 0 : 0.85, bloom: 0.45, blur: close ? (this.spot && this.spot.k == 'save' ? 0 : smooth(0.5, 1, this.near)) : match.still || this.near > 0 ? 0 : party ? 1 : 0.75, focus: this.view.dist, span: this.view.dist * (party ? 0.26 : 0.52), ...close, edge: this.place.place.edge * 0.6, lift: 1.2, vivid: 1.16, flash: this.flash });
+    cinema.end(camera, { nooks: touch ? 0 : 0.85, bloom: 0.45, blur: close ? (this.spot && this.spot.k == 'save' ? 0 : smooth(0.5, 1, this.near)) : match.still ? 0 : (party ? 1 : 0.75) * (1 - smooth(0, 0.5, this.near)), focus: this.view.dist, span: this.view.dist * (party ? 0.26 : 0.52), ...close, edge: this.place.place.edge * 0.6, lift: 1.2, vivid: 1.16, flash: this.flash });
   }
 
   depth() {

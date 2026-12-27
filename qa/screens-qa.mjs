@@ -70,7 +70,7 @@ await Promise.all(sizes.map(async ([w, h]) => {
   await tab.goto('file://' + page);
   await tab.waitForTimeout(500);
   const calm = async () => { await tab.evaluate(() => { const sh = document.querySelector('#sheet'); for (let i = 0; i < 5 && sh.classList.contains('on'); i++) { const x = sh.querySelector('[data-close]'); x ? x.click() : sh.classList.remove('on') } }); await tab.waitForTimeout(120) };
-  const snap = async label => { await tab.waitForTimeout(250); const r = await tab.evaluate(audit); report.push({ w, label, ...r }); if (shots) await tab.screenshot({ path: join(shots, `${w}-${label}.png`) }); if (snapDir) writeFileSync(join(snapDir, `s${String(snapN++).padStart(3, '0')}.json`), JSON.stringify({ w, h, touch: w < 700, label, html: await tab.evaluate(() => document.documentElement.outerHTML) })) };
+  const snap = async label => { await tab.waitForTimeout(shots ? 700 : 250); const r = await tab.evaluate(audit); report.push({ w, label, ...r }); if (shots) await tab.screenshot({ path: join(shots, `${w}-${label}.png`) }); if (snapDir) writeFileSync(join(snapDir, `s${String(snapN++).padStart(3, '0')}.json`), JSON.stringify({ w, h, touch: w < 700, label, html: await tab.evaluate(() => document.documentElement.outerHTML) })) };
   await snap('bienvenida');
   await tab.click('#onbSkip');
   await tab.waitForTimeout(200);

@@ -267,7 +267,7 @@ function figureMaterial(shared) {
         if (region != 11 && vRest.y < 2.6) {
           float low = smoothstep(1.7, 0.1, vRest.y) + (region == 0 ? near(vRest.y, 0.94, 0.16) * step(vRest.y, 1.2) * 0.4 : 0.0) + (region == 4 ? smoothstep(0.0, -0.25, vRest.z) * 0.5 : 0.0);
           float smudge = mist(vRest * vec3(6.0, 4.0, 6.0) + uSeed * 3.0) * 0.65 + mist(vRest * 21.0) * 0.35;
-          tone = mix(tone, uSoil * (0.8 + smudge * 0.4), smoothstep(1.02, 1.32, smudge + uGrime * low * 0.95) * 0.85);
+          tone = mix(tone, uSoil * (0.8 + smudge * 0.4), smoothstep(1.02, 1.32, smudge + uGrime * low * 0.8) * (region == 7 ? 0.25 : 0.5));
         }
         diffuseColor.rgb = tone;
         float occlusion = mix(min(vAux.y, 1.0), 1.0, wet);`)

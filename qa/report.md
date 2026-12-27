@@ -4,17 +4,17 @@ Bot plays as the user, 18 matches at three stadiums, plus AI-only matches and sc
 
 | Metric | Value | Target | Result |
 |---|---|---|---|
-| goalsPerMatch | 4.1 | 2 to 6 | pass |
-| shotsPerMatch | 9.5 | 8 to 24 | pass |
-| onTargetRate | 0.79 | 0.35 to 0.85 | pass |
-| passCompletion | 0.90 | 0.65 to 0.93 | pass |
+| goalsPerMatch | 4.0 | 2 to 6 | pass |
+| shotsPerMatch | 9.8 | 8 to 24 | pass |
+| onTargetRate | 0.73 | 0.35 to 0.85 | pass |
+| passCompletion | 0.89 | 0.65 to 0.93 | pass |
 | botPossession | 0.62 | 0.35 to 0.68 | pass |
 | bunchingNearBall | 2.0 | 0 to 4 | pass |
 | stuckBalls | 0.0 | 0 to 0 | pass |
-| autoSwitchesPerMinute | 4.5 | 0 to 10 | pass |
-| restartsPerMatch | 1.3 | 0 to 14 | pass |
-| secondsToFirstShot | 16.3 | 0 to 25 | pass |
-| msPerStep | 0.12 | 0 to 0.6 | pass |
+| autoSwitchesPerMinute | 4.6 | 0 to 10 | pass |
+| restartsPerMatch | 1.2 | 0 to 14 | pass |
+| secondsToFirstShot | 14.4 | 0 to 25 | pass |
+| msPerStep | 0.03 | 0 to 0.6 | pass |
 
 ## Scenarios
 
@@ -31,12 +31,12 @@ Bot plays as the user, 18 matches at three stadiums, plus AI-only matches and sc
 - pass · shotButtonTapShoots: 20/20 quick TIRO taps in the rival half shot instead of passing
 - pass · idleStickMarksTheCarrier: 20/20 times the player closed on the carrier with the stick released (touch assist)
 - pass · holdBeforeTheBallStillKicks: 20/20 holds started before receiving still kicked on release
-- pass · mentalityChangesShape: average team depth 30.3 m defending vs 40.7 m attacking
+- pass · mentalityChangesShape: average team depth 31.2 m defending vs 41.8 m attacking
 - pass · kickHasAWindup: 20/20 passes left the foot a few frames after the press, not on it
 - pass · defenderTouchGivesCorner: 20/20 balls a defender put over his own goal line gave a corner
 - pass · sidelineGivesThrowIn: 20/20 balls over the sideline gave a throw-in with the ball over the thrower's head
 - pass · crossesGetHeaded: 20/20 crosses to an unmarked striker were headed
-- pass · slideTackleRuns: 60/100 TIRO presses 3 m from the carrier slid in and won or knocked the ball loose
+- pass · slideTackleRuns: 53/100 TIRO presses 3 m from the carrier slid in and won or knocked the ball loose
 - pass · keeperDivesToTheCorner: 20/20 shots to a corner made the keeper dive
 - pass · heldPassGoesThrough: 20/20 held passes went into the space ahead of the runner
 - pass · playStopsToDecide: 20/20 plays stood still for a second while waiting for the choice
@@ -55,27 +55,27 @@ Bot plays as the user, 18 matches at three stadiums, plus AI-only matches and sc
 - pass · postsAreReal: 20/20 balls on the post came back and said so, and one just inside went in
 - pass · keeperTipsItToTheCorner: 20/20 parried shots near the post ended as our corner
 - pass · softShotsBend: 20/20 placed shots curled out and came back to the drawn spot
-- pass · rivalsPlayTheirWay: {"toque":{"passes":1.4,"far":19.7,"wide":13.2,"shots":52,"beat":0},"lejos":{"passes":0,"far":22,"wide":4.8,"shots":60,"beat":0},"encara":{"passes":0.2,"far":15.1,"wide":6.3,"shots":60,"beat":17},"bandas":{"passes":0.9,"far":17.9,"wide":24.9,"shots":47,"beat":0}}
-- pass · passGoesIntoSpace: 18/20 passes with room ahead were met on the run, speeds 12.4 12.4 12.4 12.4 7.5 11.3 12.4 12.4 10.7 12.4 5 10.5 11.2 12.4 12.4 12.4 7.5 1.7 11.2 12.4
+- pass · rivalsPlayTheirWay: {"toque":{"passes":1.2,"far":19.4,"wide":12.4,"shots":52,"beat":0},"lejos":{"passes":0,"far":22.4,"wide":5.1,"shots":60,"beat":0},"encara":{"passes":0.1,"far":16.4,"wide":6.2,"shots":58,"beat":11},"bandas":{"passes":0.5,"far":19.7,"wide":20.9,"shots":58,"beat":0}}
+- pass · passGoesIntoSpace: 19/20 passes with room ahead were met on the run, speeds 11.4 12.9 10.9 9.7 12.9 11.1 2.1 12.9 12.9 12.8 10.9 11 6.8 10.9 12.9 12.9 12.9 7.9 9.8 10
 - pass · touchBeforeChoosing: 20/20 receivers took a touch before the next choice
 - pass · offersAreApart: 20/20 times the three marked mates were in different directions
-- pass · passFollowsItsLine: 20/20 received by the chosen mate, degrees off the line: 0.2 3.3 2.6 1.7 0.2 0.1 0.1 2.9 0.9 0.3 1.5 3.4 0.4 2.9 1.5 2.3 2.5 3 1 3
+- pass · passFollowsItsLine: 20/20 received by the chosen mate, degrees off the line: 1 2.9 0.9 2.4 1.2 2.2 0 1.1 1 2 1.4 1 3.4 2.1 1.5 1.7 3.2 3.3 2.1 2.7
 - pass · runnerBeatsHisMan: 20/20 runners left the defender behind, closest 2.6 2.6 2.6 2.6 2.6 2.6 2.6 2.6 2.6 2.6 2.6 2.6 2.6 2.6 2.6 2.6 2.6 2.6 2.6 2.6
-- pass · goalsAreCelebrated: 18/20 scorers ended with three mates around and nobody in front, 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+- pass · goalsAreCelebrated: 19/20 scorers ended with three mates around and nobody in front, 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 2 3 3 3
 - pass · aTapEndsTheParty: 20/20 taps went on to the kick-off
 - pass · chosenSideDecidesTheSave: 30/30 shots were saved on the right side, and 30/30 went in on the wrong one
 - pass · challengesRunToTheEnd: 6/6 challenges set up, ran without input and ended
-- pass · cpuGetsHarder: bot goal difference 0.8 against the first CPU vs -5.0 against the last
+- pass · cpuGetsHarder: bot goal difference 2.2 against the first CPU vs -6.0 against the last
 
 ## By case
 
 | Stadium | Mode | Mentality | Goals | Bot score | Shots | Pass % | Bot possession | Bunching | Tackle win | Depth |
 |---|---|---|---|---|---|---|---|---|---|---|
-| potrero | bot | 0 | 3.5 | 0-2 0-1 0-3 2-2 2-3 0-6 | 7.5 | 91 | 63 | 2.0 | 20 | 32.0 |
-| potrero | ai | 0 | 4.3 | 1-4 0-5 0-3 | 9.7 | 91 | 41 | 2.0 | 29 | 30.8 |
-| municipal | bot | 0 | 4.8 | 1-3 3-4 1-3 2-3 1-3 1-4 | 10.5 | 90 | 62 | 2.0 | 24 | 31.9 |
-| municipal | ai | 0 | 4.7 | 2-4 1-2 2-3 | 9.3 | 92 | 44 | 2.1 | 24 | 30.6 |
-| coloso | bot | 0 | 3.8 | 2-1 0-3 0-0 0-5 1-5 1-5 | 10.5 | 88 | 60 | 1.9 | 19 | 31.9 |
-| coloso | ai | 0 | 1.7 | 0-1 0-3 0-1 | 7.3 | 93 | 45 | 2.1 | 20 | 31.0 |
-| municipal | bot | -1 | 3.2 | 0-4 1-2 0-2 1-1 1-6 0-1 | 8.8 | 92 | 60 | 2.0 | 17 | 28.8 |
-| municipal | bot | 1 | 5.3 | 2-4 2-3 1-1 3-6 1-3 2-4 | 12.5 | 89 | 54 | 2.0 | 20 | 32.9 |
+| potrero | bot | 0 | 4.0 | 1-3 1-2 1-1 0-4 2-3 1-5 | 9.0 | 91 | 64 | 2.0 | 20 | 30.9 |
+| potrero | ai | 0 | 4.7 | 2-3 0-5 2-2 | 9.7 | 88 | 44 | 2.2 | 18 | 35.0 |
+| municipal | bot | 0 | 4.2 | 1-3 2-3 2-3 0-4 0-3 1-3 | 11.0 | 87 | 61 | 2.0 | 15 | 32.5 |
+| municipal | ai | 0 | 5.0 | 0-5 0-5 0-5 | 8.7 | 87 | 37 | 2.1 | 26 | 33.0 |
+| coloso | bot | 0 | 3.8 | 1-3 2-2 2-2 0-2 1-3 1-4 | 9.5 | 89 | 60 | 2.0 | 19 | 31.6 |
+| coloso | ai | 0 | 5.0 | 3-4 1-3 0-4 | 11.3 | 89 | 40 | 2.2 | 26 | 31.8 |
+| municipal | bot | -1 | 4.0 | 2-1 2-4 1-2 1-4 0-3 1-3 | 9.8 | 91 | 63 | 2.0 | 17 | 30.3 |
+| municipal | bot | 1 | 6.3 | 2-5 2-4 2-5 2-6 0-3 2-5 | 12.7 | 85 | 52 | 2.0 | 18 | 35.5 |
