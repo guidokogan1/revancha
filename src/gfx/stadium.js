@@ -12,7 +12,7 @@ const STONE = ['#d8b79a', '#c9a58c', '#e2d3bd', '#b7a6a0', '#c4b7c9', '#dcc6a2']
 export const sky = (place) => {
   const material = new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new T.Color(place.sky[0]) }, low: { value: new T.Color(place.sky[1]) }, glow: { value: new T.Color(place.sky[2]) }, sun: { value: new T.Vector3(-0.72, 0.16, -0.68).normalize() }, stars: { value: place.stars }, land: { value: new T.Color(place.land) } },
+    uniforms: { top: { value: new T.Color(place.sky[0]) }, low: { value: new T.Color(place.sky[1]) }, glow: { value: new T.Color(place.sky[2]) }, sun: { value: new T.Vector3(...(place.sun ? [place.sun[2][0] * 1.6, 0.3, place.sun[2][2]] : [-0.72, 0.16, -0.68])).normalize() }, stars: { value: place.stars }, land: { value: new T.Color(place.land) } },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec3 vDir; uniform vec3 top, low, glow, sun; uniform vec3 land; uniform float stars;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5); }
@@ -407,13 +407,14 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
     const bar = sign('BUFFET', '#17141f', '#ffd23f', 8, 1.3);
     bar.position.set(-3, 5.55, -3.95);
     root.add(bar);
+    flank(107, 1, 3, 61, 5, 0.95, 1.35, ['#c98f58', '#b57e4b'], 0.8);
     boards(-3.2, 0, root);
     road(back, 50, -20, 260, 8);
     movers.push(traffic(-80, 180, -20, 4));
     let x = -72;
     for (let i = 0; x < 172; i++) { const w = 13 + random() * 5; if (i == 4) { parked.push(...garage(back, root, x + 8, -32)); x += 17; continue; } flats(blocks, back, x + w / 2, -34, w - 0.8, 14 + ((i * 7) % 5) * 5 + random() * 3, 12, STONE[i % STONE.length], random); x += w; }
     suburb(-110, 200, -98, -52, [16, 46], 0.94);
-    parked.push(...parking(back, -30, 16, 7, 3, random), ...parking(back, 131, 24, 7, 4, random));
+    parked.push(...parking(back, -30, 16, 7, 3, random), ...parking(back, 137, 24, 7, 4, random));
     [[-30, 48], [-30, 66], [131, 56], [131, 72]].forEach(([hx, hz]) => flats(blocks, back, hx, hz, 16, 15 + random() * 10, 12, stone(), random, hx < 0 ? Math.PI / 2 : -Math.PI / 2));
     [-58, 160].forEach((hx) => [-6, 14, 34, 54, 74].forEach((hz) => flats(blocks, back, hx, hz, 17, 16 + random() * 16, 13, stone(), random, hx < 0 ? Math.PI / 2 : -Math.PI / 2)));
     [[-13, -1, 3.6], [-15, 34, 4], [113, 2, 3.8], [114, 48, 4.2], [96, -13, 3.6], [8, -14, 3.4]].forEach(([tx, tz, s], i) => tree(back, tx, tz, s, i % 2 ? '#9a78c9' : '#5c9c48', random));

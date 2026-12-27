@@ -245,13 +245,13 @@ def sculpt(p, f):
     return p
 
 
-BASE = dict(wide=1, tall=1, eye=1.08, ear=0.84, pin=0.005, nose=(0.92, 0.95, 0.94))
+BASE = dict(wide=1, tall=1, eye=1.13, ear=0.8, pin=0.006, nose=(0.86, 0.9, 0.9), lips=0.74)
 FACES = [
     {},
     dict(nose=(1.04, 0.95, 0.95), jaw=1.07, wide=1.03, ridge=0.002),
-    dict(nose=(0.78, 1.0, 0.96), jaw=0.93, chin=0.002, tall=1.02, lips=0.8, mouth=0.96),
+    dict(nose=(0.78, 1.0, 0.96), jaw=0.93, chin=0.002, tall=1.02, lips=0.64, mouth=0.96),
     dict(nose=(0.86, 0.84, 0.84), noseUp=0.002, cheek=0.002, jaw=1.02, chin=-0.004, wide=1.04, eye=1.12),
-    dict(nose=(0.8, 1.08, 1.04), noseOut=0.002, chin=0.006, chinOut=0.003, tall=1.02, eye=1.04, ridge=0.002, lips=0.78, mouth=1.04),
+    dict(nose=(0.8, 1.08, 1.04), noseOut=0.002, chin=0.006, chinOut=0.003, tall=1.02, eye=1.1, ridge=0.002, lips=0.64, mouth=1.04),
     dict(nose=(0.95, 0.86, 0.86), cheek=0.001, jaw=0.96, chin=-0.003, wide=1.02, eye=1.12, apart=0.001),
 ]
 FACES = [{**BASE, **f} for f in FACES]
@@ -610,33 +610,16 @@ def head_shape(f, mood=None):
     out = {}
     for name, shape in facial.items():
         label = getattr(shape, 'kin', 'head') if hasattr(shape, 'offset') else name
-        source = (GRIN.get(label, raw[f'{label}.at']) if mood == 'grin' else LAUGH if mood == 'laugh' and label == 'head' else raw[f'{label}.{mood}' if mood else f'{label}.at']).astype('f8')[shape.source] + getattr(shape, 'offset', 0)
-        out[name] = upright(settle(sculpt(source, f), shape.table))
+        source = raw[f'{label}.{mood}' if mood else f'{label}.at'].astype('f8')[shape.source] + getattr(shape, 'offset', 0)
+        if mood in ('smile', 'laugh', 'grin', 'frown', 'grit', 'shout'):
+            rest = raw[f'{label}.at'].astype('f8')[shape.source] + getattr(shape, 'offset', 0)
+            formed = sculpt(rest, f) + source - rest
+        else:
+            formed = sculpt(source, f)
+        out[name] = upright(settle(formed, shape.table))
     return out
 
 
-def cheer(out, wide, up):
-    rest = raw['head.at'].astype('f8')
-    for side in (1, -1):
-        lift = np.exp(-(((rest - [side * 0.031, MOUTH[1], MOUTH[2]]) * [1, 0.4, 1.1]) ** 2).sum(1) / (2 * 0.013 ** 2)) * smooth(0.004, 0.018, side * rest[:, 0])
-        out = out + lift[:, None] * [side * wide, 0.001, up]
-    return out
-
-
-def grin():
-    rest, wide = raw['head.at'].astype('f8'), raw['head.smile'].astype('f8')
-    delta, near = wide - rest, 1 - smooth(0.05, 0.075, np.linalg.norm(rest - MOUTH * [0, 1, 1], axis=1))
-    soft = delta.copy()
-    ids = np.where(near > 0)[0]
-    for i in ids:
-        w = np.exp(-(((rest[ids] - rest[i]) * [1, 0.4, 1]) ** 2).sum(1) / (2 * 0.0085 ** 2))
-        soft[i] = (delta[ids] * w[:, None]).sum(0) / w.sum()
-    out = rest + delta + (soft - delta) * near[:, None]
-    return {'head': cheer(out, 0.002, 0.0075)}
-
-
-GRIN = grin()
-LAUGH = cheer(raw['head.laugh'].astype('f8'), 0.009, 0.012)
 first = head_shape(FACES[0])
 dressed = [(shape_list[n].game, shape_list[n].tris) for n in ('shirt', 'shorts', 'arms', 'chest', 'knees', 'socks', 'boots', 'soles', 'trimmings')] + [(first['head'], facial['head'].tris)]
 bvh = tree(dressed)

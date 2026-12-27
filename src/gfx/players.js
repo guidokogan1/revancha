@@ -4,8 +4,8 @@ import { LEG, LENGTH, Blend, compose, strideOf, strikeTime, meetBall } from './m
 import { plan, saveTime } from './keeper.js';
 import { BONES, REGION, MOODS, FACES, bind, bodyGeometry, figureMaterial } from './figure.js';
 
-export const HAIRS = ['quiff', 'crop', 'mullet', 'curls', 'spikes', 'crop', 'long', 'quiff', 'mullet', 'afro', 'crop', 'curls', 'bald', 'buzz', 'spikes', 'slick', 'bun', 'quiff', 'curls'];
-export const SKINS = ['#f6cfae', '#efc09a', '#e6ad82', '#f2c6a0', '#d99a6c', '#c98658', '#e9b48a', '#a9693f', '#7f4d30', '#5f3823'];
+export const HAIRS = ['quiff', 'crop', 'mullet', 'curls', 'spikes', 'crop', 'long', 'quiff', 'mullet', 'afro', 'crop', 'curls', 'buzz', 'buzz', 'spikes', 'slick', 'bun', 'quiff', 'curls'];
+export const SKINS = ['#f0cdb4', '#e8bea2', '#dcab8c', '#ecc5a8', '#c99474', '#b57d5e', '#dfb193', '#96634a', '#704a38', '#533529'];
 export const MANES = ['#1d1719', '#2b1d1a', '#3f271d', '#5a3a26', '#6b4527', '#d9a445', '#8f4a2c', '#f2e2a0'];
 export const maneOf = (skin, seed) => { const tone = SKINS.indexOf(skin), dark = tone > 6, tan = tone == 4 || tone == 5; return dark ? (seed % 11 == 0 ? '#e8cf8a' : MANES[seed % 2]) : tan ? MANES[seed % 4] : MANES[seed % MANES.length]; };
 
@@ -71,7 +71,7 @@ function shirtTexture(kit, number) {
 }
 
 const BOOTS = ['#1a1920', '#f4f2ec', '#ff4e2b', '#12c4b4', '#ffc52e', '#1a1920', '#e23a6e', '#3a7bff'];
-const IRIS = ['#5a3216', '#6b4220', '#3f2716', '#35564c', '#55602f', '#4a2a14', '#3d6078'];
+const IRIS = ['#5a3216', '#6b4220', '#3f2716', '#4a5a4c', '#5a5334', '#4a2a14', '#3d6078'];
 export const traitsOf = (seed) => ({ face: (seed >>> 2) % FACES, beard: [0, 1, 0, 0, 0, 1, 3, 0, 1, 2, 0][(seed >>> 5) % 11], iris: IRIS[(seed >>> 4) % IRIS.length], boots: BOOTS[(seed >>> 7) % BOOTS.length] });
 
 const moodOf = (state, { move, speed, seed }) => {
@@ -87,7 +87,7 @@ const moodOf = (state, { move, speed, seed }) => {
 };
 
 const feel = ([smile, open, brow, gape], blink, droop) => {
-  const glad = clamp(smile, 0, 1), low = clamp(-smile, 0, 1.2), cross = clamp(-brow, 0, 1), blue = clamp(brow, 0, 1), wide = clamp(open, 0, 1), loud = clamp(gape, 0, 1), toothy = clamp((glad - 0.7) / 0.3, 0, 1), want = { grin: glad * (1 - loud) * (1 - toothy) * 1.25, smile: glad * (1 - loud) * toothy, laugh: glad * loud, frown: low * 0.7, sad: blue * 0.9, angry: cross, grit: cross * loud * 0.9, awe: wide * (1 - cross) * (1 - glad * 0.75) * 0.8, shout: loud * (1 - glad) * (1 - cross) * 0.8, calm: glad * 0.25, blink: Math.max(blink, droop) };
+  const glad = clamp(smile, 0, 1), low = clamp(-smile, 0, 1.2), cross = clamp(-brow, 0, 1), blue = clamp(brow, 0, 1), wide = clamp(open, 0, 1), loud = clamp(gape, 0, 1), toothy = clamp((glad - 0.7) / 0.3, 0, 1), want = { grin: glad * (1 - loud) * (1 - toothy) * 0.9, smile: glad * (1 - loud) * toothy, laugh: glad * loud, frown: low * 0.7, sad: blue * 0.9, angry: cross, grit: cross * loud * 0.9, awe: wide * (1 - cross) * (1 - glad * 0.75) * 0.8, shout: loud * (1 - glad) * (1 - cross) * 0.8, calm: 0, blink: Math.max(blink, droop) };
   return MOODS.map((name) => want[name] || 0);
 };
 const JOINTS = BONES.map(([name]) => name).slice(0, 13);
@@ -330,7 +330,7 @@ export class Player {
     const droop = (this.droop || 0.06) + this.lazy;
     const { uGaze, uMood } = this.body.material.tones;
     uGaze.value.set(this.look3[0], this.look3[1]);
-    uMood.value = feel(this.mien, blink, droop * 0.12);
+    uMood.value = feel(this.mien, blink, droop * 0.04);
   }
 
   trail(pose, step) {

@@ -120,9 +120,9 @@ ${TURF}`)
         vec2 m = vec2(spot.x - ${EDGE}.0, ${DEEP}.0 - spot.y - ${EDGE}.0); float grain = fwidth(m.x) + fwidth(m.y), close = 1.0 - smoothstep(0.04, 0.3, grain), clump = 1.0 - smoothstep(0.12, 0.8, grain);
         float green = clamp((diffuseColor.g - diffuseColor.r) * 9.0, 0.0, 1.0), blade = speck(spot * vec2(9.0, 4.0)) * 0.5 + speck(spot * vec2(21.0, 9.0)) * 0.5;
         vec2 toward = m + uSunWay * 0.2; float tuft = speck(m * 1.5) * 0.45 + speck(m * 4.3) * 0.55, shield = speck(toward * 1.5) * 0.45 + speck(toward * 4.3) * 0.55, broad = speck(m * 0.11 + 6.0) * 0.6 + speck(m * 0.37 + 1.0) * 0.4;
-        vec3 lush = diffuseColor.rgb * mix(vec3(1.2, 1.02, 0.62), vec3(0.72, 0.98, 0.86), smoothstep(0.25, 0.75, broad));
+        vec3 lush = diffuseColor.rgb * mix(vec3(1.08, 1.0, 0.86), vec3(0.88, 1.0, 0.94), smoothstep(0.25, 0.75, broad));
         diffuseColor.rgb = mix(diffuseColor.rgb, lush, green);
-        diffuseColor.rgb *= 1.0 + clump * clamp((tuft - shield) * 1.5, -0.42, 0.42) * mix(0.55, 1.0, green);
+        diffuseColor.rgb *= 1.0 + clump * clamp((tuft - shield) * 0.55, -0.16, 0.16) * mix(1.0, 0.8, green);
         diffuseColor.rgb *= mix(1.0, mix(0.66, 1.2, blade), close * 0.9);
         float row = m.x / 10.0 + 10.0, side = abs(fract(row * 0.5) - 0.5) * 20.0 - 5.0, rows = smoothstep(-0.12, 0.12, side + (speck(m * 2.0) - 0.5) * 0.3) * 2.0 - 1.0;
         diffuseColor.rgb *= 1.0 + rows * uMow * green;
@@ -177,7 +177,7 @@ export function turfBlades(id, map, stamp, count, tall, stems = 7) {
         vec2 span = vec2(${spread[0]}.0, ${spread[1]}.0), root = mod(aSpot.xy - uAt + span * 0.5, span) + uAt - span * 0.5;
         vec2 plot = vec2((root.x + ${EDGE}.0) / ${WIDE}.0, 1.0 - (root.y + ${EDGE}.0) / ${DEEP}.0);
         vec3 ground = texture2D(uPlot, plot).rgb; float tread = texture2D(uStamp, plot).r;
-        float green = smoothstep(0.3, 0.46, (ground.g - ground.r) / max(ground.g, 0.01)) * step(0.004, min(min(plot.x, plot.y), min(1.0 - plot.x, 1.0 - plot.y))) * smoothstep(0.35, 0.75, lawnAt(root)); float broad = speck(root * 0.11 + 6.0) * 0.6 + speck(root * 0.37 + 1.0) * 0.4, rows = step(0.0, abs(fract((root.x / 10.0 + 10.0) * 0.5) - 0.5) * 20.0 - 5.0) * 2.0 - 1.0; ground *= mix(vec3(1.2, 1.02, 0.62), vec3(0.72, 0.98, 0.86), smoothstep(0.25, 0.75, broad)) * (1.0 + rows * uMow);
+        float green = smoothstep(0.3, 0.46, (ground.g - ground.r) / max(ground.g, 0.01)) * step(0.004, min(min(plot.x, plot.y), min(1.0 - plot.x, 1.0 - plot.y))) * smoothstep(0.35, 0.75, lawnAt(root)); float broad = speck(root * 0.11 + 6.0) * 0.6 + speck(root * 0.37 + 1.0) * 0.4, rows = step(0.0, abs(fract((root.x / 10.0 + 10.0) * 0.5) - 0.5) * 20.0 - 5.0) * 2.0 - 1.0; ground *= mix(vec3(1.08, 1.0, 0.86), vec3(0.88, 1.0, 0.94), smoothstep(0.25, 0.75, broad)) * (1.0 + rows * uMow);
         vec2 rim = abs(root - uAt) / (span * 0.5); float show = 1.0 - smoothstep(0.86, 1.0, max(rim.x, rim.y));
         float size = green * show * uTall * (0.55 + aSpot.z * 0.75) * (1.0 - tread * 0.78), a = aSpot.w * 6.28;
         vec3 transformed = position; transformed.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * transformed.xz * (0.8 + aSpot.z * 0.5) * step(0.01, size);

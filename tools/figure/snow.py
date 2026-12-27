@@ -16,6 +16,8 @@ def fresh():
 
 
 def play(name, where=lambda path: True):
+    name, _, frame = name.partition('@')
+    frame = float(frame or 1)
     action = bpy.data.actions[name]
     bag = action.layers[0].strips[0].channelbags[0]
     for fc in bag.fcurves:
@@ -26,9 +28,9 @@ def play(name, where=lambda path: True):
             target = rig.path_resolve(owner)
             value = getattr(target, attr)
             if hasattr(value, '__len__'):
-                value[fc.array_index] = fc.evaluate(1)
+                value[fc.array_index] = fc.evaluate(frame)
             else:
-                setattr(target, attr, fc.evaluate(1))
+                setattr(target, attr, fc.evaluate(frame))
         except Exception:
             pass
 
@@ -58,7 +60,7 @@ fresh()
 PARTS = {'body': 'GEO-snow-body', 'head': 'GEO-snow-head', 'shirt': 'GEO-snow-shirt', 'pants': 'GEO-snow-pants', 'shoe': 'GEO-snow-shoes_base', 'sole': 'GEO-snow-shoes_bottom', 'trimmings': 'GEO-snow-shoes_parts', 'scalp': 'GEO-snow-hair_base',
          'brow': 'GEO-snow-eyebrows', 'teethUp': 'GEO-snow-teeth_upper', 'teethLow': 'GEO-snow-teeth_lower', 'gumsUp': 'GEO-snow-gums_upper', 'gumsLow': 'GEO-snow-gums_lower', 'tongue': 'GEO-snow-tongue', 'eyes': 'GEO-snow-eyes'}
 FACE = ['head', 'brow', 'teethUp', 'teethLow', 'gumsUp', 'gumsLow', 'tongue', 'eyes', 'scalp']
-MOODS = {'blink': 'Eyemask Closed', 'angry': 'Eyemask Angry', 'sad': 'Eyemask Sad', 'awe': 'Eyemask Scared', 'calm': 'Eyemask Relaxed', 'smile': 'Mouth Teethsmile', 'laugh': 'Mouth Opensmile', 'frown': 'Mouth Openfrown', 'grit': 'Mouth Teethfrown', 'shout': 'Mouth Oo'}
+MOODS = {'blink': 'Eyemask Closed', 'angry': 'Eyemask Angry', 'sad': 'Eyemask Sad', 'awe': 'Faceposes@200', 'calm': 'Eyemask Relaxed', 'smile': 'Mouth Teethsmile', 'laugh': 'Mouth Opensmile', 'frown': 'Faceposes@60', 'grit': 'Mouth Teethfrown', 'shout': 'Mouth Oo', 'grin': 'Faceposes@20'}
 store = {}
 
 

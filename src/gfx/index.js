@@ -130,7 +130,7 @@ class Engine {
     this.scene.environment = this.air(match.st.id);
     this.scene.environmentIntensity = this.place.place.air;
     this.lights = lamps(this.place.place);
-    this.scene.fog = new T.Fog(this.place.place.fog, 120, 460);
+    this.scene.fog = new T.Fog(this.place.place.fog, 46, 400);
     rim.value.set(this.place.place.rim);
     heaven.uShade.value = this.place.night ? 0.1 : 0.46;
     heaven.uPool.value = this.place.night ? 0.5 : 0;
@@ -186,9 +186,9 @@ class Engine {
       goal = { x: lerp(hero ? hero.x : match.ball.x, side > 0 ? 96 : 4, 0.35), z: lerp(hero ? hero.y : 32, 32, 0.3), y: 3.4, dist: 54, tilt: 0.24, yaw: -side * turn };
     } else {
       const wanted = this.height / (2 * Math.tan((FOV * Math.PI) / 360) * plan.s), chain = near && match.mode == 'atk' && !match.ball.shot && this.chosen, dist = chain ? Math.max(wanted, this.chosen * 0.88) : wanted;
-      const tilt = match.still ? 0.7 : near ? 0.5 : 0.62;
+      const low = near ? { tilt: 0.3, yaw: -0.98, fov: 40 } : { tilt: 0.46, yaw: -0.5, fov: 34 };
       const thumbs = !match.key && touch ? 5 : 0;
-      goal = { x: plan.x + thumbs, z: plan.y - 3 + thumbs * 0.7, y: 1, dist: dist * (1 + thumbs * 0.012), tilt, yaw: near && match.mode == 'atk' ? -0.13 : near ? 0.1 : 0 };
+      goal = { x: plan.x + thumbs + (near ? 5 : 0), z: plan.y - 3 + thumbs * 0.7, y: near ? 2.4 : 1, dist: near ? 34 : dist * 0.62, ...low };
     }
     if (match.still && !match.demo && match.ctrl) {
       const { x, z, ...rest } = this.frameChoice(match, goal);
@@ -197,7 +197,7 @@ class Engine {
     }
     if (match.cut) { match.cut = false; this.fresh = true; this.reset = !!match.drill && !match.drill.done && !match.ball.shot; this.confetti.uniforms.age.value = 99; }
     const ease = this.fresh || calm && match.cele <= 0 ? 1 : 1 - Math.exp(-dt * (match.cele > 0 ? 2.6 : 6));
-    ['x', 'z', 'y', 'dist', 'tilt', 'yaw'].forEach((key) => { view[key] = lerp(view[key], goal[key], ease); });
+    ['x', 'z', 'y', 'dist', 'tilt', 'yaw', 'fov'].forEach((key) => { view[key] = lerp(view[key] ?? FOV, goal[key] ?? FOV, ease); });
     this.look(match, dt);
     this.snap = this.fresh;
     this.fresh = false;
@@ -322,19 +322,18 @@ class Engine {
   frameChoice(match, goal) {
     if (this.choice && this.choice.of === match.fit && this.choice.size === this.size) return this.choice.goal;
     const points = match.sights(match.ctrl);
-    const kept = { ...this.view }, span = this.height / (2 * Math.tan((FOV * Math.PI) / 360));
-    const near = span / 15, far = span / 7.8, pad = { left: 46, right: 46, top: 72, bottom: 92 };
-    const next = { ...goal, dist: (near + far) / 2 };
-    for (let pass = 0; pass < 9; pass++) {
+    const kept = { ...this.view }, half = Math.tan(((goal.fov || FOV) * Math.PI) / 360), pad = { left: 40, right: 40, top: 66, bottom: 74 };
+    const next = { ...goal, dist: 40 }, c = Math.cos(goal.yaw), s = Math.sin(goal.yaw);
+    for (let pass = 0; pass < 24; pass++) {
       this.place3(next, 0);
       const seen = points.map(([x, y, height]) => this.project(x, y, height));
       const xs = seen.map(([x]) => x), ys = seen.map(([, y]) => y);
       const box = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
       const grow = Math.max((box[1] - box[0]) / (this.width - pad.left - pad.right), (box[3] - box[2]) / (this.height - pad.top - pad.bottom));
-      const unit = span / next.dist;
-      next.x += ((box[0] + box[1]) / 2 - (this.width + pad.left - pad.right) / 2) / unit;
-      next.z += ((box[2] + box[3]) / 2 - (this.height + pad.top - pad.bottom) / 2) / (unit * Math.sin(next.tilt));
-      next.dist = clamp(next.dist * grow, near, far);
+      const unit = this.height / (2 * half * next.dist), side = ((box[0] + box[1]) / 2 - (this.width + pad.left - pad.right) / 2) / unit * 0.7, deep = ((box[2] + box[3]) / 2 - (this.height + pad.top - pad.bottom) / 2) / (unit * Math.sin(next.tilt)) * 0.5;
+      next.x += c * side + s * deep;
+      next.z += c * deep - s * side;
+      next.dist = clamp(next.dist * lerp(1, grow, 0.6), 24, 96);
     }
     this.place3(kept, 0);
     this.choice = { of: match.fit, size: this.size, goal: next };
@@ -345,7 +344,7 @@ class Engine {
     const jolt = () => (Math.random() - 0.5) * shake * 1.4, flat = Math.cos(view.tilt) * view.dist;
     this.camera.position.set(view.x + Math.sin(view.yaw) * flat + jolt(), view.y + Math.sin(view.tilt) * view.dist + jolt(), view.z + Math.cos(view.yaw) * flat);
     const mark = new T.Vector3(view.x, view.y, view.z), { spot } = this;
-    this.camera.fov = FOV;
+    this.camera.fov = view.fov || FOV;
     if (near && spot) {
       const run = smooth(0, 1, spot.run || 0), mouth = new T.Vector3(W, BAR / 2, 32), sizeOf = (from, fov) => from.distanceTo(mouth) * Math.tan((fov * Math.PI) / 360), goal = new T.Vector3(Math.max(spot.eye.x, W - 15), 4.4, lerp(spot.eye.z, 32, 0.55));
       const start = sizeOf(spot.eye, spot.fov), end = Math.min(start, sizeOf(goal, Math.max(spot.fov, 33))), eye = goal.sub(spot.eye).multiplyScalar(run).add(spot.eye).add(new T.Vector3(0, 0, spot.head ? 0 : Math.sin(Math.PI * Math.sqrt(run)) * 1.6)), fov = (Math.atan(lerp(start, end, run) / eye.distanceTo(mouth)) * 360) / Math.PI;
@@ -353,7 +352,7 @@ class Engine {
       const { owner } = this.match ? this.match.ball : {}, down = spot.k == 'aim' && !this.match.aim && (this.match.cele > 0 || owner && owner.gk);
       spot.dip = lerp(spot.dip || 0, down ? 1 : 0, 0.07);
       mark.lerp(new T.Vector3(W, BAR * 0.62 - spot.dip * 1.5, 32).sub(spot.at).multiplyScalar(run).add(spot.at), near);
-      this.camera.fov = lerp(FOV, fov, near);
+      this.camera.fov = lerp(view.fov || FOV, fov, near);
     }
     this.camera.lookAt(mark);
     this.camera.aspect = this.width / this.height;
@@ -677,7 +676,7 @@ class Engine {
     const people = this.cast(match);
     this.place.near.visible = false;
     this.trophy.visible = false;
-    this.scene.fog.near = 120;
+    this.scene.fog.near = 46;
     this.scene.fog.far = 460;
     this.aimCamera(match, plan, dt);
     this.place.near.visible = this.near > 0.9 && this.camera.position.z < 60;
@@ -805,7 +804,7 @@ class Engine {
       if (match.guard || match.deciding) { camera.layers.set(2); renderer.render(this.marks.scene, camera); camera.layers.set(0); }
     } else renderer.render(this.marks.scene, camera);
     const party = match.cele > 0, close = this.near > 0.5 ? this.depth() : null;
-    cinema.end(camera, { nooks: touch ? 0 : 0.85, bloom: 0.45, blur: close ? (this.spot && this.spot.k == 'save' ? 0 : smooth(0.5, 1, this.near)) : match.still ? 0 : (party ? 1 : 0.75) * (1 - smooth(0, 0.5, this.near)), focus: this.view.dist, span: this.view.dist * (party ? 0.26 : 0.52), ...close, edge: this.place.place.edge * 0.6, lift: 1.2, vivid: 1.16, flash: this.flash });
+    cinema.end(camera, { nooks: touch ? 0 : 0.85, bloom: 0.45, blur: close ? (this.spot && this.spot.k == 'save' ? 0 : smooth(0.5, 1, this.near)) : match.still ? 0 : (party ? 1 : 0.75) * (1 - smooth(0, 0.5, this.near)), focus: this.view.dist, span: this.view.dist * (party ? 0.26 : 0.52), ...close, edge: this.place.place.edge * 0.6, lift: 1.24, vivid: 1.08, flash: this.flash });
   }
 
   depth() {

@@ -25,6 +25,15 @@ def skin(name, size):
     real = data.sum(2) > 0.02
     base = np.median(data[real], 0)
     data[~real] = base
+    if name.count('1001'):
+        x, y = np.meshgrid((np.arange(size) - 512.5) / 51.5, np.arange(size) - 373.8)
+        arc = np.clip(1 - x ** 2, 0, 1)
+        lip = np.minimum(np.clip((y + 27 * arc ** 0.8) / 5 + 0.5, 0, 1), np.clip((21 * arc ** 0.9 - y) / 5 + 0.5, 0, 1)) * (arc > 0)
+        rose = np.where(y[..., None] < 0, [0.84, 0.66, 0.63], [0.93, 0.74, 0.7]) * base
+        data = data + (rose - data) * lip[..., None]
+        u, v = np.meshgrid(np.arange(size), np.arange(size))
+        hollow = np.maximum(*(np.exp(-(((u - side) / 75) ** 2 + ((v - 243) / 48) ** 2) ** 2) for side in (427, 597)))
+        data = data + (base * 0.97 - data) * hollow[..., None] * 0.7
     return Image.fromarray((np.clip(data / base * 0.5, 0, 1) ** (1 / 2.2) * 255).astype('u1'))
 
 

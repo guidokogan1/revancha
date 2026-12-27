@@ -197,12 +197,12 @@ const CLOTH = `
     vec2 look = ray.xy - uGaze;
     float far = asin(clamp(length(look), 0.0, 1.0)), soft = max(fwidth(far), 0.012), turn = atan(look.y, look.x), under = smoothstep(0.25, -0.42, look.y);
     float fibre = 0.88 + 0.12 * sin(turn * 23.0 + sin(turn * 7.0) * 2.0) * smoothstep(0.24, 0.36, far);
-    vec3 iris = uIris * fibre * mix(0.75, 2.5, under) * mix(1.0, 0.18, smoothstep(0.42, 0.585, far));
-    vec3 white = vec3(0.86, 0.83, 0.81) * mix(vec3(0.82, 0.72, 0.7), vec3(1.0), smoothstep(0.98, 0.55, length(ray.xy)));
-    vec3 eye = mix(white, iris, smoothstep(0.6 + soft, 0.6 - soft, far));
-    eye = mix(eye, vec3(0.008, 0.006, 0.008), smoothstep(0.3 + soft, 0.3 - soft, far));
-    eye *= mix(0.42, 1.0, smoothstep(0.72, 0.2, ray.y)) * mix(0.75, 1.0, smoothstep(0.95, 0.6, abs(ray.x)));
-    float shine = smoothstep(0.15 + soft, 0.15 - soft, distance(ray.xy, uGaze * 0.7 + vec2(0.2, 0.24))) + 0.55 * smoothstep(0.075 + soft, 0.075 - soft, distance(ray.xy, uGaze * 0.7 + vec2(-0.2, -0.2)));
+    vec3 iris = uIris * fibre * mix(0.8, 1.7, under) * mix(1.0, 0.3, smoothstep(0.38, 0.5, far));
+    vec3 white = vec3(0.92, 0.9, 0.88) * mix(vec3(0.82, 0.72, 0.7), vec3(1.0), smoothstep(0.98, 0.55, length(ray.xy)));
+    vec3 eye = mix(white, iris, smoothstep(0.51 + soft, 0.51 - soft, far));
+    eye = mix(eye, vec3(0.008, 0.006, 0.008), smoothstep(0.24 + soft, 0.24 - soft, far));
+    eye *= mix(0.6, 1.0, smoothstep(0.72, 0.3, ray.y)) * mix(0.75, 1.0, smoothstep(0.95, 0.6, abs(ray.x)));
+    float shine = smoothstep(0.1 + soft, 0.1 - soft, distance(ray.xy, uGaze * 0.7 + vec2(0.13, 0.17)));
     return mix(eye, vec3(1.0), min(shine, 1.0));
   }`;
 
@@ -250,7 +250,7 @@ export function figureMaterial(shared) {
           tone *= pow(print, vec3(2.2)) * 2.0;
           vec3 h = vRest - vec3(0.0, ${NECK.toFixed(3)}, 0.0);
           float flush = exp(-(pow((abs(h.x) - 0.25) / 0.1, 2.0) + pow((h.y - 0.13) / 0.09, 2.0))) * step(0.1, h.z) + 0.7 * exp(-(pow(h.x / 0.09, 2.0) + pow((h.y - 0.19) / 0.06, 2.0))) * step(0.4, h.z) + 0.8 * smoothstep(0.42, 0.5, abs(h.x)) * step(-0.05, h.y);
-          tone = mix(tone, uWarm, clamp(flush, 0.0, 1.0) * 0.24);
+          tone = mix(tone, uWarm, clamp(flush, 0.0, 1.0) * 0.13);
           float tiny = 1.0 - smoothstep(0.003, 0.012, fwidth(h.y) + fwidth(h.x)), dots = mist(h * 70.0) * 0.55 + mist(h * 130.0) * 0.45;
           shorn = max(vAux.z * uShort, vAux.w * uStubble);
           nap = (dots - 0.5) * tiny * shorn;
@@ -289,7 +289,7 @@ export function figureMaterial(shared) {
           tone = mix(tone, uSoil * (0.8 + smudge * 0.4), smoothstep(1.02, 1.32, smudge + uGrime * low * 0.8) * (region == 7 ? 0.25 : 0.5));
         }
         diffuseColor.rgb = tone;
-        float occlusion = min(vAux.y * 1.12, 1.0);`)
+        float occlusion = min(vAux.y * 1.12, 1.0); if (region == 0) occlusion = mix(occlusion, 1.0, 0.45 * step(${NECK.toFixed(3)} - 0.1, vRest.y));`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(uRough[region], region == 0 ? 0.26 : 0.6, damp);
         roughnessFactor = mix(roughnessFactor, 0.75, shorn);
         if (region == 1) roughnessFactor += (strand - 0.5) * 0.25;`)
@@ -309,15 +309,15 @@ export function figureMaterial(shared) {
         normal = normalize(abs(area) * normal - sign(area) * (dFdx(relief) * sideX + dFdy(relief) * sideY) * 1.2);`)
       .replace('#include <aomap_fragment>', `
         float shut = mix(0.24, 1.0, occlusion);
-        vec3 bleed = region == 0 ? pow(vec3(shut), vec3(0.72, 1.06, 1.14)) : vec3(shut);
+        vec3 bleed = region == 0 ? pow(vec3(shut), vec3(0.8, 1.04, 1.1)) : vec3(shut);
         reflectedLight.indirectDiffuse *= bleed; reflectedLight.directDiffuse *= mix(vec3(1.0), bleed, 0.6); reflectedLight.indirectSpecular *= shut * shut; reflectedLight.directSpecular *= 1.0 - wet * 0.85;`)
       .replace('#include <opaque_fragment>', `
         float edge = clamp(1.0 - dot(normalize(vViewPosition), normal), 0.0001, 0.9999);
         float lit = smoothstep(-0.25, 0.75, normal.y) * occlusion;
-        outgoingLight += diffuseColor.rgb * (region == 0 ? vec3(1.12, 0.96, 0.88) : vec3(1.0)) * uGlow * pow(1.0 - edge, 1.4) * mix(0.35, 1.0, occlusion);
-        if (region == 0) outgoingLight += diffuseColor.rgb * vec3(0.42, 0.2, 0.13) * pow(edge, 2.0) * 0.5;
+        outgoingLight += diffuseColor.rgb * (region == 0 ? vec3(1.04, 0.98, 0.95) : vec3(1.0)) * uGlow * pow(1.0 - edge, 1.4) * mix(0.35, 1.0, occlusion);
+        if (region == 0) outgoingLight += diffuseColor.rgb * vec3(0.42, 0.24, 0.18) * pow(edge, 2.0) * 0.4;
         else if (region != 1 && region != 11) outgoingLight += diffuseColor.rgb * pow(edge, 3.0) * 0.45 * occlusion;
-        if (region == 0) { float shade = dot(outgoingLight, vec3(0.33)) / max(dot(diffuseColor.rgb, vec3(0.33)), 0.02); outgoingLight *= mix(vec3(1.06, 0.97, 0.93), vec3(1.0), smoothstep(0.25, 1.0, shade)); }
+        if (region == 0) { float shade = dot(outgoingLight, vec3(0.33)) / max(dot(diffuseColor.rgb, vec3(0.33)), 0.02); outgoingLight *= mix(vec3(1.02, 0.98, 0.96), vec3(1.0), smoothstep(0.25, 1.0, shade)); }
         outgoingLight += uRim * pow(edge, 4.0) * lit * (1.0 - wet) * (region == 1 ? 0.14 : 0.3);
         #include <opaque_fragment>`);
   };
