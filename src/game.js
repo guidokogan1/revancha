@@ -281,7 +281,7 @@ get still(){return !!(this.deciding||this.guard)}
 constructor(cv,o){this.cv=cv;this.ctx=cv.getContext('2d');this.o=o;this.demo=!!o.demo;this.st=o.st;this.grass=o.grass;this.crowd=o.crowd;this.T=[o.home,o.away];const taken=[o.home.c1,o.away.c1];this.T.forEach((team,t)=>{const all=t?['#49d17d','#35c3e8','#ff7a1a']:['#ffd23f','#ff7a1a','#35c3e8'];team.gk=all.find(c=>taken.every(v=>apartBy(v,c)>150))||all[0];taken.push(team.gk)});this.score=o.score?o.score.slice():[0,0];this.goals=[];this.time=0;this.len=o.len||120;this.parts=[];this.pause=1.1;this.over=false;this.cele=0;this.shake=0;this.hint=o.hint?5:0;
 this.ball={x:50,y:32,z:0,vx:0,vy:0,vz:0,owner:null,last:0,lock:null,lockT:0,skip:null,target:null,shot:false,spin:0,inGoal:-1};
 this.fs=[FM(this.T[0].fm),FM(this.T[1].fm)];this.ps=[];for(let t=0;t<2;t++)this.fs[t].slots.forEach((s,i)=>{const st=this.T[t].pl[i];if(!st)return;this.ps.push({t,i,r:this.fs[t].pos[i],gk:i==0,sx:t?W-s[0]:s[0],sy:t?H-s[1]:s[1],x:0,y:0,vx:0,vy:0,fx:t?-1:1,fy:0,cool:0,stun:0,think:0,hold:0,dash:0,ph:Math.random()*6,st})});
-this.ment=[0,0];this.energy=[1,1];this.ctrl=null;this.swT=0;this.aimQ=null;this.aimT=0;this.inp={x:0,y:0,down:false,held:0,charge:0,charging:false,press:0,release:0};this.cam={cx:50,cy:32};this.off=null;this.bakeKey='';
+this.ment=[0,0];this.energy=[1,1];this.ctrl=null;this.swT=0;this.aimQ=null;this.aimT=0;this.inp={x:0,y:0,down:false,held:0,charge:0,charging:false,press:0,release:.07};this.cam={cx:50,cy:32};this.off=null;this.bakeKey='';
 const p=this.st.press*this.crowd;this.boost=1+p*.06;this.err=p*.13+(o.away.err||0);this.slow=o.away.slow||1;this.rs=o.away.str||1;this.key=o.scheme=='jug';this.way=this.key?wayOf(o.away.name):PLAIN;if(!this.key&&!o.demo){const kind=o.away.lvl==null?0:clamp(1-o.away.lvl/5,0,1);this.rs*=1-kind*.09;this.slow*=1+kind*.4;this.err+=kind*.07}
 this.kickoff(o.kick||0);if(o.setup)o.setup(this);if(this.key)this.initPlays()}
 moveRef(dt){if(this.drill){this.ref=null;return}const b=this.ball,r=this.ref||(this.ref={ref:true,i:99,t:2,st:{n:'Árbitro'},x:50,y:46,vx:0,vy:0,fx:0,fy:-1,ph:0,stun:0,kickT:0});const tx=clamp(b.x+(b.y<20?17:7),10,86),ty=Math.max(4,b.y-16);const dx=tx-r.x,dy=ty-r.y,d=hyp(dx,dy);const sp=d<1.5||this.hero?0:Math.min(7.5,d*1.2);r.vx=lerp(r.vx,d?dx/d*sp:0,clamp(dt*4,0,1));r.vy=lerp(r.vy,d?dy/d*sp:0,clamp(dt*4,0,1));r.x+=r.vx*dt;r.y+=r.vy*dt;const s=hyp(r.vx,r.vy);r.ph+=s*dt*.95;const fx=b.x-r.x,fy=b.y-r.y,fl=hyp(fx,fy)||1;r.fx=fx/fl;r.fy=fy/fl}
@@ -595,10 +595,10 @@ toWorld(dx,dy){return this.por?{x:-dy,y:dx}:{x:dx,y:dy}}
 const riskTone=(risk,clean='#ffd23f')=>risk>.6?'#ff6b5e':risk>.3?'#ff9a2e':clean;
 const PLAY={speed:{fast:4.8,atk:1.18,def:1.28,shot:.62},clock:.63,gap:15,calm:1.3,atkFrom:63,relief:12,room:8,steps:3,closeTo:28,patience:4,stretch:2.4,hurry:1.7,defFrom:50,maxRun:44,aimFrom:62,see:36,side:17,behind:14,offers:3,apart:.42,sliver:.26,far:12,touch:.3,due:28};
 const MOUTH={y:[G0+.55,G1-.55],z:[.08,2.8],h:5.6,lift:1.65};
-const RUNUP={time:.42,back:2.6,side:3,plant:.95,foot:.3};
+const RUNUP={time:.33,back:2.2,side:3,plant:.95,foot:.3};
 const GLOVES={rank:.11,arms:1.95,ready:.18,read:.035,pace:8.4,skill:.05,most:4,tip:.8};
 const NEAR=.42;
-const FLY={bow:.5,rise:.85,show:[.95,.64],ease:.03};
+const FLY={bow:.5,rise:.85,show:[.95,.64],ease:.07};
 const LOOSE={base:.06,pow:.5,skill:.45,near:.14};
 const REACH={tap:18,drag:20,guard:60};
 const THRU={least:4,most:50,rush:1.12,over:13,top:4.2};

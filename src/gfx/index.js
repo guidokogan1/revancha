@@ -276,6 +276,10 @@ class Engine {
 
   covers(person, match) {
     const { ball } = match, { owner } = ball;
+    if (this.spot && this.spot.k == 'aim' && person === this.spot.of && ball.shot && !owner && this.near > 0.5) {
+      const [x, y] = this.project(ball.x, ball.y, this.seat ? this.seat.y : 1), { left, right, top, bottom } = this.outline(person), slim = (right - left) * 0.2;
+      return x > left + slim && x < right - slim && y > top && y < bottom;
+    }
     if (this.spot && this.spot.k == 'save' && this.near > 0.5 && !person.gk && !person.ref && person !== owner && person !== match.ctrl) {
       const { x, z } = this.camera.position, dx = ball.x - x, dz = ball.y - z, far = dx * dx + dz * dz || 1, u = ((person.x - x) * dx + (person.y - z) * dz) / far;
       return u > 0 && u < 1 && Math.hypot(person.x - x - dx * u, person.y - z - dz * u) < 2.4;
@@ -393,7 +397,7 @@ class Engine {
     this.camera.fov = view.fov || FOV;
     if (near && spot) {
       const run = smooth(0, 1, spot.run || 0), mouth = new T.Vector3(W, BAR / 2, 32), sizeOf = (from, fov) => from.distanceTo(mouth) * Math.tan((fov * Math.PI) / 360), goal = new T.Vector3(Math.max(spot.eye.x, W - 15), 4.4, lerp(spot.eye.z, 32, 0.55));
-      const start = sizeOf(spot.eye, spot.fov), end = Math.min(start, Math.max(sizeOf(goal, Math.max(spot.fov, 33)), (8.4 * this.height) / this.width)), eye = goal.sub(spot.eye).multiplyScalar(run).add(spot.eye).add(new T.Vector3(0, 0, spot.head ? 0 : Math.sin(Math.PI * Math.sqrt(run)) * 1.6)), fov = (Math.atan(lerp(start, end, run) / eye.distanceTo(mouth)) * 360) / Math.PI;
+      const start = sizeOf(spot.eye, spot.fov), end = Math.min(start, Math.max(sizeOf(goal, Math.max(spot.fov, 33)), (8.4 * this.height) / this.width)), eye = goal.sub(spot.eye).multiplyScalar(run).add(spot.eye).add(new T.Vector3(0, 0, spot.head ? 0 : Math.sin(Math.PI * Math.sqrt(run)) * 2.4)), fov = (Math.atan(lerp(start, end, run) / eye.distanceTo(mouth)) * 360) / Math.PI;
       this.camera.position.lerp(eye, near);
       const { owner } = this.match ? this.match.ball : {}, down = spot.k == 'aim' && !this.match.aim && (this.match.cele > 0 || owner && owner.gk);
       spot.dip = lerp(spot.dip || 0, down ? 1 : 0, 0.07);

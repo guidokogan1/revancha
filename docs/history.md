@@ -664,3 +664,4 @@ Guido: *"Se siguen viendo horribles las animaciones [...] como se mueve la pelot
 - **Ball:** real size (it was 40% too big). In the net it drops at real speed.
 - **Camera:** on a phone the whole goal stays in the picture until the ball is in the net.
 - **Limits moved on purpose** in `qa/motion-qa.mjs`: the recorded spine bends more than the old hand-made one, and a cross is judged by the hips only.
+- **Kicker in the way:** he turns into a ghost only while the ball is behind his trunk, so the follow-through is seen. `qa/human-qa.mjs` measures the trunk, not the arms.
