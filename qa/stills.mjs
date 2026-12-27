@@ -17,7 +17,7 @@ async function still(name) {
   const browser = await open(), tab = await (await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 })).newPage();
   tab.on('pageerror', (error) => console.log('ERROR', error.stack.slice(0, 400)));
   tab.on('console', (line) => { if (line.type() == 'error' || /THREE|shader/i.test(line.text())) console.log('LOG', line.text().slice(0, 900)); });
-  await tab.addInitScript(() => { let s = 11; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; });
+  await tab.addInitScript((estilo) => { window.ESTILO = estilo; let s = 11; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }, process.env.ESTILO || "");
   await tab.goto(`file://${page}`);
   await tab.waitForTimeout(300);
   await tab.evaluate(() => document.querySelector('#onbSkip').click());

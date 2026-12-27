@@ -1,3 +1,4 @@
+import { POSTER, RETRO, NIGHT } from './style.js';
 import * as T from 'three';
 
 const quad = new T.PlaneGeometry(2, 2), eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -86,6 +87,7 @@ export class Cinema {
     this.bright = pass(SOUND + 'varying vec2 vUv; uniform sampler2D map; uniform vec2 texel; void main(){ vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) c += min(sound(map, vUv + texel * (vec2(i & 1, i >> 1) * 2.0 - 1.0)).rgb, vec3(12.0)); c *= 0.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(1.25, 2.8, l), 1.0); }', { map: { value: null }, texel: { value: new T.Vector2() } });
     this.gather = pass(`varying vec2 vUv; uniform sampler2D map; ${SOUND} ${DEPTH} void main(){ float s = softness(vUv); gl_FragColor = vec4(min(healed(map, vUv).rgb, vec3(6.0)) * (s + 0.002), s + 0.002); }`, { map: { value: null }, ...lens });
     this.blur = pass(`varying vec2 vUv; uniform sampler2D map; uniform vec2 step1; void main(){ vec4 c = texture2D(map, vUv) * 0.2041; c += (texture2D(map, vUv + step1 * 1.4) + texture2D(map, vUv - step1 * 1.4)) * 0.3041 * 0.93; c += (texture2D(map, vUv + step1 * 3.3) + texture2D(map, vUv - step1 * 3.3)) * 0.1246; gl_FragColor = c; }`, { map: { value: null }, step1: { value: new T.Vector2() } });
+    this.copy = pass('varying vec2 vUv; uniform sampler2D map; void main(){ gl_FragColor = texture2D(map, vUv); }', { map: { value: null } });
     this.finish = pass(`varying vec2 vUv; uniform sampler2D map, glow1, glow2, glow3, softMap, nookMap, mirrorMap; uniform float nooks, wet, bloom, blurred, edge, flash, grain, cut, ratio, lift, vivid; uniform vec3 tint; ${SOUND} ${DEPTH}
       vec3 film(vec3 c){ float x = min(c.r, min(c.g, c.b)), o = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= o; float p = max(c.r, max(c.g, c.b)); if (p < 0.72) return c; float d = 0.28, n = 1.0 - d * d / (p + d - 0.72); c *= n / p; return mix(c, vec3(n), 1.0 - 1.0 / (0.15 * (p - n) + 1.0)); }
       void main(){
@@ -98,6 +100,11 @@ export class Cinema {
         vec2 q = (vUv - 0.5) * vec2(mix(1.0, ratio, 0.35), 1.0);
         c *= 1.0 - edge * smoothstep(0.3, 0.95, length(q));
         c = mix(c, vec3(1.6), flash);
+        ${POSTER || RETRO ? `
+        c = clamp(c, 0.0, 1.0); c = mix(c * 12.92, 1.055 * pow(max(c, 0.0031308), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+        ${POSTER ? 'if (cut < 0.5) { float fleck = fract(sin(dot(floor(gl_FragCoord.xy / 2.0), vec2(12.9898, 78.233))) * 43758.5); c += (fleck - 0.5) * 0.035; c = mix(c, vec3(0.97, 0.94, 0.86), step(0.985, fleck) * 0.18); }' : 'ivec2 cell = ivec2(gl_FragCoord.xy) & 3; float bayer[16] = float[](0.0,8.0,2.0,10.0,12.0,4.0,14.0,6.0,3.0,11.0,1.0,9.0,15.0,7.0,13.0,5.0); c = floor(c * 23.0 + bayer[cell.y * 4 + cell.x] / 16.0) / 23.0;'}
+        gl_FragColor = vec4(c, cut > 0.5 ? base.a : 1.0); return;` : ''}
+        ${NIGHT ? 'if (cut < 0.5) { float g = dot(c, vec3(0.21, 0.72, 0.07)); c = mix(c, vec3(g) * vec3(0.72, 0.95, 1.2), 0.45 * (1.0 - smoothstep(0.05, 0.6, g))); }' : ''}
         c = film(max(c * tint * lift, 0.0));
         float l = dot(c, vec3(0.21, 0.72, 0.07)); c = mix(vec3(l), c, vivid);
         l = dot(c, vec3(0.21, 0.72, 0.07)); c += vec3(0.002, 0.0, 0.016) * pow(clamp(1.0 - l, 0.0, 1.0), 4.0) * step(cut, 0.5) + vec3(0.03, 0.012, -0.022) * smoothstep(0.35, 0.9, l) * step(cut, 0.5);
@@ -142,6 +149,8 @@ export class Cinema {
   }
 
   end(camera, look, to = null) {
+    if (POSTER || RETRO) look = { ...look, bloom: 0, blur: 0, nooks: 0, wet: 0, edge: 0 };
+    if (NIGHT) look = { ...look, bloom: look.cut ? 0 : 0.85, vivid: 1.02 };
     const { main, small, soft, lens, finish } = this, bloom = this.rich ? look.bloom ?? 0.5 : 0, reach = this.rich ? look.blur ?? 0 : 0;
     lens.nearZ.value = camera.near;
     lens.farZ.value = camera.far;
@@ -185,7 +194,7 @@ export class Cinema {
     }
     finish.uniforms.ratio.value = main.width / main.height;
     this.draw(finish, { map: main.texture, glow1: small[0][0].texture, glow2: small[1][0].texture, glow3: small[2][0].texture, softMap: soft[0].texture, nookMap: this.touch[0].texture, mirrorMap: this.mirror.texture, wet: wet ? 1 : 0, nooks, bloom, blurred: reach ? 1 : 0, edge: look.edge ?? 0.3, lift: look.lift ?? 1, vivid: look.vivid ?? 1.1, flash: look.flash ?? 0, grain: look.cut ? 0 : 0.014, cut: look.cut ? 1 : 0 }, look.cut ? to : this.plain);
-    if (!look.cut) this.draw(this.even, { map: this.plain.texture }, to);
+    if (!look.cut) this.draw(RETRO ? this.copy : this.even, { map: this.plain.texture }, to);
     this.renderer.setRenderTarget(null);
   }
 }

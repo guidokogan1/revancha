@@ -1,3 +1,4 @@
+import { POSTER, RETRO } from './style.js';
 import * as T from 'three';
 import { MeshoptDecoder } from '../../node_modules/meshoptimizer/meshopt_decoder_reference.js';
 import { rim, glow, underSky, clamp } from './core.js';
@@ -279,6 +280,11 @@ export function figureMaterial(shared) {
           float smudge = mist(vRest * vec3(6.0, 4.0, 6.0) + uSeed * 3.0) * 0.65 + mist(vRest * 21.0) * 0.35;
           tone = mix(tone, uSoil * (0.8 + smudge * 0.4), smoothstep(1.02, 1.32, smudge + uGrime * low * 0.8) * (region == 7 ? 0.25 : 0.5));
         }
+        ${POSTER ? `if (region == 0 || region == 11 || region == 13 || region == 14 || region == 15) tone = uTone[0];
+        else if (region == 1) tone = uTone[1] * 0.8;
+        else if (region == 2) { float high = clamp((vRest.y - 1.9) / 1.72, 0.004, 0.996), across = vRest.x / 1.9; tone = texture2D(uShirt, vec2(clamp(0.5 + across * (vRest.z > 0.0 ? 1.0 : -1.0), 0.004, 0.996) * 0.5 + (vRest.z > 0.0 ? 0.0 : 0.5), high)).rgb; }
+        else tone = uTone[region];
+        woven = 0.0; pit = 0.0; strand = 0.5; fold = 0.0; nap = 0.0;` : ''}
         diffuseColor.rgb = tone;
         float occlusion = min(vAux.y * 1.12, 1.0); if (region == 0) occlusion = mix(occlusion, 1.0, 0.45 * step(${NECK.toFixed(3)} - 0.1, vRest.y));`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(region == 0 ? 0.28 + carved.b * 0.5 : uRough[region], region == 0 ? 0.26 : 0.6, damp);
@@ -310,6 +316,7 @@ export function figureMaterial(shared) {
         if (region == 0) { float shade = dot(outgoingLight, vec3(0.33)) / max(dot(diffuseColor.rgb, vec3(0.33)), 0.02); outgoingLight *= mix(vec3(1.02, 0.98, 0.96), vec3(1.0), smoothstep(0.25, 1.0, shade)); }
         outgoingLight += uRim * pow(edge, 4.0) * lit * (1.0 - wet) * (region == 1 ? 0.14 : 0.3);
         outgoingLight = mix(outgoingLight, vec3(0.5, 0.54, 0.6), clamp(1.0 - opacity, 0.0, 1.0) * 0.6);
+        ${POSTER ? '#define PERSON' : ''}
         #include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => 'figure';

@@ -1,3 +1,4 @@
+import { POSTER, RETRO, NIGHT, LINES } from './style.js';
 import * as T from 'three';
 import { photograph } from './fans.js';
 import { W, H, G0, G1, LIFT, BAR, ROUND, clamp, lerp, calm, rim, glow, damp, heaven, dispose, clay } from './core.js';
@@ -55,6 +56,7 @@ class Engine {
     this.cinema = new Cinema(this.renderer);
     this.airs = new Map();
     this.canvas = canvas;
+    document.documentElement.dataset.estilo = window.ESTILO || '';
     this.ratio = Math.min(devicePixelRatio || 1, 2);
     this.scene = new T.Scene();
     this.camera = new T.PerspectiveCamera(FOV, 1.6, 1, 900);
@@ -91,6 +93,7 @@ class Engine {
   }
 
   attach(target) {
+    if (RETRO) this.ratio = LINES / Math.max(1, target.clientHeight || 2);
     if (this.canvas.nextSibling !== target) {
       target.parentNode.insertBefore(this.canvas, target);
       this.size = '';
@@ -133,6 +136,9 @@ class Engine {
     this.puffs.list = [];
     this.blades = turfBlades(match.st.id, this.place.field.material.map, this.soil.stamp, touch ? 30000 : 95000, 0.14 + match.grass * 0.07, touch ? 4 : 7);
     this.scene.add(this.blades);
+    this.blades.visible = !(POSTER || RETRO);
+    if (POSTER) this.place.trees.visible = false;
+    if (POSTER || RETRO) this.motes.mesh.visible = false;
     this.scene.environment = this.air(match.st.id);
     this.scene.environmentIntensity = this.place.place.air;
     this.lights = lamps(this.place.place);

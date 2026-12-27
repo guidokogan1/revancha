@@ -1,3 +1,4 @@
+import { POSTER } from './style.js';
 import * as T from 'three';
 import { clay, LIFT, ROUND } from './core.js';
 

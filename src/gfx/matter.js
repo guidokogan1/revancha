@@ -1,3 +1,4 @@
+import { POSTER } from './style.js';
 import * as T from 'three';
 import { MATTER } from './matter-data.js';
 
@@ -77,8 +78,8 @@ export function dress(shader, wet) {
           roughnessFactor = clamp(cut.z * 1.15, 0.2, 1.0); relief = vec3(cut.xy * 2.0 - 1.0, 0.0);
         #endif
         float wall = 1.0 - smoothstep(0.3, 0.8, abs(face.y)), stain = mote(vec2(uv.x * 9.0, uv.y * 0.7)) * 0.6 + mote(uv * vec2(23.0, 2.0)) * 0.4, patchy = mote(uv * 1.3 + 9.0) * 0.6 + mote(uv * 4.1) * 0.4;
-        diffuseColor.rgb *= grain * mix(0.86 + 0.24 * patchy, (0.7 + 0.42 * patchy) * (1.0 - 0.3 * smoothstep(0.5, 0.85, stain)), wall);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.09, 0.06), wall * 0.55 * smoothstep(1.7, 0.0, vSpace.y + (patchy - 0.5) * 1.6));
+        ${POSTER ? 'diffuseColor.rgb = inkOf(diffuseColor.rgb); relief = vec3(0.0); if (false)' : ''} diffuseColor.rgb *= grain * mix(0.86 + 0.24 * patchy, (0.7 + 0.42 * patchy) * (1.0 - 0.3 * smoothstep(0.5, 0.85, stain)), wall);
+        ${POSTER ? 'if (false)' : ''} diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.09, 0.06), wall * 0.55 * smoothstep(1.7, 0.0, vSpace.y + (patchy - 0.5) * 1.6));
         if (vKind == ${KIND.asphalt} && face.y > 0.8 && vSpace.y < 0.4) {
           pool = poolAt(vSpace.xz) * uDamp; diffuseColor.rgb *= mix(1.0, 0.62, uDamp);
           roughnessFactor = mix(mix(roughnessFactor, 0.42, uDamp * 0.8), 0.03, pool); diffuseColor.rgb *= 1.0 - 0.6 * pool; relief *= 1.0 - pool;

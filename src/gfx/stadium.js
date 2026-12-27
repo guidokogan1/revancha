@@ -1,3 +1,4 @@
+import { POSTER, NIGHT } from './style.js';
 import * as T from 'three';
 import { W, H, G0, G1, BAR, Builder, KIND, clay, canvasTexture, seeded, clamp, lerp, slices, sectorOf } from './core.js';
 import { PLACES } from './places.js';
@@ -34,6 +35,7 @@ export const sky = (place, id) => {
         c += step(0.9972, hash(g)) * stars * smoothstep(0.1, 0.4, h) * 0.8;
         if (ready > 0.5) { float high = asin(h) / 1.5708 * 0.85; vec3 t = texture2D(shot, vec2((atan(d.z, d.x) - frame.z) / 6.28318 + frame.x, 1.0 - clamp((1.0 - high - (1.0 - frame.y)) / frame.y, 0.002, 0.996))).rgb; t = pow(t, vec3(2.2)); c = t / (1.0 - min(t, vec3(0.97))); }
         if (d.y < 0.0) c = mix(c, land, smoothstep(0.0, -0.05, d.y));
+        ${POSTER ? 'c = mix(low, top, step(0.2, h)); c = mix(c, glow, step(0.978, s)); if (d.y < 0.0) c = land;' : ''}${NIGHT ? 'c = mix(vec3(0.03, 0.07, 0.11), vec3(0.004, 0.008, 0.016), smoothstep(0.0, 0.5, h)) + step(0.9975, hash(g)) * smoothstep(0.1, 0.4, h) * 0.5;' : ''}
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,

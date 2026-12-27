@@ -1,3 +1,4 @@
+import { POSTER } from './style.js';
 import * as T from 'three';
 import { clay, damp } from './core.js';
 import { SKIN, KIND, matter } from './matter.js';
@@ -70,7 +71,7 @@ export function land(id) {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.0)).xz;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vSpot;\n${TURF}\n${LAND}`)
-      .replace('#include <map_fragment>', 'diffuseColor.rgb = landAt(vSpot, 1.0 - smoothstep(0.06, 0.4, fwidth(vSpot.x) + fwidth(vSpot.y)));')
+      .replace('#include <map_fragment>', `diffuseColor.rgb = landAt(vSpot, 1.0 - smoothstep(0.06, 0.4, fwidth(vSpot.x) + fwidth(vSpot.y))); ${POSTER ? 'diffuseColor.rgb = uLand; landDent = vec3(0.0);' : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = landMatt;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(vec3(0.0, 1.0, 0.0) + landDent), 0.0)).xyz);')
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a = 1.0 - landPool;');
