@@ -301,10 +301,10 @@ export class Player {
   }
 
   grip(seat, radius, weight) {
-    const spine = this.bones.spine, ball = spine.worldToLocal(seat.clone()), out = {}, size = radius / 1.2;
+    const spine = this.bones.spine, ball = spine.worldToLocal(seat.clone()), out = {}, size = (radius + 0.12) / 1.2;
     [1, -1].forEach((side) => {
       const s = side > 0 ? 'L' : 'R', arm = this.bones[`arm${s}`], fore = this.bones[`fore${s}`], was = [arm.quaternion.clone(), fore.quaternion.clone()];
-      solveArm(out, side, [ball.x + side * size * 0.78, ball.y - size * 0.3, ball.z - size * 0.25], [side * 0.9, -0.55, -0.45]);
+      solveArm(out, side, [ball.x + side * size * 0.89, ball.y - size * 0.34, ball.z - size * 0.29], [side * 0.9, -0.55, -0.45]);
       arm.rotation.set(out[`arm${s}x`], out[`arm${s}y`], out[`arm${s}z`]);
       fore.rotation.set(out[`fore${s}x`], out[`fore${s}y`], out[`fore${s}z`]);
       if (weight < 1) { arm.quaternion.slerpQuaternions(was[0], arm.quaternion.clone(), weight); fore.quaternion.slerpQuaternions(was[1], fore.quaternion.clone(), weight); }

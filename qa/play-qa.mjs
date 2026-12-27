@@ -586,7 +586,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     for (let i = 0; i < 20; i++) {
       const g = plays(); g.pause = 0; settle(g); const from = holdBall(g, 48, 32), mates = g.team(0).filter((p) => !p.gk && p !== from);
       Object.assign(from, { x: 48, y: 32 }); Object.assign(g.ball, { owner: from, x: 48.6, y: 32 });
-      mates.forEach((p, n) => { p.x = [58, 30, 36][n % 3]; p.y = i % 2 ? [18, 40, 20][n % 3] : [46, 20, 40][n % 3]; p.vx = p.vy = 0; });
+      mates.forEach((p, n) => { p.x = [58, 41, 44][n % 3]; p.y = i % 2 ? [18, 38, 20][n % 3] : [46, 20, 40][n % 3]; p.vx = p.vy = 0; });
       g.team(1).filter((p) => !p.gk).forEach((p, n) => { p.x = 25; p.y = 8 + n * 12; });
       g.decide(from); const mate = mates[0], x = mate.x, spot = g.meetSpot(from, mate), seen = g.offers.map((q) => { const to = g.meetSpot(from, q); return Math.atan2(to.y - from.y, to.x - from.x); });
       if (new Set(g.offers).size === 3 && seen.every((a, n) => seen.every((b, m) => n === m || Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) > 0.3))) apart++;

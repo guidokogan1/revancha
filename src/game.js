@@ -392,7 +392,7 @@ revel(dt){
     if(this.party<.6)return;
     if(p.arm){const far=(p.x-hero.x)*p.arm<1.4;if(go(p,hero.x+p.arm*(far?4.5:2.15),hero.y-.3,p.haste,.25)){p.fx=0;p.fy=1}return}
     const side=Math.cos(p.hug)<0?-1:1,front=p.y>hero.y-.3&&Math.abs(p.x-hero.x)<9&&(p.x-hero.x)*side<3.4;
-    const x=clamp(to.x+(front?side*5.5:Math.cos(p.hug)*4.6),2,98),y=clamp(front?p.y:to.y-1.2+Math.sin(p.hug)*2.6,2,62);
+    const x=clamp(to.x+(front?side*5.5:side*1.1),2,98),y=clamp(front?p.y:to.y-2.4,2,62);
     this.team(p.t).forEach(q=>{const dx=p.x-q.x,d=hyp(dx,p.y-q.y);if(q!==p&&!q.gk&&!q.out&&d<1.9)p.x+=(dx<0?-1:1)*(1.9-d)*Math.min(1,dt*8)});
     if(go(p,x,y,p.haste,.6)){p.fx=to.x-p.x;p.fy=to.y-p.y+.6;const l=hyp(p.fx,p.fy)||1;p.fx/=l;p.fy/=l}
   });
@@ -983,7 +983,7 @@ inkEnd(a,z){
   const head=this.aim&&this.aim.head;let spot=null;
   if(head){const q=this.mouthRaw(z.x,z.y);if(q&&q.h>-1.5)spot={y:q.y,h:Math.max(q.h,.55)}}
   else{
-  const q=this.mouthRaw(z.x,z.y);if(q&&q.y>G0-1.2&&q.y<G1+1.2&&q.h>-1&&q.h<MOUTH.h+1)spot={y:q.y,h:Math.max(q.h,.55)};
+  const q=this.mouthRaw(z.x,z.y),[bx,by]=this.ballAt();if(hyp(z.x-bx,z.y-by)<INK.least)return null;if(q&&q.y>G0-1.2&&q.y<G1+1.2&&q.h>-1&&q.h<MOUTH.h+1)spot={y:q.y,h:Math.max(q.h,.55)};
   else if(a.y-z.y<Math.max(8,hyp(z.x-a.x,z.y-a.y)*.2))return null;
   else
   for(let k=1;k<16;k*=1.04){const q=this.mouthRaw(a.x+(z.x-a.x)*k,a.y+(z.y-a.y)*k);if(q&&q.h>.55){spot=q;break}if(q&&q.h>-.2&&k==1){spot={y:q.y,h:.55};break}}
@@ -1734,7 +1734,7 @@ M=new Match($('#mcv'),Object.assign(o,{home,len:o.len||120,assist:touch,onGoal:(
 tut=null;$('#coach').className='coach';setMent(o.mode=='ch'?0:(S.tm||0));if(o.practice)tutStart()}
 const tellText=(t,min)=>{const el=$('#tell');el.className='tell'+(t?' on':'');el.innerHTML=t?`${min!=null?`<b>${min}'</b>`:''}<span>${t}</span>`:''};
 const cue=(t,k)=>{if(M)M.tellT=0;const el=$('#tell');el.className='tell on '+(k||'')+(M&&M.key&&M.pov()?' up':'');el.innerHTML=`<span>${t}</span>`};
-function wipe(){const el=$('#curtain');$('#flash').style.display='none';if(RM)return;clearTimeout(curtainT);el.innerHTML='<div class="wipe"></div>';el.className='curtain on';curtainT=setTimeout(()=>el.className='curtain',700)}
+function wipe(){const el=$('#curtain');$('#flash').style.display='none';if(RM)return;clearTimeout(curtainT);el.innerHTML=`<div class="wipe"><span class="crest">${crestSvg(HOME.c1,HOME.c2,HOME.short)}</span></div>`;el.className='curtain on';curtainT=setTimeout(()=>el.className='curtain',700)}
 function drillBar(m){
   const d=m.drill,{name,list}=DRILL[d.k],bar=$('#drill');$('#match').classList.add('training');
   bar.querySelector('b').textContent=list[d.i].n;bar.querySelector('small').textContent=`${name} · nivel ${d.lvl+1}${d.tries?` · ${d.ok} de ${d.tries}`:''}`;

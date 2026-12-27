@@ -94,7 +94,7 @@ function stretch(out, move, held) {
     Object.entries(flat).forEach(([name, value]) => { out[name] = lerp(out[name], value, kept); });
   }
   const slap = ok ? 0 : Math.sin(clamp((t - landed - 0.2) / 0.3, 0, 1) * Math.PI);
-  return { k, down: Math.max(down, smooth(0.4, 0.9, go) * (1 - smooth(0.8, 1.7, tall))) * (1 - k), open: smooth(0.16, 0.86, u), gather: held ? smooth(at + 0.04, landed + 0.12, t) : 0, loose: held ? 0 : ok ? smooth(at + 0.14, landed + 0.16, t) : smooth(at - 0.09, at + 0.1, t), slap, ready: smooth(0.35, 1, k) };
+  return { k, down: Math.max(down, smooth(0.4, 0.9, go) * (1 - smooth(0.8, 1.7, tall))) * (1 - k), open: smooth(0.16, 0.86, u), gather: held ? smooth(at + 0.04, landed + 0.12, t) : 0, loose: held ? 0 : ok ? smooth(at + 0.14, landed + 0.16, t) : smooth(at - 0.02, at + 0.14, t), slap, ready: smooth(0.35, 1, k) };
 }
 
 function near(out, move, held) {
