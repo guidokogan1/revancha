@@ -2,3 +2,4 @@ dist/
 node_modules/
 qa/node_modules
 __pycache__/
+mundos/out.js
