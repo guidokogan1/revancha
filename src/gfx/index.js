@@ -385,7 +385,7 @@ class Engine {
       const close = this.spot && this.spot.k == 'aim', facing = this.spot && this.spot.k == 'save' && match.eye && match.eye.k == 'save';
       if (close && this.spot.of === person && ball.strike && !ball.owner && !match.aim && !this.spot.shot) { this.spot.shot = true; this.spot.kicked = now; }
       const inFront = this.blocksHero(person, match), inTheWay = person.gk && !inFront ? person.t === 0 && facing   : inFront || this.covers(person, match), gone = !person.gk && close && this.spot.of === person && this.spot.shot && !match.aim && this.near > 0.5 && (this.spot.gone = this.spot.gone || now - this.spot.kicked > 0.012 && this.shadesBall(actor));
-      actor.fade(gone && person.away > 0.99 || inFront ? 0 : inTheWay ? (person.gk && (!match.parry || match.parry.pick) ? 0.5 : 0.26) : 1, inFront ? clock * 14 : calm || gone || this.snap || match.cele > 0 && !person.shy || close && this.spot.of === person ? 1 : clock * (inTheWay ? 30 : 9));
+      actor.fade(gone && person.away > 0.99 || inFront ? 0 : inTheWay ? (person.gk && (!match.parry || match.parry.pick) ? 0.5 : 0.26) : 1, inFront ? 1 : calm || gone || this.snap || match.cele > 0 && !person.shy || close && this.spot.of === person ? 1 : clock * (inTheWay ? 30 : 9));
       actor.group.position.set(person.x, 0, person.y);
       person.away = gone ? Math.min(1, (person.away || 0) + clock / 0.2) : 0;
       if (gone) this.stepAside(actor, person.away);

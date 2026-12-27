@@ -761,7 +761,7 @@ watch(h){
     if(!o||o.gk||o.wind||o.set&&o.set!='corner'||this.time<this.nextPlay)return;
     const long=this.idleT>4.5,due=!long&&!this.quick&&this.went>1;
     if(due&&o.t==0&&!o.set&&this.idleT>.4){const [r,d]=this.nearest(this.team(1).filter(q=>!q.gk),o.x,o.y);if(r&&d<4.5){r.cool=0;this.tackle(r,o,1);return}}
-    if(o.t==0&&!due&&o.x>(this.quick||long?22:lerp(PLAY.atkFrom-PLAY.relief*(this.inRow||0),44,ease)))this.startPlay('atk');
+    if(o.t==0&&!due&&o.x>(this.quick?22:long?40:lerp(PLAY.atkFrom-PLAY.relief*(this.inRow||0),44,ease)))this.startPlay('atk');
     else if(o.t==1&&o.x<PLAY.defFrom+(long?14:0)+Math.max(due?PLAY.due:0,ease*PLAY.due)&&!(this.inRow>(this.plays.def>3?0:1)))this.startPlay('def');
     return;
   }
@@ -770,7 +770,7 @@ watch(h){
   this.prevOwn=o||this.prevOwn;
   if(this.mode=='atk')this.watchAttack(h,o);else this.watchDefence(h,o);
 },
-shut(o){const ahead=this.team(1).filter(q=>!q.gk&&!q.out&&q.x>o.x+1&&Math.abs(q.y-o.y)<22).length;return ahead>(this.steps>PLAY.steps+1?0:1)&&(this.steps>PLAY.steps+1||this.nearest(this.team(1).filter(q=>!q.gk),o.x,o.y)[1]<8)},
+shut(o){const ahead=this.team(1).filter(q=>!q.gk&&!q.out&&q.x>o.x+1&&Math.abs(q.y-o.y)<22).length;return ahead>(this.steps>PLAY.steps?0:1)&&(this.steps>PLAY.steps||this.nearest(this.team(1).filter(q=>!q.gk),o.x,o.y)[1]<8)},
 watchAttack(h,o){
   if(this.owed&&(this.shotT+=h)>2)this.say(o&&o.set=='throw'?'La desviaron al lateral':'La taparon');
   if(!o){this.flew=true;this.loose+=h;if(this.loose>5)this.endPlay();return}
@@ -888,7 +888,7 @@ farPost(){const gk=this.team(1).find(q=>q.gk);return gk&&gk.y>32?27.4:36.6},
 bestMates(p){const near=q=>hyp(W-q.x,32-q.y);const free=this.team(0).filter(q=>!q.gk&&q!==p&&!q.out),apart=free.filter(q=>hyp(q.x-p.x,q.y-p.y)>5),all=(apart.length?apart:free).map(q=>{const to=this.meetSpot(p,q);return{q,to,way:Math.atan2(to.y-p.y,to.x-p.x),w:(near(p)-near(to))*.035-this.laneRisk(p,q)*1.3}}),list=[];
   const same=(a,c)=>Math.abs(Math.atan2(Math.sin(a.way-c.way),Math.cos(a.way-c.way)))<PLAY.apart;
   while(all.length&&list.length<PLAY.offers){all.sort((a,c)=>c.w-(list.some(o=>same(o,c))?.9:0)-a.w+(list.some(o=>same(o,a))?.9:0));list.push(all.shift())}
-  return list.filter((o,i)=>!list.some((v,j)=>j<i&&hyp(v.q.x-o.q.x,v.q.y-o.q.y)<4.5)).map(o=>o.q)},
+  return list.filter((o,i)=>!list.some((v,j)=>j<i&&hyp(v.q.x-o.q.x,v.q.y-o.q.y)<7)).map(o=>o.q)},
 mark(p,x,y,k,to,risk=0){this.trail={x0:p.x,y0:p.y,x,y,k,to,risk,t:k=='run'?3:1.6}},
 canAim(p){return !(this.drill&&this.drill.k!='shot')&&!p.set&&p.x>=PLAY.aimFrom},
 sights(p){

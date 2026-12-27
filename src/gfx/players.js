@@ -239,7 +239,7 @@ function figureMaterial(shared) {
           tone = mix(back, front, smoothstep(-0.02, 0.02, vRest.z));
         } else if (region == 1) tone *= 0.86 + 0.3 * smoothstep(-0.4, 0.9, restN.y);
         float fold = folds(vRest, region), grainy = 1.0 - smoothstep(0.004, 0.02, fwidth(vRest.y)), strand = 0.0, damp = 0.0;
-        if ((region == 4 || region == 5) && vRest.y < 1.7 && dot(restN.xz, vRest.xz - vec2(sign(vRest.x) * 0.24, 0.0)) < -0.02) tone *= 0.3;
+        if ((region == 4 || region == 5) && vRest.y < 1.7 && dot(restN.xz, vRest.xz - vec2(sign(vRest.x) * 0.24, 0.0)) < -0.02) tone *= 0.74;
         if (region == 2 || region == 4) {
           float hemline = region == 2 ? near(vRest.y, 1.7, 0.012) + near(abs(vRest.z), 0.0, 0.012) * step(vRest.y, 2.42) * step(0.8, abs(restN.x)) : near(vRest.y, 1.84, 0.012);
           tone *= 1.0 - 0.28 * hemline * grainy;
@@ -270,7 +270,7 @@ function figureMaterial(shared) {
           tone = mix(tone, uSoil * (0.8 + smudge * 0.4), smoothstep(1.02, 1.32, smudge + uGrime * low * 0.8) * (region == 7 ? 0.25 : 0.5));
         }
         diffuseColor.rgb = tone;
-        float occlusion = mix(min(vAux.y, 1.0), 1.0, wet);`)
+        float occlusion = mix(region == 4 ? mix(0.78, 1.0, min(vAux.y, 1.0)) : min(vAux.y, 1.0), 1.0, wet);`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(uRough[region], region == 0 ? 0.26 : 0.6, damp);
         roughnessFactor = mix(mix(roughnessFactor, 0.72, crop), 0.34, wet);
         if (region == 1) roughnessFactor += (strand - 0.5) * 0.3;`)
