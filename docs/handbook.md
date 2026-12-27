@@ -329,4 +329,4 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **What:** in a match the camera is low, behind the play and to one side, and looks at the rival goal, in attack and in defence. Goal, stands and sky are always in the picture. It rises only when a mate far behind has to fit.
 - **Also:** anybody cut by the lower edge who is not an option fades away.
 - **Why:** Guido, 27/12: "quería un cambio total de gráficos y parece solo un ajuste menor". From above, players were 35 px tall and no work on them could be seen.
-- **Check:** `qa/watch.mjs` on `match_1`, `match_3` and `match_4`, plus `touch-qa`.
+- **Check:** `node qa/gfx-qa.mjs framing` (every option of 720 random choices is in the picture), `qa/watch.mjs` on `match_1`, `match_3` and `match_4`, plus `touch-qa`.

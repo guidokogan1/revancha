@@ -613,3 +613,10 @@ Guido: "Segui trabajando toda esta jugabilidad, de todos los modos, del partido,
 - **Camera** (R45): from above to behind the play.
 - **Light:** the sun comes from the side and ahead, so shadows are long and fall toward the camera. The grass lost its carpet noise and its neon green.
 - **Barrio:** a stand behind the goal.
+- **Framing:** the choice camera is solved exactly, with one formula per screen edge. The old one searched in 24 steps and, with a mate behind it, ran up to 4,350 m away: an empty screen when it was time to decide (8 of 90 random choices). Now 0 of 720 on three screen sizes.
+- **Teeth:** they had no bone weights and collapsed to one point, so nobody ever showed them. Fixed; laughs and shouts have teeth.
+- **Hair:** spiky hair is out, quiff and afro are in.
+- **Passes into space:** the runner no longer brakes before the ball (157 of 160 met on the run).
+- **Attacks:** three steps instead of four. Long shooters shoot from far.
+- **Crowd:** front rows fill first, far rows match the size of near ones, nine sectors instead of more draw calls.
+- **Grass:** no dry yellow stains in the big stadiums.
