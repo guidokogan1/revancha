@@ -589,11 +589,12 @@ Guido: "Segui trabajando toda esta jugabilidad, de todos los modos, del partido,
 
 - **How:** `qa/watch.mjs` records robots with human hands in 37 scenes (matches, six challenges, practice, phone and desktop). Eight reviewers with no context look at the frames, and what they find is fixed and recorded again (handbook R38).
 - **Picture** (R40): depth of field, warm key light with a coloured rim, moving clouds, floodlights, fans with faces, hair and shirts that arrive late, a wind-up before the shot and before the header, a body that squashes when it lands.
-- **Shot** (R19): you can aim from 62 m of the pitch on. The bend never leaves the screen. The shooter leaves the picture in one clean cut when he would cover the ball, instead of fading.
+- **Shot** (R19): you can aim from 62 m of the pitch on. The bend never leaves the screen. The shooter finishes the kick and steps out of the picture when he would cover the ball, instead of fading.
 - **Save** (R20): at least 1.2 s to bring the gloves. About one rival goal in twenty came from under the bar with no save to make; now none in 62.
 - **Pass** (R27, R31): three colours for three risks. A pass called clean arrives.
 - **Words** (R41): the text matches what happened.
+- **Goal** (R42): air between glove and ball, arms that give up, and a cut to the scorer in practice.
 - **Match** (R22): fewer and calmer choices, 12 to 28.
 - **Menus:** fewer words on the market, meters in ink, empty places drawn as icons.
-- **Checks changed with the mechanics:** a ball caught by a hand no longer counts as a jump on screen, and a header counts when you draw it, because the player nods before the ball leaves.
+- **Checks changed with the mechanics:** a ball caught by a hand no longer counts as a jump on screen, and a header counts when you draw it, because the player nods before the ball leaves. `human-qa` measures the shooter where he is drawn, not where the simulation has him.
 - **Not known yet:** how it feels under a real finger, and the frame rate of a real phone.

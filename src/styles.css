@@ -536,6 +536,7 @@ body:has(#end.on) :is(#hud,#pauseBtn,#tac){visibility:hidden}
 @keyframes turn{0%{opacity:0;transform:translateY(40px) scale(.55) rotateY(-540deg)}60%{opacity:1}100%{transform:none}}
 
 @media(hover:hover) and (pointer:fine){
+.training .tell.up{font-size:var(--t-m);min-height:48px;padding:10px 24px}
 .b1:hover:not(:disabled){--face:var(--go-hi)}
 .b2:hover:not(:disabled){--face:var(--paper)}
 .rb:hover .disc,button.disc:hover{--face:var(--ink2)}

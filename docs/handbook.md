@@ -301,7 +301,13 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Check:** `gfx-qa` (no broken pixels in the six stadiums), `rate-qa` (the same at 30, 60 and 120 fps), `motion-qa`, and the jury of R38 with an art director. A change that costs more than 15% per frame on the phone size needs a reason.
 
 **R41. The words say what just happened, and only that.**
-- **What:** a lost ball names who took it, a ball over the line says "Saque de arco", the post says "Al palo", and a save says "¡La sacó!" or that the keeper has it. A headline goes when a new play starts. Whoever wins the ball back keeps it for at least 3 s, so "¡Recuperada!" is true. The final whistle waits until the last shot is settled and read.
+- **What:** a lost ball names who took it, a ball over the line says "Saque de arco", the post says "Al palo", and a save says "¡La sacó!" or that the keeper has it. A headline goes when a new play starts. Whoever wins the ball back keeps it for at least 6 s of match time, so "¡Recuperada!" is true. A headline also goes when the ball changes hands. The final whistle waits until the last shot is settled and read.
 - **Why:** the jury saw "La agarró su arquero" with the keeper at the other end of the pitch, "¡Recuperada!" while the rival left with the ball, and "Atajada" for a shot that hit the post. Guido, 26/12: "cosas que se sientan realmente raras y obviamente las arregles despues".
 - **Status:** the request is Guido's; the words and times are a proposal.
 - **Check:** `play-qa`, `drill-qa`, and the jury of R38.
+
+**R42. A goal looks like a goal, and a pass is met on the run.**
+- **What:** on a goal the gloves stay at least 1.35 m short and the arms give up just before the ball crosses, so there is air between them on screen. The shooter finishes the kick and steps out of the picture instead of fading. In practice the picture then cuts to the scorer. The receiver waits and then runs, so he gets to the end of the line at the same time as the ball. A held ball cannot be taken from a keeper.
+- **Why:** seven of eight reviewers read some goals as saves, saw passes called clean cut at once, and saw receivers stop short of their mark.
+- **Status:** a proposal from the jury of R38; Guido asked that hitting the ball always feels good ("Fíjate que siempre se sienta bien pegarle").
+- **Check:** `play-qa` (met on the run above 5 m/s), `human-qa` (ball covered under 4% of frames, measured where the body is drawn), and the jury.
