@@ -94,7 +94,7 @@ function stretch(out, move, held) {
     Object.entries(flat).forEach(([name, value]) => { out[name] = lerp(out[name], value, kept); });
   }
   const slap = ok ? 0 : Math.sin(clamp((t - landed - 0.2) / 0.3, 0, 1) * Math.PI);
-  return { k, down: Math.max(down, smooth(0.4, 0.9, go) * (1 - smooth(0.8, 1.7, tall))) * (1 - k), open: smooth(0.16, 0.86, u), gather: held ? smooth(at + 0.04, landed + 0.12, t) : 0, loose: held ? 0 : ok ? smooth(at + 0.03, landed, t) : smooth(at - 0.09, at + 0.1, t), slap, ready: smooth(0.35, 1, k) };
+  return { k, down: Math.max(down, smooth(0.4, 0.9, go) * (1 - smooth(0.8, 1.7, tall))) * (1 - k), open: smooth(0.16, 0.86, u), gather: held ? smooth(at + 0.04, landed + 0.12, t) : 0, loose: held ? 0 : ok ? smooth(at + 0.14, landed + 0.16, t) : smooth(at - 0.09, at + 0.1, t), slap, ready: smooth(0.35, 1, k) };
 }
 
 function near(out, move, held) {
@@ -114,7 +114,7 @@ function near(out, move, held) {
     stand(out, [0.46, 0, 0.06], [0.46, 0, -0.06], side);
     legs(out, { legLx: -1.25, legLz: 0.1, shinLx: 1.6, footLx: 0.5, legRx: 0.1, legRz: -0.05, shinRx: 0.3, footRx: 0.95 }, side, smooth(0.02, 0.5, rise));
   }
-  return { k, open: smooth(0.05, 0.85, u), gather: held ? smooth(at + 0.05, at + 0.3, t) : 0, loose: held ? 0 : smooth(at + 0.05, at + 0.3, t), slap: 0, ready: held ? 0 : smooth(0, 1, k) };
+  return { k, open: smooth(0.05, 0.85, u), gather: held ? smooth(at + 0.05, at + 0.3, t) : 0, loose: held ? 0 : smooth(at + 0.2, at + 0.5, t), slap: 0, ready: held ? 0 : smooth(0, 1, k) };
 }
 
 export function saving(out, move, held) {
@@ -122,7 +122,7 @@ export function saving(out, move, held) {
   const inside = (spot) => from.set(...spot).applyMatrix4(back).toArray(), chest = [0, 0.95, 0], target = inside(hit), aim = way.set(...mix(target, chest, 1)).sub(from.set(...target)).normalize().toArray();
   const past = save.at > 0 ? smooth(save.at, save.at + 0.14, t) * (save.ok && !held ? 0.3 : 0) : 0;
   [1, -1].forEach((s) => {
-    const wide = Math.abs(target[1] - 1.02) > Math.abs(target[2]) ? [s * (0.24 + 0.2 * smooth(1.9, 2.5, target[1])), 0, -0.1] : [s * 0.27, 0, 0], grip = target.map((v, i) => v + aim[i] * (!save.ok ? -0.85 : BALL - 0.1) + wide[i]);
+    const wide = Math.abs(target[1] - 1.02) > Math.abs(target[2]) ? [s * (0.24 + 0.2 * smooth(1.9, 2.5, target[1])), 0, -0.1] : [s * 0.27, 0, 0], grip = target.map((v, i) => v + aim[i] * (!save.ok ? 0.15 : BALL - 0.1) + wide[i]);
     grip[0] += side * past * 0.4;
     grip[1] += past * 0.5;
     let hand = mix(inside([s * READY[0], READY[1] + out.hipY + 0.28, READY[2] + out.hipZ]), grip, act.open);

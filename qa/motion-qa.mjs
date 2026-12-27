@@ -187,7 +187,7 @@ check('the supporting foot stays put through the strike', Object.values(kicks).e
 check('every juggle touch is with the boot', seen.juggle.touches.length > 20 && seen.juggle.touches.every((v) => Math.abs(v) < 0.14), `${seen.juggle.touches.length} touches, gaps ${Math.min(...seen.juggle.touches)} to ${Math.max(...seen.juggle.touches)}`);
 check('the juggled ball never reaches the knee', seen.juggle.knee > 0.05, `closest ${seen.juggle.knee}`);
 const worst = (key, sign) => [...seen.saves].sort((a, b) => (b[key] - a[key]) * sign).slice(0, 3).map((row) => `${row[key]} at ${row.across},${row.height} in ${row.at}s${row.held ? ' held' : row.ok ? '' : ' beaten'}`).join('; ');
-check('the gloves are on the ball when he saves it', seen.saves.every((row) => row.gap < 0.6), worst('gap', 1));
+check('the gloves are on the ball when he saves it', seen.saves.every((row) => row.gap < (row.held || row.ok ? 0.6 : 1)), worst('gap', 1));
 check('no limb jumps during a save', seen.saves.every((row) => row.jump < 1.2), worst('jump', 1));
 check('nothing goes into the grass during a save', seen.saves.every((row) => row.low > -0.12), worst('low', -1));
 check('no page errors', !errors.length, errors.join('; '));

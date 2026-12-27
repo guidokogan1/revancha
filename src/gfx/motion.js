@@ -312,9 +312,10 @@ function cheering(out, state) {
   if (style == 4) {
     const { load, burst, twist } = pumping(now, seed);
     Object.assign(out, { hipY: -0.94 - load * 0.05, hipsx: -0.1 + load * 0.12, spinex: -0.3 + load * 0.5 - burst * 0.12, spiney: twist * 0.14, headx: -0.35 + load * 0.45 - burst * 0.1, headz: twist * 0.08, armLx: -0.7 - burst * 0.9, armLz: 0.75 + burst * 0.45, foreLx: -2 + burst * 1.2, armRx: -0.7 - burst * 0.9, armRz: -0.75 - burst * 0.45, foreRx: -2 + burst * 1.2, legLx: -0.25, legLz: 0.14, shinLx: 1.85, footLx: 1.1, legRx: -0.25, legRz: -0.14, shinRx: 1.85, footRx: 1.1 });
+    Object.assign(out, { hipsy: 0.7, heady: -0.5 - twist * 0.1, spinex: out.spinex - 0.12, hipsz: 0.06 });
     return;
   }
-  if (style == 3) {
+  if (style > 1) {
     const { load, burst, twist } = pumping(now, seed), left = Math.max(twist, 0) * burst, right = Math.max(-twist, 0) * burst;
     Object.assign(out, { hipY: -0.12 - load * 0.3 + burst * 0.05, hipX: -twist * 0.08, hipsy: twist * 0.12, spinex: load * 0.3 - burst * 0.2, spiney: twist * 0.24, spinez: -twist * 0.1, headx: load * 0.25 - burst * 0.28, headz: twist * 0.1, armLx: -0.5 - left * 2.2, armLz: 0.62 - left * 0.25, foreLx: -1.95 + left * 1.6, armRx: -0.5 - right * 2.2, armRz: -0.62 + right * 0.25, foreRx: -1.95 + right * 1.6 });
     solveLeg(out, 1, [0.42, LEG.ankle, 0.12], 0, 0.3);
