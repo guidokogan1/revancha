@@ -96,7 +96,6 @@ body[data-view=menu] main{inset:var(--top) var(--rgt) var(--bot) var(--lft)}
 .acts>.rb{flex:0 1 auto}
 .acts>:is(.b1,.b2){flex:1 1 40%}
 .acts>.b1{align-self:center}
-.acts:has(.b3){align-items:center}
 .seg{display:flex;gap:2px;padding:3px;border-radius:var(--pill);background:var(--paper3)}
 .seg button{flex:1 1 0;min-height:44px;min-width:44px;padding:0 6px;border-radius:var(--pill);font:800 var(--t-s)/1.1 var(--tx);font-stretch:88%;color:var(--ink);white-space:nowrap;transition:background-color .15s,color .15s}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--white)}
@@ -260,7 +259,7 @@ body[data-view=menu] .tiles{visibility:hidden}
 .thumb small{display:flex;align-items:center;gap:4px;font-size:var(--t-xs);color:var(--soft);font-weight:600}
 .thumb[aria-pressed=true]{box-shadow:0 0 0 3px var(--go)}
 .lib .panel{flex:0 1 auto;min-height:0;max-height:54%}
-.lib .crowd,#fxH,#fx,#sFoot{display:none}
+#fxH,#fx,#sFoot{display:none}
 .lib .scrolls{display:grid;gap:var(--sp1);align-content:start}
 .lib .scrolls h3{margin-top:var(--sp2)}
 .lib .panel .row{border-color:var(--line)}
@@ -315,6 +314,9 @@ body.sqdrag,body.sqdrag *{cursor:grabbing!important;user-select:none;-webkit-use
 .seats{display:flex;gap:var(--sp2)}
 .seats i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--paper2);color:var(--mute)}
 .seats svg{width:20px;height:20px}
+.sqbench .scrolls:has(.bempty){grid-template-columns:1fr auto}
+.sqbench .scrolls:has(.bempty)>:not(#tBench,.scout){grid-column:1/-1}
+.sqbench .scrolls:has(.bempty)>.scout{align-self:end;justify-items:end}
 .scout,.bempty{display:grid;gap:var(--sp2);padding-bottom:5px}
 
 .market{gap:var(--sp2)}
@@ -477,7 +479,7 @@ body:has(#end.on) :is(#hud,#pauseBtn,#tac){visibility:hidden}
 .flash{position:absolute;z-index:3;left:0;right:0;pointer-events:none;display:none;text-align:center}
 .note2{top:calc(62px + var(--st));font:italic 900 var(--t-l)/1.1 var(--tx);font-stretch:80%;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
 .sub2{display:none;position:absolute}
-.goal{bottom:7%;isolation:isolate;align-items:flex-end;justify-content:center;gap:var(--sp4);height:clamp(76px,17cqh,132px);color:var(--club-ink);text-align:left;transform-origin:0 50%;animation:band .4s var(--ease)}
+.goal{bottom:7%;isolation:isolate;align-items:flex-end;justify-content:center;gap:var(--sp4);height:clamp(92px,20cqh,152px);color:var(--club-ink);text-align:left;transform-origin:0 50%;animation:band .4s var(--ease)}
 .goal.theirs{color:var(--white)}
 .goal.theirs::before{background:var(--ink)}
 .goal::before{content:"";position:absolute;inset:0 -5%;z-index:-1;background:var(--club);border-block:8px solid var(--ink);transform:rotate(-2.2deg)}
@@ -542,7 +544,8 @@ body:has(#end.on) :is(#hud,#pauseBtn,#tac){visibility:hidden}
 .tiles a:not([aria-current]):not(.mid):hover .disc{--face:var(--ink3)}
 .tiles a:hover b{opacity:1;transform:none}
 .tiles a:not([aria-current]):not(.mid):hover .disc{transform:translateY(-8px)}
-.mk tr:hover,.bchip:hover,.mh:hover{background:var(--paper2)}
+.mk tr:not(.on):hover{background:color-mix(in srgb,var(--paper2) 45%,var(--paper))}
+.bchip:hover,.mh:hover{background:var(--paper2)}
 .bchip.sel:hover{background:var(--go)}
 .joy,.btns{display:none}
 }
@@ -576,6 +579,7 @@ header{padding-left:var(--sp5);padding-right:var(--sp5)}
 .tiles{left:50%;right:auto;transform:translateX(-50%);width:min(560px,100%);bottom:calc(16px + var(--bot))}
 .tiles .disc{--d:50px}
 .tiles .mid .disc{--d:66px}
+.tiles .mid[aria-current] .disc{transform:translateY(-22px)}
 .menu{justify-content:center;gap:clamp(20px,5vh,48px);padding:var(--sp5) clamp(24px,6vw,96px)}
 .title{text-align:left}
 .mlist2{width:min(470px,50vw)}
@@ -601,7 +605,7 @@ header{padding-left:var(--sp5);padding-right:var(--sp5)}
 .ltab td{padding:8px 5px}
 .lib{flex-direction:row-reverse;justify-content:space-between;align-items:flex-end}
 .lib .panel{width:min(400px,40%);max-height:100%}
-.lib .crowd,#fxH{display:grid}
+#fxH{display:grid}
 #fx{display:revert}
 #sFoot{display:block}
 .strip{flex:0 1 auto;margin:0;padding:4px 4px 6px;flex-wrap:wrap;overflow:visible;width:min(470px,42%)}

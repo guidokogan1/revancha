@@ -185,12 +185,13 @@ class Engine {
       const hero = match.hero || match.ps.find((p) => p === match.ball.lock) || match.ps.find((p) => p.t === match.celeTeam && !p.gk);
       goal = { x: lerp(hero ? hero.x : match.ball.x, side > 0 ? 96 : 4, 0.35), z: lerp(hero ? hero.y : 32, 32, 0.3), y: 3.4, dist: 54, tilt: 0.24, yaw: -side * turn };
     } else {
-      const dist = this.height / (2 * Math.tan((FOV * Math.PI) / 360) * plan.s);
+      const wanted = this.height / (2 * Math.tan((FOV * Math.PI) / 360) * plan.s), chain = near && match.mode == 'atk' && !match.ball.shot && this.chosen, dist = chain ? Math.max(wanted, this.chosen * 0.88) : wanted;
       const tilt = match.still ? 0.7 : near ? 0.5 : 0.62;
       goal = { x: plan.x, z: plan.y - 3, y: 1, dist, tilt, yaw: near && match.mode == 'atk' ? -0.13 : near ? 0.1 : 0 };
     }
     if (match.still && !match.demo && match.ctrl) {
       const { x, z, ...rest } = this.frameChoice(match, goal);
+      this.chosen = rest.dist;
       goal = { ...rest, x: x + match.peek.x, z: z + match.peek.y };
     }
     if (match.cut) { match.cut = false; this.fresh = true; this.reset = !!match.drill && !match.drill.done && !match.ball.shot; this.confetti.uniforms.age.value = 99; }
@@ -224,11 +225,11 @@ class Engine {
   sightline(pov) {
     if (pov.k == 'hold') return { eye: new T.Vector3(pov.x + 15, 4.2, pov.y + (pov.y > 32 ? -4.5 : 4.5)), at: new T.Vector3(pov.x, 2.9, pov.y), fov: this.width > this.height ? 34 : 46, far: 15, x: pov.x };
     const save = pov.k == 'save', far = Math.hypot(W - pov.x, 32 - pov.y), seen = [G0, G1].flatMap((side) => [save ? 2 : 0, BAR].map((height) => new T.Vector3(save ? 0 : W, height, side)));
-    const lens = new T.PerspectiveCamera(40, this.width / this.height, 0.5, 900), eye = new T.Vector3(-9.5, 5, 32), at = new T.Vector3(4, 2.9, lerp(32, pov.y, 0.08));
+    const lens = new T.PerspectiveCamera(40, this.width / this.height, 0.5, 900), eye = new T.Vector3(-9.5, 5.2, 34.4), at = new T.Vector3(4, 2.9, lerp(32, pov.y, 0.08));
     if (save) seen.push(new T.Vector3(pov.x, 0, pov.y), new T.Vector3(pov.x, 5, pov.y));
     else {
       const ahead = new T.Vector3(W - pov.x, 0, 32 - pov.y).normalize(), ball = pov.head ? new T.Vector3(...pov.head) : new T.Vector3(pov.x, 0, pov.y).addScaledVector(ahead, 1), back = pov.head ? 12.5 : 11 + far * 0.55, height = pov.head ? pov.head[1] + 4.6 : 3.2 + far * 0.03;
-      eye.copy(ball).addScaledVector(ahead, -back).addScaledVector(new T.Vector3(-ahead.z, 0, ahead.x), pov.head ? -3.6 : 1.2 + back * 0.12).setY(height);
+      eye.copy(ball).addScaledVector(ahead, -back).addScaledVector(new T.Vector3(-ahead.z, 0, ahead.x), pov.head ? -4.6 : 1.2 + back * 0.12).setY(height);
       eye.z = clamp(eye.z, 1.6, 62.4);
       const low = Math.min(Math.atan2(ball.y - height, back), Math.atan2(-height, far + back)), high = Math.atan2(BAR - height, far + back);
       const toward = new T.Vector3(lerp(ball.x, W, 0.66) - eye.x, 0, lerp(ball.z, 32, 0.66) - eye.z).normalize();
@@ -258,7 +259,7 @@ class Engine {
 
   covers(person, match) {
     const { ball } = match, { owner } = ball;
-    if (this.spot && this.spot.k == 'save' && this.near > 0.5 && !person.gk && !person.ref && person !== owner) {
+    if (this.spot && this.spot.k == 'save' && this.near > 0.5 && !person.gk && !person.ref && person !== owner && person !== match.ctrl) {
       const { x, z } = this.camera.position, dx = ball.x - x, dz = ball.y - z, far = dx * dx + dz * dz || 1, u = ((person.x - x) * dx + (person.y - z) * dz) / far;
       return u > 0 && u < 1 && Math.hypot(person.x - x - dx * u, person.y - z - dz * u) < 2.4;
     }
@@ -290,7 +291,8 @@ class Engine {
   }
 
   hides(person, match) {
-    const { spot } = this, { hero } = match, party = match.cele > 0 && !match.demo && !!hero && !!match.scene && match.party > 0.95;
+    const { spot } = this, { hero } = match, party = match.cele > 0 && !match.demo && !!hero && !!match.scene && match.party > 0.95 && this.near < 0.5;
+    if (person === match.ctrl && (match.ball.owner === person || match.deciding) && !match.aim && !(match.cele > 0)) return false;
     if (party && !person.gk && person !== hero && Math.hypot(person.x - this.camera.position.x, person.y - this.camera.position.z) < 13) return true;
     if (party && !person.ref && person.t !== match.celeTeam && (Math.hypot(person.x - hero.x, person.y - hero.y) < 8 || this.behindHero(person, hero))) return true;
     if (party && person !== hero) {
@@ -371,8 +373,10 @@ class Engine {
       const close = this.spot && this.spot.k == 'aim', facing = this.spot && this.spot.k == 'save' && match.eye && match.eye.k == 'save';
       if (close && this.spot.of === person && ball.strike && !ball.owner && !match.aim && !this.spot.shot) { this.spot.shot = true; this.spot.kicked = now; }
       const inTheWay = person.gk ? person.t === 0 && facing : this.covers(person, match), gone = !person.gk && match.cele <= 0 && close && this.spot.of === person && this.spot.shot && !match.aim && this.near > 0.5 && (this.spot.gone = this.spot.gone || now - this.spot.kicked > 0.012 && this.shadesBall(actor));
-      actor.fade(gone ? 0 : inTheWay ? (person.gk && (!match.parry || person.act && person.act.k == 'dive') ? 1 : person.gk && match.parry.pick ? 0.6 : 0.26) : 1, calm || gone || this.snap || match.cele > 0 || close && this.spot.of === person ? 1 : clock * (inTheWay ? 30 : 9));
+      actor.fade(gone && person.away > 0.99 ? 0 : inTheWay ? (person.gk && (!match.parry || person.act && person.act.k == 'dive' && person.act.t > person.act.at - 0.03) ? 1 : person.gk && match.parry.pick ? 0.6 : 0.26) : 1, calm || gone || this.snap || match.cele > 0 || close && this.spot.of === person ? 1 : clock * (inTheWay ? 30 : 9));
       actor.group.position.set(person.x, 0, person.y);
+      person.away = gone ? Math.min(1, (person.away || 0) + clock / 0.13) : 0;
+      if (gone) this.stepAside(actor, person.away);
       if (close && this.spot.head && this.spot.of === person) this.behind(actor, person, match);
       const { act } = person, aiming = frozen && person === match.ctrl && !!match.aim, poised = frozen && !!match.aim && !!person.gk && person.t !== match.ctrl.t;
       if (frozen && !aiming && !poised && !this.reset && actor.posed) { actor.posed = true; return; }
@@ -397,6 +401,12 @@ class Engine {
     });
     this.reset = false;
     this.roll(match, dt, clock);
+  }
+
+  stepAside(actor, k) {
+    const { position } = actor.group, dx = position.x - this.camera.position.x, dz = position.z - this.camera.position.z, far = Math.hypot(dx, dz) || 1, aim = this.spot.at.clone().sub(this.camera.position), side = Math.sign(aim.x * dz - aim.z * dx) || -1, push = side * k * (1.6 - k * 0.6) * far * 0.55;
+    position.x -= (aim.z / Math.hypot(aim.x, aim.z)) * push;
+    position.z += (aim.x / Math.hypot(aim.x, aim.z)) * push;
   }
 
   behind(actor, person, match) {
@@ -480,7 +490,7 @@ class Engine {
     const diver = !!this.spot && this.spot.k == 'save' && !owner && match.ps.some((p) => p.gk && !p.t && p.act && p.act.k == 'dive');
     if (diver !== !!this.ball.onTop) {
       this.ball.onTop = diver;
-      this.ball.traverse((part) => { if (part.isMesh) { part.material.depthTest = !diver; part.renderOrder = diver ? 5 : 0; } });
+      this.ball.traverse((part) => { if (part.isMesh) { part.material.depthTest = !diver; part.material.transparent = diver; part.renderOrder = diver ? 5 : 0; } });
     }
     this.seat = this.seat || new T.Vector3(ball.x, height, ball.y);
     const holder = owner && this.actors.get(owner), mode = !owner ? 'free' : keeper ? 'keeper' : owner.set == 'throw' ? 'throw' : 'feet', seat = new T.Vector3(ball.x, height, ball.y);
@@ -602,7 +612,7 @@ class Engine {
 
   choices(match, now) {
     const { marks } = this, player = match.ctrl;
-    marks.begin(match.dim > 0.2);
+    marks.begin(match.dim > 0.2 || !!match.guard);
     const mate = match.team ? match.team(0) : [];
     if (match.deciding && player) {
       if (!match.aim) marks.ring(player.x, player.y, 1.7, GOLD, 0.24);

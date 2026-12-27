@@ -366,7 +366,7 @@ export class Player {
     this.shell.bind(skeleton, new T.Matrix4());
     this.shell.material.transparent = true;
     this.shell.material.colorWrite = false;
-    this.shell.renderOrder = -1;
+    this.shell.renderOrder = 1;
     this.shell.frustumCulled = this.shell.visible = false;
     this.shell.onBeforeRender = this.body.onBeforeRender;
     this.tilt.add(this.shell);
@@ -608,7 +608,7 @@ export class Player {
     return this.bones.head.getWorldPosition(new T.Vector3());
   }
 
-  fade(to, by) { const { material } = this.body; material.opacity += (to - material.opacity) * Math.min(1, by); this.body.visible = material.opacity > 0.03; this.shell.visible = this.body.visible && material.opacity < 0.97; }
+  fade(to, by) { const { material } = this.body; material.opacity += (to - material.opacity) * Math.min(1, by); this.body.visible = material.opacity > 0.03; this.shell.visible = this.body.visible && material.opacity < 0.97; this.body.renderOrder = this.shell.visible ? 2 : 0; }
 
   remove() {
     this.group.removeFromParent();
