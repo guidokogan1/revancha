@@ -389,6 +389,7 @@ body:has(#onb.on) :is(header,main,.tiles){visibility:hidden}
 .medals .rb{gap:7px}
 .marks .row{justify-content:flex-start;gap:var(--sp3)}
 .marks .stars{min-width:4em}
+.won .stars,.bigstars{color:var(--gold-on-ink);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
 .medals .won .disc{--face:var(--go);--side:var(--go-edge)}
 .steps{display:grid;gap:var(--sp3);font-weight:700}
 .steps li{display:flex;align-items:center;gap:var(--sp3)}

@@ -18,14 +18,20 @@ const ARROW_FRAGMENT = `varying vec2 vAt; uniform vec3 tint; uniform float len, 
     #include <colorspace_fragment>
   }`;
 
+const framed = (wide, tall, band) => {
+  const shape = new T.Shape(), out = wide / 2 + band * 0.6, inside = wide / 2 - band * 0.4;
+  [[-out, 0], [-out, tall + band * 0.6], [out, tall + band * 0.6], [out, 0], [inside, 0], [inside, tall - band * 0.4], [-inside, tall - band * 0.4], [-inside, 0]].forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
+  return new T.ShapeGeometry(shape);
+};
+
 export class Marks {
   constructor() {
     this.scene = new T.Scene();
     this.pools = { ring: [], arrow: [] };
     this.used = {};
-    this.mouth = new T.Mesh(new T.PlaneGeometry(G1 - G0, BAR), new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, side: T.DoubleSide, depthWrite: false }));
+    this.mouth = new T.Mesh(framed(G1 - G0, BAR, 0.8), new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, side: T.DoubleSide, depthWrite: false }));
     this.mouth.rotation.y = Math.PI / 2;
-    this.mouth.position.set(W, BAR / 2, H / 2);
+    this.mouth.position.set(W - 0.35, 0, H / 2);
     this.scene.add(this.mouth);
   }
 
@@ -86,8 +92,8 @@ export class Marks {
 
   goal(alpha) {
     this.mouth.visible = true;
-    this.mouth.material.opacity = alpha;
-    this.mouth.material.depthTest = !this.over;
+    this.mouth.material.opacity = Math.min(1, 0.45 + alpha);
+    this.mouth.material.depthTest = false;
   }
 
   end() {

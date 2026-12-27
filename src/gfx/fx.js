@@ -3,7 +3,7 @@ import { seeded, calm } from './core.js';
 
 export class Confetti {
   constructor(count) {
-    const quad = new T.PlaneGeometry(0.62, 0.34), geometry = new T.InstancedBufferGeometry(), random = seeded(91);
+    const quad = new T.PlaneGeometry(0.4, 0.2), geometry = new T.InstancedBufferGeometry(), random = seeded(91);
     geometry.index = quad.index;
     geometry.setAttribute('position', quad.attributes.position);
     const seed = new Float32Array(count * 4), tint = new Float32Array(count);
@@ -24,7 +24,7 @@ export class Confetti {
           vec3 p = position; p.yz = mat2(cos(a), -sin(a), sin(a), cos(a)) * p.yz; p.xz = mat2(cos(b), -sin(b), sin(b), cos(b)) * p.xz;
           float show = step(0.001, t) * (1.0 - smoothstep(7.0, 9.0, age));
           vTint = aTint; vShade = 0.78 + 0.22 * abs(sin(a));
-          show *= smoothstep(6.0, 14.0, distance(cameraPosition, at));
+          show *= smoothstep(12.0, 22.0, distance(cameraPosition, at)) * (0.55 + aSeed.x * 0.75);
           vec3 toFace = keep - cameraPosition, face = normalize(toFace); float ahead = dot(at - cameraPosition, face); if (keep.x > -50.0 && ahead < length(toFace)) show *= smoothstep(1.6, 2.8, distance(at - cameraPosition, face * ahead) * length(toFace) / max(ahead, 1.0));
           gl_Position = projectionMatrix * modelViewMatrix * vec4(at + p * show, 1.0);
         }`,
@@ -173,7 +173,7 @@ export class Trail {
     this.mesh = new T.Mesh(geometry, new T.ShaderMaterial({
       transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: this.uniforms,
       vertexShader: 'attribute float fade; varying float vFade; void main(){ vFade = fade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 tint; uniform float alpha; varying float vFade; void main(){ gl_FragColor = vec4(mix(tint, vec3(1.0), step(0.7, vFade)), alpha * step(0.06, vFade) * (0.25 + vFade * 0.6));
+      fragmentShader: `uniform vec3 tint; uniform float alpha; varying float vFade; void main(){ gl_FragColor = vec4(mix(tint, vec3(1.0), smoothstep(0.35, 0.95, vFade)), alpha * vFade * vFade * 0.62);
         #include <colorspace_fragment>
         }`,
     }));
@@ -197,7 +197,7 @@ export class Trail {
     for (let i = 0; i < TAIL; i++) {
       const here = this.points[Math.min(i, this.points.length - 1)], next = this.points[Math.min(i + 1, this.points.length - 1)], before = this.points[Math.max(0, Math.min(i, this.points.length - 1) - 1)];
       this.along.subVectors(before, next);
-      this.side.subVectors(camera.position, here).cross(this.along).normalize().multiplyScalar(0.52 * (1 - i / TAIL));
+      this.side.subVectors(camera.position, here).cross(this.along).normalize().multiplyScalar(0.34 * (1 - i / TAIL));
       array.set([here.x + this.side.x, here.y + this.side.y, here.z + this.side.z, here.x - this.side.x, here.y - this.side.y, here.z - this.side.z], i * 6);
     }
     this.mesh.geometry.attributes.position.needsUpdate = true;

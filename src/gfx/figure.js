@@ -139,6 +139,30 @@ export function bodyGeometry(look, keeper, fine) {
   return geometry;
 }
 
+export function glove(body, side) {
+  const { position, normal, aux } = body.attributes, [from, many] = body.userData.parts.full, places = [], facing = [], seen = new Map(), index = [], ways = [new T.Vector3(side * 0.76, -0.65, 0), new T.Vector3(side * -0.65, -0.76, 0)].map((way) => way.normalize()), spot = new T.Vector3(), middle = new T.Vector3(side * 1.33, 2.15, 0.05);
+  const put = (out) => out.push(spot.dot(ways[1]), spot.dot(ways[0]), spot.z);
+  const add = (i) => {
+    if (!seen.has(i)) {
+      seen.set(i, places.length / 3);
+      spot.fromBufferAttribute(position, i).sub(middle);
+      put(places);
+      spot.fromBufferAttribute(normal, i);
+      put(facing);
+    }
+    return seen.get(i);
+  };
+  for (let i = from; i < from + many; i += 3) {
+    const corners = [0, 1, 2].map((k) => body.index.getX(i + k));
+    if (corners.every((c) => aux.array[c * 4] == REGION.glove && position.getX(c) * side > 0)) { const [a, b, c] = corners.map(add); index.push(...(side > 0 ? [a, b, c] : [a, b, c])); }
+  }
+  const out = new T.BufferGeometry();
+  out.setAttribute('position', new T.Float32BufferAttribute(places, 3));
+  out.setAttribute('normal', new T.Float32BufferAttribute(facing, 3));
+  out.setIndex(index);
+  return out;
+}
+
 export const STAND = { torso: 0, bag: 4, shoe: 5, face: 10, skin: 11, hair: 12, sock: 13, eye: 14, mouth: 15 };
 const WORN = { [REGION.hair]: STAND.hair, [REGION.lash]: STAND.hair, [REGION.shirt]: STAND.torso, [REGION.trim]: STAND.torso, [REGION.shorts]: STAND.bag, [REGION.hem]: STAND.bag, [REGION.socks]: STAND.sock, [REGION.boots]: STAND.shoe, [REGION.sole]: STAND.shoe, [REGION.laces]: STAND.shoe, [REGION.eye]: STAND.eye, [REGION.teeth]: STAND.mouth, [REGION.gum]: STAND.mouth };
 export function supporter(face, style, size) {
@@ -318,6 +342,7 @@ export function figureMaterial(shared) {
         else if (region != 1 && region != 11) outgoingLight += diffuseColor.rgb * pow(edge, 3.0) * 0.45 * occlusion;
         if (region == 0) { float shade = dot(outgoingLight, vec3(0.33)) / max(dot(diffuseColor.rgb, vec3(0.33)), 0.02); outgoingLight *= mix(vec3(1.02, 0.98, 0.96), vec3(1.0), smoothstep(0.25, 1.0, shade)); }
         outgoingLight += uRim * pow(edge, 4.0) * lit * (1.0 - wet) * (region == 1 ? 0.14 : 0.3);
+        outgoingLight = mix(outgoingLight, vec3(0.5, 0.54, 0.6), clamp(1.0 - opacity, 0.0, 1.0) * 0.6);
         #include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => 'figure';

@@ -306,8 +306,17 @@ function pumping(now, seed) {
   const burst = spring * (1 - ease(fall));
   return { load, burst, twist: hand * burst };
 }
+function hugging(out, { arm, now, seed }) {
+  const { load, burst, twist } = pumping(now, seed), near = arm > 0 ? 'L' : 'R', far = arm > 0 ? 'R' : 'L';
+  Object.assign(out, { hipY: -0.1 - load * 0.22, spinez: -arm * 0.14, spiney: -arm * 0.12, spinex: load * 0.18 - burst * 0.12, headx: -0.1 - burst * 0.2, heady: arm * 0.42, headz: -arm * 0.12 + twist * 0.05 });
+  Object.assign(out, { [`arm${near}x`]: 0.2, [`arm${near}y`]: 0, [`arm${near}z`]: arm * 1.5, [`fore${near}x`]: -0.35, [`fore${near}z`]: 0, [`arm${far}x`]: -1.5 - burst * 1.2, [`arm${far}z`]: -arm * 0.45, [`fore${far}x`]: -1.5 + burst * 1.1 });
+  solveLeg(out, 1, [0.32, LEG.ankle, 0.06], 0, 0.3);
+  solveLeg(out, -1, [-0.32, LEG.ankle, -0.06], 0, 0.3);
+}
+
 function cheering(out, state) {
-  const { now, seed, lead } = state, style = lead ? 3 + (Math.floor(seed) % 2) : Math.floor(seed) % 3;
+  if (state.arm) { hugging(out, state); return; }
+  const { now, seed, lead } = state, style = lead ? (state.held ? 3 : 3 + (Math.floor(seed) % 2)) : Math.floor(seed) % 3;
   const t = calm ? 0 : wrap(now / JUMP + seed * 0.37), air = clamp((t - 0.3) / 0.52, 0, 1), up = 4 * air * (1 - air), dip = t < 0.3 ? Math.sin((t / 0.3) * Math.PI) : 0;
   if (style == 4) {
     const { load, burst, twist } = pumping(now, seed);

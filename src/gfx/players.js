@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { clamp, lerp, canvasTexture, seeded, calm } from './core.js';
 import { LEG, LENGTH, Blend, compose, strideOf, strikeTime, meetBall } from './motion.js';
-import { plan, saveTime } from './keeper.js';
-import { BONES, REGION, MOODS, FACES, bind, bodyGeometry, figureMaterial } from './figure.js';
+import { plan, saveTime, solveArm } from './keeper.js';
+import { BONES, REGION, MOODS, FACES, bind, bodyGeometry, figureMaterial, glove } from './figure.js';
 
 export const HAIRS = ['quiff', 'crop', 'mullet', 'curls', 'quiff', 'crop', 'long', 'quiff', 'mullet', 'afro', 'crop', 'curls', 'buzz', 'buzz', 'afro', 'slick', 'bun', 'quiff', 'curls'];
 export const SKINS = ['#f0cdb4', '#e8bea2', '#dcab8c', '#ecc5a8', '#c99474', '#b57d5e', '#dfb193', '#96634a', '#704a38', '#533529'];
@@ -82,6 +82,7 @@ export const traitsOf = (seed) => ({ face: (seed >>> 2) % FACES, beard: [0, 1, 0
 
 const moodOf = (state, { move, speed, seed }) => {
   if (state.cheer) return [1, 1, 0, 1];
+  if (state.mood == 'joy') return [1, 0.9, 0.1, 0.9];
   if (state.mood == 'sad') return [-1.1, 0, 1, 0];
   if (move && move.k == 'dive' && move.save) return move.t < move.save.at ? [-0.1, 0.9, -0.2, 0.8] : move.won ? [0.8, 0.6, 0, 0.8] : [-1, 0.4, 1, 0.7];
   if (state.brace > 0.05 && !move) return [-0.15, 0.3 * state.brace, -0.8, 0.25 * state.brace];
@@ -136,6 +137,8 @@ export class Player {
     this.shell.bind(skeleton, new T.Matrix4());
     this.shell.material.transparent = true;
     this.shell.material.colorWrite = false;
+    Object.assign(this.shell.material, { polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 6 });
+    this.shell.receiveShadow = true;
     this.shell.renderOrder = 1;
     this.shell.frustumCulled = this.shell.visible = false;
     this.shell.onBeforeRender = this.body.onBeforeRender;
@@ -282,7 +285,7 @@ export class Player {
     this.gaze = lerp(this.gaze, state.gaze || 0, dt > 0 ? 1 - Math.exp(-dt * 7) : 1);
     const { move } = this;
     const target = compose({ ...state, now, speed: this.speed, cycle: this.cycle, local: this.local, bank: this.bank, push: this.push, gaze: this.gaze, seed: this.seed, keeper: this.keeper, move: state.cock != null ? { k: 'kick', t: 0.12 * lerp(0.2, 0.62, state.cock), w: 0.12, how: 'shot', power: lerp(0.3, 1, state.cock), left: this.seed % 5 < 1 } : move });
-    const label = state.cock != null ? 'cock' : move && !state.cheer ? move.k + (move.how || '') + move.id : state.cheer ? 'cheer' : state.stance ? `${state.stance}` : state.hold ? 'hold' : state.carry ? 'carry' : `move${state.mood || ''}${state.alert > 0.5 ? 'on' : ''}`;
+    const label = state.cock != null ? 'cock' : move && !state.cheer ? move.k + (move.how || '') + move.id : state.cheer ? `cheer${state.arm || ''}` : state.stance ? `${state.stance}` : state.hold ? 'hold' : state.carry ? 'carry' : `move${state.mood || ''}${state.alert > 0.5 ? 'on' : ''}`;
     const { tones } = this.body.material, lively = clamp(this.speed / 9, 0, 1);
     tones.uSway.value = Math.sin(this.cycle * Math.PI * 2) * lively + now * 0.02;
     tones.uLift.value.set(clamp(-this.bones.legL.rotation.x, 0, 1.3) / 1.3, clamp(-this.bones.legR.rotation.x, 0, 1.3) / 1.3);
@@ -295,6 +298,27 @@ export class Player {
       scale.y = move && move.k == 'dive' && move.grow ? move.grow[side] : lerp(scale.y, 1, 1 - Math.exp(-dt * 12));
     });
     this.wear(pose, now);
+  }
+
+  grip(seat, radius, weight) {
+    const spine = this.bones.spine, ball = spine.worldToLocal(seat.clone()), out = {}, size = radius / 1.2;
+    [1, -1].forEach((side) => {
+      const s = side > 0 ? 'L' : 'R', arm = this.bones[`arm${s}`], fore = this.bones[`fore${s}`], was = [arm.quaternion.clone(), fore.quaternion.clone()];
+      solveArm(out, side, [ball.x + side * size * 0.78, ball.y - size * 0.3, ball.z - size * 0.25], [side * 0.9, -0.55, -0.45]);
+      arm.rotation.set(out[`arm${s}x`], out[`arm${s}y`], out[`arm${s}z`]);
+      fore.rotation.set(out[`fore${s}x`], out[`fore${s}y`], out[`fore${s}z`]);
+      if (weight < 1) { arm.quaternion.slerpQuaternions(was[0], arm.quaternion.clone(), weight); fore.quaternion.slerpQuaternions(was[1], fore.quaternion.clone(), weight); }
+    });
+    this.group.updateMatrixWorld(true);
+  }
+
+  ground(step) {
+    const { move } = this, down = move && move.k == 'dive' && move.save && move.t > move.save.at + move.save.fall;
+    if (!down) { this.sunk = 0; return; }
+    this.group.updateMatrixWorld(true);
+    const at = new T.Vector3(), low = Math.min(...[['footL', 0.22], ['footR', 0.22], ['shinL', 0.2], ['shinR', 0.2], ['hips', 0.52]].map(([name, thick]) => at.setFromMatrixPosition(this.bones[name].matrixWorld).y - thick));
+    this.sunk = lerp(this.sunk || 0, clamp(low, -0.3, 1.2), step ? 1 - Math.exp(-step * 20) : 1);
+    this.tilt.position.y -= this.sunk / 1.2;
   }
 
   strike(pose, move, state) {
@@ -319,6 +343,7 @@ export class Player {
     this.then = now;
     this.high = pose.rootY;
     if (!calm) this.trail(pose, step);
+    this.ground(step);
     if (step && !calm) {
       const springy = this.move && /slide|dive|fall/.test(this.move.k) ? 0 : 0.016;
       this.bounce += ((clamp(climb, -6, 6) * springy - this.stretch) * 430 - this.bounce * 13) * step;
@@ -367,6 +392,13 @@ export class Player {
     this.body.material.tones.uMood.value = feel([1, 0.6, 0, 1], 0, 0);
     this.bones.head.rotation.z += 0.16;
     this.bones.head.rotation.x -= 0.1;
+  }
+
+  mitts() {
+    const group = new T.Group(), skin = new T.MeshStandardMaterial({ color: this.body.material.tones.uTone.value[REGION.glove], roughness: 0.72, emissive: this.body.material.tones.uTone.value[REGION.glove], emissiveIntensity: 0.16, side: T.DoubleSide });
+    group.hands = [1, -1].map((side) => { const hand = new T.Mesh(glove(this.body.geometry, side), skin); hand.side = side; hand.scale.setScalar(1.9); hand.castShadow = false; group.add(hand); return hand; });
+    group.drop = () => { group.removeFromParent(); group.hands.forEach((hand) => hand.geometry.dispose()); skin.dispose(); };
+    return group;
   }
 
   crown() {

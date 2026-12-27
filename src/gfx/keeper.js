@@ -14,7 +14,7 @@ const spineOf = (out) => {
   return body.multiply(part);
 };
 
-function solveArm(out, side, hand, pole = [-side * 0.8, 0.6, 0.3], grow = 1) {
+export function solveArm(out, side, hand, pole = [-side * 0.8, 0.6, 0.3], grow = 1) {
   const s = side > 0 ? 'L' : 'R', UPPER = LIMB.upper * grow, FORE = LIMB.fore * grow;
   way.set(hand[0] - side * 0.48, hand[1] - 1.11, hand[2]);
   const far = clamp(way.length(), 0.5, (UPPER + FORE) * 0.985);
@@ -126,7 +126,7 @@ export function saving(out, move, held) {
     grip[0] += side * past * 0.4;
     grip[1] += past * 0.5;
     let hand = mix(inside([s * READY[0], READY[1] + out.hipY + 0.28, READY[2] + out.hipZ]), grip, act.open);
-    const flop = save.kind == 'dive' ? [s * 0.8, 1.42 + (s == side ? 0.2 : 0), 0.62 + (s == side ? 0 : act.slap * 0.4)] : [s * 0.72, 0.35, 0.72];
+    const flop = save.kind == 'dive' && !save.ok && s != side ? [side * 0.42, 0.72, 0.8 + act.slap * 0.2] : save.kind == 'dive' ? [s * 0.8, 1.42 + (s == side ? 0.2 : 0), 0.62 + (s == side ? 0 : act.slap * 0.4)] : [s * 0.72, 0.35, 0.72];
     hand = mix(hand, flop, act.loose);
     hand = mix(hand, [s * HUG[0], HUG[1], HUG[2]], act.gather);
     if (!held && act.k > 0) hand = mix(hand, inside([s * READY[0], READY[1] - 0.28 + out.hipY + 0.56, READY[2]]), act.ready);
