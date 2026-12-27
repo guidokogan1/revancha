@@ -54,7 +54,7 @@ async function walk(size) {
       send('pointermove', end); if (Math.random() < 0.5) window.__fake += Math.random() * 90;
       const ink = M.press && M.press.path ? M.inkShot(M.press.path) : null; send('pointerup', end);
       const out = { ink: !!ink, goalWide: +goalWide.toFixed(2), blind, seen, bend: ink ? +ink.bend.toFixed(1) : 0, pow: ink ? +ink.pow.toFixed(2) : 0 };
-      if (!ink) return out;
+      if (!ink) return { ...out, path: M.press, aim: JSON.stringify(M.aim), at: [s0, end], ball: a, target: e };
       let hit = 0, frames = 0, hidBall = 0, hidKeeper = 0, off = 0, jump = 0, last = null, wait = 0, land = null, prior = M.ball.x;
       for (let i = 0; i < 190; i++) {
         const before = { x: M.ball.x, y: M.ball.y, z: M.ball.z }; go(16); const b = M.ball, bow = M.bendAt(b.x);

@@ -12,7 +12,7 @@ import { Cinema } from './cinema.js';
 import { shotOf, setOf, trophy, ease } from './scenes.js';
 import { Confetti, Smoke, Puffs, Shades, Trail, veil, Motes } from './fx.js';
 
-const FOV = 26, GOLD = '#ffd23f';
+const FOV = 26, GOLD = '#ffd23f', riskTone = (risk, clean = GOLD) => (risk > 0.6 ? '#ff6b5e' : risk > 0.3 ? '#ff9a2e' : clean);
 const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
 const touch = matchMedia('(pointer: coarse)').matches;
 
@@ -262,14 +262,26 @@ class Engine {
       const { x, z } = this.camera.position, dx = ball.x - x, dz = ball.y - z, far = dx * dx + dz * dz || 1, u = ((person.x - x) * dx + (person.y - z) * dz) / far;
       return u > 0 && u < 1 && Math.hypot(person.x - x - dx * u, person.y - z - dz * u) < 2.4;
     }
-    if (!match.key || match.demo || this.near || !owner || owner.t || person.t !== 1 || person.gk) return false;
+    if (!match.key || match.demo || this.near || !owner || owner.t || person.t === 0 || person.gk) return false;
     const { x, z } = this.camera.position, dx = owner.x - x, dz = owner.y - z, far = dx * dx + dz * dz, u = ((person.x - x) * dx + (person.y - z) * dz) / far, gap = (1 - u) * Math.sqrt(far);
     return gap > 0.4 && gap < 6 && Math.hypot(person.x - x - dx * u, person.y - z - dz * u) < 1.5;
+  }
+
+  blocksMouth(person, match) {
+    if (!this.spot || this.spot.k != 'aim' || this.near < 0.5 || match.cele > 0 || person.gk || person.ref || person.t !== 0 || person === this.spot.of) return false;
+    const { x, z } = this.camera.position, u = (person.x - x) / (W - x);
+    return u > 0 && u < 1.02 && person.y > lerp(z, G0 - 1.4, u) && person.y < lerp(z, G1 + 1.4, u);
   }
 
   shadesBall(actor) {
     const { x, z } = this.camera.position, { group } = actor, dx = this.seat.x - x, dz = this.seat.z - z, far = Math.hypot(dx, dz) || 1, u = ((group.position.x - x) * dx + (group.position.z - z) * dz) / far;
     return u > 0 && u < far - 0.8 && Math.abs((group.position.x - x) * dz - (group.position.z - z) * dx) / far < 1.7;
+  }
+
+  wound(match, clock) {
+    const { press, aim } = match, want = press && press.path ? match.inkPow(press.path) : aim.key ? clamp(0.3 + aim.load * 0.8, 0.3, 1) : 0;
+    this.coil = calm ? want : (this.coil || 0) + (want - (this.coil || 0)) * Math.min(1, clock * 9);
+    return this.coil;
   }
 
   behindHero(person, hero) {
@@ -278,10 +290,10 @@ class Engine {
   }
 
   hides(person, match) {
-    const { spot } = this, { hero } = match;
-    if (match.cele > 0 && match.key && !person.gk && Math.hypot(person.x - this.camera.position.x, person.y - this.camera.position.z) < 13) return true;
-    if (match.cele > 0 && match.key && hero && match.party > 0.6 && !person.ref && person.t !== match.celeTeam && (Math.hypot(person.x - hero.x, person.y - hero.y) < 8 || this.behindHero(person, hero))) return true;
-    if (match.cele > 0 && match.key && hero && person !== hero && match.party > 0.6) {
+    const { spot } = this, { hero } = match, party = match.cele > 0 && !match.demo && !!hero && !!match.scene && match.party > 0.95;
+    if (party && !person.gk && person !== hero && Math.hypot(person.x - this.camera.position.x, person.y - this.camera.position.z) < 13) return true;
+    if (party && !person.ref && person.t !== match.celeTeam && (Math.hypot(person.x - hero.x, person.y - hero.y) < 8 || this.behindHero(person, hero))) return true;
+    if (party && person !== hero) {
       const { x, z } = this.camera.position, dx = hero.x - x, dz = hero.y - z, u = ((person.x - x) * dx + (person.y - z) * dz) / (dx * dx + dz * dz), wide = Math.hypot(person.x - x - dx * u, person.y - z - dz * u);
       return u > -0.2 && (u < 0.62 && wide < 9 || person.t !== match.celeTeam && u < 1.05 && wide < 4);
     }
@@ -291,7 +303,7 @@ class Engine {
       const dx = spot.at.x - spot.eye.x, dz = spot.at.z - spot.eye.z, u = clamp(((person.x - spot.eye.x) * dx + (person.y - spot.eye.z) * dz) / (dx * dx + dz * dz), -0.3, 1);
       return Math.hypot(person.x - spot.eye.x - dx * u, person.y - spot.eye.z - dz * u) < 4.2;
     }
-    if (!spot || spot.k != 'aim' || this.near < (person === spot.of ? 0.12 : 0.45)) return false;
+    if (!spot || spot.k != 'aim' || this.near < (person === spot.of && match.aim ? 0.12 : 0.5)) return false;
     return person === spot.of && (!spot.head || spot.run > 0.2) && this.camera.position.x > person.x - (spot.head ? 12 : 6) || person !== spot.of && !person.gk && (spot.head || person.x < Math.max(spot.x + spot.far * 0.42, this.camera.position.x + (spot.run ? 8 : 3)));
   }
 
@@ -354,12 +366,12 @@ class Engine {
     people.forEach((person) => {
       const actor = this.actors.get(person);
       if (this.reset) actor.stand();
-      actor.group.visible = !person.out && !this.hides(person, match);
+      actor.group.visible = !person.out && !this.hides(person, match) && !this.blocksMouth(person, match);
       if (person.out) return;
       const close = this.spot && this.spot.k == 'aim', facing = this.spot && this.spot.k == 'save' && match.eye && match.eye.k == 'save';
-      if (close && this.spot.of === person && ball.strike && !ball.owner && !match.aim) this.spot.shot = true;
-      const inTheWay = person.gk ? person.t === 0 && facing : this.covers(person, match), gone = !person.gk && match.cele <= 0 && close && this.spot.of === person && this.spot.shot && !match.aim && (this.spot.gone = this.spot.gone || this.shadesBall(actor));
-      actor.fade(gone ? 0 : inTheWay ? (person.gk && person.act && person.act.k == 'dive' ? 1 : person.gk && match.parry && match.parry.pick ? 0.6 : 0.26) : 1, calm || this.snap || match.cele > 0 ? 1 : clock * (gone ? 26 : inTheWay ? 30 : 9));
+      if (close && this.spot.of === person && ball.strike && !ball.owner && !match.aim && !this.spot.shot) { this.spot.shot = true; this.spot.kicked = now; }
+      const inTheWay = person.gk ? person.t === 0 && facing : this.covers(person, match), gone = !person.gk && match.cele <= 0 && close && this.spot.of === person && this.spot.shot && !match.aim && this.near > 0.5 && (this.spot.gone = this.spot.gone || now - this.spot.kicked > 0.012 && this.shadesBall(actor));
+      actor.fade(gone ? 0 : inTheWay ? (person.gk && (!match.parry || person.act && person.act.k == 'dive') ? 1 : person.gk && match.parry.pick ? 0.6 : 0.26) : 1, calm || gone || this.snap || match.cele > 0 || close && this.spot.of === person ? 1 : clock * (inTheWay ? 30 : 9));
       actor.group.position.set(person.x, 0, person.y);
       if (close && this.spot.head && this.spot.of === person) this.behind(actor, person, match);
       const { act } = person, aiming = frozen && person === match.ctrl && !!match.aim, poised = frozen && !!match.aim && !!person.gk && person.t !== match.ctrl.t;
@@ -379,7 +391,7 @@ class Engine {
         speed: Math.hypot(vx, vy), velocity: { x: vx, y: vy }, act: person.act, stun: person.stun, ballZ: ball.z,
         gaze: party && person.t === match.celeTeam || Math.abs(wanted) > 9 ? 0 : gaze, nod: near < 1.6 && ball.owner === person ? 0.28 : 0, alert: person.ref ? 0.1 : clamp(1.25 - near / 34, 0.15, 1),
         cheer: party && person.t === match.celeTeam && !(match.party < 0.4 && person === match.hero), lead: person === match.hero, mood: party && person.t !== match.celeTeam ? 'sad' : '',
-        hold: person.set == 'throw', carry: person.gk && ball.owner === person, brace: person.gk && !party ? this.alarm(match, person) : 0, cock: null, punt: !!person.gk, ballAt: this.seat && { x: this.seat.x, y: this.seat.y, z: this.seat.z, r: 0.5 * this.ball.steady.scale.x }, ...this.jumpFor(match, person),
+        hold: person.set == 'throw', carry: person.gk && ball.owner === person, crouch: aiming && !!match.aim.head && !match.aim.nod, charge: aiming && !match.aim.head ? this.wound(match, clock) : null, brace: person.gk && !party ? this.alarm(match, person) : 0, cock: null, punt: !!person.gk, ballAt: this.seat && { x: this.seat.x, y: this.seat.y, z: this.seat.z, r: 0.5 * this.ball.steady.scale.x }, ...this.jumpFor(match, person),
       }, aiming || poised ? clock : dt, now);
       actor.posed = true;
     });
@@ -465,6 +477,11 @@ class Engine {
     const { owner } = match.ball, ball = match.ball.bend ? { ...match.ball, y: match.ball.y + match.bendAt(match.ball.x) } : match.ball, speed = Math.hypot(ball.vx, ball.vy), keeper = owner && owner.gk, hop = this.bounce, height = ballHeight(ball.z), size = 0.5 * this.ball.steady.scale.x;
     this.ball.wear(match.ballKind || this.place.place.ball, match.st.id == 'potrero' ? 0.35 : 0);
     this.ball.visible = true;
+    const diver = !!this.spot && this.spot.k == 'save' && !owner && match.ps.some((p) => p.gk && !p.t && p.act && p.act.k == 'dive');
+    if (diver !== !!this.ball.onTop) {
+      this.ball.onTop = diver;
+      this.ball.traverse((part) => { if (part.isMesh) { part.material.depthTest = !diver; part.renderOrder = diver ? 5 : 0; } });
+    }
     this.seat = this.seat || new T.Vector3(ball.x, height, ball.y);
     const holder = owner && this.actors.get(owner), mode = !owner ? 'free' : keeper ? 'keeper' : owner.set == 'throw' ? 'throw' : 'feet', seat = new T.Vector3(ball.x, height, ball.y);
     if (holder) holder.group.updateMatrixWorld(true);
@@ -592,18 +609,18 @@ class Engine {
       mate.forEach((other) => {
         if (other.gk || other === player || match.aim || !(other === match.sel || match.offers.includes(other))) return;
         const picked = other === match.sel, pulse = calm ? 0 : Math.sin(now * 5) * 0.12;
-        marks.ring(other.x, other.y, picked ? 2.1 + pulse : 1.8, picked ? GOLD : match.laneRisk(player, other) > 0.6 ? '#ff6b5e' : '#ffffff', picked ? 0.34 : 0.22, picked ? 1 : 0.9);
+        marks.ring(other.x, other.y, picked ? 2.1 + pulse : 1.8, riskTone(match.laneRisk(player, other), picked ? GOLD : '#ffffff'), picked ? 0.34 : 0.22, picked ? 1 : 0.9);
       });
       if (match.sel) {
         const risk = match.laneRisk(player, match.sel), spot = match.meetSpot(player, match.sel);
-        marks.arrow(player.x, player.y, spot.x, spot.y, risk > 0.6 ? '#ff6b5e' : GOLD, { thick: 0.26, dash: risk > 0.6 ? 1.6 : 0 });
-        marks.ring(spot.x, spot.y, 1, risk > 0.6 ? '#ff6b5e' : GOLD, 0.22);
+        marks.arrow(player.x, player.y, spot.x, spot.y, riskTone(risk), { thick: 0.26, dash: risk > 0.6 ? 1.6 : 0 });
+        marks.ring(spot.x, spot.y, 1, riskTone(risk), 0.22);
       }
       const { press } = match;
       if (press && press.from == 'run' && press.key) { marks.arrow(player.x, player.y, press.x, press.y, GOLD, { thick: 0.24, dash: 1.6 }); marks.ring(press.x, press.y, 1.7, GOLD, 0.24); }
       const plan = match.drawnPass();
       if (plan) {
-        const tone = plan.risk > 0.6 ? '#ff6b5e' : GOLD;
+        const tone = riskTone(plan.risk);
         marks.arrow(plan.q.x, plan.q.y, plan.to.x, plan.to.y, '#ffffff', { thick: 0.2, dash: 1.5, shift: calm ? 0 : now * 6 });
         marks.arrow(player.x, player.y, plan.to.x, plan.to.y, tone, { thick: 0.28 });
         marks.ring(plan.to.x, plan.to.y, 1.9, tone, 0.28);
@@ -617,11 +634,11 @@ class Engine {
       const { trail } = match;
       if (trail) {
         const alpha = clamp(trail.t / 0.6, 0, 1) * 0.85;
-        if (trail.k != 'shot') marks.arrow(trail.x0, trail.y0, trail.x, trail.y, trail.risk > 0.6 ? '#ff6b5e' : GOLD, { thick: 0.2, dash: trail.k == 'run' || trail.risk > 0.6 ? 1.6 : 0, alpha });
+        if (trail.k != 'shot') marks.arrow(trail.x0, trail.y0, trail.x, trail.y, riskTone(trail.risk), { thick: 0.2, dash: trail.k == 'run' || trail.risk > 0.6 ? 1.6 : 0, alpha });
         if (trail.to && match.ball.owner !== trail.to) marks.ring(trail.to.x, trail.to.y, 1.8, GOLD, 0.24, alpha);
         if (trail.k == 'run') marks.ring(trail.x, trail.y, 1.7, GOLD, 0.22, alpha);
       }
-      if (player && !match.eye && !(match.trail && match.trail.to && match.key) && !(match.key && match.mode != 'atk')) marks.ring(player.x, player.y, 1.55, GOLD, 0.2);
+      if (player && match.cele <= 0 && !match.eye && !(match.trail && match.trail.to && match.key) && !(match.key && match.mode != 'atk')) marks.ring(player.x, player.y, 1.55, GOLD, 0.2);
     }
     if (!match.ball.owner && match.ball.z > 0.4) marks.ring(match.ball.x, match.ball.y + match.bendAt(match.ball.x), 0.3, '#1b1220', 0.3, clamp(0.5 - match.ball.z * 0.07, 0.2, 0.45));
     marks.end();

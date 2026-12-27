@@ -554,6 +554,8 @@ export class Player {
       const springy = this.move && /slide|dive|fall/.test(this.move.k) ? 0 : 0.016;
       this.bounce += ((clamp(climb, -6, 6) * springy - this.stretch) * 430 - this.bounce * 13) * step;
       this.stretch = clamp(this.stretch + this.bounce * step, -0.1, 0.1);
+      const { save } = this.move && this.move.k == 'dive' ? this.move : {}, landed = save && save.kind == 'dive' ? (this.move.t - save.at - save.fall) / 0.2 : -1;
+      if (landed > 0 && landed < 1) this.stretch = -0.15 * Math.sin(Math.PI * Math.sqrt(landed));
       this.tilt.scale.set(1 - this.stretch * 0.6, 1 + this.stretch, 1 - this.stretch * 0.6);
     }
     this.tilt.rotation.set(pose.rootP, 0, pose.rootR);

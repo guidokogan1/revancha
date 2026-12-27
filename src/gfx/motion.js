@@ -164,6 +164,19 @@ function standing(state) {
     armRx: lerp(0.0, -0.1, alert), armRz: lerp(-0.13, -0.32, alert) - breath * 0.015, foreRx: lerp(-0.34, -1.05, alert), foreRz: 0.08,
   });
   out.feet = [[lerp(0.24, 0.38, alert), LEG.ankle, 0.1, 0, 0.24], [lerp(-0.24, -0.38, alert), LEG.ankle, -0.12, 0, 0.3]];
+  if (state.crouch) {
+    Object.assign(out, { hipY: -0.46, hipZ: -0.24, hipsx: 0.34, spinex: 0.3, headx: -0.66, armLx: 0.72, armLz: 0.5, foreLx: -0.5, armRx: 0.72, armRz: -0.5, foreRx: -0.5 });
+    out.feet = [[0.34, LEG.ankle, 0.14, 0, 0.16], [-0.34, LEG.ankle, -0.2, 0.18, 0.2]];
+  }
+  if (state.charge != null) {
+    const { charge } = state, rock = calm ? 0 : Math.sin(now * 3.1), coil = 0.35 + charge * 0.65;
+    Object.assign(out, {
+      hipY: -0.16 - coil * 0.12 + rock * 0.018, hipX: -0.05, hipZ: -0.06 - coil * 0.16 + rock * 0.02, hipsx: 0.06, hipsy: -0.12 - coil * 0.16, hipsz: 0.03,
+      spinex: 0.2 - charge * 0.16 + breath * 0.02, spiney: -0.1 - coil * 0.26, spinez: 0.04, headx: -0.16, heady: 0.14 + coil * 0.24, headz: 0.02,
+      armLx: -0.35 - coil * 0.3, armLz: 0.42 + coil * 0.55, foreLx: -0.6, foreLz: -0.08, armRx: 0.3 + coil * 0.35, armRz: -0.34 - coil * 0.2, foreRx: -0.95, foreRz: 0.08,
+    });
+    out.feet = [[0.27, LEG.ankle, 0.3, 0, 0.1], [-0.3, LEG.ankle + 0.05, -0.42 - coil * 0.08, 0.32, 0.4]];
+  }
   return out;
 }
 
