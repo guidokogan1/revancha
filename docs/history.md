@@ -606,3 +606,10 @@ Guido: "Segui trabajando toda esta jugabilidad, de todos los modos, del partido,
 - **Scoreboard** (R44): broadcast tiles in the club colours.
 - **Rivals** shoot from 21 m of the goal instead of 19, so there is about one save per match.
 - **Not known yet:** the frame rate of a real phone with the new figures.
+
+## A camera on the pitch, faces from the original (27/12/2026)
+
+- **Players** (R43): the first Snow version was rejected as deformed. Proportions, mouths and eyes went back to the original, and the skin lost its orange.
+- **Camera** (R45): from above to behind the play.
+- **Light:** the sun comes from the side and ahead, so shadows are long and fall toward the camera. The grass lost its carpet noise and its neon green.
+- **Barrio:** a stand behind the goal.

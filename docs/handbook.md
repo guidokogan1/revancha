@@ -312,14 +312,20 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Status:** a proposal from the jury of R38; Guido asked that hitting the ball always feels good ("Fíjate que siempre se sienta bien pegarle").
 - **Check:** `play-qa` (met on the run above 5 m/s), `human-qa` (ball covered under 4% of frames, measured where the body is drawn), and the jury.
 
-**R43. The people are the picture.**
-- **What:** every player is built on Blender Studio's Snow (CC BY, credited in Ajustes and in the README) with our proportions, six faces, ten hair styles, three kinds of facial hair and eleven expressions. Eyes are big, noses small, and the resting face has a light smile. A scorer laughs. Stripes go around the shirt, so they stay straight seen from the side. The front rows of every stadium are the same people in a light version; only the rows behind them are simple figures.
-- **Why:** Guido, 26/12: "los jugadores, sobre todo eso, están todavía medio raros, tiene que tener una calidad absurdamente superior".
-- **Status:** the request is Guido's; the faces are a proposal.
-- **Check:** `node qa/figures.mjs <new folder> faces` and `bodies` before and after any change, side by side; `gfx-qa stadiums` stays under 160 draws. The figure is regenerated with `tools/figure/build.sh`, never edited by hand in `src/gfx/bodies.js`.
+**R43. The people are the picture, and nobody deforms them.**
+- **What:** players come from Snow (Blender Studio, CC BY), a character made by professional artists. We keep the proportions: head and body share nearly one scale (`HEAD` 2.8 against 2.46 to 2.7 for the body). Faces differ by mild changes only (`FACES` in `tools/figure/shape.py`): nose, jaw, chin, lips.
+- **Never:** a giant head, blown-up eyes, a shrunken nose, or a mouth stretched by hand. Smiles and shouts are the poses of the original animators (`MOODS` in `tools/figure/snow.py`).
+- **Why:** Guido, 27/12: "Wtf es horrible los personajes, son re truchos, super deformes". That version had a head scaled 4.15 and eyes at 1.4.
+- **Check:** `node qa/figures.mjs <new folder> faces` and `bodies`, looked at beside a render of the original.
 
 **R44. The scoreboard is a broadcast.**
 - **What:** each side is a slanted tile in its club colour with the second colour as a stripe, the two scores sit on ink between them, and the clock is a separate small tile. The figure that changes drops in when somebody scores.
 - **Why:** Guido asked for a new version of the design, "como si hubiera un upgrade como fue de dota 1 a dota 2".
 - **Status:** a proposal.
 - **Check:** tile text goes through `fitClub`, so it always reaches 4.5:1; `screens-qa`.
+
+**R45. The camera stands on the pitch.**
+- **What:** in a match the camera is low, behind the play and to one side, and looks at the rival goal, in attack and in defence. Goal, stands and sky are always in the picture. It rises only when a mate far behind has to fit.
+- **Also:** anybody cut by the lower edge who is not an option fades away.
+- **Why:** Guido, 27/12: "quería un cambio total de gráficos y parece solo un ajuste menor". From above, players were 35 px tall and no work on them could be seen.
+- **Check:** `qa/watch.mjs` on `match_1`, `match_3` and `match_4`, plus `touch-qa`.
