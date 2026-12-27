@@ -819,7 +819,7 @@ watchDefence(h,o){
   if(!this.spot||hyp(o.x-this.spot.x,o.y-this.spot.y)>4)this.spot={x:o.x,y:o.y,t:this.playT};
   const still=this.playT-this.spot.t;
   if(this.sought(o)){o.think=.5}else if(!o.gk&&!o.wind&&!o.set&&!this.guard&&o.x<(this.way.range>30?46:28)&&Math.abs(o.y-32)<26&&(still>(this.way.range>30?.8:1.4)||this.playT>4)){this.dribble(null);this.shoot(o,32+(Math.random()<.5?-1:1)*(2.4+Math.random()*3),.5+Math.random()*.4);return}
-  if(!o.gk&&!o.wind&&!o.set&&!this.guard&&o.x<21&&Math.abs(o.y-32)<17&&this.playT>.6){this.dribble(null);this.shoot(o,32+(Math.random()<.5?-1:1)*(2.4+Math.random()*3),.5+Math.random()*.4);return}
+  if(!o.gk&&!o.wind&&!o.set&&!this.guard&&o.x<(this.way.range>30?30:21)&&Math.abs(o.y-32)<17&&this.playT>.6){this.dribble(null);this.shoot(o,32+(Math.random()<.5?-1:1)*(2.4+Math.random()*3),.5+Math.random()*.4);return}
   if(o.gk||o.x>58||this.playT>8||still>2.4){this.endPlay(null);if(!o.gk)this.recycle(o);return}
   if(this.playT>4.5&&o.x<24||still>1.7&&o.x<30)this.danger=true;
   if(!this.guarded&&!o.run&&!o.wind&&!o.set&&o.x<GUARD.from&&this.playT>GUARD.after){if(this.wary==null)this.wary=!this.asked||this.o.ch=='aguante'||Math.random()<GUARD.often;if(this.wary&&this.askGuard(o))return;if(!this.wary)this.guarded=true}

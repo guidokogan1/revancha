@@ -440,7 +440,7 @@ class Engine {
   }
 
   jumpFor(match, person) {
-    const { ball } = match, need = (height) => clamp((height / 1.2 - 3.72) / 1.75, 0.04, 0.75);
+    const { ball } = match, need = (height) => clamp((height / 1.2 - 4.1) / 1.75, 0.04, 0.75);
     if (person.act && person.act.k == 'head') return { leapNow: need(this.seat ? this.seat.y : 4) };
     if (ball.owner || person.gk || person.ref || person.act || person.stun > 0 || ball.lock === person || ball.z < 0.6 || match.cele > 0) return null;
     const t = 0.16, z = ball.z + ball.vz * t - 15 * t * t, x = ball.x + ball.vx * t, y = ball.y + ball.vy * t;
@@ -463,12 +463,12 @@ class Engine {
   }
 
   hands(actor, ahead) {
-    const [left, right] = ['foreL', 'foreR'].map((name) => actor.bones[name].localToWorld(new T.Vector3(0, -0.66, 0.02))), [a, b] = ['foreL', 'foreR'].map((name) => actor.bones[name].getWorldPosition(new T.Vector3()));
+    const [left, right] = ['foreL', 'foreR'].map((name) => actor.bones[name].localToWorld(new T.Vector3(0, -0.9, 0.02))), [a, b] = ['foreL', 'foreR'].map((name) => actor.bones[name].getWorldPosition(new T.Vector3()));
     const middle = left.clone().add(right).multiplyScalar(0.5), way = middle.clone().sub(a.add(b).multiplyScalar(0.5)).normalize(), apart = left.distanceTo(right) / 2, need = 0.63;
     return middle.addScaledVector(way, apart < need ? Math.sqrt(need * need - apart * apart) * ahead : 0);
   }
 
-  forehead(actor) { actor.group.updateMatrixWorld(true); return actor.bones.head.localToWorld(new T.Vector3(0, 0.42, 0.78)); }
+  forehead(actor) { actor.group.updateMatrixWorld(true); return actor.bones.head.localToWorld(new T.Vector3(0, 0.5, 1)); }
 
   apart(seat, actor, name, height, reach) {
     const core = actor.bones[name].localToWorld(new T.Vector3(0, height, 0)), gap = seat.clone().sub(core), far = gap.length();
@@ -537,9 +537,9 @@ class Engine {
       if (meet.t >= meet.span && far < 0.75 || meet.t > meet.span + 0.1 || owner) this.meet = null;
     }
     seat.add(this.drift);
-    if (mode == 'keeper') { if (this.drift.length() > 0.05) this.apart(seat, holder, 'spine', 0.6, 0.98); this.apart(seat, holder, 'head', 0.62, 1.05 + size); }
+    if (mode == 'keeper') { if (this.drift.length() > 0.05) this.apart(seat, holder, 'spine', 0.6, 0.98); this.apart(seat, holder, 'head', 0.28, 0.6 + size); }
     const round = seat.clone();
-    if (mode == 'free') this.actors.forEach((actor) => { if (actor.move && actor.move.k == 'head') this.apart(round, actor, 'head', 0.5, 0.72 + size); });
+    if (mode == 'free') this.actors.forEach((actor) => { if (actor.move && actor.move.k == 'head') this.apart(round, actor, 'head', 0.28, 0.56 + size); });
     this.push.lerp(round.sub(seat), 1 - Math.exp(-clock * 26));
     seat.add(this.push);
     seat.y = Math.max(seat.y, 0.5);

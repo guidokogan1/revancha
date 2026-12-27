@@ -68,11 +68,11 @@ const seen = await tab.evaluate((matches) => {
       if (wind && !p && wind.p.act) {
         if (wind.set == 'throw') out.throws.push(+wind.hands.toFixed(2)); else out.kicks.push([+Math.min(wind.gap, ...feet(wind.p)).toFixed(2), wind.how]);
       }
-      const hands = (q) => { const a = actor(q); a.group.updateMatrixWorld(true); return Math.max(...['foreL', 'foreR'].map((name) => Math.abs(at.distanceTo(spot(a.bones[name], 0, -0.66, 0.02)) - size - 0.13))); };
+      const hands = (q) => { const a = actor(q); a.group.updateMatrixWorld(true); return Math.max(...['foreL', 'foreR'].map((name) => Math.abs(at.distanceTo(spot(a.bones[name], 0, -0.9, 0.02)) - size - 0.13))); };
       wind = p && p.wind ? { p, how: p.wind.how, set: p.set, gap: Math.min(...feet(p)), hands: hands(p) } : null;
       if (p && p.gk && p.hold > 0.35 && !p.act) out.hold.push(+hands(p).toFixed(2));
       M.ps.forEach((q) => { if (q.act && q.act.k == 'head' && q.act !== q.seenHead) { q.seenHead = q.act; nods.push({ q, left: 10, near: 9 }); } });
-      nods.forEach((nod) => { const a = actor(nod.q); a.group.updateMatrixWorld(true); nod.near = Math.min(nod.near, at.distanceTo(spot(a.bones.head, 0, 0.5, 0)) - size - 0.72); if (!--nod.left) out.heads.push(+nod.near.toFixed(2)); });
+      nods.forEach((nod) => { const a = actor(nod.q); a.group.updateMatrixWorld(true); nod.near = Math.min(nod.near, at.distanceTo(spot(a.bones.head, 0, 0.28, 0)) - size - 0.56); if (!--nod.left) out.heads.push(+nod.near.toFixed(2)); });
       nods = nods.filter(({ left }) => left > 0);
       owner = p;
     }

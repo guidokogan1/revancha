@@ -148,7 +148,7 @@ const seen = await tab.evaluate(() => {
       player.group.position.z = end * u * u * (3 - 2 * u);
       player.pose({ speed: 0, alert: 1, act: act.t < at + 1.2 ? act : null, carry: held && act.t >= at, brace: 0 }, STEP, 1 + i * STEP);
       player.group.updateMatrixWorld(true);
-      if (act.t > at - STEP * 1.5 && act.t < at + STEP * 1.5) gap = Math.min(gap, ...['foreL', 'foreR'].map((name) => player.bones[name].localToWorld(new T.Vector3(0, -0.66, 0.02)).distanceTo(ball) - 0.55));
+      if (act.t > at - STEP * 1.5 && act.t < at + STEP * 1.5) gap = Math.min(gap, ...['foreL', 'foreR'].map((name) => player.bones[name].localToWorld(new T.Vector3(0, -0.9, 0.02)).distanceTo(ball) - 0.55));
       const pose = names.map((name) => player.bones[name].quaternion.clone());
       if (before) jump = Math.max(jump, ...pose.map((spin, k) => spin.angleTo(before[k])));
       before = pose;
