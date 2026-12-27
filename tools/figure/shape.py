@@ -630,8 +630,16 @@ def head_shape(f, mood=None):
     out = {}
     for name, shape in facial.items():
         label = getattr(shape, 'kin', 'head') if hasattr(shape, 'offset') else name
-        source = (GRIN.get(label, raw[f'{label}.at']) if mood == 'grin' else raw[f'{label}.{mood}' if mood else f'{label}.at']).astype('f8')[shape.source] + getattr(shape, 'offset', 0)
+        source = (GRIN.get(label, raw[f'{label}.at']) if mood == 'grin' else LAUGH if mood == 'laugh' and label == 'head' else raw[f'{label}.{mood}' if mood else f'{label}.at']).astype('f8')[shape.source] + getattr(shape, 'offset', 0)
         out[name] = upright(settle(sculpt(source, f), shape.table))
+    return out
+
+
+def cheer(out, wide, up):
+    rest = raw['head.at'].astype('f8')
+    for side in (1, -1):
+        lift = np.exp(-(((rest - [side * 0.031, MOUTH[1], MOUTH[2]]) * [1, 0.4, 1.1]) ** 2).sum(1) / (2 * 0.013 ** 2)) * smooth(0.004, 0.018, side * rest[:, 0])
+        out = out + lift[:, None] * [side * wide, 0.001, up]
     return out
 
 
@@ -644,14 +652,11 @@ def grin():
         w = np.exp(-(((rest[ids] - rest[i]) * [1, 0.4, 1]) ** 2).sum(1) / (2 * 0.0085 ** 2))
         soft[i] = (delta[ids] * w[:, None]).sum(0) / w.sum()
     out = rest + delta + (soft - delta) * near[:, None]
-    for side in (1, -1):
-        corner = rest[ids][np.argmax(side * rest[ids][:, 0] - 40 * np.abs(rest[ids][:, 2] - MOUTH[2]) - 5 * np.maximum(0, np.abs(rest[ids][:, 0]) - 0.03))]
-        lift = np.exp(-(((rest - [side * 0.03, corner[1], MOUTH[2]]) * [1, 0.5, 1.1]) ** 2).sum(1) / (2 * 0.012 ** 2)) * smooth(0.004, 0.018, side * rest[:, 0])
-        out += lift[:, None] * [side * 0.002, 0.001, 0.0075]
-    return {'head': out}
+    return {'head': cheer(out, 0.002, 0.0075)}
 
 
 GRIN = grin()
+LAUGH = cheer(raw['head.laugh'].astype('f8'), 0.009, 0.012)
 first = head_shape(FACES[0])
 dressed = [(shape_list[n].game, shape_list[n].tris) for n in ('shirt', 'shorts', 'arms', 'chest', 'knees', 'socks', 'boots', 'soles', 'trimmings')] + [(first['head'], facial['head'].tris)]
 bvh = tree(dressed)

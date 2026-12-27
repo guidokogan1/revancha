@@ -27,3 +27,7 @@ Con Playwright instalado (`npm install --no-save playwright`):
 - `npm run qa:drill`: las 20 situaciones de "Entrenar", jugadas con gestos humanos.
 
 Las reglas de la interfaz están en `docs/handbook.md`; la historia de cada versión, en `docs/history.md`.
+
+## Créditos
+
+Los jugadores están hechos sobre [Snow](https://studio.blender.org/characters/snow/), el personaje de Blender Studio (Demeter Dzadik y equipo), con licencia CC BY. Se cambiaron las proporciones, la cara, el pelo y la ropa: el proceso está en `tools/figure/`.

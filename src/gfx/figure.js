@@ -226,7 +226,7 @@ export function figureMaterial(shared) {
           strand = vAux.w > 0.9 ? 0.5 : mist(vec3(vRest.x * 26.0, vRest.y * 7.0, vRest.z * 26.0));
           tone *= (0.72 + 0.5 * vAux.z) * (0.86 + strand * 0.3);
         } else if (region == 2) {
-          float high = clamp((vRest.y - 1.6) / 1.65, 0.004, 0.996), across = vRest.x / 1.9;
+          float high = clamp((vRest.y - 1.6) / 1.65, 0.004, 0.996), around = atan(vRest.x / 0.5, abs(vRest.z) / 0.3) * 0.5, across = mix(around, vRest.x, smoothstep(0.5, 0.62, abs(vRest.x))) / 1.9;
           vec3 front = texture2D(uShirt, vec2(clamp(0.5 + across, 0.004, 0.996) * 0.5, high)).rgb, back = texture2D(uShirt, vec2(clamp(0.5 - across, 0.004, 0.996) * 0.5 + 0.5, high)).rgb;
           tone = mix(back, front, smoothstep(-0.02, 0.02, vRest.z));
           float soft = fwidth(vAux.w) + 0.02, slim = fwidth(vAux.z) + 0.02, collar = smoothstep(0.24 + soft, 0.24 - soft, vAux.w), cuff = smoothstep(0.26 + slim, 0.26 - slim, vAux.z);
