@@ -309,7 +309,7 @@ export class Player {
     });
     this.bones.hips.position.set(pose.hipX, LEG.hip + pose.hipY, pose.hipZ);
     this.tilt.position.y = pose.rootY;
-    const step = clamp(now - (this.then ?? now), 0, 0.05), climb = step ? (pose.rootY - this.high) / step : 0;
+    const first = this.then == null, step = clamp(now - (this.then ?? now), 0, 0.05), climb = step ? (pose.rootY - this.high) / step : 0;
     this.then = now;
     this.high = pose.rootY;
     if (!calm) this.trail(pose, step);
@@ -326,7 +326,7 @@ export class Player {
     const dart = seeded(Math.floor(now * 0.7 + this.seed) * 7919 + this.seed), [side, up] = this.gazing || [(dart() - 0.5) * 0.36, (dart() - 0.5) * 0.12];
     const settle = (k) => (step ? 1 - (1 - k) ** (step * 60) : k), glance = settle(0.3), shift = settle(0.16);
     this.look3 = [lerp(this.look3[0], side, glance), lerp(this.look3[1], up, glance)];
-    this.mien = this.mien.map((v, k) => lerp(v, this.want[k], shift));
+    this.mien = first ? [...this.want] : this.mien.map((v, k) => lerp(v, this.want[k], shift));
     const droop = (this.droop || 0.06) + this.lazy;
     const { uGaze, uMood } = this.body.material.tones;
     uGaze.value.set(this.look3[0], this.look3[1]);

@@ -126,7 +126,7 @@ STYLES = {
 BEARDS = {
     'beard': dict(where=lambda p: True, apart=flat(0.0075), length=lambda p: 0.013 + 0.014 * ramp(1.545, 1.505, p[2]), wide=flat(0.0058), lift=0.35, follow=0.7, rest=0.001, mess=0.4, jitter=0.18, steps=6, flat=0.5, sides=6, limit=330,
                   flow=lambda p, t: F(-p[0] * 1.5, -0.25, -1.0)),
-    'tache': dict(where=lambda p: p[1] < -0.1, apart=flat(0.006), length=lambda p: 0.018, wide=flat(0.0055), lift=0.3, follow=0.8, rest=0.001, mess=0.3, jitter=0.12, steps=6, flat=0.55, sides=6,
+    'tache': dict(where=lambda p: p[1] < -0.1, apart=flat(0.0048), length=lambda p: 0.015, wide=flat(0.0043), lift=0.3, follow=0.8, rest=0.001, mess=0.3, jitter=0.12, steps=6, flat=0.55, sides=6,
                   flow=lambda p, t: F(np.sign(p[0]) * 1.0, 0.1, -0.55) if p[2] > 1.552 else F(-p[0], -0.2, -1.0)),
 }
 

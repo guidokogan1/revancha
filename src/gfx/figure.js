@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { MeshoptDecoder } from '../../node_modules/meshoptimizer/meshopt_decoder_reference.js';
 import { rim, glow, underSky } from './core.js';
 import { LEG } from './motion.js';
 import { TABLE, DATA, ATLAS } from './bodies.js';
@@ -18,9 +19,15 @@ export const FACES = TABLE.faces.length;
 const BARE = new Set(['bald', 'buzz']);
 
 let bytes;
-const view = (Type, at, length) => {
+const opened = new Map();
+const view = (Type, id) => {
   if (!bytes) { const text = atob(DATA); bytes = new Uint8Array(text.length); for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i); }
-  return new Type(bytes.buffer, at, length);
+  if (!opened.has(id)) {
+    const [at, size, count, stride] = TABLE.store[id], out = new Uint8Array(count * (stride || 2));
+    if (count) MeshoptDecoder.decodeGltfBuffer(out, count, stride || 2, bytes.subarray(at, at + size), stride ? 'ATTRIBUTES' : 'TRIANGLES', 'NONE');
+    opened.set(id, out);
+  }
+  return new Type(opened.get(id).buffer);
 };
 
 export const skin = { ready: false };
@@ -36,8 +43,8 @@ const WIDE = 1024;
 let feelings;
 function moodTexture() {
   if (feelings) return feelings;
-  const rows = Math.ceil(TABLE.spots / WIDE), layers = MOODS.length * 2, data = new Uint8Array(WIDE * rows * layers * 4).fill(128), deltas = view(Uint8Array, TABLE.deltas, TABLE.spots * layers * 3);
-  for (let layer = 0; layer < layers; layer++) for (let i = 0; i < TABLE.spots; i++) for (let k = 0; k < 3; k++) data[(layer * rows * WIDE + i) * 4 + k] = deltas[(layer * TABLE.spots + i) * 3 + k];
+  const rows = Math.ceil(TABLE.spots / WIDE), layers = MOODS.length * 2, data = new Uint8Array(WIDE * rows * layers * 4).fill(128);
+  TABLE.deltas.flat().forEach((id, layer) => data.set(view(Uint8Array, id), layer * rows * WIDE * 4));
   feelings = new T.DataTexture(data, WIDE, rows * layers);
   feelings.needsUpdate = true;
   feelings.rows = rows;
@@ -100,18 +107,18 @@ export function bodyGeometry(look, keeper, fine) {
     for (let i = 0; i < count; i++) {
       const at = start + i;
       if (part.eye) {
-        for (let k = 0; k < 3; k++) { const way = place[i * 3 + k] / 16000; position[at * 3 + k] = part.eye[k] + way * part.eye[3]; normal[at * 4 + k] = way * 127; }
+        for (let k = 0; k < 3; k++) { const way = place[i * 4 + k] / 16000; position[at * 3 + k] = part.eye[k] + way * part.eye[3]; normal[at * 4 + k] = way * 127; }
         aux.set([REGION.eye, 255, 0, 0], at * 4);
       } else {
-        for (let k = 0; k < 3; k++) { position[at * 3 + k] = place[i * 3 + k] / TABLE.scale; normal[at * 4 + k] = facing[i * 4 + k]; }
+        for (let k = 0; k < 3; k++) { position[at * 3 + k] = place[i * 4 + k] / TABLE.scale; normal[at * 4 + k] = facing[i * 4 + k]; }
         if (part.wide) { position[at * 3] *= part.wide; position[at * 3 + 1] = NECK + (position[at * 3 + 1] - NECK) * part.tall; }
-        aux.set([part.region ?? (regions ? regions[i] : piece.region), facing[i * 4 + 3] + 127, part.scalp ? 255 : marks[i * 2], marks[i * 2 + 1]], at * 4);
+        aux.set([part.region ?? (regions ? regions[i * 4] : piece.region), facing[i * 4 + 3] + 127, part.scalp ? 255 : marks[i * 4], marks[i * 4 + 1]], at * 4);
         if (sheet) { uv[at * 2] = sheet[i * 2]; uv[at * 2 + 1] = sheet[i * 2 + 1]; }
       }
       if (piece.spot != null) spot[at] = piece.spot + i;
       if (!piece.skin) { skinIndex[at * 4] = boneId.head; skinWeight[at * 4] = 255; }
     }
-    if (piece.skin) { skinIndex.set(view(Uint8Array, piece.skin[0], count * 4), start * 4); skinWeight.set(view(Uint8Array, piece.skin[1], count * 4), start * 4); }
+    if (piece.skin) { skinIndex.set(view(Uint8Array, piece.skin[0]).subarray(0, count * 4), start * 4); skinWeight.set(view(Uint8Array, piece.skin[1]).subarray(0, count * 4), start * 4); }
     index.forEach((list, i) => { const [at, many] = piece.index[i ? i + 1 : top]; if (many) view(Uint16Array, at, many).forEach((v) => list.push(start + v)); });
     start += count;
   });

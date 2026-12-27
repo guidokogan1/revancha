@@ -425,7 +425,11 @@ def thin(name, ratio):
 for name, ratio in (('teethUp', 0.16), ('teethLow', 0.1), ('gumsUp', 0.2), ('gumsLow', 0.2)):
     thin(name, ratio)
 skin_at = raw['head.at']
-facial['head'] = part('head', (skin_at[:, 2] > 1.405) | (np.abs(skin_at[:, 0]) < 0.055), 'skin', REGION['skin'])
+facial['head'] = part('head', (skin_at[:, 2] > 1.405) | (np.abs(skin_at[:, 0]) < 0.055) | (np.abs(skin_at[:, 0]) < 0.1) & (skin_at[:, 2] > 1.36), 'skin', REGION['skin'])
+bury = facial['head']
+inside = smooth(0.045, 0.06, np.abs(bury.at[:, 0])) * (1 - smooth(1.385, 1.41, bury.at[:, 2]))
+bury.offset = -normals(bury.at, bury.triangles()) * (0.006 * inside)[:, None]
+bury.at = bury.at + bury.offset
 scalp = part('scalp', None, 'flat', REGION['hair'])
 wear = {'bun': scalp}
 parent = list(range(len(scalp.at)))
@@ -464,7 +468,7 @@ def dome(p):
 
 tip = facial['head']
 grown = dome(tip.at) - tip.at
-tip.at, tip.offset, tip.kin = tip.at + grown, grown, 'head'
+tip.at, tip.offset, tip.kin = tip.at + grown, tip.offset + grown, 'head'
 skull = BVHTree.FromPolygons([Vector(v) for v in facial['head'].at], [tuple(map(int, t)) for t in facial['head'].triangles()])
 print('cap', len(cap.at), cap.at.min(0).round(3), cap.at.max(0).round(3))
 wear['fade'] = cap
