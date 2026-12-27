@@ -69,14 +69,29 @@ export class Cinema {
       }`, { depthMap: { value: depth }, back: { value: new T.Matrix4() }, forth: { value: new T.Matrix4() }, texel: { value: new T.Vector2() }, wide: { value: 0.5 } });
     this.calmly = pass(`varying vec2 vUv; uniform sampler2D map; uniform vec2 step1; ${DEPTH}
       void main(){ float mid = distanceAt(vUv), sum = 0.0, all = 0.0; for (int i = -3; i <= 3; i++) { vec2 uv = vUv + step1 * float(i); float w = exp(-float(i * i) * 0.14) * max(0.0, 1.0 - abs(distanceAt(uv) - mid) * 3.0) + 0.0001; sum += texture2D(map, uv).r * w; all += w; } gl_FragColor = vec4(vec3(sum / all), 1.0); }`, { map: { value: null }, step1: { value: new T.Vector2() }, ...lens });
+    this.mirror = target();
+    this.gleam = pass(`varying vec2 vUv; uniform sampler2D map, depthMap; uniform mat4 back, forth; uniform vec3 up; uniform float far; ${SOUND}
+      vec3 at(vec2 uv){ vec4 p = back * vec4(vec3(uv, texture2D(depthMap, uv).x) * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+      void main(){
+        vec4 base = texture2D(map, vUv); gl_FragColor = vec4(0.0); if (broken(base) || base.a > 0.97) return;
+        vec3 here = at(vUv), way = normalize(here), bounce = normalize(reflect(way, up)); float reach = 0.35, last = 0.0, jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        for (int i = 0; i < 34; i++) {
+          vec3 p = here + bounce * reach * (0.85 + 0.3 * jitter); vec4 q = forth * vec4(p, 1.0); vec2 uv = q.xy / q.w * 0.5 + 0.5;
+          if (q.w <= 0.0 || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return;
+          float gap = at(uv).z - p.z;
+          if (gap > 0.02 && gap < 0.6 + (reach - last) * 1.6) { vec2 rim = smoothstep(vec2(0.0), vec2(0.1), uv) * smoothstep(vec2(0.0), vec2(0.06), 1.0 - uv); gl_FragColor = vec4(min(healed(map, uv).rgb, vec3(8.0)), 1.0) * rim.x * rim.y * (0.25 + 0.75 * pow(1.0 - max(dot(-way, up), 0.0), 2.0)); return; }
+          last = reach; reach *= 1.17;
+        }
+      }`, { map: { value: null }, depthMap: { value: depth }, back: { value: new T.Matrix4() }, forth: { value: new T.Matrix4() }, up: { value: new T.Vector3() }, far: { value: 1 } });
     this.bright = pass(SOUND + 'varying vec2 vUv; uniform sampler2D map; uniform vec2 texel; void main(){ vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) c += min(sound(map, vUv + texel * (vec2(i & 1, i >> 1) * 2.0 - 1.0)).rgb, vec3(12.0)); c *= 0.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(1.25, 2.8, l), 1.0); }', { map: { value: null }, texel: { value: new T.Vector2() } });
     this.gather = pass(`varying vec2 vUv; uniform sampler2D map; ${SOUND} ${DEPTH} void main(){ float s = softness(vUv); gl_FragColor = vec4(min(healed(map, vUv).rgb, vec3(6.0)) * (s + 0.002), s + 0.002); }`, { map: { value: null }, ...lens });
     this.blur = pass(`varying vec2 vUv; uniform sampler2D map; uniform vec2 step1; void main(){ vec4 c = texture2D(map, vUv) * 0.2041; c += (texture2D(map, vUv + step1 * 1.4) + texture2D(map, vUv - step1 * 1.4)) * 0.3041 * 0.93; c += (texture2D(map, vUv + step1 * 3.3) + texture2D(map, vUv - step1 * 3.3)) * 0.1246; gl_FragColor = c; }`, { map: { value: null }, step1: { value: new T.Vector2() } });
-    this.finish = pass(`varying vec2 vUv; uniform sampler2D map, glow1, glow2, glow3, softMap, nookMap; uniform float nooks, bloom, blurred, edge, flash, grain, cut, ratio, lift, vivid; uniform vec3 tint; ${SOUND} ${DEPTH}
+    this.finish = pass(`varying vec2 vUv; uniform sampler2D map, glow1, glow2, glow3, softMap, nookMap, mirrorMap; uniform float nooks, wet, bloom, blurred, edge, flash, grain, cut, ratio, lift, vivid; uniform vec3 tint; ${SOUND} ${DEPTH}
       vec3 film(vec3 c){ float x = min(c.r, min(c.g, c.b)), o = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= o; float p = max(c.r, max(c.g, c.b)); if (p < 0.72) return c; float d = 0.28, n = 1.0 - d * d / (p + d - 0.72); c *= n / p; return mix(c, vec3(n), 1.0 - 1.0 / (0.15 * (p - n) + 1.0)); }
       void main(){
         vec4 base = healed(map, vUv); vec3 c = base.rgb;
         if (cut > 0.5) c /= max(base.a, 0.001);
+        else if (wet > 0.5 && base.a < 0.97) { vec4 m = texture2D(mirrorMap, vUv); c = mix(c, m.rgb / max(m.a, 0.001), clamp(m.a * (1.0 - base.a), 0.0, 0.9)); }
         if (nooks > 0.0) { float dark = mix(1.0, texture2D(nookMap, vUv).r, nooks); c *= pow(vec3(dark), vec3(0.8, 1.12, 1.2)); }
         if (blurred > 0.5) { vec4 s = texture2D(softMap, vUv); c = mix(c, s.rgb / max(s.a, 0.001), smoothstep(0.02, 0.4, softness(vUv))); }
         if (bloom > 0.0) c += (texture2D(glow1, vUv).rgb * 0.5 + texture2D(glow2, vUv).rgb * 0.6 + texture2D(glow3, vUv).rgb * 0.8) * bloom;
@@ -90,7 +105,7 @@ export class Cinema {
         c = mix(c * 12.92, 1.055 * pow(max(c, 0.0031308), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
         c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5) - 0.5) * grain;
         gl_FragColor = vec4(c, cut > 0.5 ? base.a : 1.0);
-      }`, { map: { value: null }, glow1: { value: null }, glow2: { value: null }, glow3: { value: null }, softMap: { value: null }, nookMap: { value: null }, nooks: { value: 0 }, bloom: { value: 0 }, blurred: { value: 0 }, edge: { value: 0.3 }, flash: { value: 0 }, grain: { value: 0.012 }, cut: { value: 0 }, ratio: { value: 1 }, lift: { value: 1 }, vivid: { value: 1.1 }, tint: { value: new T.Color('#ffffff') }, ...lens });
+      }`, { map: { value: null }, glow1: { value: null }, glow2: { value: null }, glow3: { value: null }, softMap: { value: null }, nookMap: { value: null }, mirrorMap: { value: null }, wet: { value: 0 }, nooks: { value: 0 }, bloom: { value: 0 }, blurred: { value: 0 }, edge: { value: 0.3 }, flash: { value: 0 }, grain: { value: 0.012 }, cut: { value: 0 }, ratio: { value: 1 }, lift: { value: 1 }, vivid: { value: 1.1 }, tint: { value: new T.Color('#ffffff') }, ...lens });
   }
 
   resize(width, height) {
@@ -98,6 +113,7 @@ export class Cinema {
     this.size = `${width}x${height}`;
     this.main.setSize(width, height);
     this.plain.setSize(width, height);
+    this.mirror.setSize(Math.round(width * 0.6), Math.round(height * 0.6));
     const half = Math.min(1, 900 / height);
     this.touch.forEach((one) => one.setSize(Math.round(width * half), Math.round(height * half)));
     this.even.uniforms.texel.value.set(1 / width, 1 / height);
@@ -146,6 +162,14 @@ export class Cinema {
       step.set(0, 1.3 / one.height);
       this.draw(this.calmly, { map: two.texture }, one);
     }
+    const wet = !look.cut && look.wet;
+    if (wet) {
+      const { gleam } = this;
+      gleam.uniforms.back.value.copy(camera.projectionMatrixInverse);
+      gleam.uniforms.forth.value.copy(camera.projectionMatrix);
+      gleam.uniforms.up.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse);
+      this.draw(gleam, { map: main.texture }, this.mirror);
+    }
     if (bloom) {
       this.bright.uniforms.texel.value.set(1 / main.width, 1 / main.height);
       this.draw(this.bright, { map: main.texture }, small[0][0]);
@@ -160,7 +184,7 @@ export class Cinema {
       this.smear(soft, soft[0], 2.1 * wide);
     }
     finish.uniforms.ratio.value = main.width / main.height;
-    this.draw(finish, { map: main.texture, glow1: small[0][0].texture, glow2: small[1][0].texture, glow3: small[2][0].texture, softMap: soft[0].texture, nookMap: this.touch[0].texture, nooks, bloom, blurred: reach ? 1 : 0, edge: look.edge ?? 0.3, lift: look.lift ?? 1, vivid: look.vivid ?? 1.1, flash: look.flash ?? 0, grain: look.cut ? 0 : 0.014, cut: look.cut ? 1 : 0 }, look.cut ? to : this.plain);
+    this.draw(finish, { map: main.texture, glow1: small[0][0].texture, glow2: small[1][0].texture, glow3: small[2][0].texture, softMap: soft[0].texture, nookMap: this.touch[0].texture, mirrorMap: this.mirror.texture, wet: wet ? 1 : 0, nooks, bloom, blurred: reach ? 1 : 0, edge: look.edge ?? 0.3, lift: look.lift ?? 1, vivid: look.vivid ?? 1.1, flash: look.flash ?? 0, grain: look.cut ? 0 : 0.014, cut: look.cut ? 1 : 0 }, look.cut ? to : this.plain);
     if (!look.cut) this.draw(this.even, { map: this.plain.texture }, to);
     this.renderer.setRenderTarget(null);
   }

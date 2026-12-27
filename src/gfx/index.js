@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { W, H, G0, G1, LIFT, BAR, ROUND, clamp, lerp, calm, rim, glow, heaven, dispose, clay } from './core.js';
+import { W, H, G0, G1, LIFT, BAR, ROUND, clamp, lerp, calm, rim, glow, damp, heaven, dispose, clay } from './core.js';
 import { Player } from './players.js';
 import { juggle, strideOf } from './motion.js';
 import { makeBall, ballHeight, BALLS } from './ball.js';
@@ -7,6 +7,7 @@ import { stadium, sky } from './stadium.js';
 import { pitch, Ground, turfBlades } from './pitch.js';
 import { dropFacades } from './town.js';
 import { PLACES } from './places.js';
+import { loaded } from './matter.js';
 import { Marks } from './marks.js';
 import { Cinema } from './cinema.js';
 import { shotOf, setOf, trophy, ease } from './scenes.js';
@@ -83,6 +84,7 @@ class Engine {
     this.flash = 0;
     this.hype = 0;
     this.still = null;
+    loaded().then(() => { this.airs.clear(); if (this.place && this.match) { this.scene.environment = this.air(this.placeKey.split(',')[0]); this.shadowAt = null; } });
     canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); this.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => { this.lost = false; });
   }
@@ -106,7 +108,7 @@ class Engine {
   air(id) {
     if (!this.airs.has(id)) {
       const place = PLACES[id], scene = new T.Scene(), maker = new T.PMREMGenerator(this.renderer), studio = id == 'studio';
-      const dome = sky(studio ? { sky: ['#8fb4e8', '#ffe2bd', '#fff4dc'], land: '#8a6a50', stars: 0.3 } : place);
+      const dome = sky(studio ? { sky: ['#8fb4e8', '#ffe2bd', '#fff4dc'], land: '#8a6a50', stars: 0.3 } : place, id);
       dome.scale.setScalar(0.2);
       scene.add(dome);
       const card = (color, x, y, z, w, h) => { const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(3.2), side: T.DoubleSide })); mesh.position.set(x, y, z); mesh.lookAt(0, 0, 0); scene.add(mesh); };
@@ -127,13 +129,14 @@ class Engine {
     this.place = stadium(match.st, match.grass, match.crowd, kit, !touch, this.soil.stamp);
     this.soil.wipe();
     this.puffs.list = [];
-    this.blades = turfBlades(match.st.id, this.place.field.material.map, this.soil.stamp, touch ? 30000 : 95000, 0.2 + match.grass * 0.07, touch ? 4 : 7);
+    this.blades = turfBlades(match.st.id, this.place.field.material.map, this.soil.stamp, touch ? 30000 : 95000, 0.14 + match.grass * 0.07, touch ? 4 : 7);
     this.scene.add(this.blades);
     this.scene.environment = this.air(match.st.id);
     this.scene.environmentIntensity = this.place.place.air;
     this.lights = lamps(this.place.place);
     this.scene.fog = new T.Fog(this.place.place.fog, 46, 400);
     rim.value.set(this.place.place.rim);
+    damp.value = this.place.place.damp ?? 0.35;
     heaven.uShade.value = this.place.night ? 0.1 : 0.46;
     heaven.uPool.value = this.place.night ? 0.5 : 0;
     this.scene.add(this.place.root, this.lights);
@@ -669,6 +672,7 @@ class Engine {
     air.tone.value.set(this.place.place.rim);
     air.power.value = this.place.night ? 0.5 : 0.75;
     air.tall.value = this.height * this.ratio * 0.5;
+    this.place.trees.wind(now);
     this.place.movers.forEach((lane) => lane.drive && lane.drive(dt));
     if (this.place.flock) this.place.flock.uniforms.time.value = calm ? 0 : now;
     this.blades.move(this.view.x, this.view.z + 4, now);
@@ -833,7 +837,7 @@ class Engine {
     camera.layers.set(0);
     renderer.render(this.scene, camera);
     const wide = scene.kind == 'ground';
-    cinema.end(camera, { nooks: 1, bloom: 0.32, blur: wide ? 0.35 : 1, focus: this.view.dist, span: wide ? 60 : 5.5, edge: this.place.place.edge });
+    cinema.end(camera, { wet: damp.value > 0.5, nooks: 1, bloom: 0.32, blur: wide ? 0.35 : 1, focus: this.view.dist, span: wide ? 60 : 5.5, edge: this.place.place.edge });
     this.camera.clearViewOffset();
     this.pace(time);
     return true;
@@ -861,7 +865,7 @@ class Engine {
       if (match.guard || match.deciding) { camera.layers.set(2); renderer.render(this.marks.scene, camera); camera.layers.set(0); }
     } else renderer.render(this.marks.scene, camera);
     const party = match.cele > 0, close = this.near > 0.5 ? this.depth() : null;
-    cinema.end(camera, { nooks: touch ? 0 : 0.85, bloom: 0.45, blur: close ? (this.spot && this.spot.k == 'save' ? 0 : smooth(0.5, 1, this.near)) : match.still ? 0 : (party ? 1 : 0.42) * (1 - smooth(0, 0.5, this.near)), focus: this.view.dist, span: this.view.dist * (party ? 0.26 : 1.1), ...close, edge: this.place.place.edge * 0.6, lift: 1.24, vivid: 1.08, flash: this.flash });
+    cinema.end(camera, { wet: damp.value > 0.5, nooks: touch ? 0 : 0.85, bloom: 0.45, blur: close ? (this.spot && this.spot.k == 'save' ? 0 : smooth(0.5, 1, this.near)) : match.still ? 0 : (party ? 1 : 0.42) * (1 - smooth(0, 0.5, this.near)), focus: this.view.dist, span: this.view.dist * (party ? 0.26 : 1.1), ...close, edge: this.place.place.edge * 0.6, lift: 1.36, vivid: 1, flash: this.flash });
   }
 
   depth() {

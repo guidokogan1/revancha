@@ -1,7 +1,8 @@
 import * as T from 'three';
-import { Builder, clay, canvasTexture, seeded, lerp, calm, sectorOf } from './core.js';
+import { Builder, KIND, clay, canvasTexture, seeded, lerp, calm, sectorOf } from './core.js';
+import { foliage } from './matter.js';
 
-export const WALLS = ['#e8674f', '#f0b545', '#3fa39c', '#f1e2c4', '#6687d4', '#e593b1', '#9cc86c', '#ec8b42', '#f6efe0', '#b86a4b'];
+export const WALLS = ['#c4695a', '#cfa350', '#4f8f88', '#d6c8ac', '#6d85b4', '#c98a9c', '#91a872', '#a8573f', '#d9d2c3', '#9c4a36'];
 const LETTER = '"Archivo", "Arial Narrow", sans-serif';
 
 export const sign = (text, background, ink, w, h, options = {}) => {
@@ -24,13 +25,41 @@ export const sign = (text, background, ink, w, h, options = {}) => {
 
 const placer = (x, z, turn) => { const c = Math.cos(turn), s = Math.sin(turn); return (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c]; };
 
+const BLOOM = new Set(['#9a78c9', '#7a5fa8']);
 export function tree(build, x, z, size, green, random) {
-  const lean = (random() - 0.5) * 0.12;
-  build.tube(x, size * 0.75, z, size * 0.09, size * 0.17, size * 1.5, '#6f4c34', 8, 0, lean);
-  [[0.4, 0.5], [2.5, -0.55], [4.4, 0.6]].forEach(([a, tilt]) => build.tube(x + Math.cos(a) * size * 0.25, size * 1.5, z + Math.sin(a) * size * 0.25, size * 0.035, size * 0.07, size * 0.8, '#6f4c34', 5, Math.sin(a) * 0.5, -Math.cos(a) * tilt));
-  const dark = `#${new T.Color(green).multiplyScalar(0.72).getHexString()}`;
-  for (let i = 0; i < 6; i++) { const a = i * 1.05 + random(); build.leaf(x + Math.cos(a) * size * 0.52, size * (1.65 + random() * 0.45), z + Math.sin(a) * size * 0.52, size * (0.46 + random() * 0.14), i % 2 ? green : dark, random); }
-  build.leaf(x, size * 2.35, z, size * 0.6, green, random);
+  build.grove.push([x, z, size * (3.7 + random() * 0.8), (random() * 3) | 0, random() < 0.5 ? -1 : 1, BLOOM.has(green) ? 1 : 0]);
+}
+export const bush = (build, x, z, size, random) => build.grove.push([x, z, size, 3, random() < 0.5 ? -1 : 1, 0]);
+
+export function grove(list, tone) {
+  const shape = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0), geometry = new T.InstancedBufferGeometry(), spots = [], looks = [];
+  geometry.index = shape.index;
+  geometry.attributes.position = shape.attributes.position;
+  geometry.attributes.uv = shape.attributes.uv;
+  list.forEach(([x, z, size, kind, flip, bloom]) => { spots.push(x, z, size); looks.push(kind, flip, bloom); });
+  geometry.setAttribute('aSpot', new T.InstancedBufferAttribute(new Float32Array(spots), 3));
+  geometry.setAttribute('aLook', new T.InstancedBufferAttribute(new Float32Array(looks), 3));
+  geometry.instanceCount = list.length;
+  const uniforms = { uLeaves: foliage, uTone: { value: new T.Color(...tone) }, uWind: { value: 0 } };
+  const plant = (material) => {
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aSpot, aLook; uniform float uWind; varying vec2 vLeaf; varying vec3 vLook;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vec3 right = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]) + 1e-5); float sway = sin(uWind * 1.3 + aSpot.x) * 0.012 * position.y * position.y;
+          transformed = vec3(aSpot.x, -0.12, aSpot.y) + right * (position.x + sway) * aSpot.z + vec3(0.0, position.y * aSpot.z, 0.0); vLook = aLook; vLeaf = vec2((aLook.x + 0.5 + (uv.x - 0.5) * aLook.y * 0.99) / 4.0, uv.y);`);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uLeaves; uniform vec3 uTone; varying vec2 vLeaf; varying vec3 vLook;')
+        .replace('#include <map_fragment>', `vec4 leaf = texture2D(uLeaves, vLeaf); if (leaf.a < 0.42) discard;
+          float green = clamp((leaf.g - max(leaf.r, leaf.b)) * 14.0, 0.0, 1.0); leaf.rgb = mix(leaf.rgb, dot(leaf.rgb, vec3(0.3, 0.6, 0.1)) * vec3(1.35, 0.85, 1.95), vLook.z * green); diffuseColor = vec4(leaf.rgb * uTone, 1.0);`);
+    };
+    return material;
+  };
+  const mesh = new T.Mesh(geometry, plant(new T.MeshBasicMaterial()));
+  mesh.customDepthMaterial = plant(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }));
+  mesh.castShadow = true;
+  mesh.frustumCulled = false;
+  mesh.wind = (now) => { uniforms.uWind.value = calm ? 0 : now; };
+  return mesh;
 }
 
 export function house(build, x, z, w, h, d, color, random, turn = 0, lit = 0.4) {
@@ -144,7 +173,8 @@ export class Blocks {
       geometry.setAttribute('normal', new T.Float32BufferAttribute(out.normal, 3));
       geometry.setAttribute('uv', new T.Float32BufferAttribute(out.uv, 2));
       geometry.setIndex(out.index);
-      const [map, glow] = facade(tone, this.night), material = clay({ color: tone, map: map.clone(), glow: 0.2 });
+      geometry.setAttribute('aKind', new T.Float32BufferAttribute(new Float32Array(out.position.length / 3).fill(KIND.plaster), 1));
+      const [map, glow] = facade(tone, this.night), material = clay({ color: tone, map: map.clone(), glow: 0, real: true });
       if (this.night) { material.emissive = new T.Color('#ffffff'); material.emissiveMap = glow.clone(); material.emissiveIntensity = 0.95; }
       const mesh = new T.Mesh(geometry, material);
       mesh.castShadow = mesh.receiveShadow = true;
@@ -171,9 +201,11 @@ export function flats(blocks, build, x, z, w, h, d, tone, random, turn = 0) {
   build.tube(tx, h + 2.2, tz, 1.2, 1.2, 2.8, '#d8d2c4', 12);
 }
 
-const CARS = ['#e2483a', '#f3efe4', '#2f6fb8', '#ffc23c', '#3c9a78', '#23242c', '#b9c2cc', '#e88a3a', '#7ec0d6'];
+const CARS = ['#8c2a22', '#d8d6d0', '#2b4a73', '#b89a4a', '#3a5a4c', '#1b1c22', '#8b929a', '#a7a9a6', '#5d7f8e'];
 function carBody(kind) {
   const build = new Builder(), long = kind == 'van' ? 2.7 : 2.35, white = '#ffffff';
+  const plain = build.add.bind(build);
+  build.add = (geometry, x, y, z, color, ...turns) => { build.as = color == '#243240' ? KIND.glass : color == white ? KIND.paint : KIND.metal; return plain(geometry, x, y, z, color, ...turns); };
   build.box(0, 0.98, 0, long * 2, 0.86, 2.15, white);
   if (kind == 'round') { build.box(-0.15, 1.78, 0, 2.9, 1.1, 1.8, white).box(-0.15, 1.8, 0, 3, 0.74, 1.62, '#243240').box(-0.15, 1.8, 0, 2.3, 0.76, 1.86, '#243240').box(-0.2, 1.8, 0, 0.16, 0.86, 1.9, white).box(-0.15, 2.28, 0, 2.6, 0.2, 1.74, white); }
   else if (kind == 'van') { build.box(-0.35, 2.05, 0, 4.5, 1.7, 2.05, white).box(1.75, 2.15, 0, 0.7, 0.95, 1.9, '#243240', 0, 0, 0.18).box(0.9, 2.2, 0, 1.1, 0.8, 2.12, '#243240'); }

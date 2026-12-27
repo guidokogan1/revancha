@@ -1,6 +1,8 @@
 import * as T from 'three';
+import { dress, kindOf, KIND } from './matter.js';
 
 export const W = 100, H = 64, G0 = 25.5, G1 = 38.5, LIFT = 1.65, BAR = 5.6, ROUND = 0.36;
+export { KIND };
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const seeded = (seed) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -8,6 +10,7 @@ export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const rim = { value: new T.Color('#ffd9a0') };
 export const glow = { value: 0.12 };
+export const damp = { value: 0 };
 
 export const heaven = { uDrift: { value: 0 }, uShade: { value: 0.4 }, uPool: { value: 0 } };
 const HEAVEN = `uniform float uDrift, uShade, uPool;
@@ -21,10 +24,11 @@ export function underSky(shader) {
 }
 
 export function clay(options = {}) {
-  const { glow = 0.25, rough = 0.86, ...rest } = options;
+  const { glow = 0.25, rough = 0.86, real = false, ...rest } = options;
   const material = new T.MeshStandardMaterial({ roughness: rough, metalness: 0, ...rest });
   material.onBeforeCompile = (shader) => {
     underSky(shader);
+    if (real) dress(shader, damp);
     shader.uniforms.uRim = rim;
     shader.uniforms.uGlow = { value: glow };
     shader.fragmentShader = shader.fragmentShader
@@ -33,7 +37,7 @@ export function clay(options = {}) {
         outgoingLight += uRim * diffuseColor.rgb * uGlow * pow(edge, 3.0) * smoothstep(-0.2, 0.8, normal.y);
         #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => 'clay';
+  material.customProgramCacheKey = () => (real ? 'real' : 'clay');
   return material;
 }
 
@@ -90,6 +94,9 @@ export class Builder {
     this.normal = [];
     this.color = [];
     this.index = [];
+    this.kind = [];
+    this.grove = [];
+    this.as = null;
   }
 
   add(geometry, x, y, z, color, rotY = 0, rotX = 0, rotZ = 0) {
@@ -99,11 +106,13 @@ export class Builder {
     const base = this.position.length / 3;
     const { position, normal } = geometry.attributes;
     tint.set(color);
+    const kind = this.as ?? kindOf(color);
     for (let i = 0; i < position.count; i++) {
       const shade = 1 - 0.34 * Math.exp(-Math.max(position.getY(i), 0) * 0.9) * (normal.getY(i) < 0.7 ? 1 : 0);
       this.position.push(position.getX(i), position.getY(i), position.getZ(i));
       this.normal.push(normal.getX(i), normal.getY(i), normal.getZ(i));
       this.color.push(tint.r * shade, tint.g * shade, tint.b * shade);
+      this.kind.push(kind);
     }
     for (let i = 0; i < geometry.index.count; i++) this.index.push(base + geometry.index.getX(i));
     geometry.dispose();
@@ -122,20 +131,6 @@ export class Builder {
     return this.add(new T.BoxGeometry(w, h, d), x, y, z, color, rotY, rotX, rotZ);
   }
 
-  leaf(x, y, z, r, color, random, squash = 0.86) {
-    const geometry = new T.IcosahedronGeometry(r, 2), { position, normal } = geometry.attributes, off = random() * 40, shade = [];
-    for (let i = 0; i < position.count; i++) {
-      const px = position.getX(i), py = position.getY(i), pz = position.getZ(i), puff = 1 + 0.13 * Math.sin((px / r) * 5 + off) * Math.sin((py / r) * 6 + off * 2) + 0.1 * Math.sin((pz / r) * 9 + off);
-      position.setXYZ(i, px * puff, py * puff * squash, pz * puff);
-      normal.setXYZ(i, px / r + 0.35 * Math.sin((py / r) * 14 + off), py / r + 0.25 * Math.sin((px / r) * 13), pz / r + 0.35 * Math.sin((px / r) * 12 + off));
-      shade.push(0.72 + 0.4 * clamp(py / r * 0.5 + 0.5, 0, 1) + 0.12 * (puff - 1) / 0.2);
-    }
-    const from = this.color.length;
-    this.add(geometry, x, y, z, color);
-    shade.forEach((k, i) => { for (let q = 0; q < 3; q++) this.color[from + i * 3 + q] *= k; });
-    return this;
-  }
-
   ball(x, y, z, r, color, squash = 1, detail = 10) {
     const geometry = new T.SphereGeometry(r, detail, Math.round(detail * 0.7));
     geometry.scale(1, squash, 1);
@@ -147,8 +142,9 @@ export class Builder {
     geometry.setAttribute('position', new T.Float32BufferAttribute(this.position, 3));
     geometry.setAttribute('normal', new T.Float32BufferAttribute(this.normal, 3));
     geometry.setAttribute('color', new T.Float32BufferAttribute(this.color, 3));
+    geometry.setAttribute('aKind', new T.Float32BufferAttribute(this.kind, 1));
     geometry.setIndex(this.index);
-    const mesh = new T.Mesh(geometry, clay({ vertexColors: true, rough: options.rough ?? 0.88 }));
+    const mesh = new T.Mesh(geometry, clay({ vertexColors: true, real: true, glow: 0, rough: options.rough ?? 0.88 }));
     mesh.castShadow = options.cast !== false;
     mesh.receiveShadow = true;
     return mesh;

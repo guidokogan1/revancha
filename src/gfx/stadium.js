@@ -1,20 +1,22 @@
 import * as T from 'three';
-import { W, H, G0, G1, BAR, Builder, clay, canvasTexture, seeded, clamp, lerp, slices, sectorOf } from './core.js';
+import { W, H, G0, G1, BAR, Builder, KIND, clay, canvasTexture, seeded, clamp, lerp, slices, sectorOf } from './core.js';
 import { PLACES } from './places.js';
 import { supporter } from './figure.js';
 import { pitch } from './pitch.js';
 import { land } from './turf.js';
-import { WALLS, Blocks, sign, tree, house, flats, cars, traffic, road, parking, garage, church, crane, lamp, birds } from './town.js';
+import { WALLS, Blocks, sign, tree, bush, grove, house, flats, cars, traffic, road, parking, garage, church, crane, lamp, birds } from './town.js';
+import { skies } from './matter.js';
 
 const SIGNS = ['MATE COSIDO', 'FERRETERÍA TITO', 'PIZZA LA QUINTA', 'RADIO POTRERO', 'YERBA EL ABUELO', 'GASEOSA FÚLBO', 'KIOSCO 24', 'BOTINES PATADÓN'];
 const STONE = ['#d8b79a', '#c9a58c', '#e2d3bd', '#b7a6a0', '#c4b7c9', '#dcc6a2'];
 
-export const sky = (place) => {
+export const sky = (place, id) => {
+  const real = skies[id], shot = real || { map: { value: null }, ready: { value: 0 }, sun: 0, cover: 1 };
   const material = new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new T.Color(place.sky[0]) }, low: { value: new T.Color(place.sky[1]) }, glow: { value: new T.Color(place.sky[2]) }, sun: { value: new T.Vector3(...(place.sun ? [place.sun[2][0] * 1.6, 0.3, place.sun[2][2]] : [-0.72, 0.16, -0.68])).normalize() }, stars: { value: place.stars }, land: { value: new T.Color(place.land) } },
+    uniforms: { shot: shot.map, ready: shot.ready, frame: { value: new T.Vector3(shot.sun, shot.cover, place.sun ? Math.atan2(place.sun[2][2], place.sun[2][0]) : 0) }, top: { value: new T.Color(place.sky[0]) }, low: { value: new T.Color(place.sky[1]) }, glow: { value: new T.Color(place.sky[2]) }, sun: { value: new T.Vector3(...(place.sun ? [place.sun[2][0] * 1.6, 0.3, place.sun[2][2]] : [-0.72, 0.16, -0.68])).normalize() }, stars: { value: place.stars }, land: { value: new T.Color(place.land) } },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 vDir; uniform vec3 top, low, glow, sun; uniform vec3 land; uniform float stars;
+    fragmentShader: `varying vec3 vDir; uniform vec3 top, low, glow, sun; uniform vec3 land, frame; uniform float stars, ready; uniform sampler2D shot;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
       void main(){
@@ -30,6 +32,7 @@ export const sky = (place) => {
         c = mix(c, puff, thick * 0.82 * smoothstep(0.02, 0.2, h) * (1.0 - stars * 0.8));
         vec2 g = floor(d.xz / (d.y + 0.3) * 90.0);
         c += step(0.9972, hash(g)) * stars * smoothstep(0.1, 0.4, h) * 0.8;
+        if (ready > 0.5) { float high = asin(h) / 1.5708 * 0.85; vec3 t = texture2D(shot, vec2((atan(d.z, d.x) - frame.z) / 6.28318 + frame.x, 1.0 - clamp((1.0 - high - (1.0 - frame.y)) / frame.y, 0.002, 0.996))).rgb; t = pow(t, vec3(2.2)); c = t / (1.0 - min(t, vec3(0.97))); }
         if (d.y < 0.0) c = mix(c, land, smoothstep(0.0, -0.05, d.y));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
@@ -41,7 +44,7 @@ export const sky = (place) => {
 };
 
 export function goal(side) {
-  const group = new T.Group(), post = new Builder(), out = side ? 1 : -1, x = side ? W : 0, deep = 3.7, roof = 1.3, r = 0.2;
+  const group = new T.Group(), post = Object.assign(new Builder(), { as: KIND.paint }), out = side ? 1 : -1, x = side ? W : 0, deep = 3.7, roof = 1.3, r = 0.2;
   [G0, G1].forEach((z) => {
     post.tube(x, BAR / 2, z, r, r, BAR, '#ffffff', 16);
     post.add(new T.CylinderGeometry(0.08, 0.08, roof, 8), x + (out * roof) / 2, BAR, z, '#e4e7ec', 0, 0, Math.PI / 2);
@@ -305,7 +308,7 @@ function flag(x, y, z, kit, size, turn) {
 export function stadium(st, grass, fans, kit, quality, stamp) {
   const id = st.id, place = PLACES[id], random = seeded(id.length * 977 + 13), root = new T.Group(), near = new T.Group();
   const night = place.stars > 0.3, field = pitch(id, grass, quality ? 17 : 12, stamp), flock = night ? null : birds();
-  root.add(sky(place), field, near);
+  root.add(sky(place, id), field, near);
   if (flock) root.add(flock);
   root.add(land(id));
   const back = new Builder(), front = new Builder(), blocks = new Blocks(night), lamps = [], glows = [], beams = [], far = [], close = [], flags = [], parked = [], movers = [];
@@ -377,6 +380,13 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
     }
     for (let i = 0; i < 44; i++) blocks.tower(-90 + (i % 22) * 13 + random() * 5, -46 - Math.floor(i / 22) * 16 - random() * 9, 8 + random() * 3, 5 + random() * 8, 9, wall());
     church(back, 22, -58);
+    const gap = (hx, hz) => hx > -62 && hx < 162 && hz > -90 && hz < 96;
+    for (let ring = 0; ring < 5; ring++) for (let i = 0; i < 46 + ring * 8; i++) {
+      const a = ((i + random() * 0.6) / (46 + ring * 8)) * Math.PI * 2, r = 112 + ring * 24 + random() * 12, hx = 50 + Math.cos(a) * r * 1.12, hz = 10 + Math.sin(a) * r;
+      if (gap(hx, hz)) continue;
+      if (random() < 0.3) tree(back, hx, hz, 3.4 + random() * 2.2, green, random); else blocks.tower(hx, hz, 9 + random() * 6, 5 + random() ** 2 * (8 + ring * 5), 9 + random() * 3, wall(), -a + Math.PI / 2 + (random() - 0.5) * 0.3);
+    }
+    for (let i = 0; i < 26; i++) tree(back, -60 + random() * 230, -33 - random() * 16, 3 + random() * 1.4, green, random);
     [[-34, -6], [-34, 14], [-34, 36], [-34, 58], [134, -6], [134, 14], [134, 36], [134, 58]].forEach(([hx, hz]) => house(back, hx, hz, 13 + random() * 4, 5.5 + random() * 3.4, 10, wall(), random, hx < 0 ? Math.PI / 2 : -Math.PI / 2, lit));
     road(back, 50, -15.4, 230, 7);
     movers.push(traffic(-70, 170, -15.4, 3));
@@ -394,7 +404,7 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
     });
     [[104.5, 8], [105.6, 9.6], [-5, 52], [-6, 54]].forEach(([tx, tz], i) => back.add(new T.TorusGeometry(0.95, 0.36, 10, 20), tx, 0.36 + (i % 2) * 0.1, tz, '#2a2830', 0, Math.PI / 2));
     [[-6, 14], [-7.4, 17.2], [106, 50], [107.6, 53]].forEach(([cx, cz], i) => { const tone = ['#f2f2f2', '#e8604c', '#3f6fae', '#f2f2f2'][i]; back.slab(cx, 0.95, cz, 1.4, 0.14, 1.3, tone, i).slab(cx - Math.sin(i) * 0.6, 1.7, cz - Math.cos(i) * 0.6, 1.4, 1.3, 0.14, tone, i); [-1, 1].forEach((a) => [-1, 1].forEach((b) => back.slab(cx + a * 0.55, 0.45, cz + b * 0.5, 0.12, 0.9, 0.12, tone))); });
-    for (let i = 0; i < 90; i++) { const a = random() * 6.28, sx = 50 + Math.cos(a) * (60 + random() * 12), sz = 32 + Math.sin(a) * (41 + random() * 10); if (sz > -5 && sz < 84) back.leaf(sx, 0.2, sz, 0.35 + random() * 0.5, random() < 0.5 ? '#8a9a4a' : '#6f8f3c', random, 0.8); }
+    for (let i = 0; i < 90; i++) { const a = random() * 6.28, sx = 50 + Math.cos(a) * (60 + random() * 12), sz = 32 + Math.sin(a) * (41 + random() * 10); if (sz > -5 && sz < 84) bush(back, sx, sz, 1 + random() * 1.5, random); }
     for (let i = 0; i < 40; i++) far.push([4 + random() * 92, 0, -4.6 - random() * 1.4, 0]);
     for (let i = 0; i < 18; i++) close.push([4 + random() * 92, 0, 69 + random() * 3, Math.PI]);
     for (let i = 0; i < 12; i++) far.push([i % 2 ? 106 + random() * 5 : -6 - random() * 5, 0, 8 + random() * 48, i % 2 ? -Math.PI / 2 : Math.PI / 2]);
@@ -482,6 +492,8 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
     [[-34, -64], [134, -64]].forEach(([bx, bz]) => back.box(bx, 3, bz, 9, 6, 6, kit.c1).box(bx, 6.4, bz, 10, 0.8, 7, '#f6ecd8'));
   }
 
+  const trees = grove([...back.grove, ...front.grove], night ? [0.2, 0.24, 0.36] : id == 'municipal' ? [1.3, 0.95, 0.85] : [2.3, 2.02, 1.5]);
+  root.add(trees);
   root.add(slices(back.mesh()), ...blocks.meshes(), cars(parked));
   movers.forEach((lane) => root.add(lane));
   if (front.index.length) near.add(front.mesh());
@@ -505,5 +517,5 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
   });
   const goals = [goal(0), goal(1)];
   root.add(...goals);
-  return { root, near, crowds, flags, goals, place, night, field, movers, flock };
+  return { root, near, crowds, flags, goals, place, night, field, movers, flock, trees };
 }
