@@ -206,11 +206,13 @@ export class Player {
       if (k == 'head' && this.move && this.move.k == 'head') { this.move.t = clamp(this.move.t, 0.09, 0.19); return; }
       this.move = { id: this.moves++, k, t: k == 'head' ? 0.09 : state.punt ? 0 : Math.min(t, 0.06), leap: state.leapNow ?? 0.4, w: state.punt && k == 'kick' ? 0.15 : Math.max(w, 0.05), how, power, speed: this.speed, left: this.speed > 3 ? !planted : this.seed % 5 < 1, tee: act.tee ? { ball: act.tee, from: null } : null, after: 0 };
       if (state.punt && k == 'kick') this.move.how = 'punt';
+      if (k == 'kick' && !act.tee && state.ballAt) { const { x, z } = this.group.position, aside = (state.ballAt.x - x) * Math.cos(this.face) - (state.ballAt.z - z) * Math.sin(this.face); if (Math.abs(aside) > 0.45) this.move.left = aside > 0; }
       if (k == 'dive') this.dive(act);
     }
     const { move } = this;
     if (!move) return;
-    if (move.k != 'kick' || move.t < move.w) move.t += dt;
+    if (move.k == 'kick' && move.t < move.w && act && act === this.acted && act.t > move.t + dt) move.t = Math.min(act.t, move.w);
+    else if (move.k != 'kick' || move.t < move.w) move.t += dt;
     else { const real = dt > 0 ? Math.max(dt, (state.real || dt) * 0.92) : 0; move.after += real; move.t += real; }
     if (move.k == 'dive') { this.lunge(act, state, dt); return; }
     if (move.k == 'fall') { if (stun < LENGTH.rise * 0.6 || !(stun > 0)) this.move = { k: 'rise', t: 0, id: this.moves++ }; return; }
@@ -349,17 +351,13 @@ export class Player {
       to = [0, 1].map((i) => lerp(move.anchor[i] + root[i] + off[i] * keep, person[i], home));
       const lead = this.local2(1, 0, move.face), aside = (off[0] * lead[0] + off[1] * lead[1]) / 1.2;
       this.group.rotation.y = move.face - Math.atan2(aside, 4.2) * (1 - smooth(0.25, 0.9, u));
-    } else {
-      if (!struck) move.shift = [0, 1].map((i) => clamp(move.anchor[i] - person[i], -1.1, 1.1));
-      const pull = struck ? 1 - smooth(0, 0.24, after) : smooth(0, 0.9, u);
-      to = [0, 1].map((i) => person[i] + (move.shift ? move.shift[i] : 0) * pull);
-    }
+    } else to = person;
     [position.x, position.z] = to;
     if (!struck || !move.ball) {
       const dx = (seat[0] - to[0]) / 1.2, dz = (seat[1] - to[1]) / 1.2, c = Math.cos(move.face), s = Math.sin(move.face), { y, r } = state.ballAt;
       move.ball = { x: clamp(dx * c - dz * s, -0.9, 0.9), y: clamp(y / 1.2, 0.2, 1.4), z: clamp(dx * s + dz * c, 0.3, 1.5), r: r / 1.2 };
     }
-    meetBall(pose, move.left, move.ball, struck ? 1 - smooth(0, 0.07, after) : smooth(0.6, 1, u));
+    meetBall(pose, move.left, move.ball, struck ? 1 - smooth(0, 0.07, after) : smooth(0.4, 0.92, u));
   }
 
   wear(pose, now) {

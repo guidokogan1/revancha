@@ -588,7 +588,7 @@ class Engine {
     const most = Math.max(1.4 * Math.hypot(speed, (ball.vz || 0) * LIFT), 44) * clock * 1.1 + 0.06, leap = seat.distanceTo(this.seat);
     if ((mode == 'feet' || mode == 'free') && !event && !placed && clock > 0 && leap > most && leap < 3) seat.lerpVectors(this.seat, seat, most / leap);
     this.clasp = mode == 'keeper' && !fast ? Math.min(1, (this.clasp || 0) + clock * 3.2) : 0;
-    if (this.clasp) seat.lerp(holder.bones.spine.localToWorld(new T.Vector3(0, 0.66, 1.04)), this.clasp * this.clasp * (3 - 2 * this.clasp));
+    if (this.clasp) seat.lerp(holder.bones.spine.localToWorld(new T.Vector3(0, 0.66, 1.04)), this.clasp * this.clasp * (3 - 2 * this.clasp)).setY(Math.max(seat.y, ROUND));
     const step = seat.clone().sub(this.seat), along = Math.hypot(step.x, step.z);
     if (along > 0.0005 && along < 6 && clock > 0) {
       if (seat.y < ROUND + 0.25) this.spin.set(step.z, 0, -step.x).multiplyScalar(1 / size); else if (mode == 'keeper' || mode == 'throw') this.spin.set(0, 0, 0);

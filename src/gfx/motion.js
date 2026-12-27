@@ -435,7 +435,14 @@ export function meetBall(out, left, ball, weight) {
   if (weight < 0.01) return;
   const s = left ? 'L' : 'R', tilt = clamp(out.hipsx + out[`leg${s}x`] + out[`shin${s}x`] + out[`foot${s}x`], -0.2, 0.9), c = Math.cos(tilt), n = Math.sin(tilt), goal = { ...out };
   const [, up, along] = LACES, rise = up * c - along * n, reach = along * c + up * n;
-  solveLeg(goal, left ? 1 : -1, [ball.x, Math.max(ball.y - 0.06 - rise, 0.2 + n * LEG.toe * 0.8), ball.z - ball.r - 0.17 - reach], tilt, 0.05);
+  const ankle = [ball.x, Math.max(ball.y - 0.06 - rise, 0.2 + n * LEG.toe * 0.8), ball.z - ball.r - 0.17 - reach], aim = [ball.x, ankle[1] + rise, ball.z - ball.r - 0.17];
+  for (let pass = 0; pass < 4; pass++) {
+    solveLeg(goal, left ? 1 : -1, ankle, tilt, 0.05);
+    const met = footAt(goal, s, LACES);
+    ankle[0] += (aim[0] - met.x) * 0.9;
+    ankle[1] += (aim[1] - met.y) * 0.9;
+    ankle[2] += (aim[2] - met.z) * 0.9;
+  }
   ['leg', 'shin', 'foot'].forEach((name) => ['x', 'y', 'z'].forEach((axis) => { const key = `${name}${s}${axis}`; out[key] = lerp(out[key], goal[key], weight); }));
 }
 
@@ -490,7 +497,8 @@ export class Blend {
     if (!this.now) { this.now = { ...target }; this.label = label; CHANNELS.forEach((key) => { this.off[key] = 0; }); this.age = 9; this.turns = JOINTS.map(() => new Quaternion()); return this.now; }
     if (label !== this.label) {
       this.rate = /slide|fall|head/.test(label) ? 26 : /kick|dive/.test(label) ? 20 : 11;
-      MOVED.forEach((key) => { this.off[key] = this.now[key] - target[key]; });
+      this.whole = /kick|dive/.test(label + this.label) && !/slide|fall|head/.test(label);
+      (this.whole ? MOVED : CHANNELS).forEach((key) => { this.off[key] = this.now[key] - target[key]; });
       JOINTS.forEach((name, i) => this.turns[i].copy(turnOf(this.now, name, one)).multiply(turnOf(target, name, two).invert()));
       this.age = 0;
       this.label = label;
@@ -499,8 +507,8 @@ export class Blend {
     const x = this.age * this.rate, left = Math.exp(-x) * (1 + x);
     Object.assign(this.now, target);
     if (left > 0.002) {
-      MOVED.forEach((key) => { this.now[key] = target[key] + this.off[key] * left; });
-      JOINTS.forEach((name, i) => readTurn(this.now, name, one.identity().slerp(this.turns[i], left).multiply(turnOf(target, name, two))));
+      (this.whole ? MOVED : CHANNELS).forEach((key) => { this.now[key] = target[key] + this.off[key] * left; });
+      if (this.whole) JOINTS.forEach((name, i) => readTurn(this.now, name, one.identity().slerp(this.turns[i], left).multiply(turnOf(target, name, two))));
     }
     return settle(this.now, this.bent, dt);
   }

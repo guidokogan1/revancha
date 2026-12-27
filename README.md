@@ -31,3 +31,5 @@ Las reglas de la interfaz están en `docs/handbook.md`; la historia de cada vers
 ## Créditos
 
 Los jugadores están hechos sobre [Snow](https://studio.blender.org/characters/snow/), el personaje de Blender Studio (Demeter Dzadik y equipo), con licencia CC BY. Se cambiaron las proporciones, la cara, el pelo y la ropa: el proceso está en `tools/figure/`.
+
+La patada, el pase y las atajadas usan animaciones grabadas de [Mixamo](https://www.mixamo.com), de Adobe, pasadas a nuestro esqueleto con `tools/figure/moves.py`.

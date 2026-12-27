@@ -41,7 +41,7 @@ const seen = await tab.evaluate((matches) => {
       clock += STEP;
       const people = E.cast(M), { ball } = M;
       E.act(M, people, STEP, clock);
-      const at = E.ball.position.clone(), size = 0.5 * E.ball.steady.scale.x, actor = (p) => E.actors.get(p);
+      const at = E.ball.position.clone(), size = 0.36 * E.ball.steady.scale.x, actor = (p) => E.actors.get(p);
       at.y += E.ball.steady.position.y;
       const feet = (p) => { const a = actor(p); a.group.updateMatrixWorld(true); return ['footL', 'footR'].map((name) => gapTo(at, spot(a.bones[name], 0, -0.07, -0.08), spot(a.bones[name], 0, -0.1, 0.26), 0.14, size)); };
       const restart = spotted && Math.hypot(ball.x - spotted[0], ball.y - spotted[1]) > 4.6;
@@ -51,7 +51,7 @@ const seen = await tab.evaluate((matches) => {
         const held = ball.owner && (ball.owner.gk || ball.owner.set == 'throw') && owner === ball.owner;
         if (moved > fair + 0.1 && M.pause <= 0 && !last.pause && !held) out.jumps.push([+(moved - fair).toFixed(2), owner === ball.owner ? 'same' : ball.owner ? (ball.owner.gk ? 'keeper' : 'receive') : 'release']);
       }
-      out.low = Math.min(out.low, E.ball.position.y - 0.5 * E.ball.squash.scale.y);
+      out.low = Math.min(out.low, E.ball.position.y - 0.36 * E.ball.squash.scale.y);
       last = { at, speed: Math.hypot(ball.vx, ball.vy, ball.vz * 1.65), pause: M.pause > 0 };
       const p = ball.owner;
       if (p && !p.gk && !p.set && !p.wind && !actor(p).move && actor(p).speed > 2.5) {
@@ -65,7 +65,7 @@ const seen = await tab.evaluate((matches) => {
         if (beat >= run.beat + (run.open ? 2 : 1)) { if (run.whole) (run.open ? out.long : out.touch).push(+run.low.toFixed(2)); run = { p, beat, low: 9, whole: true }; }
         run.low = Math.min(run.low, gap);
       } else run = null;
-      if (wind && !p && wind.p.act) {
+      if (wind && !p && wind.p.act && wind.p.act.t >= wind.p.act.w - 0.04) {
         if (wind.set == 'throw') out.throws.push(+wind.hands.toFixed(2)); else out.kicks.push([+Math.min(wind.gap, ...feet(wind.p)).toFixed(2), wind.how]);
       }
       const hands = (q) => { const a = actor(q); a.group.updateMatrixWorld(true); return Math.max(...['foreL', 'foreR'].map((name) => Math.abs(at.distanceTo(spot(a.bones[name], 0, -0.9, 0.02)) - size - 0.13))); };

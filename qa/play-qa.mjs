@@ -296,7 +296,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       match.team(1).filter((p) => !p.gk).forEach((p) => { p.x = 20; });
       match.inp.press = 1; match.inp.down = true; match.inp.force = 1; match.step(1 / 60);
       match.inp.down = false; match.inp.release = 1;
-      for (let k = 0; k < 12; k++) match.step(1 / 60);
+      for (let k = 0; k < 16; k++) match.step(1 / 60);
       if (match.ball.shot) shotButton++;
 
       match = make(); match.o.assist = true; settle(match); match.human(1 / 60);
@@ -355,7 +355,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       match = make(); settle(match); match.human(1 / 60);
       const kicker = match.ctrl; match.inp.passPress = 1; match.step(1 / 60);
       const heldAfterOne = match.ball.owner === kicker && kicker.wind;
-      steps(match, 8);
+      steps(match, 12);
       if (heldAfterOne && match.ball.owner !== kicker) windup++;
 
       match = make(); settle(match);
@@ -404,7 +404,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       const passer = match.ctrl; const runner = match.ps.find((p) => p.t === 0 && p.i === 3);
       runner.x = passer.x + 12; runner.y = passer.y + 3;
       match.inp.x = 1; match.inp.y = 0; match.inp.thru = 1; match.inp.passPress = 1;
-      steps(match, 8);
+      steps(match, 12);
       if (match.ball.target === runner && !match.ball.owner && match.ball.x + match.ball.vx * 1.2 > runner.x + 3) through++;
 
       {

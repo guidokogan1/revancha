@@ -336,3 +336,5 @@ Whoever covers the ball, its carrier, a pass option or the arrow turns into one 
 Mates more than 12 m behind are not offered, so the camera never moves away to fit them. The referee runs on the far side.
 The goal you see is the goal you tap, and there is no shot when it is seen as a sliver.
 *Why:* the round 9 jury could not see the carrier, the options or the corner it was aiming at. *Checked by:* `noShotWithoutAnAngle`, `theGoalYouSeeIsTheOneYouTap`, `nobodyFarBehindIsOffered` in `qa/play-qa.mjs`, `framing` in `qa/gfx-qa.mjs`.
+
+**R47. Bodies move like recorded people.** A kick, a pass or a dive starts from a motion capture clip, never from poses made by hand. Code may place, mix and time a clip; it may not stretch a limb or slide a body. The boot meets the ball, the gloves meet the ball, and after the touch the body moves in real time. Judge it from the side, frame by frame (`qa/motion-qa.mjs`).

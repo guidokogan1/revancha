@@ -652,3 +652,15 @@ Seven judges, 6.5 to 7.5, nobody happy yet. Fixed from it:
 - **Hug:** the scorer puts his arms round the two beside him.
 - **No white veil** on the kick or the goal. `V` is the through ball in real time too.
 - **Still open:** palms on the ball in a dive, the shooter over his own line, the stick thumb near our goal, long fast stretches, a front camera for tipped saves.
+
+## Real bodies: motion capture (27/12/2026)
+
+Guido: *"Se siguen viendo horribles las animaciones [...] como se mueve la pelota, como le pega el jugador, como se tira el arquero, todo es físicamente raro y anatómicamente raro"*. The hand-made poses for the kick and the dive are gone.
+
+- **Source:** twelve recorded clips from Adobe Mixamo (strike, penalty, pass, punt, dive, low block, high catch, chest catch, scoop, tip, stance, header), moved onto our skeleton by `tools/figure/moves.py` into `src/gfx/moves.js`. `src/gfx/clips.js` plays them.
+- **Kick:** run-up from behind and the side, planted foot, backswing, strike, follow-through. The body is placed from the ball, so the boot lands on it. A soft shot and a tap swing less. The shooter no longer slides sideways after the strike.
+- **Dive:** load, push-off, flight, landing on the side, lying, getting up. High and low balls mix two recordings. Arms never stretch: they turn the short way to the ball.
+- **Time:** the follow-through and the fall run at real speed even when the ball flies in slow motion.
+- **Ball:** real size (it was 40% too big). In the net it drops at real speed.
+- **Camera:** on a phone the whole goal stays in the picture until the ball is in the net.
+- **Limits moved on purpose** in `qa/motion-qa.mjs`: the recorded spine bends more than the old hand-made one, and a cross is judged by the hips only.

@@ -151,7 +151,7 @@ const WAYS=[
   {id:'bandas',say:'Van por las bandas',range:22,pass:.02,hurry:.12,wing:1}];
 const PLAIN={range:30,pass:.1,hurry:.65};
 const TILT=.76,GRAV=30,BAR=3.1;
-const GRIP=1.05,DIVE={lead:.44,step:1.9,reach:4.8};
+const GRIP=1.05,DIVE={lead:.44,step:1.9,reach:3.3};
 const tall=z=>.36+z*1.65;
 function camMatrix(cw,ch,cx,cy,s,por,k){k=k||TILT;return por?[0,-s*k,s,0,cw/2-s*cy,ch/2+s*k*cx]:[s,0,0,s*k,cw/2-s*cx,ch/2-s*k*cy]}
 function coverScale(cw,ch,b,por){const bw=b[2]-b[0],bh=b[3]-b[1];return por?Math.max(cw/bh,ch/(bw*TILT)):Math.max(cw/bw,ch/(bh*TILT))}
@@ -1469,7 +1469,7 @@ let sheetBack=null;
 function sheet(html,back){const b=$('#sheetBox');b.innerHTML=html;$('#sheet').classList.add('on');sheetBack=back||null;const f=b.querySelector('.b1')||b.querySelector('button');f&&f.focus();const x=b.querySelector('[data-close]');if(x)x.onclick=closeSheet;return b}
 function closeSheet(){$('#sheet').classList.remove('on')}
 function openMode(k,id){sfx('ui');
-if(k=='opts'){const b=sheet(`${XB}<h2>Ajustes</h2>${optsHtml()}<p class="note">Jugadores hechos sobre Snow, de Blender Studio (CC BY).</p>`);wireOpts(b);return}
+if(k=='opts'){const b=sheet(`${XB}<h2>Ajustes</h2>${optsHtml()}<p class="note">Jugadores hechos sobre Snow, de Blender Studio (CC BY). Animaciones de Mixamo, de Adobe.</p>`);wireOpts(b);return}
 if(k=='quick'){const q={lvl:1,st:Math.min(S.st,5),len:120};const pickRow=(t,id,opts,v)=>`<div class="opt"><p class="sheetlbl">${t}<b id="${id}V">${opts.find(o=>o[0]==v)[1]}</b></p>${seg(id,opts,v,'full')}</div>`,LV=LEVELS.map((l,i)=>[i,l[0],String(i+1)]),SV=ST.map((x,i)=>[i,stShort(x),'<canvas></canvas>']),TV=[[90,'90 segundos','90s'],[120,'2 minutos','2m'],[240,'4 minutos','4m']];
 const b=sheet(`${XB}<h2>Partido rápido</h2>${pickRow('Rival','qLvl',LV,q.lvl)}${pickRow('Cancha','qSt',SV,q.st)}${pickRow('Duración','qLen',TV,q.len)}<div class="acts">${rb('qStreak','streak','Racha')}${main('qGo','play','Jugar')}</div>`);b.querySelectorAll('#qSt canvas').forEach((c,i)=>requestAnimationFrame(()=>preview(c,ST[i],ST[i].maxG*.85,.7,true)));const told=(id,l,v)=>{b.querySelector('#'+id+'V').textContent=l.find(o=>o[0]==v)[1]};const qs=b.querySelector('#qStreak');if(qs)qs.onclick=()=>openMode('streak');
 wireSeg(b,'qLvl',v=>{q.lvl=+v;told('qLvl',LV,v)});wireSeg(b,'qSt',v=>{q.st=+v;told('qSt',SV,v)});wireSeg(b,'qLen',v=>{q.len=+v;told('qLen',TV,v)});$('#qGo').onclick=()=>{closeSheet();const st=ST[q.st];startMatch({st,grass:st.maxG*.9,crowd:.65,away:lvlRival(q.lvl),friendly:true,mode:'quick',lvl:q.lvl,len:q.len})};return}
