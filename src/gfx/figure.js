@@ -275,7 +275,7 @@ export function figureMaterial(shared) {
           strand = sin(atan(vRest.x - sign(vRest.x) * 0.24, vRest.z) * 30.0) * smoothstep(0.24, 0.34, vRest.y);
           tone = mix(tone, uTone[3], near(vAux.z, 0.87, 0.03) + near(vAux.z, 0.78, 0.03));
         } else if (region == 11) tone = eyeball(restN);
-        else if (region == 14) tone *= 0.55 + 0.45 * vAux.y;
+        else if (region == 14) tone *= 0.8 + 0.2 * vAux.y;
         float fold = folds(vRest, region), grainy = 1.0 - smoothstep(0.004, 0.02, fwidth(vRest.y));
         if (region == 2 || region == 4 || region == 7 || region == 8) { woven = 1.0; cavity = clamp(0.55 + print.b * 0.9, 0.6, 1.12); tone *= mix(1.0, cavity, region == 2 ? 0.7 : 0.5); }
         if (region == 2 || region == 4) {

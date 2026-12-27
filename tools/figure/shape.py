@@ -404,6 +404,8 @@ def globe(center, r, rows=14, cols=20):
 facial = {}
 for name, sheet, region in (('head', 'skin', 'skin'), ('brow', 'flat', 'hair'), ('teethUp', 'flat', 'teeth'), ('teethLow', 'flat', 'teeth'), ('gumsUp', 'flat', 'gum'), ('gumsLow', 'flat', 'gum'), ('tongue', 'flat', 'gum')):
     facial[name] = part(name, None, sheet, REGION[region])
+for name in ('teethUp', 'teethLow', 'gumsUp', 'gumsLow', 'tongue'):
+    facial[name].table = np.eye(len(BONES))[[BONES.index('head')] * len(facial[name].at)]
 facial['brow'].extra[:, 1] = 1
 
 
@@ -606,11 +608,16 @@ def shade_some(at, normal):
     return out
 
 
+SHOWN = dict(laugh=0.005, shout=0.003)
+
+
 def head_shape(f, mood=None):
     out = {}
     for name, shape in facial.items():
         label = getattr(shape, 'kin', 'head') if hasattr(shape, 'offset') else name
         source = raw[f'{label}.{mood}' if mood else f'{label}.at'].astype('f8')[shape.source] + getattr(shape, 'offset', 0)
+        if name == 'teethUp' and mood in SHOWN:
+            source = source + (0, -0.002, -SHOWN[mood])
         if mood in ('smile', 'laugh', 'grin', 'frown', 'grit', 'shout'):
             rest = raw[f'{label}.at'].astype('f8')[shape.source] + getattr(shape, 'offset', 0)
             formed = sculpt(rest, f) + source - rest

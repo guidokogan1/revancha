@@ -4,7 +4,7 @@ import { LEG, LENGTH, Blend, compose, strideOf, strikeTime, meetBall } from './m
 import { plan, saveTime } from './keeper.js';
 import { BONES, REGION, MOODS, FACES, bind, bodyGeometry, figureMaterial } from './figure.js';
 
-export const HAIRS = ['quiff', 'crop', 'mullet', 'curls', 'spikes', 'crop', 'long', 'quiff', 'mullet', 'afro', 'crop', 'curls', 'buzz', 'buzz', 'spikes', 'slick', 'bun', 'quiff', 'curls'];
+export const HAIRS = ['quiff', 'crop', 'mullet', 'curls', 'quiff', 'crop', 'long', 'quiff', 'mullet', 'afro', 'crop', 'curls', 'buzz', 'buzz', 'afro', 'slick', 'bun', 'quiff', 'curls'];
 export const SKINS = ['#f0cdb4', '#e8bea2', '#dcab8c', '#ecc5a8', '#c99474', '#b57d5e', '#dfb193', '#96634a', '#704a38', '#533529'];
 export const MANES = ['#1d1719', '#2b1d1a', '#3f271d', '#5a3a26', '#6b4527', '#d9a445', '#8f4a2c', '#f2e2a0'];
 export const maneOf = (skin, seed) => { const tone = SKINS.indexOf(skin), dark = tone > 6, tan = tone == 4 || tone == 5; return dark ? (seed % 11 == 0 ? '#e8cf8a' : MANES[seed % 2]) : tan ? MANES[seed % 4] : MANES[seed % MANES.length]; };
