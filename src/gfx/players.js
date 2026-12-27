@@ -87,7 +87,7 @@ const moodOf = (state, { move, speed, seed }) => {
 };
 
 const feel = ([smile, open, brow, gape], blink, droop) => {
-  const glad = clamp(smile, 0, 1), low = clamp(-smile, 0, 1.2), cross = clamp(-brow, 0, 1), blue = clamp(brow, 0, 1), wide = clamp(open, 0, 1), loud = clamp(gape, 0, 1), toothy = clamp((glad - 0.7) / 0.3, 0, 1), want = { grin: glad * (1 - loud) * (1 - toothy) * 1.25, smile: glad * (1 - loud) * toothy, laugh: glad * loud, frown: low * 0.7, sad: blue * 0.9, angry: cross, grit: cross * loud * 0.9, awe: wide * (1 - cross) * (1 - glad * 0.75) * 0.8 + 0.14 * (1 - cross) * (1 - blink), shout: loud * (1 - glad) * (1 - cross) * 0.8, calm: glad * 0.25, blink: Math.max(blink, droop) };
+  const glad = clamp(smile, 0, 1), low = clamp(-smile, 0, 1.2), cross = clamp(-brow, 0, 1), blue = clamp(brow, 0, 1), wide = clamp(open, 0, 1), loud = clamp(gape, 0, 1), toothy = clamp((glad - 0.7) / 0.3, 0, 1), want = { grin: glad * (1 - loud) * (1 - toothy) * 1.25, smile: glad * (1 - loud) * toothy, laugh: glad * loud, frown: low * 0.7, sad: blue * 0.9, angry: cross, grit: cross * loud * 0.9, awe: wide * (1 - cross) * (1 - glad * 0.75) * 0.8, shout: loud * (1 - glad) * (1 - cross) * 0.8, calm: glad * 0.25, blink: Math.max(blink, droop) };
   return MOODS.map((name) => want[name] || 0);
 };
 const JOINTS = BONES.map(([name]) => name).slice(0, 13);

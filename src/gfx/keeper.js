@@ -2,7 +2,7 @@ import { Euler, Matrix4, Vector3 } from 'three';
 import { clamp, lerp } from './core.js';
 import { LEG, curve, solveLeg } from './motion.js';
 
-const LIMB = { upper: 0.6, fore: 0.66 }, BALL = 0.42, FLOOR = 0.46, UP = 0.55;
+const LIMB = { upper: 0.63, fore: 0.7 }, BALL = 0.42, FLOOR = 0.46, UP = 0.55;
 const READY = [0.74, 1.72, 0.72], HUG = [0.4, 0.69, 0.84];
 const body = new Matrix4(), part = new Matrix4(), turned = new Matrix4(), angles = new Euler(), from = new Vector3(), way = new Vector3(), x = new Vector3(), y = new Vector3(), z = new Vector3();
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -16,7 +16,7 @@ const spineOf = (out) => {
 
 function solveArm(out, side, hand, pole = [-side * 0.8, 0.6, 0.3], grow = 1) {
   const s = side > 0 ? 'L' : 'R', UPPER = LIMB.upper * grow, FORE = LIMB.fore * grow;
-  way.set(hand[0] - side * 0.61, hand[1] - 1.02, hand[2]);
+  way.set(hand[0] - side * 0.48, hand[1] - 1.11, hand[2]);
   const far = clamp(way.length(), 0.5, (UPPER + FORE) * 0.985);
   if (way.lengthSq() < 0.0001) way.set(0, -1, 0);
   way.normalize();

@@ -83,7 +83,7 @@ export function bodyGeometry(look, keeper, fine) {
   face.eyes.forEach((eye) => add('eye', TABLE.eye, null, { region: REGION.eye, eye }));
   let ring;
   if (look.band) {
-    ring = new T.TorusGeometry(1, 0.05, 8, fine ? 56 : 28).rotateX(Math.PI / 2).scale(0.47 * face.wide, 0.75, 0.525).rotateX(-0.12).translate(0, NECK + 0.785 * face.tall, -0.083);
+    ring = new T.TorusGeometry(1, 0.05, 8, fine ? 56 : 28).rotateX(Math.PI / 2).scale(0.325 * face.wide, 0.5, 0.355).rotateX(-0.12).translate(0, NECK + 0.53 * face.tall, -0.056);
     parts.push({ ring, count: ring.attributes.position.count });
   }
   const total = parts.reduce((sum, { count }) => sum + count, 0);
@@ -233,7 +233,7 @@ export function figureMaterial(shared) {
       .replace('#include <common>', `#include <common>\n${FEEL}`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 felt = position; feel(felt, objectNormal); objectNormal = normalize(objectNormal);')
       .replace('#include <begin_vertex>', `vec3 transformed = felt; float region = floor(aux.x * 255.0 + 0.5);
-        vAux = vec4(region, aux.yzw); vRest = position; vRestNormal = normal; vSheet = sheet;
+        vAux = vec4(region, aux.yzw); vRest = vec3(position.x, position.y < 1.2 ? 0.18 + (position.y - 0.2) * 0.78 : position.y < 2.07 ? 0.96 + (position.y - 1.2) * 0.9425 : 1.78 + (position.y - 2.07) * 0.921, position.z); vRestNormal = normal; vSheet = sheet;
         if (region == 1.0 && aux.w < 0.9) { float loose = aux.z * aux.z * 1.1; vec3 out3 = normalize(position - vec3(0.0, ${(NECK + 0.4).toFixed(3)}, -0.05)), slide = uFlop * loose * (0.8 + 0.4 * sin(position.x * 9.0 + position.z * 7.0)); transformed += slide - out3 * min(dot(slide, out3), 0.0) + out3 * length(slide) * 0.12; }
         if (region == 2.0) transformed += uFlop * vec3(0.7, 0.45, 0.7) * smoothstep(2.15, 1.72, position.y) * smoothstep(0.75, 0.5, abs(position.x));
         if (region == 4.0) { float lift = position.x > 0.0 ? uLift.x : uLift.y, loose = smoothstep(1.75, 1.2, position.y); transformed.x += (sign(position.x) * 0.24 - position.x) * 0.3 * lift * loose; transformed.z -= max(0.0, position.z) * 0.3 * lift * loose; transformed.z -= max(0.0, -position.z) * 0.25 * lift * loose; }`);

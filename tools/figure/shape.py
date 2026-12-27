@@ -12,8 +12,8 @@ raw = np.load(SNOW)
 BONES = ['hips', 'spine', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR']
 MOODS = ['blink', 'angry', 'sad', 'awe', 'calm', 'smile', 'laugh', 'frown', 'grit', 'shout', 'grin']
 REGION = dict(skin=0, hair=1, shirt=2, trim=3, shorts=4, hem=5, socks=6, boots=7, sole=8, laces=9, glove=10, eye=11, teeth=14, gum=15)
-JOINT = dict(hip=1.78, out=0.24, thigh=0.82, shin=0.78, ankle=0.18, spine=1.93, shoulder=(0.5, 2.95), upper=0.6, head=3.35)
-HEAD = 4.15
+JOINT = dict(hip=2.07, out=0.21, thigh=0.87, shin=1.0, ankle=0.2, spine=2.23, shoulder=(0.48, 3.34), upper=0.63, head=3.77)
+HEAD = 2.8
 where = {n: i for i, n in enumerate(raw['bones.names'])}
 start, finish = raw['bones.head'].astype('f8'), raw['bones.tail'].astype('f8')
 
@@ -53,8 +53,8 @@ def weights(name):
 def bone_maps():
     maps = {}
     line = lambda a, l, r: r * np.eye(3) + (l - r) * np.outer(a, a)
-    maps['hips'] = (np.array([0, -0.01, 0.843]), np.array([0, 0.0, JOINT['hip']]), np.diag([2.6, 2.6, 2.3]))
-    maps['spine'] = (np.array([0, -0.01, 0.905]), np.array([0, 0.0, JOINT['spine']]), np.diag([2.6, 2.55, 2.24]))
+    maps['hips'] = (np.array([0, -0.01, 0.843]), np.array([0, 0.0, JOINT['hip']]), np.diag([2.6, 2.6, 2.46]))
+    maps['spine'] = (np.array([0, -0.01, 0.905]), np.array([0, 0.0, JOINT['spine']]), np.diag([2.6, 2.6, 2.46]))
     maps['head'] = (np.array([0, -0.011, 1.533]), np.array([0, 0.0, JOINT['head']]), np.eye(3) * HEAD)
     for s, sign in (('L', 1), ('R', -1)):
         shoulder, elbow, wrist = start[where[f'DEF-UpperArm_1.{s}']], start[where[f'DEF-Forearm_1.{s}']], start[where[f'DEF-Wrist.{s}']]
@@ -63,7 +63,7 @@ def bone_maps():
         a, b = a / la, b / lb
         at = np.array([sign * JOINT['shoulder'][0], 0.02, JOINT['shoulder'][1]])
         maps[f'arm{s}'] = (shoulder, at, line(a, JOINT['upper'] / la, 2.7))
-        maps[f'fore{s}'] = (elbow, at + a * JOINT['upper'], line(b, 2.35, 2.75))
+        maps[f'fore{s}'] = (elbow, at + a * JOINT['upper'], line(b, 2.5, 2.7))
         maps[f'way{s}'] = (a, b)
         hip, knee, ankle = start[where[f'DEF-Thigh_1.{s}']], start[where[f'DEF-Knee_1.{s}']], start[where[f'DEF-Foot.{s}']]
         top = np.array([sign * JOINT['out'], 0, JOINT['hip']])
@@ -225,8 +225,6 @@ def sculpt(p, f):
         away = np.linalg.norm((p - eye) * [1, 0.8, 1], axis=1)
         w = (1 - smooth(0.015, 0.125, away))[:, None]
         p = p + w * ((p - eye) * (f.get('eye', 1) - 1) * [1, 0.35, 1] + [side * f.get('apart', 0), 0, f.get('eyeUp', 0)])
-    fore = 1 - smooth(-0.07, 0.0, p[:, 1])
-    p[:, 2] += fore * (0.008 * np.exp(-((p[:, 2] - 1.578) / 0.022) ** 2) * (1 - smooth(0.02, 0.045, np.abs(p[:, 0]))) - 0.009 * (1 - smooth(1.548, 1.572, p[:, 2])) * smooth(1.44, 1.49, p[:, 2]))
     for ear in EARS:
         side = np.sign(ear[0])
         p = brush(p, ear + [side * 0.018, 0.012, 0.0], 0.038, 0.062, (f.get('ear', 1),) * 3, (-side * f.get('pin', 0), 0, 0))
@@ -247,14 +245,14 @@ def sculpt(p, f):
     return p
 
 
-BASE = dict(eye=1.4, ear=0.76, pin=0.008, eyeUp=-0.004, nose=(0.6, 0.72, 0.66), noseUp=0.001, wide=1.08, tall=0.96, chin=-0.011, jaw=0.95, lips=0.88, mouth=1.04)
+BASE = dict(wide=1, tall=1, eye=1.08, ear=0.84, pin=0.005, nose=(0.92, 0.95, 0.94))
 FACES = [
     {},
-    dict(nose=(0.74, 0.76, 0.72), jaw=1.09, chin=-0.003, wide=1.12, eye=1.3, ridge=0.002, lips=0.98, ear=0.84),
-    dict(nose=(0.52, 0.84, 0.76), jaw=0.86, chin=-0.003, wide=1.03, tall=1.0, lips=0.74, mouth=0.98),
-    dict(nose=(0.6, 0.6, 0.58), noseUp=0.003, cheek=0.003, jaw=1.03, chin=-0.013, wide=1.14, tall=0.95, eye=1.44, ear=0.88, pin=0.003),
-    dict(nose=(0.56, 0.94, 0.86), noseOut=0.002, jaw=0.99, chin=0.004, chinOut=0.004, wide=1.03, tall=1.01, eye=1.3, ridge=0.002, lips=0.74, mouth=1.08),
-    dict(nose=(0.67, 0.66, 0.62), cheek=0.002, jaw=0.92, chin=-0.012, wide=1.1, eye=1.46, apart=0.002, lips=1.02, mouth=1.02),
+    dict(nose=(1.04, 0.95, 0.95), jaw=1.07, wide=1.03, ridge=0.002),
+    dict(nose=(0.78, 1.0, 0.96), jaw=0.93, chin=0.002, tall=1.02, lips=0.8, mouth=0.96),
+    dict(nose=(0.86, 0.84, 0.84), noseUp=0.002, cheek=0.002, jaw=1.02, chin=-0.004, wide=1.04, eye=1.12),
+    dict(nose=(0.8, 1.08, 1.04), noseOut=0.002, chin=0.006, chinOut=0.003, tall=1.02, eye=1.04, ridge=0.002, lips=0.78, mouth=1.04),
+    dict(nose=(0.95, 0.86, 0.86), cheek=0.001, jaw=0.96, chin=-0.003, wide=1.02, eye=1.12, apart=0.001),
 ]
 FACES = [{**BASE, **f} for f in FACES]
 
@@ -472,24 +470,6 @@ def dome(p):
 
 
 tip = facial['head']
-same = weld(tip)
-links = np.array(sorted({(min(same[a], same[b]), max(same[a], same[b])) for ring in tip.rings for a, b in zip(ring, ring[1:] + ring[:1]) if same[a] != same[b]}))
-calm_at = tip.at.copy()
-mask = np.zeros(len(tip.at))
-for x, y, z, r in ((0.044, -0.108, 1.585, 0.026), (0.03, -0.124, 1.572, 0.024), (0.045, -0.11, 1.55, 0.024)):
-    for s in (1, -1):
-        mask = np.maximum(mask, 1 - smooth(r * 0.5, r * 1.25, np.linalg.norm(tip.at - [s * x, y, z], axis=1)))
-mask *= smooth(0.0, 0.006, np.array([np.linalg.norm(EYES - p, axis=1).min() for p in tip.at]) - 0.036)
-mask *= smooth(0.022, 0.032, np.hypot(tip.at[:, 0] / 1.25, tip.at[:, 2] - MOUTH[2]))
-for _ in range(14):
-    total, count = np.zeros_like(calm_at), np.zeros(len(calm_at))
-    for a, b in (links.T, links.T[::-1]):
-        np.add.at(total, a, calm_at[b])
-        np.add.at(count, a, 1)
-    mean = (total / np.maximum(count, 1)[:, None])[same]
-    calm_at += (mean - calm_at) * (0.6 * mask)[:, None]
-tip.offset = tip.offset + calm_at - tip.at
-tip.at = calm_at
 grown = dome(tip.at) - tip.at
 tip.at, tip.offset, tip.kin = tip.at + grown, tip.offset + grown, 'head'
 skull = BVHTree.FromPolygons([Vector(v) for v in facial['head'].at], [tuple(map(int, t)) for t in facial['head'].triangles()])

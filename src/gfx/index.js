@@ -462,7 +462,7 @@ class Engine {
     return middle.addScaledVector(way, apart < need ? Math.sqrt(need * need - apart * apart) * ahead : 0);
   }
 
-  forehead(actor) { actor.group.updateMatrixWorld(true); return actor.bones.head.localToWorld(new T.Vector3(0, 0.8, 1.16)); }
+  forehead(actor) { actor.group.updateMatrixWorld(true); return actor.bones.head.localToWorld(new T.Vector3(0, 0.42, 0.78)); }
 
   apart(seat, actor, name, height, reach) {
     const core = actor.bones[name].localToWorld(new T.Vector3(0, height, 0)), gap = seat.clone().sub(core), far = gap.length();
@@ -891,7 +891,7 @@ class Engine {
     if (options.full) actor.pose({ speed: 0, phase: 0, cheer: options.cheer }, 0, 0.26);
     if (options.joy) actor.delight();
     scene.add(sun, fill, actor.group);
-    const camera = new T.PerspectiveCamera(22, width / height, 0.1, 50), head = actor.crown(), [eye, far] = options.full ? [2.75, 16.5] : [head.y + 0.52, 6], middle = options.full ? 0 : head.x;
+    const camera = new T.PerspectiveCamera(22, width / height, 0.1, 50), head = actor.crown(), [eye, far] = options.full ? [2.75, 16.5] : [head.y + 0.36, 4.3], middle = options.full ? 0 : head.x;
     camera.position.set(middle, eye + 0.25, far);
     camera.lookAt(middle, eye, 0);
     const warm = rim.value.getHexString(), dim = glow.value;
