@@ -269,6 +269,13 @@ class Engine {
     return gap > 0.4 && gap < 6 && Math.hypot(person.x - x - dx * u, person.y - z - dz * u) < 1.5;
   }
 
+  cropped(person, match) {
+    const { ball, guard, deciding } = match, wanted = person === ball.owner || person === match.ctrl || person === ball.lock || guard && guard.picks.includes(person) || deciding && person.t === 0;
+    if (!match.key || match.demo || match.cele > 0 || this.near || this.snap || wanted) { person.cut = false; return false; }
+    person.cut = this.project(person.x, person.y)[1] > this.height * (person.cut ? 0.93 : 1);
+    return person.cut;
+  }
+
   blocksMouth(person, match) {
     if (!this.spot || this.spot.k != 'aim' || this.near < 0.5 || person.gk || person.ref || person === this.spot.of || person.t !== 0 && !(match.cele > 0)) return false;
     const { x, z } = this.camera.position, u = (person.x - x) / (W - x);
@@ -323,7 +330,7 @@ class Engine {
     if (this.choice && this.choice.of === match.fit && this.choice.size === this.size) return this.choice.goal;
     const points = match.sights(match.ctrl);
     const kept = { ...this.view }, half = Math.tan(((goal.fov || FOV) * Math.PI) / 360), pad = { left: 40, right: 40, top: 66, bottom: 74 };
-    const next = { ...goal, dist: 40 }, c = Math.cos(goal.yaw), s = Math.sin(goal.yaw);
+    const c = Math.cos(goal.yaw), s = Math.sin(goal.yaw), from = match.ctrl || match.ball, behind = Math.max(0, ...points.map(([x, y]) => (x - from.x) * s + (y - from.y) * c)), next = { ...goal, dist: 40, tilt: clamp(goal.tilt + (behind - 11) * 0.02, goal.tilt, 0.58) };
     for (let pass = 0; pass < 24; pass++) {
       this.place3(next, 0);
       const seen = points.map(([x, y, height]) => this.project(x, y, height));
@@ -383,8 +390,8 @@ class Engine {
       if (person.out) return;
       const close = this.spot && this.spot.k == 'aim', facing = this.spot && this.spot.k == 'save' && match.eye && match.eye.k == 'save';
       if (close && this.spot.of === person && ball.strike && !ball.owner && !match.aim && !this.spot.shot) { this.spot.shot = true; this.spot.kicked = now; }
-      const inFront = this.blocksHero(person, match), inTheWay = person.gk && !inFront ? person.t === 0 && facing   : inFront || this.covers(person, match), gone = !person.gk && close && this.spot.of === person && this.spot.shot && !match.aim && this.near > 0.5 && (this.spot.gone = this.spot.gone || now - this.spot.kicked > 0.012 && this.shadesBall(actor));
-      actor.fade(gone && person.away > 0.99 || inFront ? 0 : inTheWay ? (person.gk && (!match.parry || match.parry.pick) ? 0.5 : 0.26) : 1, inFront ? 1 : calm || gone || this.snap || match.cele > 0 && !person.shy || close && this.spot.of === person ? 1 : clock * (inTheWay ? 30 : 9));
+      const crop = this.cropped(person, match), inFront = crop || this.blocksHero(person, match), inTheWay = person.gk && !inFront ? person.t === 0 && facing   : inFront || this.covers(person, match), gone = !person.gk && close && this.spot.of === person && this.spot.shot && !match.aim && this.near > 0.5 && (this.spot.gone = this.spot.gone || now - this.spot.kicked > 0.012 && this.shadesBall(actor));
+      actor.fade(gone && person.away > 0.99 || inFront ? 0 : inTheWay ? (person.gk && (!match.parry || match.parry.pick) ? 0.5 : 0.26) : 1, inFront && !crop ? 1 : crop ? clock * 14 : calm || gone || this.snap || match.cele > 0 && !person.shy || close && this.spot.of === person ? 1 : clock * (inTheWay ? 30 : 9));
       actor.group.position.set(person.x, 0, person.y);
       person.away = gone ? Math.min(1, (person.away || 0) + clock / 0.2) : 0;
       if (gone) this.stepAside(actor, person.away);
@@ -790,7 +797,7 @@ class Engine {
     renderer.render(scene, camera);
     if (match.dim > 0.02 && !match.demo) {
       const at = this.project(match.ctrl ? match.ctrl.x : 50, match.ctrl ? match.ctrl.y : 32, 1.5);
-      this.veil.uniforms.power.value = match.dim;
+      this.veil.uniforms.power.value = match.dim * 0.55;
       this.veil.uniforms.ratio.value = this.width / this.height;
       this.veil.uniforms.at.value.set(at[0] / this.width, 1 - at[1] / this.height);
       renderer.render(this.veil, camera);
@@ -804,7 +811,7 @@ class Engine {
       if (match.guard || match.deciding) { camera.layers.set(2); renderer.render(this.marks.scene, camera); camera.layers.set(0); }
     } else renderer.render(this.marks.scene, camera);
     const party = match.cele > 0, close = this.near > 0.5 ? this.depth() : null;
-    cinema.end(camera, { nooks: touch ? 0 : 0.85, bloom: 0.45, blur: close ? (this.spot && this.spot.k == 'save' ? 0 : smooth(0.5, 1, this.near)) : match.still ? 0 : (party ? 1 : 0.75) * (1 - smooth(0, 0.5, this.near)), focus: this.view.dist, span: this.view.dist * (party ? 0.26 : 0.52), ...close, edge: this.place.place.edge * 0.6, lift: 1.24, vivid: 1.08, flash: this.flash });
+    cinema.end(camera, { nooks: touch ? 0 : 0.85, bloom: 0.45, blur: close ? (this.spot && this.spot.k == 'save' ? 0 : smooth(0.5, 1, this.near)) : match.still ? 0 : (party ? 1 : 0.42) * (1 - smooth(0, 0.5, this.near)), focus: this.view.dist, span: this.view.dist * (party ? 0.26 : 1.1), ...close, edge: this.place.place.edge * 0.6, lift: 1.24, vivid: 1.08, flash: this.flash });
   }
 
   depth() {

@@ -130,10 +130,10 @@ ${TURF}`)
         float powder = speck(m * 2.3) * 0.5 + speck(m * 7.0) * 0.5, rough = uKind < 0.5 ? 1.0 : uKind < 1.5 ? 0.45 : 0.12, thick = 0.16 + (powder - 0.5) * 0.12 * rough, soft = max(grain * 0.5, 0.012);
         float chalk = 1.0 - smoothstep(thick - soft, thick + soft, chalkAt(m)); chalk *= mix(1.0, smoothstep(0.16, 0.5, speck(m * 0.5 + 20.0) * 0.55 + powder * 0.45), rough) * mix(1.0, 0.72 + 0.45 * blade, close);
         diffuseColor.rgb = mix(diffuseColor.rgb, uInk.rgb * uInk.rgb, chalk * uInk.a);
-        diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.56, 0.5, 0.46), vec3(0.62, 0.7, 0.5), green), tread * 0.85);`)
+        diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.56, 0.5, 0.46), vec3(0.62, 0.7, 0.5), green), tread * 0.32);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec2 one = vec2(0.09) / ${SPAN}; float px = texture2D(uStamp, vPlot + vec2(one.x, 0.0)).r - texture2D(uStamp, vPlot - vec2(one.x, 0.0)).r, pz = texture2D(uStamp, vPlot + vec2(0.0, one.y)).r - texture2D(uStamp, vPlot - vec2(0.0, one.y)).r;
-        vec3 dent = vec3(px * 0.55 + (blade - 0.5) * 0.5 * close, 1.0, -pz * 0.55 + (speck(spot * 13.0) - 0.5) * 0.5 * close);
+        vec3 dent = vec3(px * 0.18 + (blade - 0.5) * 0.5 * close, 1.0, -pz * 0.18 + (speck(spot * 13.0) - 0.5) * 0.5 * close);
         normal = normalize((viewMatrix * vec4(normalize(dent), 0.0)).xyz);`);
   };
   material.customProgramCacheKey = () => 'pitch2';
