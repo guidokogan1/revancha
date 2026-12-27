@@ -2,7 +2,7 @@ import { Euler, Matrix4, Vector3 } from 'three';
 import { clamp, lerp } from './core.js';
 import { LEG, curve, solveLeg } from './motion.js';
 
-const UPPER = 0.6, FORE = 0.66, BALL = 0.42, FLOOR = 0.6, UP = 0.55;
+const LIMB = { upper: 0.6, fore: 0.66 }, BALL = 0.42, FLOOR = 0.46, UP = 0.55;
 const READY = [0.74, 1.72, 0.72], HUG = [0.4, 0.69, 0.84];
 const body = new Matrix4(), part = new Matrix4(), turned = new Matrix4(), angles = new Euler(), from = new Vector3(), way = new Vector3(), x = new Vector3(), y = new Vector3(), z = new Vector3();
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -14,8 +14,8 @@ const spineOf = (out) => {
   return body.multiply(part);
 };
 
-function solveArm(out, side, hand, pole = [-side * 0.8, 0.6, 0.3]) {
-  const s = side > 0 ? 'L' : 'R';
+function solveArm(out, side, hand, pole = [-side * 0.8, 0.6, 0.3], grow = 1) {
+  const s = side > 0 ? 'L' : 'R', UPPER = LIMB.upper * grow, FORE = LIMB.fore * grow;
   way.set(hand[0] - side * 0.61, hand[1] - 1.02, hand[2]);
   const far = clamp(way.length(), 0.5, (UPPER + FORE) * 0.985);
   if (way.lengthSq() < 0.0001) way.set(0, -1, 0);
@@ -44,6 +44,12 @@ export function plan(gap, height, at, ok) {
 const restOf = ({ kind, ok }, held) => (kind != 'dive' ? (held ? 0.24 : 0.1) : held ? 0.36 : ok ? 0.1 : 0.62);
 export const saveTime = (save, held) => save.at + save.fall + restOf(save, held) + (save.kind == 'dive' ? UP : 0.34);
 
+export function growOf({ t, save }, held) {
+  if (save.kind != 'dive') return 1;
+  const landed = save.at + save.fall, back = held ? smooth(save.at + 0.05, landed + 0.2, t) : smooth(landed + 0.12, landed + 0.5, t);
+  return 1 + 0.6 * smooth(0.25, 0.85, t / save.at) * (1 - back);
+}
+
 const LYING = { legLx: -0.95, legLz: 0.1, shinLx: 1.25, footLx: 0.6, legRx: -0.2, legRz: -0.05, shinRx: 0.5, footRx: 0.7 };
 const FLYING = { legLx: -0.8, legLz: 0.22, shinLx: 1.35, footLx: 0.6, legRx: 0.2, legRz: -0.04, shinRx: 0.22, footRx: 0.95 };
 const CURLED = { legLx: -1.5, legLz: 0.1, shinLx: 1.75, footLx: 0.4, legRx: -1.15, legRz: -0.05, shinRx: 1.5, footRx: 0.5 };
@@ -60,7 +66,7 @@ function stand(out, near, far, side) {
 
 function stretch(out, move, held) {
   const { t, save, hit, side, moved } = move, { at, fall, ok } = save, u = clamp(t / at, 0, 1), reach = Math.max(side * hit[0], 0.2), tall = hit[1];
-  const long = lerp(1.95, 2.5, smooth(1.4, 2.1, reach)), high = clamp(0.42 + tall * 0.54, FLOOR, 2.5), lean = clamp(Math.acos(clamp((tall - high) / long, -0.1, 0.9)), 0.4, 1.56), across = reach - long * Math.sin(lean);
+  const long = lerp(2.6, 3.15, smooth(1.2, 2.2, reach)), high = clamp(0.42 + tall * 0.54, FLOOR, 2.5), lean = clamp(Math.acos(clamp((tall - high) / long, -0.1, 0.9)), 0.4, 1.56), across = reach - long * Math.sin(lean);
   const landed = at + fall, up = landed + restOf(save, held), k = clamp((t - up) / UP, 0, 1), down = smooth(at, landed, t), after = Math.max(t - at, 0);
   const load = smooth(0, 0.3, u) * (1 - smooth(0.36, 0.7, u)), go = smooth(0.24, 1, u), spring = Math.pow(go, 0.8), slide = 0.3 * (1 - Math.exp(-after * 5));
   const thud = Math.sin(clamp((t - landed) / 0.16, 0, 1) * Math.PI) * 0.05;
@@ -88,7 +94,7 @@ function stretch(out, move, held) {
     Object.entries(flat).forEach(([name, value]) => { out[name] = lerp(out[name], value, kept); });
   }
   const slap = ok ? 0 : Math.sin(clamp((t - landed - 0.2) / 0.3, 0, 1) * Math.PI);
-  return { k, down: Math.max(down, smooth(0.4, 0.9, go) * (1 - smooth(0.8, 1.7, tall))) * (1 - k), open: smooth(0.16, 0.86, u), gather: held ? smooth(at + 0.04, landed + 0.12, t) : 0, loose: held ? 0 : ok ? smooth(at + 0.03, landed, t) : smooth(landed, landed + 0.3, t), slap, ready: smooth(0.35, 1, k) };
+  return { k, down: Math.max(down, smooth(0.4, 0.9, go) * (1 - smooth(0.8, 1.7, tall))) * (1 - k), open: smooth(0.16, 0.86, u), gather: held ? smooth(at + 0.04, landed + 0.12, t) : 0, loose: held ? 0 : ok ? smooth(at + 0.03, landed, t) : smooth(landed + 0.12, landed + 0.5, t), slap, ready: smooth(0.35, 1, k) };
 }
 
 function near(out, move, held) {
@@ -116,11 +122,11 @@ export function saving(out, move, held) {
   const inside = (spot) => from.set(...spot).applyMatrix4(back).toArray(), chest = [0, 0.95, 0], target = inside(hit), aim = way.set(...mix(target, chest, 1)).sub(from.set(...target)).normalize().toArray();
   const past = save.at > 0 ? smooth(save.at, save.at + 0.14, t) * (save.ok && !held ? 0.3 : 0) : 0;
   [1, -1].forEach((s) => {
-    const wide = Math.abs(target[1] - 1.02) > Math.abs(target[2]) ? [s * 0.24, 0, -0.1] : [s * 0.27, 0, 0], grip = target.map((v, i) => v + aim[i] * (BALL - 0.1) + wide[i]);
+    const wide = Math.abs(target[1] - 1.02) > Math.abs(target[2]) ? [s * (0.24 + 0.2 * smooth(1.9, 2.5, target[1])), 0, -0.1] : [s * 0.27, 0, 0], grip = target.map((v, i) => v + aim[i] * (save.kind == 'dive' && !save.ok ? -0.6 : BALL - 0.1) + wide[i]);
     grip[0] += side * past * 0.4;
     grip[1] += past * 0.5;
     let hand = mix(inside([s * READY[0], READY[1] + out.hipY + 0.28, READY[2] + out.hipZ]), grip, act.open);
-    const flop = save.kind == 'dive' ? [s * 0.42, (save.ok ? 1.85 : 2.02) + (s == side ? 0.28 : 0), 0.42 + (s == side ? 0 : 0.2 + act.slap * 0.75)] : [s * 0.72, 0.35, 0.72];
+    const flop = save.kind == 'dive' ? [s * 0.8, 1.42 + (s == side ? 0.2 : 0), 0.62 + (s == side ? 0 : act.slap * 0.4)] : [s * 0.72, 0.35, 0.72];
     hand = mix(hand, flop, act.loose);
     hand = mix(hand, [s * HUG[0], HUG[1], HUG[2]], act.gather);
     if (!held && act.k > 0) hand = mix(hand, inside([s * READY[0], READY[1] - 0.28 + out.hipY + 0.56, READY[2]]), act.ready);
@@ -128,7 +134,9 @@ export function saving(out, move, held) {
       const prop = Math.sin(clamp(act.k / 0.7, 0, 1) * Math.PI);
       hand = mix(hand, inside([side * 0.85 + (s == side ? 0 : -side * 0.7), 0.1, 0.55]), held ? prop * 0.35 : prop * 0.85);
     }
-    solveArm(out, s, hand, save.kind != 'dive' ? undefined : s == side ? mix([-s * 0.8, 0.6, 0.3], [s * 0.3, 0.6, -0.35], act.down) : [s * 0.5, 0.85, 0]);
+    const reach = Math.hypot(hand[0] - s * 0.61, hand[1] - 1.02, hand[2]) / ((LIMB.upper + LIMB.fore) * 0.985), grow = clamp(reach, 1, growOf(move, held));
+    move.grow = { ...move.grow, [s > 0 ? 'L' : 'R']: grow };
+    solveArm(out, s, hand, save.kind != 'dive' ? undefined : s == side ? mix([-s * 0.8, 0.6, 0.3], [s * 0.3, 0.6, -0.35], act.down) : [s * 0.5, 0.85, 0], grow);
   });
   return out;
 }

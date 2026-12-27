@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { W, H, clay, canvasTexture, seeded, clamp, lerp, calm } from './core.js';
+import { W, H, clay, canvasTexture, seeded, clamp, lerp, calm, underSky } from './core.js';
 import { PLACES } from './places.js';
 
 export const EDGE = 9;
@@ -31,13 +31,13 @@ function pitchTexture(id, grass, scale) {
         const x = px / scale - EDGE;
         const big = valueNoise(x * 0.09 + 5, y * 0.09 + 9), mid = valueNoise(x * 0.34, y * 0.34), fine = valueNoise(x * 2.6, y * 2.6), grain = valueNoise(x * 7, y * 9);
         const mouth = Math.max(0, 1 - Math.hypot((Math.min(x, W - x) - 2) / 13, (y - 32) / 10)), middle = Math.max(0, 1 - Math.hypot((x - 50) / 15, (y - 32) / 11));
-        const bare = big * 0.62 + mid * 0.25 + fine * 0.2 + (mouth * 0.6 + middle * 0.3) * (0.35 + wear * 0.6), cut = lerp(1.28, 0.6, wear), earth = clamp((bare - cut) * 7, 0, 1);
+        const bare = big * 0.62 + mid * 0.25 + fine * 0.2 + (mouth * 0.6 + middle * 0.3) * (0.35 + wear * 0.6), cut = lerp(1.28, 0.6, wear), earth = clamp((bare + (grain - 0.5) * 0.12 - cut) * 4.2, 0, 1);
         const stripe = Math.floor((x + 100) / 10) % 2, cross = tidy && id != 'municipal' ? Math.floor((y + 96) / 8) % 2 : 0, mow = (stripe ? 0.55 : -0.55) + (cross ? 0.45 : -0.45) * (tidy && id != 'municipal' ? 1 : 0);
         const dry = clamp((valueNoise(x * 0.16 + 40, y * 0.16) - 0.55) * 2.4, 0, 1) * wear, light = 0.92 + mid * 0.12 + (grain - 0.5) * 0.1 + (fine - 0.5) * 0.1, crumb = 0.82 + mid * 0.2 + (grain - 0.5) * 0.16 + (fine - 0.5) * 0.14;
         const i = (py * width + px) * 4, blend = 0.5 + mow * 0.5;
         for (let k = 0; k < 3; k++) {
           const green = lerp(lerp(g2[k], g1[k], blend) * light, [168, 158, 84][k], dry * 0.5);
-          pixels[i + k] = lerp(green, d1[k] * crumb, earth) * (earth > 0.04 && earth < 0.5 ? 0.86 : 1);
+          pixels[i + k] = lerp(green, d1[k] * crumb, earth) * (1 - 0.16 * Math.sin(Math.PI * Math.min(1, earth * 1.6)));
         }
         pixels[i + 3] = 255;
       }
@@ -196,6 +196,7 @@ export function turfBlades(map, stamp, count, tall, stems = 7) {
   const uniforms = { uPlot: { value: map }, uStamp: stamp, uAt: { value: new T.Vector2(50, 32) }, uTime: { value: 0 }, uTall: { value: tall } };
   const material = new T.MeshLambertMaterial({ side: T.DoubleSide });
   material.onBeforeCompile = (shader) => {
+    underSky(shader);
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aSpot; attribute float bend; uniform sampler2D uPlot, uStamp; uniform vec2 uAt; uniform float uTime, uTall; centroid varying vec3 vTone;')

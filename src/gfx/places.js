@@ -1,10 +1,10 @@
 export const PLACES = {
   potrero: {
-    sky: ['#4f86c6', '#ffc58a', '#ffe6b0'], fog: '#f4c79a', sun: ['#ffd29a', 4.2, [-0.74, 0.5, 0.42]], air: 0.95, rim: '#ffd9a0', edge: 0.34,
+    sky: ['#3f86cf', '#ffd3a6', '#fff0cc'], fog: '#f1d2b4', sun: ['#ffe3bf', 4.1, [-0.74, 0.5, 0.42]], air: 0.9, rim: '#ffe0b4', edge: 0.34,
     grass: ['#6f9a3a', '#5f8a33'], dirt: '#b08756', dust: '#dcb888', line: 'rgba(255,248,230,.78)', land: '#a8895f', stars: 0, ball: 'trapo',
   },
   barrio: {
-    sky: ['#2f86d6', '#cdeaf4', '#ffffff'], fog: '#cbe6ee', sun: ['#fff0cf', 4, [-0.52, 0.82, 0.44]], air: 0.95, rim: '#ffffff', edge: 0.26,
+    sky: ['#1f7fdc', '#b9e2f6', '#fff6e0'], fog: '#bfe0f0', sun: ['#ffeec8', 4.5, [-0.62, 0.66, 0.44]], air: 0.78, rim: '#ffffff', edge: 0.26,
     grass: ['#5a9c3c', '#488832'], dirt: '#a5764a', dust: '#cba275', line: 'rgba(255,255,255,.88)', land: '#8b8d8a', stars: 0, ball: 'cuero',
   },
   municipal: {

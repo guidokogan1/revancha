@@ -9,10 +9,22 @@ export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const rim = { value: new T.Color('#ffd9a0') };
 export const glow = { value: 0.12 };
 
+export const heaven = { uDrift: { value: 0 }, uShade: { value: 0.4 }, uPool: { value: 0 } };
+const HEAVEN = `uniform float uDrift, uShade, uPool;
+  float puffAt(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); vec4 h = fract(sin(vec4(dot(i, vec2(41.3, 289.1)), dot(i + vec2(1, 0), vec2(41.3, 289.1)), dot(i + vec2(0, 1), vec2(41.3, 289.1)), dot(i + 1.0, vec2(41.3, 289.1)))) * 45758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
+  float lightAt(vec3 p){ vec2 q = (p.xz + p.y * vec2(0.6, -0.4)) * 0.031 + vec2(uDrift, uDrift * 0.4); float cloud = puffAt(q) * 0.68 + puffAt(q * 2.7 + 7.0) * 0.32; return (1.0 - uShade * smoothstep(0.5, 0.72, cloud)) * (1.0 - uPool * smoothstep(0.35, 1.15, length((p.xz - vec2(50.0, 32.0)) / vec2(64.0, 46.0)))); }`;
+const LIT = T.ShaderChunk.lights_fragment_begin.replaceAll('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= heavenly;');
+export function underSky(shader) {
+  Object.assign(shader.uniforms, heaven);
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${HEAVEN}`)
+    .replace('#include <lights_fragment_begin>', `float heavenly = lightAt(cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz);\n${LIT}`);
+}
+
 export function clay(options = {}) {
   const { glow = 0.25, rough = 0.86, ...rest } = options;
   const material = new T.MeshStandardMaterial({ roughness: rough, metalness: 0, ...rest });
   material.onBeforeCompile = (shader) => {
+    underSky(shader);
     shader.uniforms.uRim = rim;
     shader.uniforms.uGlow = { value: glow };
     shader.fragmentShader = shader.fragmentShader

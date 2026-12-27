@@ -574,7 +574,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       const sum = { passes: 0, far: [], wide: [], shots: 0, beat: 0 };
       for (let i = 0; i < 60; i++) {
         const g = plays(); g.pause = 0; settle(g); g.way = WAYS.find((way) => way.id === id); g.time = 30;
-        const nine = g.ps.find((p) => p.t === 1 && p.r === 'DEL'); nine.x = 33; nine.y = 24 + (i % 5) * 4; Object.assign(g.ball, { owner: nine, x: 32, y: nine.y, z: 0, last: 1, shot: false }); g.startPlay('def'); let own = nine, most = 0, faced = false;
+        const nine = g.ps.find((p) => p.t === 1 && p.r === 'DEL'); nine.x = 33; nine.y = 24 + (i % 5) * 4; Object.assign(g.ball, { owner: nine, x: 32, y: nine.y, z: 0, last: 1, shot: false }); g.startPlay('def'); g.guarded = true; let own = nine, most = 0, faced = false;
         for (let k = 0; k < 600 && g.mode === 'def'; k++) { g.step(1 / 60); const o = g.ball.owner; faced = faced || !!(o && o.t === 1 && o.run); if (o && o.t === 1) { if (o !== own) sum.passes++; own = o; most = Math.max(most, Math.abs(o.y - 32)); } if (g.ball.shot && g.ball.last === 1) { sum.shots++; sum.far.push(Math.hypot(g.ball.x, g.ball.y - 32)); break; } }
         sum.wide.push(most); if (faced) sum.beat++;
       }

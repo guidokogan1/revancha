@@ -61,7 +61,7 @@ async function walk(size) {
         if (b.owner === p) { wait++; continue; }
         if (!hit) hit = i; if (!land && before.x < 99.9 && b.x >= 99.9 && (b.inGoal >= 0 || b.shot && b.gone == null)) land = { y: b.y, h: tall(b.z) };
         const at = M.lens.P(b.x, b.y + bow, tall(b.z)); frames++; if (covered(at) && front(b.x, b.y)) hidBall++; if (covered(M.lens.P(keeper.x, keeper.y, 2.6))) hidKeeper++; if (!inside(at) && Math.abs(b.y + bow - 32) < 7 && tall(b.z) < 6) off++;
-        if (last) jump = Math.max(jump, Math.hypot(at[0] - last[0], at[1] - last[1]) / cw); last = at;
+        if (last && !b.owner) jump = Math.max(jump, Math.hypot(at[0] - last[0], at[1] - last[1]) / cw); last = at;
         if (b.inGoal >= 0 || b.owner || !b.shot || b.gone != null) break;
       }
       if (land) { out.near = +Math.hypot(land.y - ink.y, land.h - tall(ink.z)).toFixed(2); out.meant = +Math.hypot(land.y - want.y, land.h - want.h).toFixed(2); }

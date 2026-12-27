@@ -145,6 +145,8 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 **R19. You draw the shot, and a good stroke scores.**
 - **What:** a tap on the goal puts the camera behind and to the right of the ball and stops the play. Then the finger draws the shot, from anywhere on the screen. The end of the stroke is the spot: side and height. A curved stroke bends the ball. A quick stroke hits hard, a slow one places it.
 - **Why:** Guido, 25/12: "tipo dibujas el disparo, ya sea con comba o recto y mientras más rápido lo haces el dibujo más fuerte le pega". And after friends played it, 26/12: "es casi imposible meter goles, hasta la gente tuvo sensación de que se achica el arco cuando tenes que pegarle".
+- **From where:** "Tiro" appears from 38 m in. Farther out, a pass comes first.
+- **Never blind:** the aim camera stays inside the touchlines, so no wall, flag or fan stands between you and the goal. The shooter disappears once he has kicked if he covers the ball, and is solid again for the party.
 - **The goal never shrinks:** it is 13 m wide and fills at least 38% of the screen while you draw and while the ball flies.
 - **The trade:** the corners score, the middle is saved, and halfway only a hard shot gets in. The keeper reaches further in each division. A hard shot is less exact than a soft one, and a good finisher or free space makes it more exact.
 - **Not every shot goes in:** Guido, 26/12, after the wider goal: "ataje todas por ejemplo, o mismo metí todos los goles casi".
@@ -154,12 +156,12 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Check:** `human-qa` (people who aim at the corners score between 30% and 75%), `touch-qa`, `play-qa` (`theBallGoesToTheChosenPoint`, `softShotsBend`), `plays-qa`.
 
 **R20. You defend by reading an arrow, and save by following a circle.**
-- **What, defending:** when a rival has the ball near our goal, the play can stop. Each option has its label ("Apretar", "Cortar pase") and a red arrow shows what the rival is about to do. Tap where the arrow goes. The right read always wins the ball; the wrong one leaves the rival free to shoot. Stronger rivals sometimes fake first. The rest of the time the team marks alone.
-- **What, saving:** the camera goes behind our goal and the shot slows down. A wide circle closes on the real spot. Bring the gloves there with the finger; the keeper dives when you lift it, or when the ball arrives. The gloves have a top speed, so they do not teleport to the finger. A hard shot, a close one or a stronger rival leaves less time.
-- **The promise:** gloves on the spot always stop the ball. In hand if they were close, pushed to the side if they just got there. A rebound never lands at the feet of the rival who shot.
+- **What, defending:** when a rival has the ball near our goal, the play can stop. Each option has its label ("Apretar", "Cortar pase") and a red arrow shows what the rival is about to do. Tap where the arrow goes. The right read always wins the ball: the runner slows down, cannot shoot while he is chased, and falls away from the tackle. The labels never cover the arrow, a player or the scoreboard; the wrong one leaves the rival free to shoot. Stronger rivals sometimes fake first. The rest of the time the team marks alone.
+- **What, saving:** the camera goes behind our goal and the shot slows down. A wide circle closes on the real spot. Bring the gloves there with the finger; the keeper dives when you lift it, or when the ball arrives. The gloves have a top speed, so they do not teleport to the finger. A hard shot, a close one or a stronger rival leaves less time, but never under 1.2 s. If the camera goes behind our goal, the save is always yours to make.
+- **The promise:** gloves on the spot always stop the ball. In hand if they were close, pushed to the side if they just got there. A ball pushed away goes to one of ours, and no rival can take it for 1.5 s, so a save you made never turns into a goal.
 - **Not every save is made:** Guido, 26/12, after the wider goal: "ataje todas por ejemplo, o mismo metí todos los goles casi".
 - **Why:** Guido, 26/12: "no es claro tampoco como defender y cuando, atajar tmb es raro todo se siente medio raro todavía". And 25/12: "tiene que realmente atajarla si me tiré para el palo correcto".
-- **Also:** the camera holds still while saving, our net is not drawn, and our goal frame and keeper are translucent until the dive. Guido, 25/12: "la red tapa a donde está la pelota".
+- **Also:** the camera holds still while saving, our net is not drawn, and our goal frame and keeper are translucent until the dive. From the take-off he is solid. Our defenders leave the line of the shot. Guido, 25/12: "la red tapa a donde está la pelota".
 - **Keyboard:** the arrows choose or move the gloves, Space or Enter confirms.
 - **Status:** the request is Guido's; the arrow, the circle and the numbers are a proposal.
 - **Check:** `drill-qa` (read and won, a thumb that follows the circle saves 55% to 92%, camera still), `play-qa` (`thereIsTimeToChooseTheSide`), `touch-qa`.
@@ -174,7 +176,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 **R22. A match does not tire.**
 - **What:** 12 to 28 choices per match counting attack, defence and saves, about three per attack, in two and a half minutes at most. One gesture per action: tap a mate to pass, drag to pass into space, tap the grass to run, tap the goal and draw to shoot. No reflex alarms during a run.
 - **Why:** Guido: "se sigue sintiendo muy complejo como que juego un partido y termino agotado".
-- **Also:** at most three mates are marked. Help text goes away after eight choices. A new mechanic has to replace one, not join them: the drawn pass took the place of the drawn run, and the circle took the place of the three buttons.
+- **Also:** at most three mates are marked. Help text goes away after eight choices, except with the keyboard, where a letter cannot be guessed and one option is always lit. A new mechanic has to replace one, not join them: the drawn pass took the place of the drawn run, and the circle took the place of the three buttons.
 - **Both ways:** after two attacks in a row the next play is a rival attack.
 - **Status:** the problem is Guido's, 24/12; the numbers are a proposal.
 - **Check:** `plays-qa` (choices, length, goals for and against).
@@ -252,6 +254,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 
 **R34. A pass can go into space.**
 - **What:** drag from the ball to an empty spot and the pass goes there, ahead of the mate who gets there first. Start the drag on a mate to choose who runs. Before lifting, a label says who and how likely: "limpio", "justo" or "difícil". If a rival is in the way, the ball goes over the top.
+- **The promise:** the mate runs onto the ball near the end of your line. He only comes back for it when a rival is about to take it.
 - **Why:** Guido, 26/12: "mismo me falta la posibilidad del pase en profundidad".
 - **Keyboard:** V sends it to the best run.
 - **Status:** the request is Guido's; the gesture is a proposal.
@@ -276,10 +279,23 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Status:** the request is Guido's; the numbers are a proposal.
 - **Check:** `flight-qa` (five shots, with even and uneven frames: the drawn speed changes less than 8% and 10% from one frame to the next).
 
-**R38. At the end of a visual round, someone who knows nothing looks at the frames.**
-- **What:** a reviewer with no context gets the frames in order and lists what a picky gamer would hate. The one thing that looks most fake is fixed first. What is left goes in the history.
-- **Why:** Guido, 26/12, sending a post about this: "Lee esto y fíjate que podes sacar de acá". The first time, it found a keeper that vanished in a save, which no test had seen.
-- **Status:** the post is Guido's; making it a rule is a proposal.
-- **Check:** by hand, with contact sheets of a shot, a save and a pass.
+**R38. A round is not done until a picky jury is happy.**
+- **What:** `qa/watch.mjs` records robots with human hands in every mode, on phone and desktop. Seven reviewers with no context get the frames in order: striker, playmaker, keeper and defender, phone, desktop, menus, and a hunter of strange things. Each one lists what breaks and what hurts, with the frame, and gives a score. What they find is fixed and recorded again, until none has anything that breaks or hurts.
+- **Why:** Guido, 26/12, sending a post about this: "Lee esto y fíjate que podes sacar de acá". The first time, it found a keeper that vanished in a save, which no test had seen. Later the same day: "con varios subagentes como si fueran usuarios super pickies [...] hasta que no esten todos los agentes felices, no frenemos".
+- **Status:** Guido's request.
+- **Check:** by hand: `node qa/watch.mjs <scene>` and `python3 qa/sheet.py <json>`.
 
 **A catch is seen from the front.** When the keeper holds the ball, the camera cuts to face him for about a second (part of R33).
+
+**R39. Nothing covers what you have to read.**
+- **What:** while you aim or save, the scoreboard leaves. A label sits on the far side of its player, so it never covers the arrow or the path of the pass. A rival or a mate between the camera and the ball turns translucent. Help at the bottom goes when the goal party starts.
+- **Why:** Guido, 26/12: "que nada tape a la cámara durante, que nada se sienta raro". The jury found the label "Cortar pase" on top of the arrow it asks you to read.
+- **Status:** the request is Guido's; the solutions are a proposal.
+- **Check:** `human-qa` (ball and keeper covered), and the jury of R38.
+
+**R40. Every shot is lit like a film.**
+- **What:** something in front, the action sharp, the background soft. While you aim, everything up to the net is sharp and only what is behind the goal blurs; nothing you must read is ever blurred. The sun is a warm key with a coloured rim, clouds pass over the grass by day and the floodlights fall off to the corners at night. Fans have faces, and hair and shirts arrive late: they lag, overshoot and settle.
+- **Never:** depth of field in the save view. The translucent keeper would leave a sharp hole in a blurred background.
+- **Why:** Guido, 26/12: "hacer que sea más pro el estilo Pixar y Disney, quiero que tenga esa calidad de animación y e ilustracion".
+- **Status:** the request is Guido's; the solutions are a proposal.
+- **Check:** `gfx-qa` (no broken pixels in the six stadiums), `rate-qa` (the same at 30, 60 and 120 fps), `motion-qa`, and the jury of R38 with an art director. A change that costs more than 15% per frame on the phone size needs a reason.

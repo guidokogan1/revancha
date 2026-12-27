@@ -137,7 +137,7 @@ const seen = await tab.evaluate(() => {
   out.saves = [];
   const names = ['hips', 'spine', 'head', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR'];
   [-5, -3.4, -2, -0.8, 0, 1.2, 2.6, 4.2].forEach((across) => [0.6, 1.5, 2.8, 4.3].forEach((height) => [0.24, 0.44].forEach((at) => [[true, true], [true, false], [false, false]].forEach(([ok, held]) => {
-    const player = make(11, true), far = Math.abs(across), end = far <= 1.9 ? across : across - Math.sign(across) * Math.min(far, 2.5), hit = [-1.1, height, across], ball = new T.Vector3(...hit);
+    const player = make(11, true), far = Math.abs(across), end = far <= 1.9 ? across : across - Math.sign(across) * Math.min(far, 3.3), hit = [-1.1, height, across], ball = new T.Vector3(...hit);
     player.face = -Math.PI / 2;
     for (let i = 0; i < 40; i++) { player.turn(-1, 0, STEP); player.pose({ speed: 0, alert: 1, brace: 1 }, STEP, i * STEP); }
     const act = { k: 'dive', t: 0, at, ok, hit, y1: end, face: -Math.PI / 2, dx: 0, dy: Math.sign(across) };

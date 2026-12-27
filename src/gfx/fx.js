@@ -11,10 +11,10 @@ export class Confetti {
     geometry.setAttribute('aSeed', new T.InstancedBufferAttribute(seed, 4));
     geometry.setAttribute('aTint', new T.InstancedBufferAttribute(tint, 1));
     geometry.instanceCount = count;
-    this.uniforms = { age: { value: 99 }, center: { value: new T.Vector3(50, 0, 32) }, one: { value: new T.Color('#fff') }, two: { value: new T.Color('#e8322b') } };
+    this.uniforms = { age: { value: 99 }, keep: { value: new T.Vector3(-99, 0, 0) }, center: { value: new T.Vector3(50, 0, 32) }, one: { value: new T.Color('#fff') }, two: { value: new T.Color('#e8322b') } };
     this.mesh = new T.Mesh(geometry, new T.ShaderMaterial({
       side: T.DoubleSide, uniforms: this.uniforms,
-      vertexShader: `attribute vec4 aSeed; attribute float aTint; uniform float age; uniform vec3 center; varying float vTint; varying float vShade;
+      vertexShader: `attribute vec4 aSeed; attribute float aTint; uniform float age; uniform vec3 center, keep; varying float vTint; varying float vShade;
         void main(){
           float t = max(age - aSeed.w * 1.4, 0.0), up = 1.0 - exp(-t * 2.4);
           vec3 at = center + vec3((aSeed.x - 0.5) * 78.0, 3.0 + up * (13.0 + aSeed.z * 13.0) - t * (2.6 + aSeed.y * 2.2), (aSeed.y - 0.5) * 60.0 - 6.0);
@@ -25,6 +25,7 @@ export class Confetti {
           float show = step(0.001, t) * (1.0 - smoothstep(7.0, 9.0, age));
           vTint = aTint; vShade = 0.78 + 0.22 * abs(sin(a));
           show *= smoothstep(6.0, 14.0, distance(cameraPosition, at));
+          vec3 toFace = keep - cameraPosition, face = normalize(toFace); float ahead = dot(at - cameraPosition, face); if (keep.x > -50.0 && ahead < length(toFace)) show *= smoothstep(1.6, 2.8, distance(at - cameraPosition, face * ahead) * length(toFace) / max(ahead, 1.0));
           gl_Position = projectionMatrix * modelViewMatrix * vec4(at + p * show, 1.0);
         }`,
       fragmentShader: `uniform vec3 one, two; varying float vTint, vShade; void main(){ vec3 c = vTint < 0.55 ? one : vTint < 0.9 ? two : vec3(1.0, 0.65, 0.05); gl_FragColor = vec4(c * vShade, 1.0);
@@ -183,7 +184,8 @@ export class Trail {
 
   update(ball, height, speed, camera, color, dt) {
     const at = new T.Vector3(ball.x, height, ball.y);
-    if (this.points.length && this.points[0].distanceTo(at) > 9) this.points = [];
+    const [tip, older] = this.points, turned = tip && older && tip.distanceTo(at) > 0.2 && (at.x - tip.x) * (tip.x - older.x) + (at.z - tip.z) * (tip.z - older.z) < 0.5 * Math.hypot(at.x - tip.x, at.z - tip.z) * Math.hypot(tip.x - older.x, tip.z - older.z);
+    if (turned || tip && tip.distanceTo(at) > 9 || ball.owner && this.uniforms.alpha.value < 0.05) this.points = [];
     if (!this.points.length || this.points[0].distanceTo(at) > 0.45) this.points.unshift(at); else this.points[0].copy(at);
     this.points.length = Math.min(this.points.length, TAIL);
     const want = ball.owner ? 0 : Math.min(1, Math.max(0, (speed - 13) / 16));
@@ -216,3 +218,23 @@ const screen = (fragment, uniforms) => {
 };
 
 export const veil = () => screen('uniform float power; uniform vec2 at; uniform float ratio; varying vec2 vUv; void main(){ float d = length((vUv - at) * vec2(ratio, 1.0)); gl_FragColor = vec4(0.035, 0.025, 0.1, power * mix(0.12, 0.42, smoothstep(0.15, 0.8, d))); }', { power: { value: 0 }, at: { value: new T.Vector2(0.5, 0.5) }, ratio: { value: 1.6 } });
+
+const AIR = [46, 9, 34];
+export class Motes {
+  constructor(count) {
+    const random = seeded(91), geometry = new T.BufferGeometry(), spots = new Float32Array(count * 3), seeds = new Float32Array(count);
+    for (let i = 0; i < count; i++) { spots.set(AIR.map((size) => random() * size), i * 3); seeds[i] = random(); }
+    geometry.setAttribute('position', new T.BufferAttribute(spots, 3));
+    geometry.setAttribute('aSeed', new T.BufferAttribute(seeds, 1));
+    this.uniforms = { time: { value: 0 }, at: { value: new T.Vector3() }, tone: { value: new T.Color() }, power: { value: 1 }, tall: { value: 500 } };
+    this.mesh = new T.Points(geometry, new T.ShaderMaterial({ uniforms: this.uniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      vertexShader: `attribute float aSeed; uniform float time, tall; uniform vec3 at; varying float vShine; void main(){
+        vec3 size = vec3(${AIR.map((v) => v.toFixed(1))}), p = position + vec3(time * (0.25 + aSeed * 0.3), sin(time * 0.4 + aSeed * 30.0) * 0.7, sin(time * 0.27 + aSeed * 17.0) * 1.1);
+        p = mod(p - at + size * 0.5, size) + at - size * 0.5; p.y = 0.5 + mod(position.y + sin(time * 0.33 + aSeed * 40.0) * 0.9, size.y);
+        vec3 edge = abs(p - at) / (size * 0.5); vec4 view = viewMatrix * vec4(p, 1.0);
+        vShine = (0.35 + 0.65 * pow(0.5 + 0.5 * sin(time * (0.7 + aSeed) + aSeed * 50.0), 2.0)) * (1.0 - smoothstep(0.7, 1.0, max(edge.x, edge.z))) * smoothstep(2.0, 6.0, -view.z) * smoothstep(75.0, 38.0, -view.z);
+        gl_Position = projectionMatrix * view; gl_PointSize = clamp((0.05 + aSeed * aSeed * 0.12) * projectionMatrix[1][1] * tall / -view.z, 1.0, 26.0); }`,
+      fragmentShader: `uniform vec3 tone; uniform float power; varying float vShine; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(tone * vShine * power * smoothstep(1.0, 0.1, d), 1.0); }` }));
+    this.mesh.frustumCulled = false;
+  }
+}

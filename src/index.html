@@ -66,7 +66,7 @@
 <div id="sMine">
 <div class="facts"><div><i data-ic="fans"></i><b id="cDem"></b><small>Quieren venir</small></div><div><i data-ic="ticket"></i><b id="cGate"></b><small>Por partido</small></div></div>
 <div class="row bar"><span><i data-ic="sprout"></i>Pasto</span><b id="cGrassT"></b><div class="meter"><i id="cGrass"></i></div></div>
-<div class="row bar"><span><i data-ic="fans"></i>Hinchada</span><b id="cFansT"></b><div class="meter fans"><i id="cFans"></i></div></div>
+<div class="row bar crowd"><span><i data-ic="fans"></i>Hinchada</span><b id="cFansT"></b><div class="meter fans"><i id="cFans"></i></div></div>
 </div>
 <h3 id="fxH"></h3>
 <ul class="fx" id="fx"></ul>
@@ -123,8 +123,8 @@
 <button class="disc" id="pauseBtn" aria-label="Pausa"><i data-ic="pause"></i></button>
 <div class="seg pick tac" id="tac" role="group" aria-label="Táctica"><button data-m="-1" aria-label="Defender" aria-pressed="false"><i data-ic="defend"></i><span>Defender</span></button><button data-m="0" aria-label="Equilibrado" aria-pressed="true"><i data-ic="balance"></i><span>Equilibrado</span></button><button data-m="1" aria-label="Atacar" aria-pressed="false"><i data-ic="attack"></i><span>Atacar</span></button><span id="legs" class="legs"></span></div>
 <div class="joy" id="joy"><div class="knob" id="knob"><i></i></div></div>
-<div class="btns"><button class="pass" id="bPass" aria-label="Pase. Sin la pelota cambia de jugador"><i data-ic="pass"></i><b>PASE</b></button><button class="shot" id="bKick" aria-label="Tiro. Mantenelo para cargar. Sin la pelota sale a quitar"><i data-ic="shot"></i><b>TIRO</b></button></div>
-<div class="keys"><span><kbd>Flechas</kbd>Mover</span><span><kbd>Espacio</kbd>Pase, mantenido tiro</span><span><kbd>Z</kbd>Mantenida, al hueco</span><span><kbd>P</kbd>Pausa</span></div>
+<div class="btns"><button class="pass" id="bPass" aria-label="Pase. Sin la pelota cambia de jugador"><i data-ic="pass"></i></button><button class="shot" id="bKick" aria-label="Tiro. Mantenelo para cargar. Sin la pelota sale a quitar"><i data-ic="shot"></i></button></div>
+<div class="keys"><span><kbd>Flechas</kbd>Mover</span><span class="own"><kbd>Espacio</kbd>Pase</span><span class="own"><kbd>X</kbd>Tiro</span><span class="own"><kbd>Z</kbd>Mantenida: al hueco</span><span class="foe"><kbd>Espacio</kbd>Quitar</span><span class="foe"><kbd>Z</kbd>Cambiar</span><span><kbd>P</kbd>Pausa</span></div>
 <div class="hintbox" id="hintbox"></div>
 <div class="tell" id="tell" role="status"></div>
 <div class="coach" id="coach"></div>

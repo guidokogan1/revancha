@@ -20,9 +20,9 @@ const SOUND = `bool broken(vec4 v){ uvec4 bits = floatBitsToUint(v) & 0x7f800000
     return sum / max(all, 1.0);
   }`;
 
-const DEPTH = `uniform sampler2D depthMap; uniform float nearZ, farZ, focus, span, reach;
+const DEPTH = `uniform sampler2D depthMap; uniform float nearZ, farZ, focus, span, reach, fall; uniform vec4 wall;
   float distanceAt(vec2 uv){ float z = texture2D(depthMap, uv).x * 2.0 - 1.0; return 2.0 * nearZ * farZ / (farZ + nearZ - z * (farZ - nearZ)); }
-  float blurAt(vec2 uv){ float far = distanceAt(uv); return reach * smoothstep(0.0, 1.0, (abs(far - focus) - span) / (span * 2.2)); }
+  float blurAt(vec2 uv){ float far = distanceAt(uv); if (wall.x > 0.0) { vec2 q = uv * 2.0 - 1.0; float way = wall.y + wall.z * q.x + wall.w * q.y; return way < 0.02 ? 0.0 : reach * smoothstep(0.0, fall, far - wall.x / way); } return reach * smoothstep(0.0, 1.0, (abs(far - focus) - span) / fall); }
   float softness(vec2 uv){ vec2 t = 0.75 / vec2(textureSize(depthMap, 0)); return 0.25 * (blurAt(uv + t) + blurAt(uv - t) + blurAt(uv + vec2(t.x, -t.y)) + blurAt(uv - vec2(t.x, -t.y))); }`;
 
 export class Cinema {
@@ -34,7 +34,7 @@ export class Cinema {
     this.small = [0, 1, 2].map(() => [target(), target()]);
     this.soft = [target(), target()];
     this.plain = target({ type: T.UnsignedByteType });
-    const lens = { depthMap: { value: depth }, nearZ: { value: 1 }, farZ: { value: 900 }, focus: { value: 60 }, span: { value: 20 }, reach: { value: 0 } };
+    const lens = { depthMap: { value: depth }, nearZ: { value: 1 }, farZ: { value: 900 }, focus: { value: 60 }, span: { value: 20 }, reach: { value: 0 }, fall: { value: 40 }, wall: { value: new T.Vector4() } };
     this.lens = lens;
     this.even = pass(`varying vec2 vUv; uniform sampler2D map; uniform vec2 texel;
       float light(vec2 uv){ return dot(texture2D(map, uv).rgb, vec3(0.3, 0.59, 0.11)); }
@@ -78,14 +78,15 @@ export class Cinema {
         vec4 base = healed(map, vUv); vec3 c = base.rgb;
         if (cut > 0.5) c /= max(base.a, 0.001);
         if (nooks > 0.0) { float dark = mix(1.0, texture2D(nookMap, vUv).r, nooks); c *= pow(vec3(dark), vec3(0.8, 1.12, 1.2)); }
-        if (blurred > 0.5) { vec4 s = texture2D(softMap, vUv); c = mix(c, s.rgb / max(s.a, 0.001), clamp(max(softness(vUv), 0.0) * 1.6, 0.0, 1.0)); }
+        if (blurred > 0.5) { vec4 s = texture2D(softMap, vUv); c = mix(c, s.rgb / max(s.a, 0.001), smoothstep(0.02, 0.4, softness(vUv))); }
         if (bloom > 0.0) c += (texture2D(glow1, vUv).rgb * 0.5 + texture2D(glow2, vUv).rgb * 0.6 + texture2D(glow3, vUv).rgb * 0.8) * bloom;
         vec2 q = (vUv - 0.5) * vec2(mix(1.0, ratio, 0.35), 1.0);
         c *= 1.0 - edge * smoothstep(0.3, 0.95, length(q));
         c = mix(c, vec3(1.6), flash);
         c = film(max(c * tint * lift, 0.0));
         float l = dot(c, vec3(0.21, 0.72, 0.07)); c = mix(vec3(l), c, vivid);
-        c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.16);
+        l = dot(c, vec3(0.21, 0.72, 0.07)); c += vec3(0.002, 0.0, 0.016) * pow(clamp(1.0 - l, 0.0, 1.0), 4.0) * step(cut, 0.5) + vec3(0.03, 0.012, -0.022) * smoothstep(0.35, 0.9, l) * step(cut, 0.5);
+        c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
         c = mix(c * 12.92, 1.055 * pow(max(c, 0.0031308), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
         c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5) - 0.5) * grain;
         gl_FragColor = vec4(c, cut > 0.5 ? base.a : 1.0);
@@ -131,6 +132,8 @@ export class Cinema {
     lens.focus.value = look.focus ?? 60;
     lens.span.value = look.span ?? 20;
     lens.reach.value = reach;
+    if (look.wall) lens.wall.value.copy(look.wall); else lens.wall.value.set(0, 0, 0, 0);
+    lens.fall.value = look.fall ?? lens.span.value * 2.2;
     const nooks = this.rich ? look.nooks ?? 0 : 0;
     if (nooks) {
       const [one, two] = this.touch, step = this.calmly.uniforms.step1.value, { nook } = this;

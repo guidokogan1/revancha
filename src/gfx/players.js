@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { clamp, lerp, canvasTexture, seeded, rim, glow, calm } from './core.js';
+import { clamp, lerp, canvasTexture, seeded, rim, glow, calm, underSky } from './core.js';
 import { LEG, LENGTH, Blend, compose, strideOf, strikeTime, meetBall } from './motion.js';
 import { plan, saveTime } from './keeper.js';
 import { TABLE, DATA } from './bodies.js';
@@ -196,15 +196,16 @@ const SHORN = `
   }`;
 
 const ROUGH = [0.52, 0.5, 0.82, 0.8, 0.84, 0.8, 0.9, 0.28, 0.4, 0.8, 0.6, 0.08, 0.85, 0.6];
-function figureMaterial() {
+function figureMaterial(shared) {
   const material = new T.MeshStandardMaterial({ roughness: 1, metalness: 0 });
-  const uniforms = { uTone: { value: ROUGH.map(() => new T.Color()) }, uRough: { value: ROUGH }, uShirt: { value: null }, uLip: { value: new T.Color() }, uWarm: { value: new T.Color() }, uIris: { value: new T.Color() }, uShort: { value: 0 }, uStubble: { value: 0 }, uRim: rim, uHead: { value: TABLE.head }, uLift: { value: new T.Vector2() }, uSway: { value: 0 }, uSeed: { value: 0 }, uGrime: { value: 0 }, uSweat: { value: 0 }, uSoil: { value: new T.Color('#7a5532') }, uFace: { value: new T.Vector4() }, uWide: { value: 1 }, uGlow: glow, uLid: { value: new T.Vector3() }, uMouth: { value: new T.Vector3(1, 1, 1) }, uGaze: { value: new T.Vector2() } };
+  const uniforms = shared || { uTone: { value: ROUGH.map(() => new T.Color()) }, uRough: { value: ROUGH }, uShirt: { value: null }, uLip: { value: new T.Color() }, uWarm: { value: new T.Color() }, uIris: { value: new T.Color() }, uShort: { value: 0 }, uStubble: { value: 0 }, uRim: rim, uHead: { value: TABLE.head }, uLift: { value: new T.Vector2() }, uFlop: { value: new T.Vector3() }, uSway: { value: 0 }, uSeed: { value: 0 }, uGrime: { value: 0 }, uSweat: { value: 0 }, uSoil: { value: new T.Color('#7a5532') }, uFace: { value: new T.Vector4() }, uWide: { value: 1 }, uGlow: glow, uLid: { value: new T.Vector3() }, uMouth: { value: new T.Vector3(1, 1, 1) }, uGaze: { value: new T.Vector2() } };
   material.tones = uniforms;
   material.onBeforeCompile = (shader) => {
+    underSky(shader);
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aux; uniform float uShort; ' + SHORN + ' uniform vec2 uLift; uniform vec4 uFace; uniform float uHead; varying vec4 vAux; varying vec3 vRest; varying vec3 vRestNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAux = aux; vRest = position; vRestNormal = normal;\nif (uShort > 0.5 && aux.x < 0.5 && position.y > uHead) transformed += normal * 0.026 * shorn(position - vec3(0.0, uHead, 0.0)).x;\nif (aux.x > 3.5 && aux.x < 5.5) { float lift = position.x > 0.0 ? uLift.x : uLift.y, loose = smoothstep(1.75, 1.2, position.y); transformed.x += (sign(position.x) * 0.24 - position.x) * 0.4 * lift * loose; transformed.z -= max(0.0, position.z) * 0.34 * lift * loose; transformed.z -= max(0.0, -position.z) * 0.25 * lift * loose; }\nif (aux.x > 0.5 && aux.x < 1.5 && aux.w > 0.99) { float inner = 1.0 - smoothstep(0.06, 0.24, abs(position.x)); transformed.y += uFace.y * 0.045 + uFace.z * 0.075 * (inner - 0.4); }\nif (aux.x < 0.5) { vec3 q = position - vec3(0.0, uHead, 0.0); float corner = exp(-(pow((abs(q.x) - 0.1) / 0.05, 2.0) + pow((q.y - 0.207) / 0.05, 2.0))) * step(0.15, q.z), puff = exp(-(pow((abs(q.x) - 0.22) / 0.09, 2.0) + pow((q.y - 0.285) / 0.08, 2.0))) * step(0.1, q.z), chin = smoothstep(0.19, 0.06, q.y) * smoothstep(0.0, 0.25, q.z) * smoothstep(-0.1, 0.05, q.y); transformed.y += uFace.x * (corner * 0.012 + puff * 0.02) - uFace.w * chin * 0.045; transformed.z += max(uFace.x, 0.0) * puff * 0.016; }');
+      .replace('#include <common>', '#include <common>\nattribute vec4 aux; uniform float uShort; ' + SHORN + ' uniform vec2 uLift; uniform vec3 uFlop; uniform vec4 uFace; uniform float uHead; varying vec4 vAux; varying vec3 vRest; varying vec3 vRestNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAux = aux; vRest = position; vRestNormal = normal;\nif (aux.x > 0.5 && aux.x < 1.5 && aux.w < 0.99) { float loose = smoothstep(uHead + 0.62, uHead + 1.2, position.y) + smoothstep(-0.1, -0.5, position.z) * smoothstep(uHead + 0.5, uHead, position.y) * 0.8; vec3 out3 = normalize(position - vec3(0.0, uHead + 0.4, -0.05)), slide = uFlop * loose * (0.8 + 0.4 * sin(position.x * 9.0 + position.z * 7.0)); transformed += slide - out3 * min(dot(slide, out3), 0.0) + out3 * length(slide) * 0.12; }\nif (aux.x > 1.5 && aux.x < 2.5) transformed += uFlop * vec3(0.7, 0.45, 0.7) * smoothstep(2.15, 1.68, position.y) * smoothstep(0.75, 0.5, abs(position.x));\nif (uShort > 0.5 && aux.x < 0.5 && position.y > uHead) transformed += normal * 0.026 * shorn(position - vec3(0.0, uHead, 0.0)).x;\nif (aux.x > 3.5 && aux.x < 5.5) { float lift = position.x > 0.0 ? uLift.x : uLift.y, loose = smoothstep(1.75, 1.2, position.y); transformed.x += (sign(position.x) * 0.24 - position.x) * 0.4 * lift * loose; transformed.z -= max(0.0, position.z) * 0.34 * lift * loose; transformed.z -= max(0.0, -position.z) * 0.25 * lift * loose; }\nif (aux.x > 0.5 && aux.x < 1.5 && aux.w > 0.99) { float inner = 1.0 - smoothstep(0.06, 0.24, abs(position.x)); transformed.y += uFace.y * 0.045 + uFace.z * 0.075 * (inner - 0.4); }\nif (aux.x < 0.5) { vec3 q = position - vec3(0.0, uHead, 0.0); float corner = exp(-(pow((abs(q.x) - 0.1) / 0.05, 2.0) + pow((q.y - 0.207) / 0.05, 2.0))) * step(0.15, q.z), puff = exp(-(pow((abs(q.x) - 0.22) / 0.09, 2.0) + pow((q.y - 0.285) / 0.08, 2.0))) * step(0.1, q.z), chin = smoothstep(0.19, 0.06, q.y) * smoothstep(0.0, 0.25, q.z) * smoothstep(-0.1, 0.05, q.y); transformed.y += uFace.x * (corner * 0.012 + puff * 0.02) - uFace.w * chin * 0.045; transformed.z += max(uFace.x, 0.0) * puff * 0.016; }');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec4 vAux; varying vec3 vRest; varying vec3 vRestNormal;
@@ -310,6 +311,8 @@ export const traitsOf = (seed) => ({ face: (seed >>> 2) % TABLE.heads.length, be
 const moodOf = (state, { move, speed, seed }) => {
   if (state.cheer) return [1, 1, 0, 1];
   if (state.mood == 'sad') return [-1.1, 0, 1, 0];
+  if (move && move.k == 'dive' && move.save) return move.t < move.save.at ? [-0.1, 0.9, -0.2, 0.8] : move.won ? [0.8, 0.6, 0, 0.8] : [-1, 0.4, 1, 0.7];
+  if (state.brace > 0.05 && !move) return [-0.15, 0.3 * state.brace, -0.8, 0.25 * state.brace];
   if (state.stance && !move) return [0.62, 0.22, 0, 0];
   if (move && /fall|rise/.test(move.k)) return [-0.6, 0.3, 0.9, 0.35];
   if (move && /kick|header|dive|slide/.test(move.k)) return [-0.1, -0.3, -0.7, 0.3];
@@ -359,6 +362,14 @@ export class Player {
     this.body.onBeforeShadow = () => geometry.setDrawRange(...parts[this.close ? 'full' : 'low']);
     this.keeper = keeper;
     this.body.material.transparent = true;
+    this.shell = new T.SkinnedMesh(geometry, figureMaterial(this.body.material.tones));
+    this.shell.bind(skeleton, new T.Matrix4());
+    this.shell.material.transparent = true;
+    this.shell.material.colorWrite = false;
+    this.shell.renderOrder = -1;
+    this.shell.frustumCulled = this.shell.visible = false;
+    this.shell.onBeforeRender = this.body.onBeforeRender;
+    this.tilt.add(this.shell);
     this.lazy = ((look.seed >>> 3) % 5) * 0.075;
     this.face = 0;
     this.seed = look.seed % 97;
@@ -379,6 +390,8 @@ export class Player {
     this.bounce = 0;
     this.high = 0;
     this.want = this.mien;
+    this.flop = [0, 0, 0];
+    this.rush = [0, 0, 0];
   }
 
   dress(look, kit, number) {
@@ -436,6 +449,7 @@ export class Player {
     this.move.home = [x, y1 ?? z];
     this.move.start = [x, z];
     this.move.moved = 0;
+    this.move.won = ok;
     this.move.spot = hit;
     this.move.hit = this.near(hit, this.move.home);
     this.move.side = Math.sign(this.move.hit[0]) || 1;
@@ -463,6 +477,14 @@ export class Player {
     tones.uSoil.value.set(soil);
     tones.uGrime.value = Math.max(tones.uGrime.value, grime);
     tones.uSweat.value = sweat;
+  }
+
+  stand() {
+    this.move = null;
+    this.acted = null;
+    this.blend.now = null;
+    this.speed = this.bank = this.push = 0;
+    this.posed = false;
   }
 
   receive() { if (!this.move && this.speed < 3) this.move = { id: this.moves++, k: 'trap', t: 0, left: this.seed % 2 > 0 }; }
@@ -499,6 +521,10 @@ export class Player {
     if (dt > 0) this.dirt(dt * lively * 0.004);
     const pose = this.blend.apply(target, label, dt);
     if (move && move.k == 'kick' && state.ballAt && state.cock == null) this.strike(pose, move, state);
+    ['L', 'R'].forEach((side) => {
+      const scale = this.bones[`arm${side}`].scale;
+      scale.y = move && move.k == 'dive' && move.grow ? move.grow[side] : lerp(scale.y, 1, 1 - Math.exp(-dt * 12));
+    });
     this.wear(pose, now);
   }
 
@@ -512,17 +538,23 @@ export class Player {
   }
 
   wear(pose, now) {
-    JOINTS.forEach((name) => this.bones[name].rotation.set(pose[`${name}x`], pose[`${name}y`], pose[`${name}z`]));
+    const steady = this.move && this.move.k == 'dive' && this.then != null && now > this.then ? Math.max(0.12, (now - this.then) * 46) : 0;
+    JOINTS.forEach((name) => {
+      const bone = this.bones[name], was = steady ? bone.quaternion.clone() : null;
+      bone.rotation.set(pose[`${name}x`], pose[`${name}y`], pose[`${name}z`]);
+      if (was) bone.quaternion.copy(was.rotateTowards(bone.quaternion, steady));
+    });
     this.bones.hips.position.set(pose.hipX, LEG.hip + pose.hipY, pose.hipZ);
     this.tilt.position.y = pose.rootY;
     const step = clamp(now - (this.then ?? now), 0, 0.05), climb = step ? (pose.rootY - this.high) / step : 0;
     this.then = now;
     this.high = pose.rootY;
+    if (!calm) this.trail(pose, step);
     if (step && !calm) {
-      const springy = this.move && /slide|dive|fall/.test(this.move.k) ? 0 : 0.01;
-      this.bounce += ((clamp(climb, -6, 6) * springy - this.stretch) * 520 - this.bounce * 17) * step;
-      this.stretch = clamp(this.stretch + this.bounce * step, -0.06, 0.06);
-      this.tilt.scale.set(1 - this.stretch * 0.5, 1 + this.stretch, 1 - this.stretch * 0.5);
+      const springy = this.move && /slide|dive|fall/.test(this.move.k) ? 0 : 0.016;
+      this.bounce += ((clamp(climb, -6, 6) * springy - this.stretch) * 430 - this.bounce * 13) * step;
+      this.stretch = clamp(this.stretch + this.bounce * step, -0.1, 0.1);
+      this.tilt.scale.set(1 - this.stretch * 0.6, 1 + this.stretch, 1 - this.stretch * 0.6);
     }
     this.tilt.rotation.set(pose.rootP, 0, pose.rootR);
     const beat = now * 0.29 + this.seed * 0.173, phase = (beat % 1) / 0.055, blink = phase < 1 ? Math.sin(phase * Math.PI) ** 0.6 : 0;
@@ -537,6 +569,21 @@ export class Player {
     uLid.value.set(blink, clamp(this.mien[0], 0, 1) * 0.9, droop * 1.6);
   }
 
+  trail(pose, step) {
+    const { x, z } = this.group.position, spot = [x, pose.rootY + pose.hipY, z], last = this.spot3, c = Math.cos(this.face), s = Math.sin(this.face);
+    this.spot3 = spot;
+    if (!step) return;
+    if (!last || Math.hypot(x - last[0], z - last[2]) > 1.5) { this.flop = [0, 0, 0]; this.rush = [0, 0, 0]; return; }
+    const [dx, dy, dz] = spot.map((v, k) => (v - last[k]) / step), pulled = [-(dx * c - dz * s) * 0.011, clamp(-dy, -6, 6) * 0.022, -(dx * s + dz * c) * 0.011].map((v) => clamp(v, -0.13, 0.13));
+    this.rush = this.rush.map((v, k) => v + ((pulled[k] - this.flop[k]) * 190 - v * 9.5) * step);
+    this.flop = this.flop.map((v, k) => clamp(v + this.rush[k] * step, -0.2, 0.2));
+    this.body.material.tones.uFlop.value.fromArray(this.flop);
+    if (this.move && this.move.k == 'dive') return;
+    const late = this.flop.map((v, k) => v - pulled[k]);
+    this.bones.head.rotation.x += clamp(late[1] * 1.3 - late[2] * 1.5, -0.2, 0.2);
+    this.bones.spine.rotation.x += clamp(late[1] * 0.5 - late[2] * 0.5, -0.08, 0.08);
+  }
+
   turn(x, y, dt) {
     if (Math.abs(x) + Math.abs(y) < 0.01) return;
     const want = Math.atan2(x, y);
@@ -546,16 +593,25 @@ export class Player {
     this.group.rotation.y = this.face;
   }
 
+  delight() {
+    const { uFace, uLid } = this.body.material.tones;
+    uFace.value.set(1, 1, 0, 1);
+    uLid.value.set(0, 0.55, 0.1);
+    this.bones.head.rotation.z += 0.16;
+    this.bones.head.rotation.x -= 0.1;
+  }
+
   crown() {
     this.group.updateMatrixWorld(true);
     return this.bones.head.getWorldPosition(new T.Vector3());
   }
 
-  fade(to, by) { const { material } = this.body; material.opacity += (to - material.opacity) * Math.min(1, by); }
+  fade(to, by) { const { material } = this.body; material.opacity += (to - material.opacity) * Math.min(1, by); this.body.visible = material.opacity > 0.03; this.shell.visible = this.body.visible && material.opacity < 0.97; }
 
   remove() {
     this.group.removeFromParent();
     this.body.material.dispose();
+    this.shell.material.dispose();
     this.body.skeleton.dispose();
   }
 }

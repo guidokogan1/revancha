@@ -66,10 +66,10 @@ function play({ kind, fresh }) {
     go(350 + Math.random() * 400); const p = M.ctrl, mates = M.team(0).filter((q) => !q.gk && q !== p); out.seen = [p, ...mates].every((q) => inside(M.lens.P(q.x, q.y, 2)));
     const mate = scene.thru ? mates.sort((q, v) => v.x - q.x)[0] : M.offers[0];
     if (scene.thru) { const from = near(M.lens.P(p.x, p.y, 1.5), 8), to = near(M.lens.P(mate.x + 11, mate.y, 0), 9); send('pointerdown', from); glide(from, to, 420); const plan = M.drawnPass(); out.right = !!plan && plan.q === mate; send('pointerup', to); } else { const spot = near(M.lens.P(mate.x, mate.y, 2), 9); send('pointerdown', spot); go(80); send('pointerup', spot); out.right = M.ball.target === mate || p.wind != null; }
-    out.acted = !M.deciding;
+    out.acted = !M.deciding || !!(M.aim && M.aim.nod);
   } else {
     go(300 + Math.random() * 300); const side = Math.random() < 0.5 ? -1 : 1, from = near(M.ballAt(), 7), to = near(M.mouthAt(32 + side * (2.8 + Math.random() * 2.6), 1.2 + Math.random() * 2.8), 11);
-    send('pointerdown', from); glide(from, to, 220 + Math.random() * 200, 0.04); send('pointerup', to); out.acted = !M.deciding; out.right = out.acted;
+    send('pointerdown', from); glide(from, to, 220 + Math.random() * 200, 0.04); send('pointerup', to); out.acted = !M.deciding || !!(M.aim && M.aim.nod); out.right = out.acted;
   }
   for (let i = 0; i < 700 && M.drill.tries == tries; i++) go(16);
   const { done } = M.drill; out.told = !!done && !!done.text[0]; out.text = done && done.text.join(': '); out.won = !!done && done.ok; go(60);

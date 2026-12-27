@@ -229,9 +229,9 @@ function strike(out, at, how, power) {
 }
 const HEAD = track([
   [0, { rootY: 0.5, hipY: -0.12, hipsx: -0.05, spinex: -0.28, headx: -0.3, armLx: -0.9, armLz: 0.8, foreLx: -1.1, armRx: -0.9, armRz: -0.8, foreRx: -1.1, legLx: 0.25, shinLx: 0.9, footLx: 0.6, legRx: -0.1, shinRx: 0.5, footRx: 0.6 }],
-  [0.1, { rootY: 1.5, hipsx: -0.1, spinex: -0.35, headx: -0.35, armLx: -0.7, armLz: 1.15, armRx: -0.7, armRz: -1.15, legLx: 0.45, shinLx: 1.25, legRx: 0.35, shinRx: 1.05, hipY: 0 }],
+  [0.1, { rootY: 1.5, hipsx: -0.14, spinex: -0.48, headx: -0.45, armLx: -0.7, armLz: 1.15, armRx: -0.7, armRz: -1.15, legLx: 0.45, shinLx: 1.25, legRx: 0.35, shinRx: 1.05, hipY: 0 }],
   [0.15, { rootY: 1.75, hipsx: 0.02, spinex: 0.02, headx: 0.02, armLx: 0, armRx: 0 }],
-  [0.24, { rootY: 1.62, hipsx: 0.12, spinex: 0.36, headx: 0.3, armLx: 0.35, armLz: 0.95, foreLx: -0.8, armRx: 0.35, armRz: -0.95, foreRx: -0.8, legLx: -0.45, shinLx: 0.6, legRx: -0.35, shinRx: 0.5 }],
+  [0.24, { rootY: 1.62, hipsx: 0.2, spinex: 0.55, headx: 0.48, armLx: 0.35, armLz: 0.95, foreLx: -0.8, armRx: 0.35, armRz: -0.95, foreRx: -0.8, legLx: -0.45, shinLx: 0.6, legRx: -0.35, shinRx: 0.5 }],
   [0.42, { rootY: 0.45, hipsx: 0.05, spinex: 0.25, headx: 0, armLx: 0, armLz: 0.9, foreLx: -0.6, armRx: 0, armRz: -0.9, foreRx: -0.6, legLx: -0.25, shinLx: 0.25, footLx: 0.5, legRx: -0.05, shinRx: 0.25, footRx: 0.5, hipY: 0 }],
   [0.5, { rootY: 0, hipY: -0.12, legLx: -0.4, shinLx: 0.7, footLx: -0.2, legRx: -0.3, shinRx: 0.7, footRx: -0.3 }],
   [0.6, { hipY: -0.38, hipsx: 0.25, spinex: 0.3, headx: -0.3, armLx: 0.2, armLz: 0.6, armRx: 0.2, armRz: -0.6, legLx: -1.05, shinLx: 1.35, footLx: -0.55, legRx: -0.95, shinRx: 1.4, footRx: -0.6 }],
@@ -276,22 +276,31 @@ function planted(out, side, back, state) {
 
 function gallop(out, state, idle) {
   locomotion(out, { ...state, keeper: false }, idle);
-  const sway = Math.sin(TAU * state.cycle) * 0.16;
-  if (state.lead) Object.assign(out, { armLx: -0.15, armLy: 0, armLz: 1.5 + sway, foreLx: -0.12, foreLz: 0, armRx: -0.15, armRy: 0, armRz: -1.5 + sway, foreRx: -0.12, foreRz: 0, spinex: -0.08, headx: -0.22 });
-  else Object.assign(out, { armRx: -2.75 + sway, armRy: 0, armRz: -0.3, foreRx: -0.35, foreRz: 0, headx: -0.12 });
+  const sway = Math.sin(TAU * state.cycle) * 0.16, glide = calm ? 0 : Math.sin(state.now * 4.2 + state.seed) * 0.36;
+  if (state.lead) Object.assign(out, { armLx: -0.2, armLy: 0, armLz: 1.45 + glide, foreLx: -0.3 - glide * 0.4, foreLz: 0, armRx: -0.2, armRy: 0, armRz: -1.45 + glide, foreRx: -0.3 + glide * 0.4, foreRz: 0, spinex: 0.06, spinez: glide * 0.55, headx: -0.26, headz: -glide * 0.4 });
+  else Object.assign(out, { armRx: -2.75 + sway, armRy: 0, armRz: -1.3, foreRx: -0.2, foreRz: 0, headx: -0.12 });
 }
 
-const JUMP = 0.66;
+const JUMP = 0.66, PUMP = 0.74;
+function pumping(now, seed) {
+  if (calm) return { load: 0, burst: 0.8, twist: 0.6 };
+  const beat = now / PUMP + seed * 0.37, t = wrap(beat), hand = Math.floor(beat) % 2 ? -1 : 1, ease = (v) => v * v * (3 - 2 * v);
+  const load = t < 0.34 ? Math.sin((t / 0.34) * Math.PI) : 0, rise = clamp((t - 0.24) / 0.16, 0, 1), fall = clamp((t - 0.68) / 0.32, 0, 1);
+  const spring = rise < 1 ? ease(rise) : 1 + Math.sin((t - 0.4) * 30) * 0.12 * Math.exp(-(t - 0.4) * 11);
+  const burst = spring * (1 - ease(fall));
+  return { load, burst, twist: hand * burst };
+}
 function cheering(out, state) {
   const { now, seed, lead } = state, style = lead ? 3 + (Math.floor(seed) % 2) : Math.floor(seed) % 3;
   const t = calm ? 0 : wrap(now / JUMP + seed * 0.37), air = clamp((t - 0.3) / 0.52, 0, 1), up = 4 * air * (1 - air), dip = t < 0.3 ? Math.sin((t / 0.3) * Math.PI) : 0;
   if (style == 4) {
-    Object.assign(out, { hipY: -0.94, hipsx: -0.1, spinex: -0.3, headx: -0.35, armLx: -0.5, armLz: 1.5, foreLx: -0.5, armRx: -0.5, armRz: -1.5, foreRx: -0.5, legLx: -0.25, legLz: 0.14, shinLx: 1.85, footLx: 1.1, legRx: -0.25, legRz: -0.14, shinRx: 1.85, footRx: 1.1 });
+    const { load, burst, twist } = pumping(now, seed);
+    Object.assign(out, { hipY: -0.94 - load * 0.05, hipsx: -0.1 + load * 0.12, spinex: -0.3 + load * 0.5 - burst * 0.12, spiney: twist * 0.14, headx: -0.35 + load * 0.45 - burst * 0.1, headz: twist * 0.08, armLx: -0.7 - burst * 0.9, armLz: 0.75 + burst * 0.45, foreLx: -2 + burst * 1.2, armRx: -0.7 - burst * 0.9, armRz: -0.75 - burst * 0.45, foreRx: -2 + burst * 1.2, legLx: -0.25, legLz: 0.14, shinLx: 1.85, footLx: 1.1, legRx: -0.25, legRz: -0.14, shinRx: 1.85, footRx: 1.1 });
     return;
   }
   if (style == 3) {
-    const roar = calm ? 0 : Math.sin(now * 9) * 0.05;
-    Object.assign(out, { hipY: -0.14, spinex: -0.2 + roar * 0.5, headx: -0.3, armLx: -0.15, armLz: 1.75 + roar, foreLx: -0.35, armRx: -0.15, armRz: -1.75 - roar, foreRx: -0.35 });
+    const { load, burst, twist } = pumping(now, seed), left = Math.max(twist, 0) * burst, right = Math.max(-twist, 0) * burst;
+    Object.assign(out, { hipY: -0.12 - load * 0.3 + burst * 0.05, hipX: -twist * 0.08, hipsy: twist * 0.12, spinex: load * 0.3 - burst * 0.2, spiney: twist * 0.24, spinez: -twist * 0.1, headx: load * 0.25 - burst * 0.28, headz: twist * 0.1, armLx: -0.5 - left * 2.2, armLz: 0.62 - left * 0.25, foreLx: -1.95 + left * 1.6, armRx: -0.5 - right * 2.2, armRz: -0.62 + right * 0.25, foreRx: -1.95 + right * 1.6 });
     solveLeg(out, 1, [0.42, LEG.ankle, 0.12], 0, 0.3);
     solveLeg(out, -1, [-0.42, LEG.ankle, -0.1], 0, 0.3);
     return;

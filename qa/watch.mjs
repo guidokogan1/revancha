@@ -18,6 +18,10 @@ const tab = await (await browser.newContext({ viewport: { width, height }, hasTo
 tab.on('pageerror', (error) => errors.push(error.stack.slice(0, 300)));
 await tab.addInitScript((from) => {
   let state = from; Math.random = () => { state = (state + 0x6d2b79f5) | 0; let t = Math.imul(state ^ (state >>> 15), 1 | state); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const later = window.setTimeout.bind(window), drop = window.clearTimeout.bind(window), queue = new Map(); let ids = 1e6;
+  window.setTimeout = (run, span = 0, ...args) => { if (!window.__on) return later(run, span, ...args); queue.set(++ids, { run: () => run(...args), at: window.__fake + span }); return ids; };
+  window.clearTimeout = (id) => { queue.delete(id); drop(id); };
+  window.__due = () => queue.forEach(({ run, at }, id) => { if (at <= window.__fake) { queue.delete(id); run(); } });
   const real = performance.now.bind(performance); window.__fake = 0; performance.now = () => (window.__on ? window.__fake : real());
 }, seed);
 await tab.goto(`file://${page}`);
@@ -67,7 +71,7 @@ function human({ kind, index, hand, scheme, touch }) {
     if (!M.aim) return;
     const side = Math.random() < 0.5 ? -1 : 1, spot = { y: 32 + side * (3.2 + Math.random() * 2.6), h: 0.9 + Math.random() * 3.4 };
     say(`draws a shot to ${spot.y.toFixed(1)}, ${spot.h.toFixed(1)}`);
-    if (scheme == 'keyboard') { yield* press(side > 0 ? 'ArrowRight' : 'ArrowLeft', 260); yield* press('KeyX'); return; }
+    if (scheme == 'keyboard') { yield* press(side > 0 ? 'ArrowRight' : 'ArrowLeft', 260); yield* press('KeyX', 380); return; }
     yield* stroke(M.ballAt(), M.mouthAt(spot.y, spot.h), ms * (0.75 + Math.random() * 0.5), bend * side);
   }
   function* choose() {
@@ -77,8 +81,8 @@ function human({ kind, index, hand, scheme, touch }) {
     if (drill != 'pass' && M.canAim(p) && far < 30 && (roll < 0.75 || !mates.length)) { say('taps the goal'); if (scheme == 'keyboard') yield* press('KeyX'); else yield* tap(M.mouthAt(32 + gauss(), 2.4)); return; }
     const mate = mates[Math.random() < 0.7 ? 0 : (Math.random() * mates.length) | 0];
     const thru = drill == 'pass' && __t.DRILL.pass.list[M.drill.i].thru;
-    if (mate && !p.set && (thru || roll > 0.8 && !drill)) { say('draws a through pass'); if (scheme == 'keyboard') { yield* press('ArrowRight'); yield* press('KeyV'); return; } yield* stroke(M.lens.P(p.x, p.y, 1.5), M.lens.P(Math.min(W - 5, mate.x + 11), mate.y, 0), 420, 0.06); return; }
-    if (!drill && !p.set && roll < 0.22) { say('taps the grass to run'); if (scheme == 'keyboard') yield* press('KeyC'); else yield* tap(M.lens.P(Math.min(W - 6, p.x + 12), p.y + (32 - p.y) * 0.35, 0)); return; }
+    if (mate && !p.set && (thru || roll > 0.8 && !drill)) { say('draws a through pass'); if (scheme == 'keyboard') { yield* press('ArrowRight'); yield* press('KeyV', 420); return; } yield* stroke(M.lens.P(p.x, p.y, 1.5), M.lens.P(Math.min(W - 5, mate.x + 11), mate.y, 0), 420, 0.06); return; }
+    if (!drill && !p.set && roll < 0.22) { say('taps the grass to run'); if (scheme == 'keyboard') yield* press('KeyC', 320); else yield* tap(M.lens.P(Math.min(W - 6, p.x + 12), p.y + (32 - p.y) * 0.35, 0)); return; }
     if (mate) { say('taps a mate'); if (scheme == 'keyboard') { yield* press('ArrowRight'); yield* wait(150); yield* press('Space'); } else yield* tap(M.lens.P(mate.x, mate.y, 2)); }
   }
   function* save() {
@@ -97,7 +101,9 @@ function human({ kind, index, hand, scheme, touch }) {
     yield* tap(M.lens.P(spot.x, spot.y, 2));
   }
   function* real() {
-    const me = M.ctrl, o = M.ball.owner, goal = o && o.t == 0 ? { x: W, y: 32 } : { x: M.ball.x, y: M.ball.y }, dx = goal.x - me.x, dy = goal.y - me.y;
+    const me = M.ctrl;
+    if (!me) { yield; return; }
+    const o = M.ball.owner, goal = o && o.t == 0 ? { x: W, y: 32 } : { x: M.ball.x, y: M.ball.y }, dx = goal.x - me.x, dy = goal.y - me.y;
     if (scheme == 'keys') { ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].forEach((code) => key('keyup', code)); if (Math.abs(dx) > 1.5) key('keydown', dx > 0 ? 'ArrowRight' : 'ArrowLeft'); if (Math.abs(dy) > 1.5) key('keydown', dy > 0 ? 'ArrowDown' : 'ArrowUp'); }
     else { const far = Math.hypot(dx, dy) || 1; M.inp.x = dx / far; M.inp.y = dy / far; }
     yield* wait(180);
@@ -123,7 +129,7 @@ function human({ kind, index, hand, scheme, touch }) {
       for (let t = 0; t < span - 1; t += 1000 / 60) {
         brain.next();
         for (let i = 0; i < 2; i++) if (!M.over) step(1 / 120);
-        window.__fake += 1000 / 60; clock += 1000 / 60; M.frames = 1; draw();
+        window.__fake += 1000 / 60; clock += 1000 / 60; __due(); M.frames = 1; draw();
         const now = stateOf(), at = camera(), b = engine.ball.position;
         if (now !== last) { say(`[${now}]`); last = now; }
         if (eye) { const far = Math.hypot(...at.map((v, i) => v - eye[i])); if (far > 3) jumps.push({ ms: Math.round(clock), camera: +far.toFixed(1), state: now }); }
