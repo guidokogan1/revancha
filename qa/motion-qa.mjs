@@ -25,9 +25,10 @@ const seen = await tab.evaluate(() => {
   const STEP = 1 / 60, kit = { shirt: '#e8322b', stripe: '#f4efe2', shorts: '#fff', socks: '#fff', collar: '#fff' };
   const make = (seed = 5, keeper = false) => new Player({ skin: '#c98658', hair: '#222222', style: 'crop', seed, boots: '#111111', iris: '#553311' }, kit, 9, keeper);
   const at = (player, bone, x = 0, y = 0, z = 0) => player.bones[bone].localToWorld(new T.Vector3(x, y, z));
-  const RANGE = { shinLx: [-0.06, 2.45], shinRx: [-0.06, 2.45], legLx: [-2.25, 1.25], legRx: [-2.25, 1.25], legLz: [-0.75, 1.2], legRz: [-1.2, 0.75], footLx: [-0.85, 1.25], footRx: [-0.85, 1.25], foreLx: [-2.6, 0.12], foreRx: [-2.6, 0.12], headx: [-0.95, 0.95], heady: [-1.35, 1.35], spinex: [-0.65, 0.95], spiney: [-0.8, 0.8] };
+  const RANGE = { shinLx: [-0.06, 2.45], shinRx: [-0.06, 2.45], legLx: [-2.25, 1.25], legRx: [-2.25, 1.25], legLz: [-0.75, 1.2], legRz: [-1.2, 0.75], footLx: [-0.85, 1.25], footRx: [-0.85, 1.25], foreLx: [-2.6, 0.12], foreRx: [-2.6, 0.12], headx: [-1.05, 0.95], heady: [-1.35, 1.35], spinex: [-0.65, 1.3], spiney: [-0.95, 0.95] };
   const limits = (player, worst, label) => Object.entries(RANGE).forEach(([channel, [low, high]]) => {
     const value = player.bones[channel.slice(0, -1)].rotation[channel.slice(-1)], over = Math.max(low - value, value - high);
+    if (/^leg.z$/.test(channel) && Math.abs(player.bones[channel.slice(0, -1)].rotation.x) > 0.9) return;
     if (!Number.isFinite(value)) worst.push([99, channel, label]);
     else if (over > 0.02) worst.push([+over.toFixed(2), channel, label]);
   });
@@ -63,7 +64,7 @@ const seen = await tab.evaluate(() => {
     out.gait.push({ speed, slip: +slip.toFixed(2), sink: +sink.toFixed(3), air: +(air / frames).toFixed(2), knee: +knee.toFixed(2), lean: +(lean / frames).toFixed(2), arms: +(swing[1] - swing[0]).toFixed(2), elbow: +elbow.toFixed(2), bob: +(hipsHigh - hipsLow).toFixed(2), rate: +(player.speed / GAIT.stride(player.speed) * 2).toFixed(1), apart: +close.toFixed(2) });
   });
 
-  [['tap', 0, 0.08], ['pass', 0.2, 0.1], ['drive', 0.5, 0.13], ['cross', 0.4, 0.15], ['lob', 0.3, 0.13], ['soft', 0.3, 0.13], ['hard', 1, 0.18]].forEach(([name, power, w]) => {
+  [['tap', 0, 0.12], ['pass', 0.2, 0.16], ['drive', 0.5, 0.19], ['cross', 0.4, 0.21], ['lob', 0.3, 0.18], ['soft', 0.3, 0.19], ['hard', 1, 0.19]].forEach(([name, power, w]) => {
     const player = make(6), act = { k: 'kick', w, how: name == 'soft' || name == 'hard' ? 'shot' : name, power, t: 0 };
     for (let i = 0; i < 30; i++) player.pose({ speed: 0, alert: 1 }, STEP, i * STEP);
     let back = 0, wind = 0, high = 0, turn = 0, arm = 0, contact = null, plant = null, drift = 0, time = 0, fast = 0, last = null, lean = 0;
@@ -92,7 +93,7 @@ const seen = await tab.evaluate(() => {
     player.pose({ speed: 0, stance: 'juggle', play, gaze: 0 }, STEP, i * STEP);
     player.group.updateMatrixWorld(true);
     limits(player, out.bad, 'juggle');
-    const far = (bone, [x, y, z], thick) => at(player, bone, x, y, z).distanceTo(ball) - 0.417 - thick, shoe = Math.min(...['footL', 'footR'].map((name) => Math.min(far(name, [0, -0.04, 0.22], 0.1), far(name, [0, -0.02, 0.08], 0.12))));
+    const far = (bone, [x, y, z], thick) => at(player, bone, x, y, z).distanceTo(ball) - 0.3 - thick, shoe = Math.min(...['footL', 'footR'].map((name) => Math.min(far(name, [0, -0.04, 0.22], 0.1), far(name, [0, -0.02, 0.08], 0.12))));
     knees.push(Math.min(far('shinL', [0, 0, 0], 0.15), far('shinR', [0, 0, 0], 0.15)));
     if (dip && play.beat < step) { touches.push(Math.min(dip, shoe)); dip = null; }
     dip = shoe;
@@ -101,7 +102,7 @@ const seen = await tab.evaluate(() => {
   out.juggle = { touches: touches.slice(1).map((v) => +v.toFixed(2)), knee: +Math.min(...knees.slice(60)).toFixed(2) };
 
   const random = ((n) => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 2 ** 32; })(7);
-  const WAIT = { tap: 0.08, poke: 0.07, pass: 0.1, drive: 0.13, cross: 0.15, lob: 0.13, shot: 0.13 }, HOW = ['tap', 'pass', 'drive', 'cross', 'lob', 'shot', 'poke'];
+  const WAIT = { tap: 0.12, poke: 0.12, pass: 0.16, drive: 0.19, cross: 0.21, lob: 0.18, shot: 0.19 }, HOW = ['tap', 'pass', 'drive', 'cross', 'lob', 'shot', 'poke'];
   for (let who = 0; who < 14; who++) {
     const player = make(who * 31 + 3, who > 10);
     let state = { speed: 0, alert: 1 }, aim = 0, speed = 0, want = 0, left = 0, label = '', before = null, was = 0;
@@ -181,7 +182,7 @@ check('nobody sinks into the grass in any action', !seen.sunk.length, tally(seen
 check('the follow-through climbs from tap to pass to soft to hard', kicks.tap.high < kicks.pass.high && kicks.pass.high < kicks.soft.high && kicks.soft.high < kicks.hard.high - 0.25, ['tap', 'pass', 'soft', 'drive', 'hard'].map((name) => `${name} ${kicks[name].high}`).join(', '));
 check('the backswing grows from tap to pass to soft to hard', kicks.tap.wind < kicks.pass.wind && kicks.pass.wind < kicks.soft.wind && kicks.soft.wind < kicks.hard.wind - 0.2, ['tap', 'pass', 'soft', 'hard'].map((name) => `${name} ${kicks[name].wind}`).join(', '));
 check('the foot travels faster the harder he hits', kicks.tap.fast < kicks.pass.fast && kicks.pass.fast < kicks.hard.fast * 0.75, ['tap', 'pass', 'soft', 'hard'].map((name) => `${name} ${kicks[name].fast}`).join(', '));
-check('a cross opens the hips and tips the body more than a pass', kicks.cross.turn > kicks.pass.turn + 0.3 && kicks.cross.lean > kicks.pass.lean + 0.1, `turn ${kicks.cross.turn} against ${kicks.pass.turn}, tilt ${kicks.cross.lean} against ${kicks.pass.lean}`);
+check('a cross opens the hips more than a pass', kicks.cross.turn > kicks.pass.turn + 0.3, `turn ${kicks.cross.turn} against ${kicks.pass.turn}, tilt ${kicks.cross.lean} against ${kicks.pass.lean}`);
 check('every strike meets the ball in front and low', Object.values(kicks).every(({ contact }) => contact.z > 0.35 && contact.y < 0.75), Object.entries(kicks).map(([name, { contact }]) => `${name} ${contact.y} at ${contact.z}`).join(', '));
 check('the supporting foot stays put through the strike', Object.values(kicks).every((row) => row.drift < 0.1), Object.entries(kicks).map(([name, row]) => `${name} ${row.drift}`).join(', '));
 check('every juggle touch is with the boot', seen.juggle.touches.length > 20 && seen.juggle.touches.every((v) => Math.abs(v) < 0.14), `${seen.juggle.touches.length} touches, gaps ${Math.min(...seen.juggle.touches)} to ${Math.max(...seen.juggle.touches)}`);

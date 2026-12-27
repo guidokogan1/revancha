@@ -197,10 +197,14 @@ function ballSpot(clip, frame) {
   }
   return spots[clip];
 }
+const REST = new Quaternion(), ease = (pose, other, k) => { const eased = mix(pose, other, k); pose.turns = eased.turns; pose.place[1] = eased.place[1]; };
 export function strikeAt(move) {
   const { t, w, how, left, after = 0 } = move, [clip, hit] = KICKS[how], rate = clamp((hit - 4) / (w * 30), 1, 1.8), frame = t < w ? Math.max(0, hit - (w - t) * 30 * rate) : hit + after * 30;
   const pose = sample(clip, frame, left), met = sample(clip, hit, left), start = sample(clip, Math.max(0, hit - w * 30 * rate), left), [x, y, z] = ballSpot(clip, hit);
-  if (how == 'tap' || how == 'poke') { const calmer = mix(sample(clip, 2, left), pose, 0.62); pose.turns = calmer.turns; pose.place[1] = calmer.place[1]; }
+  const gentle = how == 'tap' || how == 'poke' ? 0.38 : how == 'pass' || how == 'lob' ? 0.22 * (1 - smooth(0.2, 0.7, move.power)) : 0, soft = clip == 'strike' ? 0.7 * (1 - smooth(0.2, 0.85, move.power)) : 0;
+  if (gentle) ease(pose, sample(clip, 2, left), gentle);
+  if (soft) ease(pose, sample('pass', frame + 1, left), soft);
+  pose.turns[1].slerp(REST, 0.28);
   return { pose, path: [pose.place[0] - met.place[0], pose.place[2] - met.place[2]], from: [start.place[0] - met.place[0], start.place[2] - met.place[2]], spot: [left ? -x : x, y, z] };
 }
 const HEAD = track([
@@ -382,7 +386,7 @@ export function compose(state) {
     move.strike = strikeAt(move);
     wearClip(out, move.strike.pose);
     out.hipX = out.hipZ = 0;
-    if (!move.tee && state.speed > 1) planted(out, move.left ? -1 : 1, t - w, state);
+    if (!move.tee) planted(out, move.left ? -1 : 1, t - w, state);
   } else if (move && move.k == 'throw') {
     const { w, t } = move;
     THROW(t < w ? t / w - 1 : (t - w) / THROWN, out);

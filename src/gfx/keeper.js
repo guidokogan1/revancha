@@ -44,14 +44,14 @@ const TAKES = {
 };
 const FLIGHT = { root: 3.17, arm: 2.68, height: 2.92 }, SMOTHER = { root: 1.53, arm: 1.44, height: 0.58 };
 
-export function plan(gap, height, at, ok) {
-  const kind = Math.abs(gap) > 1.35 ? 'dive' : !ok ? 'beaten' : height < 1.6 ? 'low' : height < 3.4 ? 'chest' : 'high';
+export function plan(gap, height, at, ok, passed) {
+  const kind = Math.abs(gap) > 1.35 ? 'dive' : !ok && passed ? 'beaten' : height < 1.6 ? 'low' : height < 3.4 ? 'chest' : 'high';
   return { kind, at, ok };
 }
 
 const takeOf = ({ save, hit, away }) => {
   if (save.kind == 'dive') return ['dive', 'block', 1 - smooth(0.5, 2.7, hit[1])];
-  if (save.kind == 'beaten') return [away && away[1] < 2 ? 'block' : 'tip', null, 0];
+  if (save.kind == 'beaten') return [(away || hit)[1] < 2 ? 'block' : 'tip', null, 0];
   return [{ low: 'scoop', chest: 'chest', high: 'above' }[save.kind], null, 0];
 };
 const spansOf = (move) => {
@@ -69,17 +69,39 @@ export function phaseOf(move) {
 export const saveOver = (move) => phaseOf(move) >= 5;
 
 const frameAt = (name, phase, at) => {
-  const { frames } = TAKES[name], i = Math.min(Math.floor(phase), 4), from = i ? frames[i] : Math.max(frames[0], Math.min(frames[1] - 9, frames[1] - at * 80));
+  const { frames } = TAKES[name], i = Math.min(Math.floor(phase), 4), from = i ? frames[i] : Math.max(frames[0], Math.min(frames[1] - 9, frames[1] - at * 58));
   return lerp(from, frames[i + 1], phase - i);
 };
 
+const upper = new Vector3(), lower = new Vector3(), bend = new Vector3(), goal = new Vector3(), twist = new Quaternion();
 export function bringHand(out, side, spot, weight) {
   if (weight < 0.01) return;
-  const s = side > 0 ? 'L' : 'R', was = [turnOf(out, `arm${s}`), turnOf(out, `fore${s}`)], front = new Vector3(0, 0, 1).applyQuaternion(was[0]).toArray();
-  solveArm(out, side, spot, front);
-  if (weight >= 0.995) return;
-  readTurn(out, `arm${s}`, was[0].slerp(turnOf(out, `arm${s}`, new Quaternion()), weight));
-  readTurn(out, `fore${s}`, was[1].slerp(turnOf(out, `fore${s}`, new Quaternion()), weight));
+  const s = side > 0 ? 'L' : 'R', arm = turnOf(out, `arm${s}`), fore = turnOf(out, `fore${s}`);
+  upper.set(0, -LIMB.upper, 0);
+  lower.set(0, -LIMB.fore, 0).applyQuaternion(fore);
+  goal.set(spot[0] - side * 0.48, spot[1] - 1.11, spot[2]).sub(bend.copy(upper).add(lower).applyQuaternion(arm)).multiplyScalar(weight).add(bend);
+  const far = clamp(goal.length(), 0.5, (LIMB.upper + LIMB.fore) * 0.985), fold = Math.PI - Math.acos(clamp((LIMB.upper ** 2 + LIMB.fore ** 2 - far * far) / (2 * LIMB.upper * LIMB.fore), -1, 1));
+  bend.crossVectors(upper, lower);
+  if (bend.lengthSq() < 0.0004) bend.set(-1, 0, 0);
+  twist.setFromAxisAngle(bend.normalize(), fold - upper.angleTo(lower));
+  fore.premultiply(twist);
+  lower.applyQuaternion(twist).add(upper).applyQuaternion(arm).normalize();
+  arm.premultiply(twist.setFromUnitVectors(lower, goal.normalize()));
+  readTurn(out, `arm${s}`, arm);
+  readTurn(out, `fore${s}`, fore);
+}
+
+const JOINED = [[0, 1.55, 0], [0, 0, 0]];
+function ashore(out) {
+  const frame = spineOf(out);
+  let low = 9;
+  JOINED.forEach((spot, i) => { low = Math.min(low, x.set(...spot).applyMatrix4(frame).y - (i ? 0.38 : 0.45)); });
+  [1, -1].forEach((side) => {
+    const s = side > 0 ? 'L' : 'R', elbow = x.set(0, -LIMB.upper, 0).applyQuaternion(turnOf(out, `arm${s}`)).clone().add(new Vector3(side * 0.48, 1.11, 0)), hand = new Vector3(0, -LIMB.fore, 0).applyQuaternion(turnOf(out, `fore${s}`)).applyQuaternion(turnOf(out, `arm${s}`)).add(elbow);
+    low = Math.min(low, elbow.applyMatrix4(frame).y - 0.12, hand.applyMatrix4(frame).y - 0.1);
+  });
+  if (low < 0) out.hipY -= low;
+  return out;
 }
 
 export function saving(out, move, held) {
@@ -102,14 +124,14 @@ export function saving(out, move, held) {
   move.path = [across, ahead];
   out.hipX = out.hipZ = 0;
   out.hipY = Math.max(out.hipY, 0.44 - LEG.hip);
-  if (save.kind == 'beaten') return out;
-  const reachIn = smooth(0.35, 0.96, phase), letGo = held ? 1 - smooth(1.6, 2.4, phase) : 1 - smooth(1.05, 1.7, phase), weight = reachIn * letGo;
-  if (weight < 0.01) return out;
+  if (save.kind == 'beaten') return ashore(out);
+  const reachIn = smooth(0.12, 0.97, phase), letGo = held ? 1 - smooth(1.6, 2.4, phase) : 1 - smooth(1.05, 1.7, phase), weight = reachIn * letGo;
+  if (weight < 0.01) return ashore(out);
   const inside = spineOf(out).clone().invert(), target = way.set(gap - across, hit[1], Math.max(hit[2] - ahead, 0.35)).applyMatrix4(inside).clone();
   const aim = new Vector3(0, 1.05, 0).sub(target).normalize(), beside = Math.abs(aim.x) > 0.75 ? [0, 1, 0] : [1, 0, 0], short = save.ok ? BALL * 0.75 : 0.2;
   [1, -1].forEach((s) => {
     const sign = beside[0] ? s : s * side;
     bringHand(out, s, [target.x + aim.x * short + beside[0] * sign * BALL * 0.85, target.y + aim.y * short + beside[1] * sign * BALL * 0.85, target.z + aim.z * short], weight);
   });
-  return out;
+  return ashore(out);
 }

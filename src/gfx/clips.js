@@ -35,9 +35,10 @@ export function mix(one, two, k) {
 
 export function readTurn(out, name, turn) {
   angles.setFromQuaternion(turn, 'XYZ');
-  out[`${name}x`] = angles.x;
-  out[`${name}y`] = angles.y;
-  out[`${name}z`] = angles.z;
+  const { x, y, z } = angles, half = (v) => v - Math.sign(v || 1) * Math.PI, over = Math.abs(half(x)) + Math.PI - Math.abs(y) + Math.abs(half(z)) < Math.abs(x) + Math.abs(y) + Math.abs(z);
+  out[`${name}x`] = over ? half(x) : x;
+  out[`${name}y`] = over ? Math.sign(y || 1) * Math.PI - y : y;
+  out[`${name}z`] = over ? half(z) : z;
 }
 
 export function wearClip(out, { place, turns }) {

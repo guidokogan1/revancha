@@ -393,7 +393,7 @@ class Engine {
     this.camera.fov = view.fov || FOV;
     if (near && spot) {
       const run = smooth(0, 1, spot.run || 0), mouth = new T.Vector3(W, BAR / 2, 32), sizeOf = (from, fov) => from.distanceTo(mouth) * Math.tan((fov * Math.PI) / 360), goal = new T.Vector3(Math.max(spot.eye.x, W - 15), 4.4, lerp(spot.eye.z, 32, 0.55));
-      const start = sizeOf(spot.eye, spot.fov), end = Math.min(start, sizeOf(goal, Math.max(spot.fov, 33))), eye = goal.sub(spot.eye).multiplyScalar(run).add(spot.eye).add(new T.Vector3(0, 0, spot.head ? 0 : Math.sin(Math.PI * Math.sqrt(run)) * 1.6)), fov = (Math.atan(lerp(start, end, run) / eye.distanceTo(mouth)) * 360) / Math.PI;
+      const start = sizeOf(spot.eye, spot.fov), end = Math.min(start, Math.max(sizeOf(goal, Math.max(spot.fov, 33)), (8.4 * this.height) / this.width)), eye = goal.sub(spot.eye).multiplyScalar(run).add(spot.eye).add(new T.Vector3(0, 0, spot.head ? 0 : Math.sin(Math.PI * Math.sqrt(run)) * 1.6)), fov = (Math.atan(lerp(start, end, run) / eye.distanceTo(mouth)) * 360) / Math.PI;
       this.camera.position.lerp(eye, near);
       const { owner } = this.match ? this.match.ball : {}, down = spot.k == 'aim' && !this.match.aim && (this.match.cele > 0 || owner && owner.gk);
       spot.dip = lerp(spot.dip || 0, down ? 1 : 0, 0.07);
@@ -587,7 +587,7 @@ class Engine {
     seat.y = Math.max(seat.y, ROUND);
     const most = Math.max(1.4 * Math.hypot(speed, (ball.vz || 0) * LIFT), 44) * clock * 1.1 + 0.06, leap = seat.distanceTo(this.seat);
     if ((mode == 'feet' || mode == 'free') && !event && !placed && clock > 0 && leap > most && leap < 3) seat.lerpVectors(this.seat, seat, most / leap);
-    this.clasp = mode == 'keeper' && !fast ? Math.min(1, (this.clasp || 0) + clock * 5) : 0;
+    this.clasp = mode == 'keeper' && !fast ? Math.min(1, (this.clasp || 0) + clock * 3.2) : 0;
     if (this.clasp) seat.lerp(holder.bones.spine.localToWorld(new T.Vector3(0, 0.66, 1.04)), this.clasp * this.clasp * (3 - 2 * this.clasp));
     const step = seat.clone().sub(this.seat), along = Math.hypot(step.x, step.z);
     if (along > 0.0005 && along < 6 && clock > 0) {
@@ -599,7 +599,7 @@ class Engine {
     if (turned > 0.0005 && clock > 0) this.ball.skin.rotateOnWorldAxis(this.spin.clone().divideScalar(turned), Math.min(turned, 0.9));
     this.seat.copy(seat);
     this.ball.position.copy(seat);
-    if (this.clasp) holder.grip(seat, size, this.clasp);
+    if (this.clasp) holder.grip(seat, size, Math.min(1, this.clasp * 3));
     const fell = hop.vz < -2 && ball.z < 0.25 && (ball.vz || 0) >= 0 && !keeper, power = clamp(-hop.vz / 13, 0, 1);
     if (fell && dt > 0) {
       const { chip, dust } = this.tone(ball.x, ball.y);

@@ -233,7 +233,7 @@ export class Player {
     this.move.past = past && !ok ? past : null;
     this.move.away = past && !ok ? this.near(past, this.move.start, face) : null;
     this.move.side = Math.sign(this.move.hit[0]) || 1;
-    this.move.save = plan(this.move.gap, this.move.hit[1], Math.max(at, 0.06), ok);
+    this.move.save = plan(this.move.gap, this.move.hit[1], Math.max(at, 0.06), ok, !!this.move.away);
     if (this.move.away && this.move.save.kind != 'dive') this.move.side = Math.sign(this.move.away[0]) || 1;
   }
 
