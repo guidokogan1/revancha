@@ -1,6 +1,6 @@
 import { Euler, Matrix4, Vector3 } from 'three';
 import { clamp, lerp, calm } from './core.js';
-import { saving } from './keeper.js';
+import { saving, solveArm } from './keeper.js';
 
 const aim = new Matrix4(), part = new Matrix4(), angles = new Euler();
 
@@ -307,11 +307,12 @@ function pumping(now, seed) {
   return { load, burst, twist: hand * burst };
 }
 function hugging(out, { arm, now, seed }) {
-  const { load, burst, twist } = pumping(now, seed), near = arm > 0 ? 'L' : 'R', far = arm > 0 ? 'R' : 'L';
-  Object.assign(out, { hipY: -0.1 - load * 0.22, spinez: -arm * 0.14, spiney: -arm * 0.12, spinex: load * 0.18 - burst * 0.12, headx: -0.1 - burst * 0.2, heady: arm * 0.42, headz: -arm * 0.12 + twist * 0.05 });
-  Object.assign(out, { [`arm${near}x`]: 0.2, [`arm${near}y`]: 0, [`arm${near}z`]: arm * 1.5, [`fore${near}x`]: -0.35, [`fore${near}z`]: 0, [`arm${far}x`]: -1.5 - burst * 1.2, [`arm${far}z`]: -arm * 0.45, [`fore${far}x`]: -1.5 + burst * 1.1 });
-  solveLeg(out, 1, [0.32, LEG.ankle, 0.06], 0, 0.3);
-  solveLeg(out, -1, [-0.32, LEG.ankle, -0.06], 0, 0.3);
+  const { load, burst, twist } = pumping(now, seed), near = arm > 0 ? 1 : -1, bounce = Math.max(0, Math.sin(now * 6.2 + seed)) * (calm ? 0 : 1);
+  Object.assign(out, { hipY: -0.12 - load * 0.2, hipX: arm * 0.1, spinez: -arm * 0.2, spiney: -arm * 0.2, spinex: 0.1 + load * 0.16 - burst * 0.1, headx: -0.08 - burst * 0.12, heady: arm * 0.3, headz: -arm * 0.2 + twist * 0.05, rootY: bounce * 0.12 });
+  solveArm(out, near, [near * 1.62, 1.3, -0.42], [0, 0.5, 0.9]);
+  solveArm(out, -near, burst > 0.35 ? [-near * 0.72, 2.3, 0.35] : [-near * lerp(0.7, 0.72, burst / 0.35), lerp(1.75, 2.3, burst / 0.35), lerp(0.62, 0.35, burst / 0.35)], [near * 0.8, 0.3, 0.5]);
+  solveLeg(out, near, [near * 0.3, LEG.ankle, 0.1], 0, 0.3);
+  solveLeg(out, -near, [-near * 0.4, LEG.ankle + bounce * 0.16, -0.1], bounce * 0.5, 0.3);
 }
 
 function cheering(out, state) {

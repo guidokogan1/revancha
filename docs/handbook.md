@@ -174,7 +174,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Check:** `touch-qa` (the way ahead and both sides; dragging to the edge).
 
 **R22. A match does not tire.**
-- **What:** 12 to 28 choices per match counting attack, defence and saves, about four per attack, in two and a half minutes at most. One gesture per action: tap a mate to pass, drag to pass into space, tap the grass to run, tap the goal and draw to shoot. No reflex alarms during a run.
+- **What:** 12 to 28 choices per match counting attack, defence and saves, about five per attack, in two and a half minutes at most. One gesture per action: tap a mate to pass, drag to pass into space, tap the grass to run, tap the goal and draw to shoot. No reflex alarms during a run.
 - **Why:** Guido: "se sigue sintiendo muy complejo como que juego un partido y termino agotado".
 - **Also:** at most three mates are marked. Help text goes away after eight choices, except with the keyboard, where a letter cannot be guessed and one option is always lit. A new mechanic has to replace one, not join them: the drawn pass took the place of the drawn run, and the circle took the place of the three buttons.
 - **Both ways:** after two attacks in a row the next play is a rival attack.

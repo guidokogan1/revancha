@@ -108,7 +108,7 @@ const check = (name, ok, detail) => checks.push({ name, ok, detail });
 const s = report.sensible, r = report.random;
 const between = (value, low, high) => value >= low && value <= high;
 check('a match has between 6 and 12 key plays', between(s.atk + s.def, 6, 12), `${s.atk} attacking, ${s.def} defending`);
-check('a match does not tire: 12 to 28 choices, and an attack takes about four', between(s.all, 12, 28) && s.decisions / s.atk <= 4.5, `${s.all} choices (${s.decisions} with the ball, ${s.guards} marking, ${s.picks} saving), ${(s.decisions / s.atk).toFixed(1)} per attack, longest ${s.longest}`);
+check('a match does not tire: 12 to 28 choices, and an attack takes about five', between(s.all, 12, 28) && s.decisions / s.atk <= 5.4, `${s.all} choices (${s.decisions} with the ball, ${s.guards} marking, ${s.picks} saving), ${(s.decisions / s.atk).toFixed(1)} per attack, longest ${s.longest}`);
 check('a match takes a minute and a half to two and a half with 1.6 s of thinking', between(s.real, 80, 150), `${Math.round(s.real)} s`);
 check('sensible choices score 2 to 4.2 goals against the weakest rival', between(s.gf, 2, 4.2), `${s.gf} for, ${s.ga} against`);
 check('shooting without aiming scores clearly less', r.gf < s.gf * 0.7, `${r.gf} vs ${s.gf}`);

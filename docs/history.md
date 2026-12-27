@@ -628,3 +628,14 @@ Guido: "Segui trabajando toda esta jugabilidad, de todos los modos, del partido,
 - **Stuck runner:** a man blocked for 0.35 s asks you what to do instead of pushing.
 - **Goal:** two mates hug the scorer, the third jumps behind, and the cut to the kick-off carries the crest.
 - **Night stands:** floodlit front rows, dark top rows. The lilac tint is gone.
+
+## Joy, hands and pace (27/12/2026)
+
+- **Joy:** a goal shows a grin with an even row of teeth, in the match and on the band. Mates hug with bent arms.
+- **Hands:** the keeper holds the ball at both sides with the elbows out (they pointed in), and a beaten keeper reaches for the ball that got past him.
+- **Party:** a pushed joystick no longer drags the scorer into the net.
+- **Pace:** after a good pass the attack goes on, less watching between plays, and a defence read right always ends in our attack.
+- **Rebounds:** a tipped ball goes to a mate. Nobody stands on the lane of a clean pass.
+- **Keyboard:** arrows follow the screen, in attack and in defence.
+- **Practice:** the play goes on after a steal, no empty flash between passes.
+- **Limits moved on purpose:** an attack may take five choices instead of four, because it no longer ends right after a good pass, and the total stays under 28. One caption per fast stretch, so three lines a match are enough.

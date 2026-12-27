@@ -74,6 +74,7 @@ function human({ kind, index, hand, scheme, touch }) {
     if (scheme == 'keyboard') { yield* press(side > 0 ? 'ArrowRight' : 'ArrowLeft', 260); yield* press('KeyX', 380); return; }
     yield* stroke(M.ballAt(), M.mouthAt(spot.y, spot.h), ms * (0.75 + Math.random() * 0.5), bend * side);
   }
+  function arrow(from, to) { const a = M.lens.P(from.x, from.y, 0), b = M.lens.P(to.x, to.y, 0), dx = b[0] - a[0], dy = b[1] - a[1]; return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : dy > 0 ? 'ArrowDown' : 'ArrowUp'; }
   function* choose() {
     yield* wait(think * (0.8 + Math.random() * 0.8));
     if (!M.deciding || M.aim) return;
@@ -81,9 +82,9 @@ function human({ kind, index, hand, scheme, touch }) {
     if (drill != 'pass' && M.canAim(p) && far < 30 && (roll < 0.75 || !mates.length)) { say('taps the goal'); if (scheme == 'keyboard') yield* press('KeyX'); else yield* tap(M.mouthAt(32 + gauss(), 2.4)); return; }
     const mate = mates[Math.random() < 0.7 ? 0 : (Math.random() * mates.length) | 0];
     const thru = drill == 'pass' && __t.DRILL.pass.list[M.drill.i].thru;
-    if (mate && !p.set && (thru || roll > 0.8 && !drill)) { say('draws a through pass'); if (scheme == 'keyboard') { yield* press('ArrowRight'); yield* press('KeyV', 420); return; } yield* stroke(M.lens.P(p.x, p.y, 1.5), M.lens.P(Math.min(W - 5, mate.x + 11), mate.y, 0), 420, 0.06); return; }
+    if (mate && !p.set && (thru || roll > 0.8 && !drill)) { say('draws a through pass'); if (scheme == 'keyboard') { yield* press(arrow(p, mate)); yield* press('KeyV', 420); return; } yield* stroke(M.lens.P(p.x, p.y, 1.5), M.lens.P(Math.min(W - 5, mate.x + 11), mate.y, 0), 420, 0.06); return; }
     if (!drill && !p.set && roll < 0.22) { say('taps the grass to run'); if (scheme == 'keyboard') yield* press('KeyC', 320); else yield* tap(M.lens.P(Math.min(W - 6, p.x + 12), p.y + (32 - p.y) * 0.35, 0)); return; }
-    if (mate) { say('taps a mate'); if (scheme == 'keyboard') { yield* press('ArrowRight'); yield* wait(150); yield* press('Space'); } else yield* tap(M.lens.P(mate.x, mate.y, 2)); }
+    if (mate) { say('taps a mate'); if (scheme == 'keyboard') { yield* press(arrow(p, mate)); yield* wait(150); yield* press('Space'); } else yield* tap(M.lens.P(mate.x, mate.y, 2)); }
   }
   function* save() {
     const at = M.parry; yield* wait(230);
@@ -97,7 +98,7 @@ function human({ kind, index, hand, scheme, touch }) {
     yield* wait(1100 + Math.random() * 700);
     if (!M.guard) return;
     const right = Math.random() < 0.85, spot = right ? M.guard.will : M.guard.picks.find((q) => q !== M.guard.will) || M.guard.will; say(right ? 'reads the arrow' : 'reads it wrong');
-    if (scheme == 'keyboard') { for (let i = 0; i < 6 && M.sel !== spot; i++) { yield* press('ArrowRight'); yield* wait(90); } yield* press('Space'); return; }
+    if (scheme == 'keyboard') { for (let i = 0; i < 6 && M.sel !== spot && M.guard; i++) { yield* press(arrow(M.sel || M.guard.o, spot === M.guard.o ? M.guard.o : spot)); yield* wait(90); } yield* press('Space'); return; }
     yield* tap(M.lens.P(spot.x, spot.y, 2));
   }
   function* real() {

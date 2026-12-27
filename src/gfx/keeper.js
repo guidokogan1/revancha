@@ -36,12 +36,12 @@ export function solveArm(out, side, hand, pole = [-side * 0.8, 0.6, 0.3], grow =
 }
 
 export function plan(gap, height, at, ok) {
-  const far = Math.abs(gap), kind = far > 1.35 ? 'dive' : height < 1.95 ? 'low' : height < 3 ? 'chest' : 'high';
-  const fall = kind == 'dive' ? 0.13 + clamp(height, 0, 4) * 0.055 : kind == 'high' ? 0.24 : 0.12;
+  const far = Math.abs(gap), kind = far > 1.35 ? 'dive' : !ok ? 'beaten' : height < 1.95 ? 'low' : height < 3 ? 'chest' : 'high';
+  const fall = kind == 'dive' ? (0.13 + clamp(height, 0, 4) * 0.055) * (ok ? 1 : 0.8) : kind == 'high' ? 0.24 : 0.12;
   return { kind, at, fall, ok };
 }
 
-const restOf = ({ kind, ok }, held) => (kind != 'dive' ? (held ? 0.24 : 0.1) : held ? 0.36 : ok ? 0.1 : 0.62);
+const restOf = ({ kind, ok }, held) => (kind == 'beaten' ? 0.9 : kind != 'dive' ? (held ? 0.24 : 0.1) : held ? 0.36 : ok ? 0.1 : 0.62);
 export const saveTime = (save, held) => save.at + save.fall + restOf(save, held) + (save.kind == 'dive' ? UP : 0.34);
 
 export function growOf({ t, save }, held) {
@@ -100,7 +100,12 @@ function stretch(out, move, held) {
 function near(out, move, held) {
   const { t, save, hit, side } = move, { at, fall, kind } = save, u = clamp(t / at, 0, 1), go = smooth(0.1, 1, u), up = at + fall + restOf(save, held), k = clamp((t - up) / 0.34, 0, 1), stay = go * (1 - smooth(0, 1, k));
   const lean = clamp(hit[0], -1.2, 1.2);
-  if (kind == 'low') {
+  if (kind == 'beaten') {
+    const tall = move.away ? move.away[1] : hit[1], turn = smooth(at + 0.12, at + 0.6, t), throwOut = go * (1 - turn), sag = smooth(at + 0.3, at + 0.75, t) * (1 - smooth(0, 1, k));
+    Object.assign(out, { hipX: side * 0.42 * throwOut, hipY: lerp(-0.28, lerp(-0.42, 0.12, smooth(2.6, 3.6, tall)), throwOut) + turn * 0.12 - sag * 0.12, hipZ: -0.12, hipsx: 0.24 - throwOut * 0.1 + sag * 0.2, hipsz: -side * 0.3 * throwOut, spinex: 0.22 - throwOut * 0.1 + sag * 0.3, spinez: -side * 0.34 * throwOut, headx: lerp(-0.4, -0.2, throwOut) + sag * 0.35, heady: side * (0.55 * throwOut + 0.5 * turn * (1 - sag)) });
+    stand(out, [lerp(0.5, 0.86, throwOut), 0, 0.1], [0.5, 0.1 * throwOut, -0.06, throwOut * 0.7], side);
+    return { k, open: go, gather: 0, loose: turn, slap: 0, ready: smooth(0, 1, k) };
+  } else if (kind == 'low') {
     const drop = stay;
     Object.assign(out, { hipX: lean * 0.45 * drop, hipY: lerp(-0.28, -0.98, drop), hipZ: lerp(-0.14, -0.05, drop), hipsx: lerp(0.26, 0.36, drop), hipsz: -lean * 0.12 * drop, spinex: lerp(0.26, held ? 0.38 : 0.52, drop), headx: lerp(-0.42, -0.78, drop) });
     stand(out, [0.5, 0, lerp(0.02, 0.42, drop)], [lerp(0.5, 0.36, drop), 0.16 * drop, lerp(0.02, -0.72, drop), drop * 1.05], side);
@@ -125,8 +130,12 @@ export function saving(out, move, held) {
     const wide = Math.abs(target[1] - 1.11) > Math.abs(target[2]) ? [s * (0.24 + 0.2 * smooth(1.9, 2.5, target[1])), 0, -0.1] : [s * 0.27, 0, 0], grip = target.map((v, i) => v + aim[i] * (!save.ok ? 0.15 : BALL - 0.1) + wide[i]);
     grip[0] += side * past * 0.4;
     grip[1] += past * 0.5;
+    if (save.kind == 'beaten' && move.away) {
+      const high = clamp(move.away[1], 0.5, 3.7), reachTo = s == side ? [side * 2.6, 2.7 + (high - 2.1) * 1.5, 0.42] : [side * 0.9, clamp(high * 0.7 + 0.8, 1.2, 3.1), 0.8];
+      grip.splice(0, 3, ...inside(reachTo));
+    }
     let hand = mix(inside([s * READY[0], READY[1] + out.hipY + 0.28, READY[2] + out.hipZ]), grip, act.open);
-    const flop = save.kind == 'dive' && !save.ok && s != side ? [side * 0.42, 0.72, 0.8 + act.slap * 0.2] : save.kind == 'dive' ? [s * 0.8, 1.42 + (s == side ? 0.2 : 0), 0.62 + (s == side ? 0 : act.slap * 0.4)] : [s * 0.72, 0.35, 0.72];
+    const flop = save.kind == 'dive' && !save.ok ? (s == side ? [side * 0.95, 2.3, 0.05] : [side * 0.42, 1.38, 0.92 + act.slap * 0.25]) : save.kind == 'dive' ? [s * 0.8, 1.42 + (s == side ? 0.2 : 0), 0.62 + (s == side ? 0 : act.slap * 0.4)] : save.kind == 'beaten' ? inside([s * 0.44 + out.hipX, 1.02 + out.hipY * 0.5, 0.42]) : [s * 0.72, 0.35, 0.72];
     hand = mix(hand, flop, act.loose);
     hand = mix(hand, [s * HUG[0], HUG[1], HUG[2]], act.gather);
     if (!held && act.k > 0) hand = mix(hand, inside([s * READY[0], READY[1] - 0.28 + out.hipY + 0.56, READY[2]]), act.ready);

@@ -81,10 +81,9 @@ const IRIS = ['#5a3216', '#6b4220', '#3f2716', '#4a5a4c', '#5a5334', '#4a2a14', 
 export const traitsOf = (seed) => ({ face: (seed >>> 2) % FACES, beard: [0, 1, 0, 0, 0, 1, 3, 0, 1, 2, 0][(seed >>> 5) % 11], iris: IRIS[(seed >>> 4) % IRIS.length], boots: BOOTS[(seed >>> 7) % BOOTS.length] });
 
 const moodOf = (state, { move, speed, seed }) => {
-  if (state.cheer) return [1, 1, 0, 1];
-  if (state.mood == 'joy') return [1, 0.9, 0.1, 0.9];
+  if (state.cheer || state.mood == 'joy') return [2, 0, 0, 0.35 + (calm ? 0 : Math.sin(state.now * 7 + seed) * 0.12)];
   if (state.mood == 'sad') return [-1.1, 0, 1, 0];
-  if (move && move.k == 'dive' && move.save) return move.t < move.save.at ? [-0.1, 0.9, -0.2, 0.8] : move.won ? [0.8, 0.6, 0, 0.8] : [-1, 0.4, 1, 0.7];
+  if (move && move.k == 'dive' && move.save) return move.t < move.save.at ? [-0.1, 0.9, -0.2, 0.8] : move.won ? [2, 0, 0, 0.1] : [-1, 0.4, 1, 0.7];
   if (state.brace > 0.05 && !move) return [-0.15, 0.3 * state.brace, -0.8, 0.25 * state.brace];
   if (state.stance && !move) return [0.62, 0.22, 0, 0];
   if (move && /fall|rise/.test(move.k)) return [-0.6, 0.3, 0.9, 0.35];
@@ -94,6 +93,7 @@ const moodOf = (state, { move, speed, seed }) => {
 };
 
 const feel = ([smile, open, brow, gape], blink, droop) => {
+  if (smile > 1) return MOODS.map((name) => ({ smile: 1.05 - gape, laugh: gape, blink: Math.max(blink, 0.2) })[name] || 0);
   const glad = clamp(smile, 0, 1), low = clamp(-smile, 0, 1.2), cross = clamp(-brow, 0, 1), blue = clamp(brow, 0, 1), wide = clamp(open, 0, 1), loud = clamp(gape, 0, 1), toothy = clamp((glad - 0.7) / 0.3, 0, 1), want = { grin: glad * (1 - loud) * (1 - toothy) * 0.9, smile: glad * (1 - loud) * toothy, laugh: glad * loud, frown: low * 0.7, sad: blue * 0.9, angry: cross, grit: cross * loud * 0.9, awe: wide * (1 - cross) * (1 - glad * 0.75) * 0.8, shout: loud * (1 - glad) * (1 - cross) * 0.8, calm: 0, blink: Math.max(blink, droop) };
   return MOODS.map((name) => want[name] || 0);
 };
@@ -216,7 +216,7 @@ export class Player {
     this.move = null;
   }
 
-  dive({ dx = 0, dy = 0, at = 0.3, y1, ok = true, face = Math.round(this.face / (Math.PI / 2)) * (Math.PI / 2), hit = [this.group.position.x + dx * 3, 1.4, this.group.position.z + dy * 3] }) {
+  dive({ dx = 0, dy = 0, at = 0.3, y1, ok = true, past, face = Math.round(this.face / (Math.PI / 2)) * (Math.PI / 2), hit = [this.group.position.x + dx * 3, 1.4, this.group.position.z + dy * 3] }) {
     const { x, z } = this.group.position;
     this.move.home = [x, y1 ?? z];
     this.move.start = [x, z];
@@ -224,8 +224,11 @@ export class Player {
     this.move.won = ok;
     this.move.spot = hit;
     this.move.hit = this.near(hit, this.move.home);
+    this.move.past = past && !ok ? past : null;
+    this.move.away = past && !ok ? this.near(past, this.move.home, face) : null;
     this.move.side = Math.sign(this.move.hit[0]) || 1;
     this.move.save = plan(this.near(hit, this.move.home, face)[0], this.move.hit[1], Math.max(at, 0.06), ok);
+    if (this.move.away && this.move.save.kind != 'dive') this.move.side = Math.sign(this.move.away[0]) || 1;
   }
 
   near([x, height, z], [px, pz], face = this.face) {
@@ -281,7 +284,7 @@ export class Player {
     this.follow(state, dt);
     this.gazing = state.watch != null ? [0, state.watch] : state.gaze || state.nod ? [clamp((state.gaze || 0) * 0.35, -0.42, 0.42), -(state.nod || 0) * 0.8] : null;
     this.droop = state.mood == 'sad' ? 0.24 : state.stance == 'arms' ? 0.16 : 0.05;
-    this.want = moodOf(state, this);
+    this.want = moodOf({ ...state, now }, this);
     this.gaze = lerp(this.gaze, state.gaze || 0, dt > 0 ? 1 - Math.exp(-dt * 7) : 1);
     const { move } = this;
     const target = compose({ ...state, now, speed: this.speed, cycle: this.cycle, local: this.local, bank: this.bank, push: this.push, gaze: this.gaze, seed: this.seed, keeper: this.keeper, move: state.cock != null ? { k: 'kick', t: 0.12 * lerp(0.2, 0.62, state.cock), w: 0.12, how: 'shot', power: lerp(0.3, 1, state.cock), left: this.seed % 5 < 1 } : move });
@@ -304,7 +307,7 @@ export class Player {
     const spine = this.bones.spine, ball = spine.worldToLocal(seat.clone()), out = {}, size = (radius + 0.12) / 1.2;
     [1, -1].forEach((side) => {
       const s = side > 0 ? 'L' : 'R', arm = this.bones[`arm${s}`], fore = this.bones[`fore${s}`], was = [arm.quaternion.clone(), fore.quaternion.clone()];
-      solveArm(out, side, [ball.x + side * size * 0.89, ball.y - size * 0.34, ball.z - size * 0.29], [side * 0.9, -0.55, -0.45]);
+      solveArm(out, side, [ball.x + side * size * 0.89, ball.y - size * 0.34, ball.z - size * 0.29], [-side * 0.8, 0.6, 0.3]);
       arm.rotation.set(out[`arm${s}x`], out[`arm${s}y`], out[`arm${s}z`]);
       fore.rotation.set(out[`fore${s}x`], out[`fore${s}y`], out[`fore${s}z`]);
       if (weight < 1) { arm.quaternion.slerpQuaternions(was[0], arm.quaternion.clone(), weight); fore.quaternion.slerpQuaternions(was[1], fore.quaternion.clone(), weight); }
@@ -389,13 +392,13 @@ export class Player {
   }
 
   delight() {
-    this.body.material.tones.uMood.value = feel([1, 0.6, 0, 1], 0, 0);
+    this.body.material.tones.uMood.value = feel([2, 0, 0, 0.35], 0, 0);
     this.bones.head.rotation.z += 0.16;
     this.bones.head.rotation.x -= 0.1;
   }
 
   mitts() {
-    const group = new T.Group(), skin = new T.MeshStandardMaterial({ color: this.body.material.tones.uTone.value[REGION.glove], roughness: 0.72, emissive: this.body.material.tones.uTone.value[REGION.glove], emissiveIntensity: 0.16, side: T.DoubleSide });
+    const group = new T.Group(), skin = new T.MeshStandardMaterial({ color: this.body.material.tones.uTone.value[REGION.glove], roughness: 1, envMapIntensity: 0.3, emissive: this.body.material.tones.uTone.value[REGION.glove], emissiveIntensity: 0.62, side: T.DoubleSide });
     group.hands = [1, -1].map((side) => { const hand = new T.Mesh(glove(this.body.geometry, side), skin); hand.side = side; hand.scale.setScalar(1.9); hand.castShadow = false; group.add(hand); return hand; });
     group.drop = () => { group.removeFromParent(); group.hands.forEach((hand) => hand.geometry.dispose()); skin.dispose(); };
     return group;
