@@ -330,3 +330,9 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Also:** anybody cut by the lower edge who is not an option fades away.
 - **Why:** Guido, 27/12: "quería un cambio total de gráficos y parece solo un ajuste menor". From above, players were 35 px tall and no work on them could be seen.
 - **Check:** `node qa/gfx-qa.mjs framing` (every option of 720 random choices is in the picture), `qa/watch.mjs` on `match_1`, `match_3` and `match_4`, plus `touch-qa`.
+
+**R46. Nobody hides the play.**
+Whoever covers the ball, its carrier, a pass option or the arrow turns into one pale ghost, whole, until he stops covering it.
+Mates more than 12 m behind are not offered, so the camera never moves away to fit them. The referee runs on the far side.
+The goal you see is the goal you tap, and there is no shot when it is seen as a sliver.
+*Why:* the round 9 jury could not see the carrier, the options or the corner it was aiming at. *Checked by:* `noShotWithoutAnAngle`, `theGoalYouSeeIsTheOneYouTap`, `nobodyFarBehindIsOffered` in `qa/play-qa.mjs`, `framing` in `qa/gfx-qa.mjs`.

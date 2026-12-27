@@ -595,6 +595,15 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     }
     out.passGoesIntoSpace = { ok: ran >= 18, detail: `${ran}/20 passes with room ahead were met on the run, speeds ${pace.join(' ')}` };
     out.touchBeforeChoosing = { ok: touched >= 18, detail: `${touched}/20 receivers took a touch before the next choice` };
+    const angle = plays(); angle.pause = 0; settle(angle); const winger = holdBall(angle, 96, 8), shoots = (x, y) => { Object.assign(winger, { x, y }); return angle.canAim(winger); };
+    const front = [[75, 32], [84, 20], [90, 26], [70, 44]].every(([x, y]) => shoots(x, y)), sliver = [[96, 8], [98, 20], [97, 58]].some(([x, y]) => shoots(x, y));
+    out.noShotWithoutAnAngle = { ok: front && !sliver, detail: `open ${front}, from the goal line ${sliver}` };
+    angle.ctrl = winger; angle.lens = { P: (x, y, h) => [y * 10, 500 - x * 3 - h * 8] };
+    const press = (y, h) => { const [px, py] = angle.lens.P(100, y, h); return angle.overGoal(0, 0, 0, { x: px, y: py }); }, seenGoal = [[26, 0.5], [32, 2], [38, 4]].every(([y, h]) => press(y, h)), aside = [[20, 1], [45, 1], [32, 12]].some(([y, h]) => press(y, h));
+    angle.lens = null; out.theGoalYouSeeIsTheOneYouTap = { ok: seenGoal && !aside, detail: `inside ${seenGoal}, outside ${aside}` };
+    const back = plays(); back.pause = 0; settle(back); const lead = holdBall(back, 60, 32), rest = back.team(0).filter((p) => !p.gk && p !== lead);
+    Object.assign(lead, { x: 60, y: 32 }); rest.forEach((p, n) => Object.assign(p, { x: [72, 66, 38][n % 3], y: [20, 44, 32][n % 3], vx: 0, vy: 0 })); back.decide(lead);
+    out.nobodyFarBehindIsOffered = { ok: back.offers.length === 2 && !back.offers.includes(rest[2]), detail: `${back.offers.length} offers` };
     out.offersAreApart = { ok: apart >= 18, detail: `${apart}/20 times the three marked mates were in different directions` };
     out.passFollowsItsLine = { ok: astray.filter((v) => v < 6).length >= 19 && received >= 19, detail: `${received}/20 received by the chosen mate, degrees off the line: ${astray.join(' ')}` };
     out.runnerBeatsHisMan = { ok: feints >= 18, detail: `${feints}/20 runners left the defender behind, closest ${gaps.join(' ')}` };

@@ -620,3 +620,11 @@ Guido: "Segui trabajando toda esta jugabilidad, de todos los modos, del partido,
 - **Attacks:** three steps instead of four. Long shooters shoot from far.
 - **Crowd:** front rows fill first, far rows match the size of near ones, nine sectors instead of more draw calls.
 - **Grass:** no dry yellow stains in the big stadiums.
+
+## Clear view, hands on the ball (27/12/2026)
+
+- **Clear view** (R46): bodies in front of the play turn into a ghost, the goal is tapped where it is seen, no shot without an angle, mates far behind are not offered.
+- **Saves:** 3D gloves instead of the flat ones, both palms on the ball when he holds it, and he gets up from the ground instead of floating.
+- **Stuck runner:** a man blocked for 0.35 s asks you what to do instead of pushing.
+- **Goal:** two mates hug the scorer, the third jumps behind, and the cut to the kick-off carries the crest.
+- **Night stands:** floodlit front rows, dark top rows. The lilac tint is gone.
