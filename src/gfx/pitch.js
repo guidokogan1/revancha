@@ -37,7 +37,7 @@ function pitchTexture(id, grass, scale) {
         const dry = clamp((valueNoise(x * 0.16 + 40, y * 0.16) - 0.55) * 2.4, 0, 1) * wear, light = 0.92 + mid * 0.12 + (grain - 0.5) * 0.1 + (fine - 0.5) * 0.1, crumb = 0.82 + mid * 0.2 + (grain - 0.5) * 0.16 + (fine - 0.5) * 0.14;
         const i = (py * width + px) * 4, blend = 0.5 + mow * 0.5;
         for (let k = 0; k < 3; k++) {
-          const green = lerp(lerp(g2[k], g1[k], blend) * light, [168, 158, 84][k], dry * 0.5);
+          const green = lerp(lerp(g2[k], g1[k], blend) * light, [168, 158, 84][k], dry * (tidy ? 0.1 : 0.4));
           pixels[i + k] = lerp(green, d1[k] * crumb, earth) * (1 - 0.16 * Math.sin(Math.PI * Math.min(1, earth * 1.6)));
         }
         pixels[i + 3] = 255;

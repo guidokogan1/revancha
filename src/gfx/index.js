@@ -329,20 +329,18 @@ class Engine {
   frameChoice(match, goal) {
     if (this.choice && this.choice.of === match.fit && this.choice.size === this.size) return this.choice.goal;
     const points = match.sights(match.ctrl);
-    const kept = { ...this.view }, half = Math.tan(((goal.fov || FOV) * Math.PI) / 360), pad = { left: 40, right: 40, top: 66, bottom: 74 };
-    const c = Math.cos(goal.yaw), s = Math.sin(goal.yaw), from = match.ctrl || match.ball, behind = Math.max(0, ...points.map(([x, y]) => (x - from.x) * s + (y - from.y) * c)), next = { ...goal, dist: 40, tilt: clamp(goal.tilt + (behind - 11) * 0.02, goal.tilt, 0.58) };
-    for (let pass = 0; pass < 24; pass++) {
-      this.place3(next, 0);
-      const seen = points.map(([x, y, height]) => this.project(x, y, height));
-      const xs = seen.map(([x]) => x), ys = seen.map(([, y]) => y);
-      const box = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-      const grow = Math.max((box[1] - box[0]) / (this.width - pad.left - pad.right), (box[3] - box[2]) / (this.height - pad.top - pad.bottom));
-      const unit = this.height / (2 * half * next.dist), side = ((box[0] + box[1]) / 2 - (this.width + pad.left - pad.right) / 2) / unit * 0.7, deep = ((box[2] + box[3]) / 2 - (this.height + pad.top - pad.bottom) / 2) / (unit * Math.sin(next.tilt)) * 0.5;
-      next.x += c * side + s * deep;
-      next.z += c * deep - s * side;
-      next.dist = clamp(next.dist * lerp(1, grow, 0.6), 24, 96);
-    }
-    this.place3(kept, 0);
+    const half = Math.tan(((goal.fov || FOV) * Math.PI) / 360), pad = { left: 40, right: 40, top: 66, bottom: 74 }, wide = (half * this.width) / this.height;
+    const c = Math.cos(goal.yaw), s = Math.sin(goal.yaw), from = match.ctrl || match.ball, behind = Math.max(0, ...points.map(([x, y]) => (x - from.x) * s + (y - from.y) * c));
+    const tilt = clamp(goal.tilt + (behind - 11) * 0.02, goal.tilt, 0.58), up = Math.sin(tilt), flat = Math.cos(tilt);
+    const ahead = new T.Vector3(-s * flat, -up, -c * flat), right = new T.Vector3(c, 0, -s), above = new T.Vector3(-s * up, flat, -c * up), spots = points.map(([x, y, height]) => new T.Vector3(x, height, y));
+    const fit = (axis, more, less) => {
+      const most = Math.max(...spots.map((spot) => spot.dot(axis) - more * spot.dot(ahead))), least = Math.max(...spots.map((spot) => -spot.dot(axis) - less * spot.dot(ahead)));
+      return { need: (most + least) / (more + less), at: (far) => (most - more * far + less * far - least) / 2 };
+    };
+    const across = fit(right, wide * (1 - (2 * pad.right) / this.width), wide * (1 - (2 * pad.left) / this.width)), down = fit(above, half * (1 - (2 * pad.top) / this.height), half * (1 - (2 * pad.bottom) / this.height));
+    const nearest = Math.min(...spots.map((spot) => spot.dot(ahead))), back = Math.max(across.need, down.need, 20 - nearest);
+    const eye = right.multiplyScalar(across.at(back)).addScaledVector(above, down.at(back)).addScaledVector(ahead, -back), dist = (eye.y - goal.y) / up;
+    const next = { ...goal, tilt, dist, x: eye.x - s * flat * dist, z: eye.z - c * flat * dist };
     this.choice = { of: match.fit, size: this.size, goal: next };
     return next;
   }

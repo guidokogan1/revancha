@@ -225,7 +225,8 @@ const personGeometry = (i) => fanShapes[`p${i}`] ||= supporter(...PEOPLE[i], TAL
 const SECTORS = 9;
 const apart = ([x, y, z]) => Math.hypot(Math.max(0, -x, x - W), Math.max(0, -z, z - H)) + y * 1.4;
 function crowd(spots, share, kit, night, random, place, faces) {
-  const seats = spots.filter(([, y]) => random() < share * (night ? 1.7 - y / 26 : 1)), sectors = Array.from({ length: SECTORS }, () => []), stand = new T.Group();
+  const ranked = [...spots].sort((a, b) => apart(a) - apart(b)), full = Math.round(ranked.length * share * 0.55), rest = (share * 0.45) / Math.max(1 - share * 0.55, 0.01);
+  const seats = ranked.filter((_, i) => random() < (i < full ? 0.94 : rest)), sectors = Array.from({ length: SECTORS }, () => []), stand = new T.Group();
   seats.forEach((seat) => sectors[sectorOf(seat[0], seat[2], SECTORS)].push(seat));
   stand.uniforms = { time: { value: 0 }, hype: { value: 0 }, night: { value: night ? 1 : 0 }, tone: { value: new T.Color(night ? (place.stars >= 1 ? '#857bb4' : '#aaa4d6') : '#fff1dc') }, haze: { value: new T.Color(place.fog) }, back: { value: new T.Color(place.rim) } };
   const front = new Set([...seats].sort((a, b) => apart(a) - apart(b)).slice(0, faces)), close = (seat) => front.has(seat);

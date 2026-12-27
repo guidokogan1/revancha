@@ -17,7 +17,7 @@ const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok 
 const open = async (options) => {
   const tab = await (await browser.newContext(options)).newPage(), errors = [];
   tab.on('pageerror', (error) => errors.push(error.message));
-  await tab.goto(`file://${page}`);
+  await tab.goto(`file://${page}`, { timeout: 90000 });
   await tab.evaluate(() => { __t.S.onb = 1; document.querySelector('#onb').classList.remove('on'); __t.S.opt.scheme = 'jug'; });
   return { tab, errors };
 };
@@ -66,6 +66,32 @@ const pages = async () => {
   check('no errors in the pages', !errors.length, errors[0]);
 };
 
+const framing = async () => {
+  for (const [label, size] of [['phone', phone], ['desktop', { viewport: { width: 1440, height: 900 } }], ['tall phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {
+    const { tab, errors } = await open(size);
+    const seen = await tab.evaluate(async () => {
+      __t.startMatch({ ...__t.matchOpts(), st: __t.ST[5], grass: 0.8, crowd: 0.2 });
+      const { M } = __t, out = { shots: 0, lost: 0, far: 0, high: 0, low: 99, worst: '' };
+      M.paused = true;
+      M.draw(); __t.gfx().renderer.render = () => {};
+      for (let i = 0; i < 240; i++) {
+        M.ps.forEach((p) => { if (!p.gk) { p.x = 6 + Math.random() * 88; p.y = 4 + Math.random() * 56; p.vx = p.vy = 0; } });
+        const mates = M.team(0).filter((p) => !p.gk), p = mates[i % mates.length];
+        Object.assign(M.ball, { owner: p, x: p.x + 0.6, y: p.y, z: 0, vx: 0, vy: 0 });
+        M.decide(p); M.cut = true; M.draw();
+        const engine = __t.gfx(), { position } = engine.camera, off = M.sights(p).map(([x, y, h]) => engine.project(x, y, h)).filter(([x, y]) => !(x > -1 && y > -1 && x < engine.width + 1 && y < engine.height + 1)).length;
+        out.shots++;
+        if (off) { out.lost++; out.worst = `${p.x.toFixed()},${p.y.toFixed()}`; }
+        out.far = Math.max(out.far, Math.hypot(position.x - p.x, position.z - p.y)); out.high = Math.max(out.high, position.y); out.low = Math.min(out.low, position.y);
+      }
+      return out;
+    });
+    check(`${label}: every option of ${seen.shots} random choices is in the picture`, !seen.lost && seen.low > 3 && seen.far < 190, `${seen.lost} lost ${seen.worst}, camera ${seen.low.toFixed()} to ${seen.high.toFixed()} high, up to ${seen.far.toFixed()} away`);
+    check(`${label}: no page errors`, !errors.length, errors[0]);
+    await tab.close();
+  }
+};
+
 const light = async () => {
   const { tab, errors } = await open(phone);
   await tab.evaluate(() => {
@@ -108,6 +134,6 @@ const light = async () => {
 };
 
 const only = process.argv[2];
-await Promise.all([['stadiums', stadiums], ['pages', pages], ['light', light]].filter(([name]) => !only || name === only).map(([, run]) => run()));
+await Promise.all([['stadiums', stadiums], ['pages', pages], ['light', light], ['framing', framing]].filter(([name]) => !only || name === only).map(([, run]) => run()));
 await browser.close();
 process.exit(failed ? 1 : 0);
