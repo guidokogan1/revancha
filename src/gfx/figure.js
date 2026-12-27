@@ -83,7 +83,7 @@ export function bodyGeometry(look, keeper, fine) {
   face.eyes.forEach((eye) => add('eye', TABLE.eye, null, { region: REGION.eye, eye }));
   let ring;
   if (look.band) {
-    ring = new T.TorusGeometry(1, 0.05, 8, fine ? 56 : 28).rotateX(Math.PI / 2).scale(0.425 * face.wide, 0.75, 0.475).rotateX(-0.12).translate(0, NECK + 0.71 * face.tall, -0.075);
+    ring = new T.TorusGeometry(1, 0.05, 8, fine ? 56 : 28).rotateX(Math.PI / 2).scale(0.47 * face.wide, 0.75, 0.525).rotateX(-0.12).translate(0, NECK + 0.785 * face.tall, -0.083);
     parts.push({ ring, count: ring.attributes.position.count });
   }
   const total = parts.reduce((sum, { count }) => sum + count, 0);
@@ -185,7 +185,7 @@ const FEEL = `
     }
   }`;
 
-const ROUGH = [0.5, 0.46, 0.78, 0.8, 0.8, 0.8, 0.9, 0.3, 0.42, 0.7, 0.6, 0.06, 0.85, 0.6, 0.22, 0.35];
+const ROUGH = [0.5, 0.46, 0.78, 0.8, 0.8, 0.8, 0.9, 0.3, 0.42, 0.7, 0.6, 0.16, 0.85, 0.6, 0.22, 0.35];
 export function figureMaterial(shared) {
   const material = new T.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   const uniforms = shared || { uTone: { value: ROUGH.map(() => new T.Color()) }, uRough: { value: ROUGH }, uShirt: { value: null }, uAtlas: { value: atlas }, uFeel: { value: moodTexture() }, uMood: { value: MOODS.map(() => 0) }, uWarm: { value: new T.Color() }, uIris: { value: new T.Color() }, uShort: { value: 0 }, uStubble: { value: 0 }, uRim: rim, uLift: { value: new T.Vector2() }, uFlop: { value: new T.Vector3() }, uSway: { value: 0 }, uSeed: { value: 0 }, uGrime: { value: 0 }, uSweat: { value: 0 }, uSoil: { value: new T.Color('#7a5532') }, uGlow: glow, uGaze: { value: new T.Vector2() } };

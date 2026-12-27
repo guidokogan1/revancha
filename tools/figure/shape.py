@@ -10,10 +10,10 @@ import hair
 SNOW, OUT = sys.argv[1:3]
 raw = np.load(SNOW)
 BONES = ['hips', 'spine', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR']
-MOODS = ['blink', 'angry', 'sad', 'awe', 'calm', 'smile', 'laugh', 'frown', 'grit', 'shout']
+MOODS = ['blink', 'angry', 'sad', 'awe', 'calm', 'smile', 'laugh', 'frown', 'grit', 'shout', 'grin']
 REGION = dict(skin=0, hair=1, shirt=2, trim=3, shorts=4, hem=5, socks=6, boots=7, sole=8, laces=9, glove=10, eye=11, teeth=14, gum=15)
 JOINT = dict(hip=1.78, out=0.24, thigh=0.82, shin=0.78, ankle=0.18, spine=1.93, shoulder=(0.5, 2.95), upper=0.6, head=3.35)
-HEAD = 3.75
+HEAD = 4.15
 where = {n: i for i, n in enumerate(raw['bones.names'])}
 start, finish = raw['bones.head'].astype('f8'), raw['bones.tail'].astype('f8')
 
@@ -216,16 +216,20 @@ def brush(p, center, inner, outer, scale=(1, 1, 1), move=(0, 0, 0)):
 
 def sculpt(p, f):
     p = p.copy()
+    n = f.get('nose', (1, 1, 1))
+    p = brush(p, NOSE + [0, 0.022, 0.008], 0.03, 0.08, (n[0], n[1], n[2]), (0, -f.get('noseOut', 0), f.get('noseUp', 0)))
+    m = f.get('mouth', 1)
+    p = brush(p, MOUTH * [0, 1, 1], 0.02, 0.06, (m, 1, f.get('lips', 1)))
     for eye in EYES:
         side = np.sign(eye[0])
-        p = brush(p, eye, 0.04, 0.082, (f.get('eye', 1),) * 3, (side * f.get('apart', 0), 0, f.get('eyeUp', 0)))
+        away = np.linalg.norm((p - eye) * [1, 0.8, 1], axis=1)
+        w = (1 - smooth(0.015, 0.125, away))[:, None]
+        p = p + w * ((p - eye) * (f.get('eye', 1) - 1) * [1, 0.35, 1] + [side * f.get('apart', 0), 0, f.get('eyeUp', 0)])
+    fore = 1 - smooth(-0.07, 0.0, p[:, 1])
+    p[:, 2] += fore * (0.008 * np.exp(-((p[:, 2] - 1.578) / 0.022) ** 2) * (1 - smooth(0.02, 0.045, np.abs(p[:, 0]))) - 0.009 * (1 - smooth(1.548, 1.572, p[:, 2])) * smooth(1.44, 1.49, p[:, 2]))
     for ear in EARS:
         side = np.sign(ear[0])
         p = brush(p, ear + [side * 0.018, 0.012, 0.0], 0.038, 0.062, (f.get('ear', 1),) * 3, (-side * f.get('pin', 0), 0, 0))
-    n = f.get('nose', (1, 1, 1))
-    p = brush(p, NOSE + [0, 0.02, 0.004], 0.014, 0.05, (n[0], n[1], n[2]), (0, -f.get('noseOut', 0), f.get('noseUp', 0)))
-    m = f.get('mouth', 1)
-    p = brush(p, MOUTH * [0, 1, 1], 0.02, 0.06, (m, 1, f.get('lips', 1)))
     low = 1 - smooth(1.5, 1.6, p[:, 2])
     front = 1 - smooth(-0.06, 0.03, p[:, 1])
     head = smooth(1.47, 1.52, p[:, 2])
@@ -243,14 +247,14 @@ def sculpt(p, f):
     return p
 
 
-BASE = dict(eye=1.2, ear=0.86, pin=0.006, eyeUp=-0.003, nose=(0.9, 0.95, 0.92), wide=1.08, tall=0.97, chin=-0.006, jaw=0.98)
+BASE = dict(eye=1.4, ear=0.76, pin=0.008, eyeUp=-0.004, nose=(0.6, 0.72, 0.66), noseUp=0.001, wide=1.08, tall=0.96, chin=-0.011, jaw=0.95, lips=0.88, mouth=1.04)
 FACES = [
     {},
-    dict(nose=(1.12, 1.0, 1.0), jaw=1.1, chin=0.002, wide=1.12, eye=1.12, ridge=0.003, lips=1.05, ear=0.95),
-    dict(nose=(0.72, 1.12, 1.05), noseUp=0.002, jaw=0.88, chin=0.003, wide=1.02, tall=1.02, lips=0.8, apart=-0.001, mouth=0.94),
-    dict(nose=(0.84, 0.82, 0.84), noseUp=0.003, cheek=0.004, jaw=1.06, chin=-0.008, wide=1.13, tall=0.96, eye=1.2, lips=0.9, ear=0.95, pin=0.002),
-    dict(nose=(0.8, 1.2, 1.25), noseOut=0.003, jaw=1.02, chin=0.012, chinOut=0.006, wide=1.02, tall=1.03, eye=1.1, ridge=0.004, lips=0.78, mouth=1.06),
-    dict(nose=(1.05, 0.85, 0.86), cheek=0.003, jaw=0.94, chin=-0.008, wide=1.09, eye=1.25, apart=0.002, lips=1.12, mouth=1.03),
+    dict(nose=(0.74, 0.76, 0.72), jaw=1.09, chin=-0.003, wide=1.12, eye=1.3, ridge=0.002, lips=0.98, ear=0.84),
+    dict(nose=(0.52, 0.84, 0.76), jaw=0.86, chin=-0.003, wide=1.03, tall=1.0, lips=0.74, mouth=0.98),
+    dict(nose=(0.6, 0.6, 0.58), noseUp=0.003, cheek=0.003, jaw=1.03, chin=-0.013, wide=1.14, tall=0.95, eye=1.44, ear=0.88, pin=0.003),
+    dict(nose=(0.56, 0.94, 0.86), noseOut=0.002, jaw=0.99, chin=0.004, chinOut=0.004, wide=1.03, tall=1.01, eye=1.3, ridge=0.002, lips=0.74, mouth=1.08),
+    dict(nose=(0.67, 0.66, 0.62), cheek=0.002, jaw=0.92, chin=-0.012, wide=1.1, eye=1.46, apart=0.002, lips=1.02, mouth=1.02),
 ]
 FACES = [{**BASE, **f} for f in FACES]
 
@@ -378,7 +382,8 @@ def spheres(f):
     for s, sign in (('L', 1), ('R', -1)):
         center = sculpt(EYE[s]['at'][None], f)[0]
         ring = sculpt(EYE[s]['at'][None] + np.array([[EYE[s]['r'] * 0.6, 0, 0], [-EYE[s]['r'] * 0.6, 0, 0]]), f)
-        out.append((center, np.linalg.norm(ring[0] - ring[1]) / 1.2))
+        wide = np.linalg.norm(ring[0] - ring[1]) / 1.2 * 1.03
+        out.append((center + [0, (wide - EYE[s]['r']) * 0.8, 0], wide))
     return out
 
 
@@ -467,6 +472,24 @@ def dome(p):
 
 
 tip = facial['head']
+same = weld(tip)
+links = np.array(sorted({(min(same[a], same[b]), max(same[a], same[b])) for ring in tip.rings for a, b in zip(ring, ring[1:] + ring[:1]) if same[a] != same[b]}))
+calm_at = tip.at.copy()
+mask = np.zeros(len(tip.at))
+for x, y, z, r in ((0.044, -0.108, 1.585, 0.026), (0.03, -0.124, 1.572, 0.024), (0.045, -0.11, 1.55, 0.024)):
+    for s in (1, -1):
+        mask = np.maximum(mask, 1 - smooth(r * 0.5, r * 1.25, np.linalg.norm(tip.at - [s * x, y, z], axis=1)))
+mask *= smooth(0.0, 0.006, np.array([np.linalg.norm(EYES - p, axis=1).min() for p in tip.at]) - 0.036)
+mask *= smooth(0.022, 0.032, np.hypot(tip.at[:, 0] / 1.25, tip.at[:, 2] - MOUTH[2]))
+for _ in range(14):
+    total, count = np.zeros_like(calm_at), np.zeros(len(calm_at))
+    for a, b in (links.T, links.T[::-1]):
+        np.add.at(total, a, calm_at[b])
+        np.add.at(count, a, 1)
+    mean = (total / np.maximum(count, 1)[:, None])[same]
+    calm_at += (mean - calm_at) * (0.6 * mask)[:, None]
+tip.offset = tip.offset + calm_at - tip.at
+tip.at = calm_at
 grown = dome(tip.at) - tip.at
 tip.at, tip.offset, tip.kin = tip.at + grown, tip.offset + grown, 'head'
 skull = BVHTree.FromPolygons([Vector(v) for v in facial['head'].at], [tuple(map(int, t)) for t in facial['head'].triangles()])
@@ -607,11 +630,28 @@ def head_shape(f, mood=None):
     out = {}
     for name, shape in facial.items():
         label = getattr(shape, 'kin', 'head') if hasattr(shape, 'offset') else name
-        source = raw[f'{label}.{mood}' if mood else f'{label}.at'].astype('f8')[shape.source] + getattr(shape, 'offset', 0)
+        source = (GRIN.get(label, raw[f'{label}.at']) if mood == 'grin' else raw[f'{label}.{mood}' if mood else f'{label}.at']).astype('f8')[shape.source] + getattr(shape, 'offset', 0)
         out[name] = upright(settle(sculpt(source, f), shape.table))
     return out
 
 
+def grin():
+    rest, wide = raw['head.at'].astype('f8'), raw['head.smile'].astype('f8')
+    delta, near = wide - rest, 1 - smooth(0.05, 0.075, np.linalg.norm(rest - MOUTH * [0, 1, 1], axis=1))
+    soft = delta.copy()
+    ids = np.where(near > 0)[0]
+    for i in ids:
+        w = np.exp(-(((rest[ids] - rest[i]) * [1, 0.4, 1]) ** 2).sum(1) / (2 * 0.0085 ** 2))
+        soft[i] = (delta[ids] * w[:, None]).sum(0) / w.sum()
+    out = rest + delta + (soft - delta) * near[:, None]
+    for side in (1, -1):
+        corner = rest[ids][np.argmax(side * rest[ids][:, 0] - 40 * np.abs(rest[ids][:, 2] - MOUTH[2]) - 5 * np.maximum(0, np.abs(rest[ids][:, 0]) - 0.03))]
+        lift = np.exp(-(((rest - [side * 0.03, corner[1], MOUTH[2]]) * [1, 0.5, 1.1]) ** 2).sum(1) / (2 * 0.012 ** 2)) * smooth(0.004, 0.018, side * rest[:, 0])
+        out += lift[:, None] * [side * 0.002, 0.001, 0.0075]
+    return {'head': out}
+
+
+GRIN = grin()
 first = head_shape(FACES[0])
 dressed = [(shape_list[n].game, shape_list[n].tris) for n in ('shirt', 'shorts', 'arms', 'chest', 'knees', 'socks', 'boots', 'soles', 'trimmings')] + [(first['head'], facial['head'].tris)]
 bvh = tree(dressed)
@@ -655,7 +695,7 @@ for i, f in enumerate(FACES):
     print('face', i, {k: [round(x, 2) for x in v] for k, v in points.items()}, [round(x, 3) for x in entry['eyes'][0]['center']], round(entry['eyes'][0]['r'], 3))
 
 for name, shape in wear.items():
-    placed = upright(settle(sculpt(shape.at, dict(BASE, eye=1, ear=1, pin=0)), shape.table))
+    placed = upright(settle(sculpt(shape.at, dict(BASE, ear=1, pin=0)), shape.table))
     normal = soften(shape, placed)
     manifest['hair'][name] = dict(at=save(placed, 'f4'), normal=save(normal, 'f4'), extra=save(shape.extra, 'f4'), index=save(shape.tris, 'i4'), dark=save(shade(placed, normal, tree([(placed, shape.tris), (first['head'], facial['head'].tris)]), 0.3, 12), 'f4'))
 
