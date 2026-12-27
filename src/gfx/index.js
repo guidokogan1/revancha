@@ -28,7 +28,9 @@ function lamps(place) {
   sun.layers.enable(1);
   sun.aim = new T.Vector3(...place.sun[2]).normalize();
   const halo = new T.DirectionalLight(place.rim, 0);
-  halo.position.set(-Math.sign(sun.aim.x) * 0.75, 0.62, -1);
+  halo.behind = new T.Vector3(-Math.sign(sun.aim.x) * 0.75, 0.62, -1);
+  halo.ahead = new T.Vector3(-0.55, 0.5, sun.aim.z < 0 ? 1 : -1);
+  halo.position.copy(halo.behind);
   group.halo = halo;
   group.add(sun, sun.target, halo);
   group.sun = sun;
@@ -681,10 +683,12 @@ class Engine {
     const people = this.cast(match);
     this.place.near.visible = false;
     this.trophy.visible = false;
+    this.place.crowds.forEach((crowd) => { crowd.uniforms.clear.value = 0; });
     this.scene.fog.near = 46;
     this.scene.fog.far = 460;
     this.aimCamera(match, plan, dt);
     this.place.near.visible = this.near > 0.9 && this.camera.position.z < 60;
+    this.lights.halo.position.copy(this.lights.halo.behind);
     this.lights.halo.intensity = lerp(1.3, 2.6, Math.max(this.near, match.cele > 0 ? 0.8 : 0));
     const paused = match.paused ? 0 : dt;
     this.act(match, people, paused, now);
@@ -727,7 +731,8 @@ class Engine {
     this.place.near.visible = false;
     glow.value = 0.3;
     this.ball.plain(false);
-    this.lights.halo.intensity = 3.2;
+    this.lights.halo.position.copy(this.lights.halo.ahead);
+    this.lights.halo.intensity = 2.4;
     const play = juggle(calm ? 0.33 : now);
     this.ball.visible = false;
     this.ball.wear(scene.ball || this.place.place.ball, 0);
@@ -766,6 +771,7 @@ class Engine {
     } else Object.assign(this.view, shot);
     this.fresh = true;
     const haze = scene.kind == 'ground' ? this.view.dist : 0;
+    this.place.crowds.forEach((crowd) => { crowd.uniforms.clear.value = this.view.dist; });
     this.scene.fog.near = 120 + haze;
     this.scene.fog.far = 460 + haze * 2.4;
     this.place3(this.view, 0);

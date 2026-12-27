@@ -646,7 +646,7 @@ header{padding-left:var(--sp5);padding-right:var(--sp5)}
 .ninbox{flex:0 1 860px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--sp5);max-height:100%;min-height:min(320px,100%);align-items:start;order:2}
 .msg.open .mb{display:none}
 .nread{display:flex;flex-direction:column;gap:var(--sp3);overflow-y:auto}
-.nspon{width:350px;min-height:min(320px,100%);order:1;padding:var(--sp4)}
+.nspon{width:390px;order:1}
 .onb,.end{padding:var(--sp5)}
 .box{margin:auto 0}
 #onb{justify-content:flex-end;padding-right:clamp(24px,8vw,140px)}

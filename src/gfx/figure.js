@@ -302,7 +302,6 @@ export function figureMaterial(shared) {
           if (most > 0.0) normal = normalize((along * bump.x + over * bump.y) * faceDirection / sqrt(most) + normal);
         }
         float relief = fold * 0.4 + 0.006 * nap;
-        if (region == 6) relief += 0.006 * grainy * strand;
         if (region == 1) relief += 0.008 * strand;
         vec3 sideX = cross(acrossY, normal), sideY = cross(normal, acrossX);
         float area = dot(acrossX, sideX) * faceDirection;

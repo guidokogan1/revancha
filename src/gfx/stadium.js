@@ -151,7 +151,7 @@ const FAN_VERTEX = `const vec2 SHOULDER = vec2(0.315, 1.86); attribute vec3 aShi
     vec4 view = modelViewMatrix * world; vSee = view.xyz;
     gl_Position = projectionMatrix * view;
   }`;
-const FAN_FRAGMENT = `varying vec3 vShirt, vTrim, vSkin, vHair, vAt, vN, vSee, vEye; varying float vPart, vSeed, vJoy, vDeep, vDark; varying vec3 vRay; uniform vec3 tone, haze, back, mouth; uniform float night;
+const FAN_FRAGMENT = `varying vec3 vShirt, vTrim, vSkin, vHair, vAt, vN, vSee, vEye; varying float vPart, vSeed, vJoy, vDeep, vDark; varying vec3 vRay; uniform vec3 tone, haze, back, mouth; uniform float night, clear;
   float oval(vec2 p, vec2 at, vec2 size){ return length((p - at) / size); }
   void main(){
     vec3 c = vSkin, n = normalize(vN); float shut = 1.0, part = floor(vPart + 0.5), kind = fract(vSeed * 13.0), near = 1.0 - smoothstep(0.02, 0.09, fwidth(vAt.y));
@@ -192,7 +192,7 @@ const FAN_FRAGMENT = `varying vec3 vShirt, vTrim, vSkin, vHair, vAt, vN, vSee, v
     float sun = dot(n, normalize(vec3(-0.5, 0.75, 0.5))), key = smoothstep(-0.3, 0.95, sun), edge = pow(clamp(1.0 - dot(n, normalize(vEye)), 0.0001, 1.0), 3.0);
     vec3 light = mix(back * 0.62, vec3(0.34), 0.35) + vec3(1.0, 0.95, 0.86) * key * 0.72 + vec3(0.18) * max(n.y, 0.0);
     c = c * light * shut * vDeep + (part == 1.0 || part == 7.0 || part == 10.0 || part == 11.0 ? c * vec3(0.2, 0.05, 0.02) * (1.0 - key) : vec3(0.0)) + back * edge * 0.42 * shut * smoothstep(-0.3, 0.6, n.y);
-    gl_FragColor = vec4(mix(c * tone, haze, smoothstep(26.0, 300.0, length(vSee)) * 0.45), 1.0);
+    gl_FragColor = vec4(mix(c * tone, haze, smoothstep(26.0, 300.0, length(vSee) - clear) * 0.45), 1.0);
     #include <colorspace_fragment>
   }`;
 
@@ -228,7 +228,7 @@ function crowd(spots, share, kit, night, random, place, faces) {
   const ranked = [...spots].sort((a, b) => apart(a) - apart(b)), full = Math.round(ranked.length * share * 0.55), rest = (share * 0.45) / Math.max(1 - share * 0.55, 0.01);
   const seats = ranked.filter((_, i) => random() < (i < full ? 0.94 : rest)), sectors = Array.from({ length: SECTORS }, () => []), stand = new T.Group();
   seats.forEach((seat) => sectors[sectorOf(seat[0], seat[2], SECTORS)].push(seat));
-  stand.uniforms = { time: { value: 0 }, hype: { value: 0 }, night: { value: night ? 1 : 0 }, tone: { value: new T.Color(night ? (place.stars >= 1 ? '#857bb4' : '#aaa4d6') : '#fff1dc') }, haze: { value: new T.Color(place.fog) }, back: { value: new T.Color(place.rim) } };
+  stand.uniforms = { time: { value: 0 }, clear: { value: 0 }, hype: { value: 0 }, night: { value: night ? 1 : 0 }, tone: { value: new T.Color(night ? (place.stars >= 1 ? '#857bb4' : '#aaa4d6') : '#fff1dc') }, haze: { value: new T.Color(place.fog) }, back: { value: new T.Color(place.rim) } };
   const front = new Set([...seats].sort((a, b) => apart(a) - apart(b)).slice(0, faces)), close = (seat) => front.has(seat);
   sectors.forEach((list) => {
     const near = list.filter(close), far = list.filter((seat) => !close(seat));

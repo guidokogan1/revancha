@@ -56,6 +56,12 @@ function shirtTexture(kit, number) {
         ctx.quadraticCurveTo(346, 226, 322, 242);
         ctx.quadraticCurveTo(298, 226, 300, 188);
         ctx.fill();
+        ctx.save();
+        ctx.clip();
+        [kit.shirt, kit.stripe || kit.shorts || '#f6f1e4'].forEach((tint, i) => { ctx.fillStyle = tint; ctx.fillRect(298 + i * 24, 186, 24, 60); });
+        ctx.fillStyle = '#1b1824';
+        ctx.fillRect(298, 203, 48, 13);
+        ctx.restore();
         ctx.stroke();
       }
       ctx.globalAlpha = 0.05;

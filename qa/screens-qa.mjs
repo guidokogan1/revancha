@@ -80,12 +80,14 @@ await Promise.all(sizes.map(async ([w, h]) => {
     await calm();
     await snap(v);
   }
+  if (w < 700) { await tab.evaluate(() => { location.hash = '#carrera' }); await calm(); for (const v of ['road', 'cups']) { const tag = await tab.$(`#carTab [data-v="${v}"]`); if (tag) { await tag.click(); await snap('carrera-' + v); } } }
   await tab.evaluate(() => { location.hash = '#plantel' }); await tab.waitForTimeout(250); await calm();
   const lst = w < 700 && await tab.$('#sqView [data-v="l"]');
   if (lst) { await lst.click(); await snap('plantel-lista') }
   const chip = await tab.$('.bchip,[data-p]');
   if (chip) { await tab.evaluate(() => { const c = document.querySelector('.squad2 [data-p]'); c && c.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })) }); }
   for (const k of ['quick', 'ch', 'friend', 'opts']) { await calm(); await tab.evaluate(k => window.__t.openMode(k), k); await snap('hoja-' + k) }
+  await calm(); await tab.evaluate(() => window.__t.openMode('drill')); await snap('hoja-entrenar');
   await calm(); await tab.evaluate(() => window.__t.openMode('brief', 'corner')); await snap('hoja-desafio');
   await calm();
   await tab.evaluate(() => { const t = window.__t; for (let i = 0; i < 40 && !(t.S.ev && t.EVC[t.S.ev.k]); i++) { t.S.ev = null; t.rollEvent(true) } t.route() });
@@ -93,9 +95,11 @@ await Promise.all(sizes.map(async ([w, h]) => {
   await snap('evento');
   await calm(); await tab.evaluate(() => { window.__t.S.ev = null; window.__t.save() });
   await tab.evaluate(() => { location.hash = '#jugar' }); await tab.waitForTimeout(300); await calm();
+  await snap('previa');
   await tab.click('#pvPlay').catch(() => {});
   await tab.waitForTimeout(2900);
   await snap('partido');
+  await tab.evaluate(() => document.querySelector('#pauseBtn').click()); await snap('pausa'); await tab.evaluate(() => document.querySelector('#resume').click());
   await tab.evaluate(() => { const m = window.__t.M; if (m) { m.score = [2, 1]; m.o.onEnd(m) } });
   await tab.waitForTimeout(400);
   await snap('final');
