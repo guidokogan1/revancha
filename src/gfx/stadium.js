@@ -145,7 +145,7 @@ const FAN_VERTEX = `const vec2 SHOULDER = vec2(0.315, 1.86); attribute vec3 aShi
     p.y *= 1.0 - press; p.xz *= 1.0 + press * 0.6;
     p.x += sin(beat * 0.5) * 0.05 * max(p.y - 0.3, 0.0); p.y += jump;
     vShirt = aShirt; vTrim = aTrim; vSkin = aSkin; vHair = aHair; vAt = position; vPart = part; vSeed = aSeed; vJoy = clamp(hype * 1.4 * keen, 0.0, 1.0);
-    vDeep = mix(1.0, mix(1.12, 0.4, clamp(instanceMatrix[3].y / 34.0, 0.0, 1.0)), night);
+    vDeep = mix(1.0, mix(1.3, 0.34, smoothstep(0.0, 26.0, instanceMatrix[3].y)), night);
     vN = normalize(mat3(instanceMatrix) * bent);
     vec4 world = instanceMatrix * vec4(p, 1.0); vEye = cameraPosition - (modelMatrix * world).xyz;
     vec4 view = modelViewMatrix * world; vSee = view.xyz;
@@ -192,7 +192,8 @@ const FAN_FRAGMENT = `varying vec3 vShirt, vTrim, vSkin, vHair, vAt, vN, vSee, v
     float sun = dot(n, normalize(vec3(-0.5, 0.75, 0.5))), key = smoothstep(-0.3, 0.95, sun), edge = pow(clamp(1.0 - dot(n, normalize(vEye)), 0.0001, 1.0), 3.0);
     vec3 light = mix(back * 0.62, vec3(0.34), 0.35) + vec3(1.0, 0.95, 0.86) * key * 0.72 + vec3(0.18) * max(n.y, 0.0);
     c = c * light * shut * vDeep + (part == 1.0 || part == 7.0 || part == 10.0 || part == 11.0 ? c * vec3(0.2, 0.05, 0.02) * (1.0 - key) : vec3(0.0)) + back * edge * 0.42 * shut * smoothstep(-0.3, 0.6, n.y);
-    gl_FragColor = vec4(mix(c * tone, haze, smoothstep(26.0, 300.0, length(vSee) - clear) * 0.45), 1.0);
+    vec3 lit = mix(tone, vec3(1.0, 0.93, 0.84), night * smoothstep(0.5, 1.2, vDeep) * 0.8);
+    gl_FragColor = vec4(mix(c * lit, haze, smoothstep(26.0, 300.0, length(vSee) - clear) * 0.45), 1.0);
     #include <colorspace_fragment>
   }`;
 
