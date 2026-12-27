@@ -60,17 +60,17 @@ export function frame(material, r = 0.07, sides = 16) {
   group.add(limb(V(-h, 0, z), V(-h, high, z), r, r, material, sides), limb(V(h, 0, z), V(h, high, z), r, r, material, sides), limb(V(-h - r, high, z), V(h + r, high, z), r, r, material, sides));
   return group;
 }
-export function stage({ sky = '#ffffff', fog, sun = '#ffffff', power = 3, from = [5, 9, 6], fill = 0.6, eye = [0.9, 1.9, 8.6], at = [0.1, 1.05, -2], fov = 38, expose = 1, tone = T.ACESFilmicToneMapping, soft = 5, reach = 13 }) {
-  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+export function stage({ sky = '#ffffff', fog, sun = '#ffffff', power = 3, from = [5, 9, 6], fill = 0.6, eye = [0.9, 1.9, 8.6], at = [0.1, 1.05, -2], fov = 38, expose = 1, tone = T.ACESFilmicToneMapping, soft = 5, reach = 13, size = [WIDE, TALL], clear }) {
+  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: !!clear });
   renderer.setPixelRatio(1);
-  renderer.setSize(WIDE, TALL);
+  renderer.setSize(...size);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.VSMShadowMap;
   renderer.toneMapping = tone;
   renderer.toneMappingExposure = expose;
   document.querySelector('#art').append(renderer.domElement);
-  const scene = new T.Scene(), light = new T.DirectionalLight(sun, power), camera = new T.PerspectiveCamera(fov, WIDE / TALL, 0.05, 400);
-  scene.background = new T.Color(sky);
+  const scene = new T.Scene(), light = new T.DirectionalLight(sun, power), camera = new T.PerspectiveCamera(fov, size[0] / size[1], 0.05, 400);
+  if (!clear) scene.background = new T.Color(sky);
   if (fog) scene.fog = new T.Fog(...fog);
   if (fill) { scene.environment = new T.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = fill; }
   light.position.set(...from);
