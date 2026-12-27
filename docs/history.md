@@ -665,3 +665,14 @@ Guido: *"Se siguen viendo horribles las animaciones [...] como se mueve la pelot
 - **Camera:** on a phone the whole goal stays in the picture until the ball is in the net.
 - **Limits moved on purpose** in `qa/motion-qa.mjs`: the recorded spine bends more than the old hand-made one, and a cross is judged by the hips only.
 - **Kicker in the way:** he turns into a ghost only while the ball is behind his trunk, so the follow-through is seen. `qa/human-qa.mjs` measures the trunk, not the arms.
+
+## Real footage (27/12/2026)
+
+Guido sent a tweet and asked for its quality: *"esa calidad realista"*. The adapted prompt and the sources are in `docs/look.md`.
+
+- **World:** scanned materials, photographed skies, real trees, mud, puddles that reflect.
+- **Players:** new realistic bodies, cloth-simulated kit, baked relief, hair made of strands. The Pixar look is gone.
+- **Crowd:** photographs of our own players dressed as fans, in five poses, instead of pegs.
+- **Ball:** the rag ball of the potrero is now a worn stitched one (`La gastada`).
+- **Night stadiums:** neutral concrete and floodlight instead of blue, teal and purple.
+- **Life:** pigeons that burst away on a shot, a light pulse of the camera during play.

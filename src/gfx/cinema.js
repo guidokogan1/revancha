@@ -162,7 +162,7 @@ export class Cinema {
       step.set(0, 1.3 / one.height);
       this.draw(this.calmly, { map: two.texture }, one);
     }
-    const wet = !look.cut && look.wet;
+    const wet = this.rich && !look.cut && look.wet;
     if (wet) {
       const { gleam } = this;
       gleam.uniforms.back.value.copy(camera.projectionMatrixInverse);

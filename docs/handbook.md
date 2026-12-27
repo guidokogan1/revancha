@@ -296,7 +296,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 **R40. Every shot is lit like a film.**
 - **What:** something in front, the action sharp, the background soft. While you aim, everything up to the net is sharp and only what is behind the goal blurs; nothing you must read is ever blurred. The sun is a warm key with a coloured rim, clouds pass over the grass by day and the floodlights fall off to the corners at night. Fans have faces, and hair and shirts arrive late: they lag, overshoot and settle.
 - **Never:** depth of field in the save view. The translucent keeper would leave a sharp hole in a blurred background.
-- **Why:** Guido, 26/12: "hacer que sea más pro el estilo Pixar y Disney, quiero que tenga esa calidad de animación y e ilustracion".
+- **Why:** Guido, 26/12: "hacer que sea más pro el estilo Pixar y Disney, quiero que tenga esa calidad de animación y e ilustracion". Since 27/12 the style itself is realistic (R48); the lighting rules here stay.
 - **Status:** the request is Guido's; the solutions are a proposal.
 - **Check:** `gfx-qa` (no broken pixels in the six stadiums), `rate-qa` (the same at 30, 60 and 120 fps), `motion-qa`, and the jury of R38 with an art director. A change that costs more than 15% per frame on the phone size needs a reason.
 
@@ -312,12 +312,12 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Status:** a proposal from the jury of R38; Guido asked that hitting the ball always feels good ("Fíjate que siempre se sienta bien pegarle").
 - **Check:** `play-qa` (met on the run above 5 m/s), `human-qa` (ball covered under 4% of frames, measured where the body is drawn), and the jury.
 
-**R43. The people are the picture, and nobody deforms them.**
-- **What:** players come from Snow (Blender Studio, CC BY), a character made by professional artists. We keep the proportions: head and body share nearly one scale (`HEAD` 2.8 against 2.46 to 2.7 for the body). Faces differ by mild changes only (`FACES` in `tools/figure/shape.py`): nose, jaw, chin, lips.
-- **Never:** a giant head, blown-up eyes, a shrunken nose, or a mouth stretched by hand. Smiles and shouts are the poses of the original animators (`MOODS` in `tools/figure/snow.py`).
-- **Why:** Guido, 27/12: "Wtf es horrible los personajes, son re truchos, super deformes". That version had a head scaled 4.15 and eyes at 1.4.
-- **Status:** the rejection is Guido's; these faces are a proposal until he confirms them.
-- **Check:** `node qa/figures.mjs <new folder> faces` and `bodies`, looked at beside a render of the original. `gfx-qa stadiums` stays under 160 draws. `src/gfx/bodies.js` is regenerated with `tools/figure/build.sh`, never edited by hand. The front rows of the stands use the same people in a light version.
+**R43. The people look like people, and nobody deforms them.**
+- **What:** players are Blender's realistic male body (CC0) at its own proportions, in a kit simulated as cloth, with the relief of the sculpt baked into `src/gfx/bodies.js`. Faces differ by mild changes only (`FACES` in `tools/figure/shape.py`). Expressions are the poses of Snow's animators, carried over to the real face.
+- **Never:** a big head, big eyes, a smooth plastic skin, a mouth stretched by hand, or a permanent smile.
+- **Why:** Guido, 27/12: "son re truchos, super deformes", then "todo tiene que sentirse más realista, menos plastilina".
+- **Status:** the direction is Guido's; these faces are a proposal until he confirms them.
+- **Check:** `node qa/figures.mjs <new folder> faces`, `close` and `bodies`. `bodies.js` is regenerated with `tools/figure/build.sh`, never edited by hand.
 
 **R44. The scoreboard is a broadcast.**
 - **What:** each side is a slanted tile in its club colour with the second colour as a stripe, the two scores sit on ink between them, and the clock is a separate small tile. The figure that changes drops in when somebody scores.
@@ -338,3 +338,5 @@ The goal you see is the goal you tap, and there is no shot when it is seen as a 
 *Why:* the round 9 jury could not see the carrier, the options or the corner it was aiming at. *Checked by:* `noShotWithoutAnAngle`, `theGoalYouSeeIsTheOneYouTap`, `nobodyFarBehindIsOffered` in `qa/play-qa.mjs`, `framing` in `qa/gfx-qa.mjs`.
 
 **R47. Bodies move like recorded people.** A kick, a pass or a dive starts from a motion capture clip, never from poses made by hand. Code may place, mix and time a clip; it may not stretch a limb or slide a body. The boot meets the ball, the gloves meet the ball, and after the touch the body moves in real time. Judge it from the side, frame by frame (`qa/motion-qa.mjs`).
+
+**R48. Real footage, not a toy.** The reference is `docs/look.md`. Every surface has a scanned or baked relief and its own roughness; colours are the ones paint and grass have, never pure. The crowd is made of people. The camera has a light pulse during play and is perfectly still while the player decides or aims. *Why:* Guido, 27/12: "hoy se ve muy primer prompt [...] esa calidad realista". *Check:* `node qa/stills.mjs <folder>` at full size, and fix first whatever looks flat, plastic or like a toy.

@@ -151,7 +151,7 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
     M.step(1 / 60); M.frames = 1; M.draw(); M.stepWas = M.step; M.step = () => {};
     return true;
   });
-  await until(() => __t.gfx().near === 1);
+  await until(() => __t.gfx().near === 1 && __t.M.parry);
   await tab.waitForTimeout(400);
   const disc = await tab.evaluate(() => { const { M } = __t, ring = M.parryRing(), [x, y] = M.lens.P(__t.SAVE.line, 36, ring.h); return document.querySelector('#match').classList.contains('rot') ? [innerWidth - y, x] : [x, y]; });
   await press(disc);

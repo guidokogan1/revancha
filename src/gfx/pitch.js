@@ -128,10 +128,12 @@ ${LAND}`)
         diffuseColor.rgb *= mix(1.0, mix(0.66, 1.2, blade), close * 0.9);
         float row = m.x / 10.0 + 10.0, side = abs(fract(row * 0.5) - 0.5) * 20.0 - 5.0, rows = smoothstep(-0.12, 0.12, side + (speck(m * 2.0) - 0.5) * 0.3) * 2.0 - 1.0;
         diffuseColor.rgb *= 1.0 + rows * uMow * green;
-        vec3 sod = peltAt(${KIND.lawn}, m / 5.0), soilPelt = peltAt(${KIND.dirt}, m / 6.0);
-        diffuseColor.rgb *= mix(worn(${KIND.dirt}, m, 6.0), worn(${KIND.lawn}, m, 5.0), green);
+        vec3 sod = vec3(0.0, 0.0, 0.9), soilPelt = sod, soilTone = vec3(1.0), sodTone = vec3(1.0);
+        if (green > 0.001) { sod = peltAt(${KIND.lawn}, m / 5.0); sodTone = worn(${KIND.lawn}, m, 5.0); }
+        if (green < 0.999) { soilPelt = peltAt(${KIND.dirt}, m / 6.0); soilTone = worn(${KIND.dirt}, m, 6.0); }
+        diffuseColor.rgb *= mix(soilTone, sodTone, green);
         float mud = (1.0 - green) * uDamp * smoothstep(0.3, 0.62, speck(m * 0.31 + 12.0) * 0.7 + speck(m * 1.7) * 0.3); diffuseColor.rgb *= 1.0 - 0.42 * mud;
-        float lawn = lawnAt(m); vec3 outer = landAt(m, close); diffuseColor.rgb = mix(outer, diffuseColor.rgb, lawn); float wetness = landPool * (1.0 - lawn);
+        float lawn = lawnAt(m); landMatt = 1.0; landPool = 0.0; landDent = vec3(0.0); vec3 outer = vec3(0.0); if (lawn < 0.999) outer = landAt(m, close); diffuseColor.rgb = mix(outer, diffuseColor.rgb, lawn); float wetness = landPool * (1.0 - lawn);
         float matt = mix(landMatt, mix(mix(soilPelt.z, 0.34, mud), 0.86, green), lawn); vec3 bed = mix(landDent, mix(vec3(soilPelt.x, 0.0, soilPelt.y) * (1.0 - 0.5 * mud), vec3(sod.x, 0.0, sod.y), green), lawn);
         float powder = speck(m * 2.3) * 0.5 + speck(m * 7.0) * 0.5, rough = uKind < 0.5 ? 1.0 : uKind < 1.5 ? 0.45 : 0.12, thick = 0.16 + (powder - 0.5) * 0.12 * rough, soft = max(grain * 0.5, 0.012);
         float chalk = 1.0 - smoothstep(thick - soft, thick + soft, chalkAt(m)); chalk *= mix(1.0, smoothstep(0.16, 0.5, speck(m * 0.5 + 20.0) * 0.55 + powder * 0.45), rough) * mix(1.0, 0.72 + 0.45 * blade, close);
@@ -142,7 +144,7 @@ ${LAND}`)
         vec3 dent = vec3(px * 0.18 + (blade - 0.5) * 0.5 * close, 1.0, -pz * 0.18 + (speck(spot * 13.0) - 0.5) * 0.5 * close);
         dent = mix(dent + bed * 0.9, vec3(0.0, 1.0, 0.0), wetness); normal = normalize((viewMatrix * vec4(normalize(dent), 0.0)).xyz);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = matt;')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a = 1.0 - wetness;');
+      .replace('#include <opaque_fragment>', 'outgoingLight -= max(reflectedLight.directSpecular - 0.35, vec3(0.0)) * 0.85;\n#include <opaque_fragment>\ngl_FragColor.a = 1.0 - wetness;');
   };
   material.customProgramCacheKey = () => 'pitch2';
   const mesh = new T.Mesh(new T.PlaneGeometry(WIDE, DEEP), material);

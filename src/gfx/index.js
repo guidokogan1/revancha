@@ -214,7 +214,7 @@ class Engine {
     own.net.visible = !inside;
     if (inside && !own.ghost) { own.ghost = own.solid.clone(); Object.assign(own.ghost, { transparent: true, opacity: 0.34, depthWrite: false }); }
     own.frame.material = inside ? own.ghost : own.solid;
-    this.pulse = calm || match.still || match.aim ? 0 : match.cele > 0 ? 1 : 0.4;
+    this.hand = lerp(this.hand || 0, calm || match.still || match.aim ? 0 : match.cele > 0 ? 1 : 0.4, 1 - Math.exp(-dt * 3));
     this.place3(view, match.shake > 0 ? match.shake : 0, this.near);
   }
 
@@ -411,7 +411,6 @@ class Engine {
       this.camera.fov = lerp(view.fov || FOV, fov, near);
     }
     this.camera.lookAt(mark);
-    this.hand = lerp(this.hand || 0, this.pulse || 0, 0.04);
     if (this.hand > 0.001) { const t = this.clock / 1000, by = this.hand * 0.0034; this.camera.rotateX((Math.sin(t * 1.3) + Math.sin(t * 2.9 + 1) * 0.5) * by); this.camera.rotateY((Math.sin(t * 1.05 + 2) + Math.sin(t * 2.3) * 0.5) * by); this.camera.rotateZ(Math.sin(t * 0.8 + 4) * by * 0.8); }
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();

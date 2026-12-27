@@ -6,7 +6,7 @@ const FIVES = [[0, 1, PHI], [0, 1, -PHI], [1, PHI, 0], [-1, PHI, 0], [PHI, 0, 1]
 const SIXES = [[1, 1, 1], [1, 1, -1], [1, -1, 1], [-1, 1, 1], [0, PHI, 1 / PHI], [0, PHI, -1 / PHI], [1 / PHI, 0, PHI], [-1 / PHI, 0, PHI], [PHI, 1 / PHI, 0], [-PHI, 1 / PHI, 0]].map((p) => new T.Vector3(...p).normalize());
 
 export const BALLS = {
-  trapo: { name: 'La gastada', style: 2, tones: ['#c4bba6', '#2f2c2b', '#2f2c2b'], rough: 0.86, seam: 1.6, worn: 0.5 },
+  trapo: { name: 'La gastada', style: 2, tones: ['#c4bba6', '#2f2c2b', '#2f2c2b'], rough: 0.86, seam: 1.6 },
   cuero: { name: 'La de cuero', style: 1, tones: ['#a8622c', '#8a4a1e', '#e0b070'], rough: 0.62, seam: 1.3 },
   clasica: { name: 'La clásica', style: 2, tones: ['#f6f4ec', '#17161d', '#17161d'], rough: 0.42, seam: 1 },
   tanguera: { name: 'La tanguera', style: 3, tones: ['#f7f5ee', '#17161d', '#2f7bd0'], rough: 0.36, seam: 0.7 },
@@ -14,10 +14,9 @@ export const BALLS = {
   dorada: { name: 'La dorada', style: 5, tones: ['#ffcf4a', '#8a5a10', '#fff2c0'], rough: 0.24, seam: 0.6 },
 };
 
-const BANDS = [[0.2, 0.95, 0.25, 0.44], [0.9, 0.1, -0.42, 0.42], [-0.3, 0.25, 0.92, 0.4], [0.62, 0.68, 0.4, 0.3], [-0.72, 0.6, 0.35, 0.29], [0.3, -0.45, 0.84, 0.27], [0.86, 0.36, 0.36, 0.23], [-0.12, 0.86, -0.5, 0.21]].map(([x, y, z, wide]) => { const v = new T.Vector3(x, y, z).normalize(); return new T.Vector4(v.x, v.y, v.z, wide); });
 
 const PANELS = `
-  varying vec3 vSpot; uniform vec3 uFive[6], uSix[10], uOne, uTwo, uThree; uniform vec4 uBand[8]; uniform float uStyle, uSeam, uDirt, uFill;
+  varying vec3 vSpot; uniform vec3 uFive[6], uSix[10], uOne, uTwo, uThree; uniform float uStyle, uSeam, uDirt, uFill;
   float skinHigh, skinDull;
   float dot3(vec3 p){ p = fract(p * vec3(0.1031, 0.11369, 0.13787)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
   float cloud(vec3 p){ p += 40.0; vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(dot3(i), dot3(i + vec3(1, 0, 0)), f.x), mix(dot3(i + vec3(0, 1, 0)), dot3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(dot3(i + vec3(0, 0, 1)), dot3(i + vec3(1, 0, 1)), f.x), mix(dot3(i + vec3(0, 1, 1)), dot3(i + 1.0), f.x), f.y), f.z); }
@@ -66,7 +65,7 @@ const PANELS = `
 
 export function ballMaterial() {
   const material = clay({ glow: 0.4 });
-  const uniforms = { uFive: { value: FIVES }, uSix: { value: SIXES }, uBand: { value: BANDS }, uStyle: { value: 0 }, uSeam: { value: 1 }, uOne: { value: new T.Color() }, uTwo: { value: new T.Color() }, uThree: { value: new T.Color() }, uDirt: { value: 0 }, uFill: { value: 0 } };
+  const uniforms = { uFive: { value: FIVES }, uSix: { value: SIXES }, uStyle: { value: 0 }, uSeam: { value: 1 }, uOne: { value: new T.Color() }, uTwo: { value: new T.Color() }, uThree: { value: new T.Color() }, uDirt: { value: 0 }, uFill: { value: 0 } };
   const base = material.onBeforeCompile;
   material.onBeforeCompile = (shader) => {
     base(shader);

@@ -30,6 +30,8 @@ Las reglas de la interfaz están en `docs/handbook.md`; la historia de cada vers
 
 ## Créditos
 
-Los jugadores están hechos sobre [Snow](https://studio.blender.org/characters/snow/), el personaje de Blender Studio (Demeter Dzadik y equipo), con licencia CC BY. Se cambiaron las proporciones, la cara, el pelo y la ropa: el proceso está en `tools/figure/`.
+El cuerpo de los jugadores es el hombre realista de [Human Base Meshes](https://www.blender.org/download/demo-files/), de Blender Studio (CC0). Los gestos de la cara y los botines vienen de [Snow](https://studio.blender.org/characters/snow/), también de Blender Studio (Demeter Dzadik y equipo), con licencia CC BY. La ropa se simuló como tela y el relieve se horneó en Blender: el proceso está en `tools/figure/`.
+
+Los materiales, los cielos y los árboles son escaneos de [Poly Haven](https://polyhaven.com) (CC0). La dirección visual está en `docs/look.md`.
 
 La patada, el pase y las atajadas usan animaciones grabadas de [Mixamo](https://www.mixamo.com), de Adobe, pasadas a nuestro esqueleto con `tools/figure/moves.py`.

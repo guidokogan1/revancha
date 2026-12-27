@@ -3,7 +3,7 @@ import { ROUND, clamp, lerp } from './core.js';
 import { LEG } from './motion.js';
 import { mix, readTurn, sample, turnOf, wearClip } from './clips.js';
 
-const LIMB = { upper: 0.63, fore: 0.9 }, BALL = ROUND / 1.2;
+const LIMB = { upper: 0.66, fore: 0.9 }, SOCKET = [0.45, 1], BALL = ROUND / 1.2;
 const body = new Matrix4(), part = new Matrix4(), turned = new Matrix4(), angles = new Euler(), way = new Vector3(), x = new Vector3(), y = new Vector3(), z = new Vector3();
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -15,7 +15,7 @@ export const spineOf = (out) => {
 
 export function solveArm(out, side, hand, pole = [-side * 0.8, 0.6, 0.3]) {
   const s = side > 0 ? 'L' : 'R', { upper, fore } = LIMB;
-  way.set(hand[0] - side * 0.48, hand[1] - 1.11, hand[2]);
+  way.set(hand[0] - side * SOCKET[0], hand[1] - SOCKET[1], hand[2]);
   const far = clamp(way.length(), 0.5, (upper + fore) * 0.985);
   if (way.lengthSq() < 0.0001) way.set(0, -1, 0);
   way.normalize();
@@ -79,7 +79,7 @@ export function bringHand(out, side, spot, weight) {
   const s = side > 0 ? 'L' : 'R', arm = turnOf(out, `arm${s}`), fore = turnOf(out, `fore${s}`);
   upper.set(0, -LIMB.upper, 0);
   lower.set(0, -LIMB.fore, 0).applyQuaternion(fore);
-  goal.set(spot[0] - side * 0.48, spot[1] - 1.11, spot[2]).sub(bend.copy(upper).add(lower).applyQuaternion(arm)).multiplyScalar(weight).add(bend);
+  goal.set(spot[0] - side * SOCKET[0], spot[1] - SOCKET[1], spot[2]).sub(bend.copy(upper).add(lower).applyQuaternion(arm)).multiplyScalar(weight).add(bend);
   const far = clamp(goal.length(), 0.5, (LIMB.upper + LIMB.fore) * 0.985), fold = Math.PI - Math.acos(clamp((LIMB.upper ** 2 + LIMB.fore ** 2 - far * far) / (2 * LIMB.upper * LIMB.fore), -1, 1));
   bend.crossVectors(upper, lower);
   if (bend.lengthSq() < 0.0004) bend.set(-1, 0, 0);
@@ -97,7 +97,7 @@ function ashore(out) {
   let low = 9;
   JOINED.forEach((spot, i) => { low = Math.min(low, x.set(...spot).applyMatrix4(frame).y - (i ? 0.38 : 0.45)); });
   [1, -1].forEach((side) => {
-    const s = side > 0 ? 'L' : 'R', elbow = x.set(0, -LIMB.upper, 0).applyQuaternion(turnOf(out, `arm${s}`)).clone().add(new Vector3(side * 0.48, 1.11, 0)), hand = new Vector3(0, -LIMB.fore, 0).applyQuaternion(turnOf(out, `fore${s}`)).applyQuaternion(turnOf(out, `arm${s}`)).add(elbow);
+    const s = side > 0 ? 'L' : 'R', elbow = x.set(0, -LIMB.upper, 0).applyQuaternion(turnOf(out, `arm${s}`)).clone().add(new Vector3(side * SOCKET[0], SOCKET[1], 0)), hand = new Vector3(0, -LIMB.fore, 0).applyQuaternion(turnOf(out, `fore${s}`)).applyQuaternion(turnOf(out, `arm${s}`)).add(elbow);
     low = Math.min(low, elbow.applyMatrix4(frame).y - 0.12, hand.applyMatrix4(frame).y - 0.1);
   });
   if (low < 0) out.hipY -= low;

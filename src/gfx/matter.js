@@ -6,7 +6,7 @@ export const KIND = { ...Object.fromEntries(NAMES.map((name, i) => [name, i])), 
 
 const stack = (pixels, side) => {
   const texture = new T.DataArrayTexture(pixels, side, side, NAMES.length);
-  Object.assign(texture, { format: T.RGBAFormat, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, magFilter: T.LinearFilter, minFilter: side > 1 ? T.LinearMipmapLinearFilter : T.LinearFilter, generateMipmaps: side > 1, anisotropy: 8, needsUpdate: true });
+  Object.assign(texture, { format: T.RGBAFormat, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, magFilter: T.LinearFilter, minFilter: side > 1 ? T.LinearMipmapLinearFilter : T.LinearFilter, generateMipmaps: side > 1, anisotropy: 4, needsUpdate: true });
   return texture;
 };
 const blank = (tone) => stack(new Uint8Array(NAMES.length * 4).map((_, i) => tone[i % 4]), 1);
