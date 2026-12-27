@@ -157,7 +157,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 
 **R20. You defend by reading an arrow, and save by following a circle.**
 - **What, defending:** when a rival has the ball near our goal, the play can stop. Each option has its label ("Apretar", "Cortar pase") and a red arrow shows what the rival is about to do. Tap where the arrow goes. The right read always wins the ball: the runner slows down, cannot shoot while he is chased, and falls away from the tackle. The labels never cover the arrow, a player or the scoreboard; the wrong one leaves the rival free to shoot. Stronger rivals sometimes fake first. The rest of the time the team marks alone.
-- **What, saving:** the camera goes behind our goal and the shot slows down. A wide circle closes on the real spot. Bring the gloves there with the finger; the keeper dives when you lift it, or when the ball arrives. The gloves have a top speed, so they do not teleport to the finger. A hard shot, a close one or a stronger rival leaves less time, but never under 1.2 s. If the camera goes behind our goal, the save is always yours to make.
+- **What, saving:** the camera goes behind our goal and the shot slows down. A wide circle closes on the real spot. Bring the gloves there with the finger; the keeper dives when you lift it, or when the ball arrives. The gloves have a top speed, so they do not teleport to the finger. A hard shot, a close one or a stronger rival leaves less time, but never under 1.2 s. If the camera goes behind our goal, the save is always yours to make: a rival with the ball never gets closer than 9 m, because from there no shot leaves time to choose.
 - **The promise:** gloves on the spot always stop the ball. In hand if they were close, pushed to the side if they just got there. A ball pushed away goes to one of ours, and no rival can take it for 1.5 s, so a save you made never turns into a goal.
 - **Not every save is made:** Guido, 26/12, after the wider goal: "ataje todas por ejemplo, o mismo metí todos los goles casi".
 - **Why:** Guido, 26/12: "no es claro tampoco como defender y cuando, atajar tmb es raro todo se siente medio raro todavía". And 25/12: "tiene que realmente atajarla si me tiré para el palo correcto".
@@ -174,7 +174,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Check:** `touch-qa` (the way ahead and both sides; dragging to the edge).
 
 **R22. A match does not tire.**
-- **What:** 12 to 28 choices per match counting attack, defence and saves, about three per attack, in two and a half minutes at most. One gesture per action: tap a mate to pass, drag to pass into space, tap the grass to run, tap the goal and draw to shoot. No reflex alarms during a run.
+- **What:** 12 to 28 choices per match counting attack, defence and saves, about four per attack, in two and a half minutes at most. One gesture per action: tap a mate to pass, drag to pass into space, tap the grass to run, tap the goal and draw to shoot. No reflex alarms during a run.
 - **Why:** Guido: "se sigue sintiendo muy complejo como que juego un partido y termino agotado".
 - **Also:** at most three mates are marked. Help text goes away after eight choices, except with the keyboard, where a letter cannot be guessed and one option is always lit. A new mechanic has to replace one, not join them: the drawn pass took the place of the drawn run, and the circle took the place of the three buttons.
 - **Both ways:** after two attacks in a row the next play is a rival attack.
@@ -211,7 +211,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 
 **R27. The ball goes where the line says.**
 - **What:** the line before a pass ends where the receiver takes the ball, and the ball leaves along it. A teammate standing in the way lets it go by.
-- **Why:** the word on a pass is a promise: "limpio" arrives nine times out of ten. Before, it was eight, and the ball left 12 to 14° off.
+- **Why:** the word on a pass is a promise: "limpio" arrives nine times out of ten. Before, it was eight, and the ball left 12 to 14° off. A pass called "limpio" cannot be cut for 1.6 s after it leaves. One called "justo" is drawn in orange and one called "difícil" in red, before you tap.
 - **Status:** a proposal, 25/12.
 - **Check:** `play-qa` (`passFollowsItsLine`).
 
@@ -299,3 +299,9 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Why:** Guido, 26/12: "hacer que sea más pro el estilo Pixar y Disney, quiero que tenga esa calidad de animación y e ilustracion".
 - **Status:** the request is Guido's; the solutions are a proposal.
 - **Check:** `gfx-qa` (no broken pixels in the six stadiums), `rate-qa` (the same at 30, 60 and 120 fps), `motion-qa`, and the jury of R38 with an art director. A change that costs more than 15% per frame on the phone size needs a reason.
+
+**R41. The words say what just happened, and only that.**
+- **What:** a lost ball names who took it, a ball over the line says "Saque de arco", the post says "Al palo", and a save says "¡La sacó!" or that the keeper has it. A headline goes when a new play starts. Whoever wins the ball back keeps it for at least 3 s, so "¡Recuperada!" is true. The final whistle waits until the last shot is settled and read.
+- **Why:** the jury saw "La agarró su arquero" with the keeper at the other end of the pitch, "¡Recuperada!" while the rival left with the ball, and "Atajada" for a shot that hit the post. Guido, 26/12: "cosas que se sientan realmente raras y obviamente las arregles despues".
+- **Status:** the request is Guido's; the words and times are a proposal.
+- **Check:** `play-qa`, `drill-qa`, and the jury of R38.

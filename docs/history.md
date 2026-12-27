@@ -582,3 +582,18 @@ Guido, after playing it: "Me gusta mucho más, hay que seguir puliendo, ataje to
 - **Seen by the critic:** the vanishing keeper, a catch nobody could see (now the camera cuts to the front), hands on the face in a dive (now the arms stay stretched), a loud ring on the ball, a net that came back late, and no shadow under a high pass. Not changed: the shooter still turns translucent when he stands in front of the ball.
 - **Checks changed with the mechanics:** a rival shot leaves at least 0.8 s to choose (before 1.6); the ball may land up to 0.6 m plus its power away from the stroke; the robots aim nearer the posts, because halfway no longer scores.
 - **Not known yet:** how it feels under a real finger, and the frame rate of a real phone.
+
+## A jury that has to be happy, and a film look (2026-12-26 and 27)
+
+Guido: "Segui trabajando toda esta jugabilidad, de todos los modos, del partido, y demas, con varios subagentes como si fueran usuarios super pickies y criticos que te juzgan cada detalle, y hasta que no esten todos los agentes felices, no frenemos". Then: "Hay que seguir mejorando el motor gráfico y hacer que sea más pro el estilo Pixar y Disney".
+
+- **How:** `qa/watch.mjs` records robots with human hands in 37 scenes (matches, six challenges, practice, phone and desktop). Eight reviewers with no context look at the frames, and what they find is fixed and recorded again (handbook R38).
+- **Picture** (R40): depth of field, warm key light with a coloured rim, moving clouds, floodlights, fans with faces, hair and shirts that arrive late, a wind-up before the shot and before the header, a body that squashes when it lands.
+- **Shot** (R19): you can aim from 62 m of the pitch on. The bend never leaves the screen. The shooter leaves the picture in one clean cut when he would cover the ball, instead of fading.
+- **Save** (R20): at least 1.2 s to bring the gloves. About one rival goal in twenty came from under the bar with no save to make; now none in 62.
+- **Pass** (R27, R31): three colours for three risks. A pass called clean arrives.
+- **Words** (R41): the text matches what happened.
+- **Match** (R22): fewer and calmer choices, 12 to 28.
+- **Menus:** fewer words on the market, meters in ink, empty places drawn as icons.
+- **Checks changed with the mechanics:** a ball caught by a hand no longer counts as a jump on screen, and a header counts when you draw it, because the player nods before the ball leaves.
+- **Not known yet:** how it feels under a real finger, and the frame rate of a real phone.
