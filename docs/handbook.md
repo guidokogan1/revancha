@@ -316,7 +316,8 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **What:** players come from Snow (Blender Studio, CC BY), a character made by professional artists. We keep the proportions: head and body share nearly one scale (`HEAD` 2.8 against 2.46 to 2.7 for the body). Faces differ by mild changes only (`FACES` in `tools/figure/shape.py`): nose, jaw, chin, lips.
 - **Never:** a giant head, blown-up eyes, a shrunken nose, or a mouth stretched by hand. Smiles and shouts are the poses of the original animators (`MOODS` in `tools/figure/snow.py`).
 - **Why:** Guido, 27/12: "Wtf es horrible los personajes, son re truchos, super deformes". That version had a head scaled 4.15 and eyes at 1.4.
-- **Check:** `node qa/figures.mjs <new folder> faces` and `bodies`, looked at beside a render of the original.
+- **Status:** the rejection is Guido's; these faces are a proposal until he confirms them.
+- **Check:** `node qa/figures.mjs <new folder> faces` and `bodies`, looked at beside a render of the original. `gfx-qa stadiums` stays under 160 draws. `src/gfx/bodies.js` is regenerated with `tools/figure/build.sh`, never edited by hand. The front rows of the stands use the same people in a light version.
 
 **R44. The scoreboard is a broadcast.**
 - **What:** each side is a slanted tile in its club colour with the second colour as a stripe, the two scores sit on ink between them, and the clock is a separate small tile. The figure that changes drops in when somebody scores.
