@@ -1,6 +1,7 @@
-import { Euler, Matrix4, Vector3 } from 'three';
-import { clamp, lerp, calm } from './core.js';
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { ROUND as SPHERE, clamp, lerp, calm } from './core.js';
 import { saving, solveArm } from './keeper.js';
+import { JOINTS, mix, readTurn, sample, turnOf, wearClip } from './clips.js';
 
 const aim = new Matrix4(), part = new Matrix4(), angles = new Euler();
 
@@ -180,65 +181,27 @@ function standing(state) {
   return out;
 }
 
-const SHOT = track([
-  [-1, { legRx: 0.4, shinRx: 0.7, footRx: 0.3, legRy: 0, legRz: -0.1, hipsx: 0.04, hipsy: -0.15, hipsz: 0, hipX: 0.04, hipY: -0.12, spinex: 0.1, spiney: -0.18, spinez: 0, headx: 0.12, armLx: -0.3, armLz: 0.7, foreLx: -0.6, armRx: 0.35, armRz: -0.4, foreRx: -0.8, rootY: 0 }],
-  [-0.42, { legRx: 0.72, shinRx: 1.82, footRx: 0.85, legRz: -0.2, hipsx: 0.2, hipsy: -0.46, hipsz: 0.08, hipX: 0.1, hipY: -0.22, spinex: -0.14, spiney: -0.44, spinez: 0.12, headx: 0.34, armLx: -0.6, armLz: 1.42, foreLx: -0.45, armRx: 0.72, armRz: -0.6, foreRx: -0.7 }],
-  [-0.12, { legRx: -0.12, shinRx: 1.5, footRx: 0.95, hipsy: -0.12, spinex: 0.06, spiney: -0.22, hipY: -0.2 }],
-  [0, { legRx: -0.52, shinRx: 0.42, footRx: 0.95, legRz: -0.16, hipsx: -0.02, hipsy: 0.12, hipsz: 0.1, hipX: 0.12, hipY: -0.17, spinex: 0.24, spiney: 0.1, spinez: 0.14, headx: 0.36, armLx: 0.05, armLz: 1.2, foreLx: -0.5, armRx: 0.3, armRz: -0.75, foreRx: -0.6, rootY: 0 }],
-  [0.3, { legRx: -1.08, shinRx: 0.1, footRx: 0.9, legRz: -0.08, hipsx: -0.12, hipsy: 0.3, spinex: 0.36, spiney: 0.28, headx: 0.12, armLx: 0.5, armLz: 0.85, foreLx: -0.75, armRx: -0.15, armRz: -0.9, hipY: -0.05, rootY: 0.05 }],
-  [0.72, { legRx: -1.5, shinRx: 0.16, footRx: 0.6, legRz: 0.04, hipsx: -0.2, hipsy: 0.36, hipX: 0.06, spinex: 0.42, spiney: 0.4, spinez: 0.06, headx: -0.18, armLx: 0.72, armLz: 0.55, foreLx: -1, armRx: -0.6, armRz: -0.8, foreRx: -0.5, hipY: -0.01, rootY: 0.2 }],
-  [1.2, { legRx: -1.18, shinRx: 0.62, footRx: 0.35, hipsx: -0.1, hipsy: 0.3, spiney: 0.34, armLx: 0.5, armRx: -0.5, rootY: 0.06 }],
-  [1.8, { legRx: -0.8, shinRx: 0.6, footRx: 0.1, legRz: -0.05, hipsx: 0, hipsy: 0.2, hipsz: 0, hipX: 0, spinex: 0.24, spiney: 0.26, spinez: 0, headx: -0.2, armLx: 0.3, armLz: 0.4, foreLx: -1, armRx: -0.4, armRz: -0.5, foreRx: -0.8, hipY: -0.1, rootY: 0 }],
-]);
-const PLACED = track([
-  [-1, { legRx: 0.25, legRy: -0.35, legRz: -0.1, shinRx: 0.6, footRx: 0, hipsx: 0.02, hipsy: -0.2, hipsz: 0, hipX: 0.04, hipY: -0.12, spinex: 0.12, spiney: -0.12, spinez: 0, headx: 0.2, armLx: -0.25, armLz: 0.6, foreLx: -0.6, armRx: 0.25, armRz: -0.4, foreRx: -0.7, rootY: 0 }],
-  [-0.4, { legRx: 0.55, legRy: -0.72, legRz: -0.22, shinRx: 1.15, footRx: -0.1, hipsx: 0.1, hipsy: -0.42, hipsz: 0.06, hipX: 0.1, hipY: -0.2, spinex: 0.04, spiney: -0.26, spinez: 0.08, headx: 0.34, armLx: -0.45, armLz: 1.1, foreLx: -0.5, armRx: 0.5, armRz: -0.5, foreRx: -0.75 }],
-  [0, { legRx: -0.5, legRy: -0.86, legRz: -0.2, shinRx: 0.4, footRx: -0.15, hipsx: 0, hipsy: -0.06, hipsz: 0.1, hipX: 0.12, hipY: -0.17, spinex: 0.22, spiney: 0.02, spinez: 0.14, headx: 0.34, armLx: 0, armLz: 0.95, foreLx: -0.6, armRx: 0.15, armRz: -0.6, foreRx: -0.7 }],
-  [0.6, { legRx: -1.05, legRy: -0.6, legRz: 0.12, shinRx: 0.18, footRx: -0.1, hipsx: -0.1, hipsy: 0.3, hipX: 0.08, hipY: -0.08, spinex: 0.26, spiney: 0.3, spinez: 0.06, headx: 0, armLx: 0.4, armLz: 0.6, foreLx: -0.8, armRx: -0.35, armRz: -0.6, foreRx: -0.6 }],
-  [1.8, { legRx: -0.5, legRy: -0.15, legRz: 0, shinRx: 0.55, footRx: 0, hipsx: 0, hipsy: 0.12, hipsz: 0, hipX: 0, hipY: -0.1, spinex: 0.14, spiney: 0.1, spinez: 0, headx: -0.15, armLx: 0.1, armLz: 0.3, foreLx: -0.8, armRx: -0.1, armRz: -0.3, foreRx: -0.7 }],
-]);
-const PASS = track([
-  [-1, { legRx: 0.15, legRy: -0.35, legRz: -0.08, shinRx: 0.5, footRx: 0, hipsx: 0, hipsy: -0.12, hipsz: 0, hipX: 0.04, hipY: -0.1, spinex: 0.12, spiney: -0.06, spinez: 0, headx: 0.2, armLx: -0.15, armLz: 0.35, foreLx: -0.7, armRx: 0.15, armRz: -0.3, foreRx: -0.7, rootY: 0 }],
-  [-0.38, { legRx: 0.36, legRy: -0.75, legRz: -0.16, shinRx: 0.8, footRx: -0.12, hipsx: 0.04, hipsy: -0.26, hipsz: 0.05, hipX: 0.09, hipY: -0.17, spinex: 0.12, spiney: -0.14, spinez: 0.06, headx: 0.34, armLx: -0.3, armLz: 0.62, foreLx: -0.65, armRx: 0.32, armRz: -0.4, foreRx: -0.8 }],
-  [0, { legRx: -0.46, legRy: -0.9, legRz: -0.18, shinRx: 0.42, footRx: -0.18, hipsx: 0, hipsy: -0.04, hipsz: 0.07, hipX: 0.1, hipY: -0.16, spinex: 0.22, spiney: 0.02, spinez: 0.08, headx: 0.32, armLx: 0, armLz: 0.52, foreLx: -0.7, armRx: 0.1, armRz: -0.42, foreRx: -0.75 }],
-  [0.6, { legRx: -0.74, legRy: -0.78, legRz: -0.1, shinRx: 0.24, footRx: -0.12, hipsy: 0.12, hipsz: 0.04, hipX: 0.07, hipY: -0.11, spinex: 0.18, spiney: 0.12, spinez: 0.03, headx: -0.02, armLx: 0.2, armLz: 0.36, foreLx: -0.8, armRx: -0.2, armRz: -0.36, foreRx: -0.7 }],
-  [1.8, { legRx: -0.3, legRy: -0.2, legRz: 0, shinRx: 0.45, footRx: 0, hipsy: 0.04, hipsz: 0, hipX: 0, hipY: -0.1, spinex: 0.12, spiney: 0.04, spinez: 0, headx: -0.1, armLx: 0.08, armLz: 0.22, foreLx: -0.8, armRx: 0, armRz: -0.22, foreRx: -0.7 }],
-]);
-const TAP = track([
-  [-1, { legRx: 0.05, legRy: -0.3, legRz: -0.06, shinRx: 0.35, footRx: 0, hipsx: 0, hipsy: -0.05, hipsz: 0, hipX: 0.03, hipY: -0.08, spinex: 0.1, spiney: 0, spinez: 0, headx: 0.24, armLx: 0, armLz: 0.22, foreLx: -0.6, armRx: 0.05, armRz: -0.2, foreRx: -0.6, rootY: 0 }],
-  [-0.4, { legRx: 0.12, legRy: -0.62, legRz: -0.1, shinRx: 0.5, footRx: -0.08, hipsy: -0.1, hipsz: 0.03, hipX: 0.06, hipY: -0.11, spinex: 0.12, headx: 0.32, armLz: 0.32, armRz: -0.26 }],
-  [0, { legRx: -0.36, legRy: -0.74, legRz: -0.12, shinRx: 0.36, footRx: -0.12, hipsy: 0, hipsz: 0.04, hipX: 0.07, hipY: -0.1, spinex: 0.15, headx: 0.28, armLx: 0.02, armLz: 0.3, armRx: 0.04, armRz: -0.26 }],
-  [0.5, { legRx: -0.44, legRy: -0.6, legRz: -0.08, shinRx: 0.26, footRx: -0.08, hipsy: 0.04, hipX: 0.05, hipY: -0.08, spinex: 0.12, headx: 0.04, armLx: 0.06, armRx: -0.04 }],
-  [1.8, { legRx: -0.15, legRy: -0.15, legRz: 0, shinRx: 0.3, footRx: 0, hipsy: 0, hipsz: 0, hipX: 0, hipY: -0.08, spinex: 0.1, headx: -0.05, armLx: 0, armLz: 0.18, foreLx: -0.6, armRx: 0, armRz: -0.18, foreRx: -0.6 }],
-]);
-const CROSS = track([
-  [-1, { legRx: 0.35, legRy: -0.2, legRz: -0.2, shinRx: 0.7, footRx: 0.2, hipsx: 0, hipsy: -0.3, hipsz: 0.04, hipX: 0.06, hipY: -0.13, spinex: 0.04, spiney: -0.2, spinez: 0.08, headx: 0.15, armLx: -0.4, armLz: 0.9, foreLx: -0.5, armRx: 0.35, armRz: -0.5, foreRx: -0.7, rootY: 0 }],
-  [-0.4, { legRx: 0.55, legRy: -0.45, legRz: -0.52, shinRx: 1.5, footRx: 0.45, hipsx: 0.08, hipsy: -0.66, hipsz: 0.14, hipX: 0.16, hipY: -0.25, spinex: -0.1, spiney: -0.4, spinez: 0.24, headx: 0.3, armLx: -0.5, armLz: 1.55, foreLx: -0.3, armRx: 0.7, armRz: -0.75, foreRx: -0.6 }],
-  [0, { legRx: -0.56, legRy: -0.6, legRz: -0.38, shinRx: 0.4, footRx: 0.35, hipsx: -0.1, hipsy: -0.1, hipsz: 0.2, hipX: 0.2, hipY: -0.2, spinex: 0.04, spiney: -0.02, spinez: 0.3, headx: 0.32, armLx: -0.1, armLz: 1.45, foreLx: -0.35, armRx: 0.35, armRz: -0.9, foreRx: -0.5 }],
-  [0.55, { legRx: -1.2, legRy: -0.3, legRz: 0.28, shinRx: 0.14, footRx: 0.3, hipsx: -0.16, hipsy: 0.42, hipsz: 0.12, hipX: 0.14, hipY: -0.08, spinex: 0.16, spiney: 0.4, spinez: 0.18, headx: -0.05, heady: -0.2, armLx: 0.35, armLz: 1, foreLx: -0.7, armRx: -0.4, armRz: -1, foreRx: -0.5, rootY: 0.06 }],
-  [1.1, { legRx: -0.95, legRy: -0.05, legRz: 0.34, shinRx: 0.4, footRx: 0.15, hipsy: 0.5, spiney: 0.42, armLx: 0.4, armLz: 0.7, armRx: -0.5, armRz: -0.75, rootY: 0.03 }],
-  [1.8, { legRx: -0.4, legRy: 0, legRz: 0.05, shinRx: 0.55, footRx: 0, hipsx: 0, hipsy: 0.25, hipsz: 0, hipX: 0, hipY: -0.12, spinex: 0.16, spiney: 0.2, spinez: 0, headx: -0.15, heady: -0.1, armLx: 0.2, armLz: 0.4, foreLx: -0.8, armRx: -0.2, armRz: -0.4, foreRx: -0.7, rootY: 0 }],
-]);
-const LOB = track([
-  [-1, { legRx: 0.25, legRy: -0.1, legRz: -0.1, shinRx: 0.65, footRx: 0.1, hipsx: 0, hipsy: -0.12, hipsz: 0, hipX: 0.04, hipY: -0.14, spinex: 0.06, spiney: -0.1, spinez: 0, headx: 0.2, armLx: -0.3, armLz: 0.7, foreLx: -0.5, armRx: 0.2, armRz: -0.5, foreRx: -0.6, rootY: 0 }],
-  [-0.58, { legRx: 0.5, legRy: -0.15, legRz: -0.18, shinRx: 1.3, footRx: 0.3, hipsx: 0.08, hipsy: -0.28, hipsz: 0.05, hipX: 0.1, hipY: -0.28, spinex: -0.04, spiney: -0.2, spinez: 0.1, headx: 0.36, armLx: -0.4, armLz: 1.15, foreLx: -0.4, armRx: 0.4, armRz: -0.7, foreRx: -0.6 }],
-  [0, { legRx: -0.62, legRy: -0.15, legRz: -0.14, shinRx: 0.36, footRx: 0.25, hipsx: -0.16, hipsy: 0.02, hipsz: 0.08, hipX: 0.1, hipY: -0.24, spinex: -0.08, spiney: 0, spinez: 0.12, headx: 0.42, armLx: -0.35, armLz: 1.15, foreLx: -0.4, armRx: 0, armRz: -0.95, foreRx: -0.5 }],
-  [0.5, { legRx: -1.05, legRz: -0.06, shinRx: 0.3, footRx: -0.25, hipsx: -0.26, hipsy: 0.1, hipY: -0.1, spinex: -0.12, spiney: 0.08, headx: 0.05, armLx: -0.5, armLz: 0.95, foreLx: -0.6, armRx: -0.35, armRz: -0.95, foreRx: -0.6 }],
-  [1.8, { legRx: -0.35, legRy: 0, legRz: 0, shinRx: 0.5, footRx: 0, hipsx: 0, hipsy: 0.04, hipsz: 0, hipX: 0, hipY: -0.1, spinex: 0.08, spiney: 0.04, spinez: 0, headx: -0.15, armLx: 0, armLz: 0.35, foreLx: -0.7, armRx: 0, armRz: -0.35, foreRx: -0.7 }],
-]);
 const TRAP = track([
   [0, { legRx: -0.5, legRy: -0.6, legRz: -0.16, shinRx: 0.5, footRx: -0.2, hipsy: 0.05, hipX: 0.1, hipY: -0.12, spinex: 0.16, spinez: 0.08, headx: 0.3, armLx: -0.1, armLz: 0.5, foreLx: -0.6, armRx: 0.1, armRz: -0.45, foreRx: -0.6 }],
   [0.12, { legRx: -0.22, legRy: -0.7, legRz: -0.16, shinRx: 0.6, footRx: -0.12, hipY: -0.2, spinex: 0.22, headx: 0.34, armLz: 0.6, armRz: -0.55 }],
   [0.3, { legRx: -0.1, legRy: -0.2, legRz: -0.06, shinRx: 0.3, footRx: -0.05, hipsy: 0, hipX: 0, hipY: -0.12, spinex: 0.16, spinez: 0, headx: 0.1, armLx: 0, armLz: 0.3, armRx: 0, armRz: -0.3 }],
 ]);
-const STRIKES = { tap: [TAP, 0.11], pass: [PASS, 0.15], drive: [SHOT, 0.17], cross: [CROSS, 0.2], lob: [LOB, 0.18], shot: [SHOT, 0.21], poke: [TAP, 0.12] };
-export const strikeTime = (how, speed) => STRIKES[how][1] * (speed > 3.5 ? 1.25 : 1.8);
-function strike(out, at, how, power) {
-  STRIKES[how][0](at, out);
-  if (how != 'shot' && how != 'drive') return;
-  const soft = blank(), hard = how == 'drive' ? 0.6 : lerp(0.15, 1, smooth(0.2, 0.75, power));
-  (how == 'drive' ? PASS : PLACED)(at, soft);
-  CHANNELS.forEach((key) => { out[key] = lerp(soft[key], out[key], hard); });
+const KICKS = { shot: ['strike', 12, 36], drive: ['strike', 12, 25], cross: ['strike', 12, 27], lob: ['pass', 12, 26], pass: ['pass', 12, 24], tap: ['pass', 12, 21], poke: ['pass', 12, 21], punt: ['punt', 28, 50] };
+export const strikeTime = (how) => (KICKS[how][2] - KICKS[how][1]) / 30;
+const lace = new Vector3();
+const spots = {};
+function ballSpot(clip, frame) {
+  if (!spots[clip]) {
+    const out = wearClip(blank(), sample(clip, frame)), foot = footAt(out, 'R', [0, 0, 0.2], lace);
+    spots[clip] = [foot.x - out.hipX, foot.y, foot.z - out.hipZ + SPHERE / 1.2 * 0.8];
+  }
+  return spots[clip];
+}
+export function strikeAt(move) {
+  const { t, w, how, left, after = 0 } = move, [clip, hit] = KICKS[how], rate = clamp((hit - 4) / (w * 30), 1, 1.8), frame = t < w ? Math.max(0, hit - (w - t) * 30 * rate) : hit + after * 30;
+  const pose = sample(clip, frame, left), met = sample(clip, hit, left), start = sample(clip, Math.max(0, hit - w * 30 * rate), left), [x, y, z] = ballSpot(clip, hit);
+  if (how == 'tap' || how == 'poke') { const calmer = mix(sample(clip, 2, left), pose, 0.62); pose.turns = calmer.turns; pose.place[1] = calmer.place[1]; }
+  return { pose, path: [pose.place[0] - met.place[0], pose.place[2] - met.place[2]], from: [start.place[0] - met.place[0], start.place[2] - met.place[2]], spot: [left ? -x : x, y, z] };
 }
 const HEAD = track([
   [0, { rootY: 0.5, hipY: -0.12, hipsx: -0.05, spinex: -0.28, headx: -0.3, armLx: -0.9, armLz: 0.8, foreLx: -1.1, armRx: -0.9, armRz: -0.8, foreRx: -1.1, legLx: 0.25, shinLx: 0.9, footLx: 0.6, legRx: -0.1, shinRx: 0.5, footRx: 0.6 }],
@@ -354,7 +317,7 @@ function cheering(out, state) {
 }
 
 const TOUCHES = [[1, 0.7], [-1, 0.74], [1, 0.7], [1, 0.86], [-1, 0.72], [1, 0.78], [-1, 0.92], [-1, 0.8], [1, 0.72], [-1, 0.76]];
-const ROUND = TOUCHES.reduce((sum, [, span]) => sum + span, 0), PULL = 25, BALL = 0.5 / 1.2;
+const ROUND = TOUCHES.reduce((sum, [, span]) => sum + span, 0), PULL = 25, BALL = SPHERE / 1.2;
 const KICK = [0.21, 0.5, 0.94], SWING = [[-0.36, 0], [-0.24, 0.16], [-0.1, 0.62], [0, 1], [0.05, 1.08], [0.14, 0.84], [0.27, 0.22], [0.36, 0]];
 const swingAt = (gap) => (gap < -0.36 || gap > 0.36 ? 0 : curve(SWING, gap));
 const instep = (side) => [side * KICK[0], KICK[1] + 0.05 + BALL * 0.98, KICK[2] + 0.2 + BALL * 0.16];
@@ -415,10 +378,11 @@ export function compose(state) {
   else if (state.cheer) cheering(out, state);
   else if (state.stance) stance(out, state);
   else if (move && move.k == 'kick') {
-    const { w, t, how, power } = move;
-    strike(out, t < w ? t / w - 1 : (t - w) / STRIKES[how][1], how, power);
-    planted(out, 1, t - w, state);
-    if (move.left) mirror(out);
+    const { w, t } = move;
+    move.strike = strikeAt(move);
+    wearClip(out, move.strike.pose);
+    out.hipX = out.hipZ = 0;
+    if (!move.tee && state.speed > 1) planted(out, move.left ? -1 : 1, t - w, state);
   } else if (move && move.k == 'throw') {
     const { w, t } = move;
     THROW(t < w ? t / w - 1 : (t - w) / THROWN, out);
@@ -448,7 +412,7 @@ export function compose(state) {
 
 const at3 = new Vector3();
 const frame = (out, name) => part.makeRotationFromEuler(angles.set(out[`${name}x`], out[`${name}y`], out[`${name}z`]));
-export function footAt(out, s, spot) {
+export function footAt(out, s, spot, into) {
   at3.set(...spot).applyMatrix4(frame(out, `foot${s}`));
   at3.y -= LEG.shin;
   at3.applyMatrix4(frame(out, `shin${s}`));
@@ -459,7 +423,7 @@ export function footAt(out, s, spot) {
   at3.x += out.hipX;
   at3.y += LEG.hip + out.hipY;
   at3.z += out.hipZ;
-  return at3;
+  return into ? into.copy(at3) : at3;
 }
 
 const LACES = [0, -0.06, 0.24];
@@ -508,6 +472,7 @@ export function settle(out, last, dt) {
   return out;
 }
 
+const MOVED = CHANNELS.slice(0, 6), one = new Quaternion(), two = new Quaternion();
 export class Blend {
   constructor() {
     this.now = null;
@@ -518,16 +483,21 @@ export class Blend {
   }
 
   apply(target, label, dt) {
-    if (!this.now) { this.now = { ...target }; this.label = label; CHANNELS.forEach((key) => { this.off[key] = 0; }); return this.now; }
+    if (!this.now) { this.now = { ...target }; this.label = label; CHANNELS.forEach((key) => { this.off[key] = 0; }); this.age = 9; this.turns = JOINTS.map(() => new Quaternion()); return this.now; }
     if (label !== this.label) {
-      this.rate = /kick|dive|slide|fall|head/.test(label) ? 26 : 14;
-      CHANNELS.forEach((key) => { this.off[key] = this.now[key] - target[key]; });
+      this.rate = /slide|fall|head/.test(label) ? 26 : /kick|dive/.test(label) ? 20 : 11;
+      MOVED.forEach((key) => { this.off[key] = this.now[key] - target[key]; });
+      JOINTS.forEach((name, i) => this.turns[i].copy(turnOf(this.now, name, one)).multiply(turnOf(target, name, two).invert()));
       this.age = 0;
       this.label = label;
     }
     this.age += dt;
     const x = this.age * this.rate, left = Math.exp(-x) * (1 + x);
-    CHANNELS.forEach((key) => { this.now[key] = target[key] + this.off[key] * left; });
+    Object.assign(this.now, target);
+    if (left > 0.002) {
+      MOVED.forEach((key) => { this.now[key] = target[key] + this.off[key] * left; });
+      JOINTS.forEach((name, i) => readTurn(this.now, name, one.identity().slerp(this.turns[i], left).multiply(turnOf(target, name, two))));
+    }
     return settle(this.now, this.bent, dt);
   }
 }

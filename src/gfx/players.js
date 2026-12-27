@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { clamp, lerp, canvasTexture, seeded, calm } from './core.js';
 import { LEG, LENGTH, Blend, compose, strideOf, strikeTime, meetBall } from './motion.js';
-import { plan, saveTime, solveArm } from './keeper.js';
+import { phaseOf, plan, saveOver, solveArm } from './keeper.js';
 import { BONES, REGION, MOODS, FACES, bind, bodyGeometry, figureMaterial, glove } from './figure.js';
 
 export const HAIRS = ['quiff', 'crop', 'mullet', 'curls', 'quiff', 'crop', 'long', 'quiff', 'mullet', 'afro', 'crop', 'curls', 'buzz', 'buzz', 'afro', 'slick', 'bun', 'quiff', 'curls'];
@@ -98,6 +98,8 @@ const feel = ([smile, open, brow, gape], blink, droop) => {
   return MOODS.map((name) => want[name] || 0);
 };
 const JOINTS = BONES.map(([name]) => name).slice(0, 13);
+
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 export class Player {
   constructor(look, kit, number, keeper, fine = false) {
@@ -202,15 +204,17 @@ export class Player {
       const { k, w = 0.07, t = 0, how = 'poke', power = 0.5 } = act, planted = this.cycle - Math.floor(this.cycle) < 0.5;
       this.acted = act;
       if (k == 'head' && this.move && this.move.k == 'head') { this.move.t = clamp(this.move.t, 0.09, 0.19); return; }
-      this.move = { id: this.moves++, k, t: k == 'head' ? 0.09 : state.punt ? 0 : Math.min(t, 0.06), leap: state.leapNow ?? 0.4, w: state.punt && k == 'kick' ? 0.15 : Math.max(w, 0.05), how, power, speed: this.speed, left: this.speed > 3 ? !planted : this.seed % 5 < 1 };
+      this.move = { id: this.moves++, k, t: k == 'head' ? 0.09 : state.punt ? 0 : Math.min(t, 0.06), leap: state.leapNow ?? 0.4, w: state.punt && k == 'kick' ? 0.15 : Math.max(w, 0.05), how, power, speed: this.speed, left: this.speed > 3 ? !planted : this.seed % 5 < 1, tee: act.tee ? { ball: act.tee, from: null } : null, after: 0 };
+      if (state.punt && k == 'kick') this.move.how = 'punt';
       if (k == 'dive') this.dive(act);
     }
     const { move } = this;
     if (!move) return;
-    move.t += dt;
-    if (move.k == 'dive') { this.lunge(act, state); return; }
+    if (move.k != 'kick' || move.t < move.w) move.t += dt;
+    else { const real = dt > 0 ? Math.max(dt, (state.real || dt) * 0.92) : 0; move.after += real; move.t += real; }
+    if (move.k == 'dive') { this.lunge(act, state, dt); return; }
     if (move.k == 'fall') { if (stun < LENGTH.rise * 0.6 || !(stun > 0)) this.move = { k: 'rise', t: 0, id: this.moves++ }; return; }
-    const done = move.k == 'kick' ? move.w + strikeTime(move.how, this.speed) : (move.k == 'throw' ? move.w : 0) + LENGTH[move.k];
+    const done = move.k == 'kick' ? move.w + strikeTime(move.how) * (move.tee || this.speed < 3 ? 1 : 0.6) : (move.k == 'throw' ? move.w : 0) + LENGTH[move.k];
     if (move.t <= done) return;
     if (move.k == 'kick') this.cycle = Math.floor(this.cycle) + (move.left ? 0.92 : 0.42);
     this.move = null;
@@ -220,14 +224,16 @@ export class Player {
     const { x, z } = this.group.position;
     this.move.home = [x, y1 ?? z];
     this.move.start = [x, z];
-    this.move.moved = 0;
     this.move.won = ok;
     this.move.spot = hit;
-    this.move.hit = this.near(hit, this.move.home);
+    this.move.face = face;
+    this.move.after = 0;
+    this.move.hit = this.near(hit, this.move.start, face);
+    this.move.gap = this.move.hit[0];
     this.move.past = past && !ok ? past : null;
-    this.move.away = past && !ok ? this.near(past, this.move.home, face) : null;
+    this.move.away = past && !ok ? this.near(past, this.move.start, face) : null;
     this.move.side = Math.sign(this.move.hit[0]) || 1;
-    this.move.save = plan(this.near(hit, this.move.home, face)[0], this.move.hit[1], Math.max(at, 0.06), ok);
+    this.move.save = plan(this.move.gap, this.move.hit[1], Math.max(at, 0.06), ok);
     if (this.move.away && this.move.save.kind != 'dive') this.move.side = Math.sign(this.move.away[0]) || 1;
   }
 
@@ -236,13 +242,14 @@ export class Player {
     return [dx * c - dz * s, height / 1.2, clamp(dx * s + dz * c, 0.3, 1)];
   }
 
-  lunge(act, state) {
-    const { move } = this, { x, z } = this.group.position, c = Math.cos(this.face), s = Math.sin(this.face);
+  lunge(act, state, dt) {
+    const { move } = this;
     if (act && act === this.acted && act.k == 'dive' && act.t != null) move.t = act.t;
+    if (move.t > move.save.at) move.after += dt > 0 ? Math.max(dt, (state.real || dt) * 0.95) : 0;
     move.held = move.held || !!state.carry;
-    if (move.t <= move.save.at) { move.hit = this.near(act && act.hit || move.spot, [x, z]); move.moved = ((x - move.start[0]) * c - (z - move.start[1]) * s) / 1.2; }
-    const loose = !act && !state.carry && state.speed > 1.8 && move.t > move.save.at + move.save.fall + 0.2;
-    if (loose || move.t > saveTime(move.save, !!state.carry)) this.move = null;
+    if (move.t <= move.save.at) { move.hit = this.near(act && act.hit || move.spot, move.start, move.face); move.gap = move.hit[0]; }
+    const loose = !act && !state.carry && state.speed > 1.8 && phaseOf(move) > 3.7;
+    if (loose || saveOver(move)) this.move = null;
   }
 
   dirt(more) { const { uGrime } = this.body.material.tones; uGrime.value = Math.min(1, uGrime.value + more); }
@@ -296,10 +303,7 @@ export class Player {
     if (dt > 0) this.dirt(dt * lively * 0.004);
     const pose = this.blend.apply(target, label, dt);
     if (move && move.k == 'kick' && state.ballAt && state.cock == null) this.strike(pose, move, state);
-    ['L', 'R'].forEach((side) => {
-      const scale = this.bones[`arm${side}`].scale;
-      scale.y = move && move.k == 'dive' && move.grow ? move.grow[side] : lerp(scale.y, 1, 1 - Math.exp(-dt * 12));
-    });
+    if (this.move && this.move.k == 'dive' && this.move.path) this.fly(this.move);
     this.wear(pose, now);
   }
 
@@ -316,7 +320,7 @@ export class Player {
   }
 
   ground(step) {
-    const { move } = this, down = move && move.k == 'dive' && move.save && move.t > move.save.at + move.save.fall;
+    const { move } = this, down = move && move.k == 'dive' && move.save && phaseOf(move) > 1.9 && phaseOf(move) < 4;
     if (!down) { this.sunk = 0; return; }
     this.group.updateMatrixWorld(true);
     const at = new T.Vector3(), low = Math.min(...[['footL', 0.22], ['footR', 0.22], ['shinL', 0.2], ['shinR', 0.2], ['hips', 0.52]].map(([name, thick]) => at.setFromMatrixPosition(this.bones[name].matrixWorld).y - thick));
@@ -324,17 +328,42 @@ export class Player {
     this.tilt.position.y -= this.sunk / 1.2;
   }
 
+  local2(x, z, face) { const c = Math.cos(face), s = Math.sin(face); return [(x * c + z * s) * 1.2, (z * c - x * s) * 1.2]; }
+
+  fly(move) {
+    const { position } = this.group, [x, z] = this.local2(...move.path, move.face), home = smooth(2.6, 4.7, phaseOf(move));
+    position.x = lerp(move.start[0] + x, position.x, home);
+    position.z = lerp(move.start[1] + z, position.z, home);
+  }
+
   strike(pose, move, state) {
-    if (move.t < move.w || !move.ball) {
-      const { x, y, z, r } = state.ballAt, dx = (x - this.group.position.x) / 1.2, dz = (z - this.group.position.z) / 1.2, c = Math.cos(this.face), s = Math.sin(this.face);
-      move.ball = { x: clamp(dx * c - dz * s, -0.6, 0.6), y: clamp(y / 1.2, 0.3, 1.2), z: clamp(dx * s + dz * c, 0.6, 1.7), r: r / 1.2 };
+    const { position } = this.group, { t, w, strike, tee, after } = move, person = [position.x, position.z], u = clamp(t / w, 0, 1), struck = t >= w;
+    if (!struck || !move.face) move.face = this.face || 0.0001;
+    const seat = tee ? [tee.ball.x, tee.ball.y] : [state.ballAt.x, state.ballAt.z], spot = this.local2(strike.spot[0], strike.spot[2], move.face), root = this.local2(...strike.path, move.face);
+    if (!struck || !move.anchor) move.anchor = [seat[0] - spot[0], seat[1] - spot[1]];
+    let to;
+    if (tee) {
+      const begin = this.local2(...strike.from, move.face);
+      tee.from = tee.from || person;
+      const off = [0, 1].map((i) => tee.from[i] - move.anchor[i] - begin[i]), keep = 1 - smooth(0, 0.86, u), home = smooth(0.34, 0.8, after);
+      to = [0, 1].map((i) => lerp(move.anchor[i] + root[i] + off[i] * keep, person[i], home));
+      const lead = this.local2(1, 0, move.face), aside = (off[0] * lead[0] + off[1] * lead[1]) / 1.2;
+      this.group.rotation.y = move.face - Math.atan2(aside, 4.2) * (1 - smooth(0.25, 0.9, u));
+    } else {
+      if (!struck) move.shift = [0, 1].map((i) => clamp(move.anchor[i] - person[i], -1.1, 1.1));
+      const pull = struck ? 1 - smooth(0, 0.24, after) : smooth(0, 0.9, u);
+      to = [0, 1].map((i) => person[i] + (move.shift ? move.shift[i] : 0) * pull);
     }
-    const { t, w } = move, ease = (v) => v * v * (3 - 2 * v);
-    meetBall(pose, move.left, move.ball, t < w ? ease(clamp((t - w * 0.3) / (w * 0.6), 0, 1)) : 1 - ease(clamp((t - w - 0.012) / 0.09, 0, 1)));
+    [position.x, position.z] = to;
+    if (!struck || !move.ball) {
+      const dx = (seat[0] - to[0]) / 1.2, dz = (seat[1] - to[1]) / 1.2, c = Math.cos(move.face), s = Math.sin(move.face), { y, r } = state.ballAt;
+      move.ball = { x: clamp(dx * c - dz * s, -0.9, 0.9), y: clamp(y / 1.2, 0.2, 1.4), z: clamp(dx * s + dz * c, 0.3, 1.5), r: r / 1.2 };
+    }
+    meetBall(pose, move.left, move.ball, struck ? 1 - smooth(0, 0.07, after) : smooth(0.6, 1, u));
   }
 
   wear(pose, now) {
-    const steady = this.move && this.move.k == 'dive' && this.then != null && now > this.then ? Math.max(0.12, (now - this.then) * 46) : 0;
+    const steady = 0;
     JOINTS.forEach((name) => {
       const bone = this.bones[name], was = steady ? bone.quaternion.clone() : null;
       bone.rotation.set(pose[`${name}x`], pose[`${name}y`], pose[`${name}z`]);
@@ -351,8 +380,6 @@ export class Player {
       const springy = this.move && /slide|dive|fall/.test(this.move.k) ? 0 : 0.016;
       this.bounce += ((clamp(climb, -6, 6) * springy - this.stretch) * 430 - this.bounce * 13) * step;
       this.stretch = clamp(this.stretch + this.bounce * step, -0.1, 0.1);
-      const { save } = this.move && this.move.k == 'dive' ? this.move : {}, landed = save && save.kind == 'dive' ? (this.move.t - save.at - save.fall) / 0.2 : -1;
-      if (landed > 0 && landed < 1) this.stretch = -0.15 * Math.sin(Math.PI * Math.sqrt(landed));
       this.tilt.scale.set(1 - this.stretch * 0.6, 1 + this.stretch, 1 - this.stretch * 0.6);
     }
     this.tilt.rotation.set(pose.rootP, 0, pose.rootR);

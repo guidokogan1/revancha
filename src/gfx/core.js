@@ -1,6 +1,6 @@
 import * as T from 'three';
 
-export const W = 100, H = 64, G0 = 25.5, G1 = 38.5, LIFT = 1.65, BAR = 5.6;
+export const W = 100, H = 64, G0 = 25.5, G1 = 38.5, LIFT = 1.65, BAR = 5.6, ROUND = 0.36;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const seeded = (seed) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;

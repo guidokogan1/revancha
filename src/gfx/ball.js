@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { clay, LIFT } from './core.js';
+import { clay, LIFT, ROUND } from './core.js';
 
 const PHI = (1 + Math.sqrt(5)) / 2, size = Math.hypot(1, PHI);
 const FIVES = [[0, 1, PHI], [0, 1, -PHI], [1, PHI, 0], [-1, PHI, 0], [PHI, 0, 1], [-PHI, 0, 1]].map((p) => new T.Vector3(...p).divideScalar(size));
@@ -115,7 +115,7 @@ export function ballMaterial() {
 
 export function makeBall() {
   const ball = new T.Group(), squash = new T.Group(), steady = new T.Group();
-  const skin = new T.Mesh(new T.SphereGeometry(0.5, 56, 40), ballMaterial());
+  const skin = new T.Mesh(new T.SphereGeometry(ROUND, 56, 40), ballMaterial());
   skin.castShadow = skin.receiveShadow = true;
   skin.layers.enable(1);
   steady.add(skin);
@@ -124,7 +124,7 @@ export function makeBall() {
   ball.skin = skin;
   ball.squash = squash;
   ball.steady = steady;
-  ball.plain = (far) => { steady.scale.setScalar(far ? 1.18 : 1); steady.position.y = far ? 0.09 : 0; skin.material.uniforms.uFill.value = far ? 0.34 : 0.04; };
+  ball.plain = (far) => { steady.scale.setScalar(far ? 1.3 : 1); steady.position.y = far ? 0.1 : 0; skin.material.uniforms.uFill.value = far ? 0.34 : 0.04; };
   ball.wear = (kind, dirt = 0) => {
     if (ball.kind === kind) return;
     const { style, tones, rough, seam } = BALLS[kind] || BALLS.clasica, { uniforms } = skin.material;
@@ -140,4 +140,4 @@ export function makeBall() {
   return ball;
 }
 
-export const ballHeight = (z) => 0.5 + z * LIFT;
+export const ballHeight = (z) => ROUND + z * LIFT;
