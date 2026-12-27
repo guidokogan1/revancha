@@ -219,7 +219,7 @@ function fanGeometry() {
   return out;
 }
 
-const PEOPLE = [[0, 'curls'], [3, 'crop'], [2, 'long'], [4, 'quiff']], TALL = 0.63;
+const PEOPLE = [[0, 'curls'], [3, 'crop'], [2, 'long'], [4, 'quiff']], TALL = 0.72;
 const personGeometry = (i) => fanShapes[`p${i}`] ||= supporter(...PEOPLE[i], TALL);
 
 const SECTORS = 9;
@@ -253,7 +253,7 @@ function sector(seats, uniforms, kit, random, shape) {
   const manes = ['#241a18', '#3b271d', '#5d3b24', '#17131a', '#8c8a90', '#a2713a'].map((hex) => new T.Color(hex));
   const matrix = new T.Matrix4(), place = new T.Vector3(), turn = new T.Quaternion(), size = new T.Vector3(), up = new T.Vector3(0, 1, 0);
   seats.forEach(([x, y, z, look], i) => {
-    const s = 1.05 + random() * 0.25;
+    const s = (shape.mouth ? 1.05 : 0.86) + random() * (shape.mouth ? 0.25 : 0.16);
     matrix.compose(place.set(x + (random() - 0.5) * 0.35, y, z + (random() - 0.5) * 0.25), turn.setFromAxisAngle(up, look + (random() - 0.5) * 0.4), size.set(s, s, s));
     mesh.setMatrixAt(i, matrix);
     const worn = (random() * colors.length) | 0, [one, two] = [colors[0], colors[4]];
