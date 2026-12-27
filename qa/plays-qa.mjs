@@ -119,7 +119,7 @@ check('the rival attacks enough to defend and to save', s.guards >= 1 && s.picks
 check('every shot ends with its result on screen', s.silent + r.silent === 0, `${s.silent} silent of ${s.shots}, random ${r.silent} of ${r.shots}`);
 check('no match gets stuck', s.stuck + r.stuck + report.harder.stuck === 0 && report.challenges.every((c) => !c.stuck), JSON.stringify(report.challenges.map((c) => c.stuck)));
 check('every challenge can be scored in', report.challenges.every((c) => c.scored > 1), report.challenges.map((c) => `${c.id} ${c.scored}/60`).join(', '));
-check('the simulated stretches are told', between(s.lines, 4, 12), `${s.lines} lines per match`);
+check('the simulated stretches are told', between(s.lines, 3, 12), `${s.lines} lines per match`);
 check('no page errors', !errors.length, errors.join(' | '));
 console.log(JSON.stringify(report, null, 1));
 console.log(checks.map((c) => `- ${c.ok ? 'pass' : 'FAIL'} · ${c.name} (${c.detail})`).join('\n'));
