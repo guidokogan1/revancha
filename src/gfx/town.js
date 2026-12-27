@@ -317,3 +317,34 @@ export function birds() {
   mesh.uniforms = uniforms;
   return mesh;
 }
+
+export function pigeons(random) {
+  const body = new T.SphereGeometry(0.2, 8, 6).scale(0.8, 0.85, 1.7).translate(0, 0.32, 0).toNonIndexed(), head = new T.SphereGeometry(0.11, 6, 5).translate(0, 0.56, 0.27).toNonIndexed(), wings = [[0.1, 0.4, 0.2], [0.1, 0.4, -0.26], [0.95, 0.44, -0.12], [-0.1, 0.4, 0.2], [-0.95, 0.44, -0.12], [-0.1, 0.4, -0.26]];
+  const geometry = new T.BufferGeometry(), count = 22, seats = new Float32Array(count * 4);
+  geometry.setAttribute('position', new T.Float32BufferAttribute([...body.attributes.position.array, ...head.attributes.position.array, ...wings.flat()], 3));
+  for (let i = 0; i < count; i++) { const flank = i < 13; seats.set(flank ? [58 + random() * 16, -3.4 - random() * 2.6, random() * 6.28, random()] : [20 + random() * 11, -3.4 - random() * 2.6, random() * 6.28, random()], i * 4); }
+  geometry.setAttribute('aSeat', new T.InstancedBufferAttribute(seats, 4));
+  const uniforms = { time: { value: 0 }, gone: { value: -1 } };
+  const mesh = new T.InstancedMesh(geometry, new T.ShaderMaterial({
+    side: T.DoubleSide, uniforms,
+    vertexShader: `attribute vec4 aSeat; uniform float time, gone; varying float vShade;
+      void main(){
+        vec3 p = position; float id = aSeat.w, fly = max(gone - id * 0.5, 0.0), up = smoothstep(0.0, 0.25, fly), turn = aSeat.z + sin(time * 0.3 + id * 20.0) * 0.8 * (1.0 - up);
+        float wing = step(0.5, abs(p.x)); p.x *= mix(1.0, mix(0.2, 1.0, up), wing); p.y += wing * sin(fly * 34.0 + id * 6.0) * 0.6 * up;
+        float peck = (1.0 - up) * smoothstep(0.55, 1.0, sin(time * (2.0 + id) + id * 40.0)); if (p.z > 0.12 && wing < 0.5) { p.y -= peck * 0.34 * (p.z + 0.4); p.z += peck * 0.08; }
+        turn = mix(turn, 3.14 + (id - 0.5) * 2.4, up); p.xz = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * p.xz;
+        vec3 at = vec3(aSeat.x, 0.0, aSeat.y) + vec3(sin(turn) * 7.0, 5.2 + id * 2.5, cos(turn) * 7.0) * fly * vec3(1.0, 1.0, 1.0);
+        vShade = 0.55 + 0.5 * smoothstep(0.1, 0.7, position.y);
+        gl_Position = projectionMatrix * viewMatrix * vec4(p + at, 1.0);
+        if (fly > 9.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      }`,
+    fragmentShader: `varying float vShade; void main(){ gl_FragColor = vec4(vec3(0.17, 0.175, 0.2) * vShade, 1.0);
+      #include <colorspace_fragment>
+      }`,
+  }), count);
+  mesh.frustumCulled = false;
+  mesh.uniforms = uniforms;
+  mesh.startle = () => { if (uniforms.gone.value < 0) uniforms.gone.value = 0; };
+  mesh.live = (dt, now) => { uniforms.time.value = now; if (uniforms.gone.value >= 0) { uniforms.gone.value += dt; if (uniforms.gone.value > 40) uniforms.gone.value = -1; } };
+  return mesh;
+}

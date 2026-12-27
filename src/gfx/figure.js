@@ -163,42 +163,6 @@ export function glove(body, side) {
   return out;
 }
 
-export const STAND = { torso: 0, bag: 4, shoe: 5, face: 10, skin: 11, hair: 12, sock: 13, eye: 14, mouth: 15 };
-const WORN = { [REGION.hair]: STAND.hair, [REGION.lash]: STAND.hair, [REGION.shirt]: STAND.torso, [REGION.trim]: STAND.torso, [REGION.shorts]: STAND.bag, [REGION.hem]: STAND.bag, [REGION.socks]: STAND.sock, [REGION.boots]: STAND.shoe, [REGION.sole]: STAND.shoe, [REGION.laces]: STAND.shoe, [REGION.eye]: STAND.eye, [REGION.teeth]: STAND.mouth, [REGION.gum]: STAND.mouth };
-export function supporter(face, style, size) {
-  const body = bodyGeometry({ face, style, beard: 0, band: false }, false, false), { position, normal, aux, skinIndex, skinWeight } = body.attributes, [from, many] = body.userData.parts.low, seen = new Map();
-  const out = { position: [], normal: [], part: [], limb: [], dark: [], index: [], mouth: [0, 0, 0] }, spot = new T.Vector3(), way = new T.Vector3(), axis = new T.Vector3(0, 0, 1);
-  let teeth = 0;
-  for (let i = 0; i < position.count; i++) if (aux.array[i * 4] == REGION.teeth) { teeth++; out.mouth.forEach((v, k) => { out.mouth[k] = v + position.getComponent(i, k) * size; }); }
-  out.mouth = out.mouth.map((v) => v / Math.max(teeth, 1));
-  const add = (i) => {
-    let arm = 0, head = 0, side = 1;
-    for (let k = 0; k < 4; k++) {
-      const name = BONES[skinIndex.getComponent(i, k)][0], share = skinWeight.array[i * 4 + k] / 255;
-      if (/^(arm|fore)/.test(name)) { arm += share; side = name.endsWith('L') ? 1 : -1; }
-      if (name == 'head') head += share;
-    }
-    spot.fromBufferAttribute(position, i);
-    way.fromBufferAttribute(normal, i).normalize();
-    if (arm > 0) {
-      const [x, y] = TABLE.ways.L[0], turn = -side * Math.atan2(x, -y) * 0.9 * arm;
-      spot.x -= side * OUT; spot.y -= TOP;
-      spot.applyAxisAngle(axis, turn);
-      way.applyAxisAngle(axis, turn);
-      spot.x += side * OUT; spot.y += TOP;
-    }
-    const at = out.part.length;
-    out.position.push(...spot.multiplyScalar(size));
-    out.normal.push(...way);
-    out.part.push(WORN[aux.array[i * 4]] ?? (head > 0.5 ? STAND.face : STAND.skin));
-    out.limb.push(arm);
-    out.dark.push(clamp((aux.array[i * 4 + 1] - 0) / 255, 0, 1));
-    return at;
-  };
-  for (let i = from; i < from + many; i++) { const v = body.index.getX(i); if (!seen.has(v)) seen.set(v, add(v)); out.index.push(seen.get(v)); }
-  return out;
-}
-
 const CLOTH = `
   float dice(vec3 p){ p = fract(p * vec3(0.1031, 0.11369, 0.13787)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
   float mist(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(dice(i), dice(i + vec3(1, 0, 0)), f.x), mix(dice(i + vec3(0, 1, 0)), dice(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(dice(i + vec3(0, 0, 1)), dice(i + vec3(1, 0, 1)), f.x), mix(dice(i + vec3(0, 1, 1)), dice(i + 1.0), f.x), f.y), f.z); }
@@ -248,7 +212,7 @@ const FEEL = `
 const ROUGH = [0.5, 0.46, 0.78, 0.8, 0.8, 0.8, 0.9, 0.3, 0.42, 0.7, 0.6, 0.16, 0.85, 0.6, 0.22, 0.35];
 export function figureMaterial(shared) {
   const material = new T.MeshStandardMaterial({ roughness: 1, metalness: 0, side: T.DoubleSide });
-  const uniforms = shared || { uTone: { value: ROUGH.map(() => new T.Color()) }, uRough: { value: ROUGH }, uShirt: { value: null }, uAtlas: { value: sheets[0] }, uRelief: { value: sheets[1] }, uFeel: { value: moodTexture() }, uMood: { value: MOODS.map(() => 0) }, uWarm: { value: new T.Color() }, uIris: { value: new T.Color() }, uShort: { value: 0 }, uStubble: { value: 0 }, uRim: rim, uLift: { value: new T.Vector2() }, uFlop: { value: new T.Vector3() }, uSway: { value: 0 }, uSeed: { value: 0 }, uGrime: { value: 0 }, uSweat: { value: 0 }, uSoil: { value: new T.Color('#7a5532') }, uGlow: glow, uGaze: { value: new T.Vector2() } };
+  const uniforms = shared || { uTone: { value: ROUGH.map(() => new T.Color()) }, uRough: { value: ROUGH }, uShirt: { value: null }, uAtlas: { value: sheets[0] }, uRelief: { value: sheets[1] }, uFeel: { value: moodTexture() }, uMood: { value: MOODS.map(() => 0) }, uWarm: { value: new T.Color() }, uIris: { value: new T.Color() }, uShort: { value: 0 }, uStubble: { value: 0 }, uRim: rim, uLift: { value: new T.Vector2() }, uFlop: { value: new T.Vector3() }, uSway: { value: 0 }, uSeed: { value: 0 }, uWrap: { value: 0 }, uGrime: { value: 0 }, uSweat: { value: 0 }, uSoil: { value: new T.Color('#7a5532') }, uGlow: glow, uGaze: { value: new T.Vector2() } };
   material.tones = uniforms;
   material.onBeforeCompile = (shader) => {
     underSky(shader);
@@ -264,7 +228,7 @@ export function figureMaterial(shared) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec4 vAux; varying vec3 vRest; varying vec3 vRestNormal; varying vec2 vSheet;
-        uniform vec3 uTone[16]; uniform float uRough[16]; uniform sampler2D uShirt, uAtlas, uRelief; uniform vec3 uWarm, uIris, uRim; uniform float uShort, uStubble, uSway, uSeed, uGrime, uSweat, uGlow; uniform vec3 uSoil; uniform vec2 uGaze;
+        uniform vec3 uTone[16]; uniform float uRough[16]; uniform sampler2D uShirt, uAtlas, uRelief; uniform vec3 uWarm, uIris, uRim; uniform float uWrap, uShort, uStubble, uSway, uSeed, uGrime, uSweat, uGlow; uniform vec3 uSoil; uniform vec2 uGaze;
         ${CLOTH}`)
       .replace('#include <color_fragment>', `
         int region = int(vAux.x + 0.5);
@@ -276,7 +240,7 @@ export function figureMaterial(shared) {
           tone = mix(tone, uTone[1] * 0.8, print.b);
           float tiny = 1.0 - smoothstep(0.003, 0.012, fwidth(h.y) + fwidth(h.x)), dots = mist(h * 110.0) * 0.55 + mist(h * 210.0) * 0.45;
           pit = (mist(h * 300.0) - 0.5) * 0.0003 * (1.0 - smoothstep(0.0006, 0.0018, fwidth(h.x) + fwidth(h.y))) * step(-0.3, h.y);
-          shorn = max(vAux.z * uShort, vAux.w * uStubble);
+          shorn = max(vAux.z * uShort, vAux.w * uStubble) * step(-0.12, h.y);
           nap = (dots - 0.5) * tiny * shorn;
           tone = mix(tone, uTone[1] * 1.15 * (1.0 + nap * 1.2), shorn * mix(1.0, 0.72 + 0.56 * dots, tiny));
           tone *= 0.985 + mist(vRest * 5.0 + uSeed) * 0.03;
@@ -302,6 +266,7 @@ export function figureMaterial(shared) {
           tone = mix(tone, uTone[3], near(vAux.z, 0.87, 0.03) + near(vAux.z, 0.78, 0.03));
         } else if (region == 11) tone = eyeball(restN);
         else if (region == 14) tone *= 0.8 + 0.2 * vAux.y;
+        if (uWrap > 0.5 && vRest.y < 2.0 && abs(vRest.x) < 0.6 && (region == 0 || region == 6)) tone = uTone[4];
         float fold = folds(vRest, region) * (region == 6 ? 1.0 : 0.3), grainy = 1.0 - smoothstep(0.004, 0.02, fwidth(vRest.y));
         if (region == 2 || region == 4 || region == 7 || region == 8) { woven = 1.0; cavity = clamp(print.r * 2.0, 0.5, 1.2); tone *= cavity; }
         if (region == 2 || region == 4) {
@@ -325,7 +290,7 @@ export function figureMaterial(shared) {
           vec2 stepX = dFdx(vSheet), stepY = dFdy(vSheet); vec3 q1 = cross(acrossY, normal), q0 = cross(normal, acrossX);
           vec3 along = q1 * stepX.x + q0 * stepY.x, over = q1 * stepX.y + q0 * stepY.y; float most = max(dot(along, along), dot(over, over));
           vec2 bump = (carved.rg * 2.0 - 1.0) * (region == 0 ? 0.9 : 1.15);
-          if (most > 0.0) normal = normalize((along * bump.x + over * bump.y) * faceDirection / sqrt(most) + normal);
+          if (most > 0.0 && vSheet.x < 0.99) normal = normalize((along * bump.x + over * bump.y) * faceDirection / sqrt(most) + normal);
         }
         float relief = fold * 0.4 + 0.006 * nap + pit;
         if (region == 1) relief += 0.0012 * strand;

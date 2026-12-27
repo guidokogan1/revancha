@@ -1,10 +1,10 @@
 import * as T from 'three';
 import { W, H, G0, G1, BAR, Builder, KIND, clay, canvasTexture, seeded, clamp, lerp, slices, sectorOf } from './core.js';
 import { PLACES } from './places.js';
-import { supporter } from './figure.js';
+import { block } from './fans.js';
 import { pitch } from './pitch.js';
 import { land } from './turf.js';
-import { WALLS, Blocks, sign, tree, bush, grove, house, flats, cars, traffic, road, parking, garage, church, crane, lamp, birds } from './town.js';
+import { WALLS, Blocks, sign, tree, bush, grove, house, flats, cars, traffic, road, parking, garage, church, crane, lamp, birds, pigeons } from './town.js';
 import { skies } from './matter.js';
 
 const SIGNS = ['MATE COSIDO', 'FERRETERÍA TITO', 'PIZZA LA QUINTA', 'RADIO POTRERO', 'YERBA EL ABUELO', 'GASEOSA FÚLBO', 'KIOSCO 24', 'BOTINES PATADÓN'];
@@ -131,151 +131,15 @@ const glowMap = () => canvasTexture(64, 64, (ctx) => {
   ctx.fillRect(0, 0, 64, 64);
 });
 
-const FAN_VERTEX = `const vec2 SHOULDER = vec2(0.315, 1.86); attribute vec3 aShirt, aTrim, aSkin, aHair; attribute float aSeed, part, limb, dark; uniform float time, hype, night;
-  varying vec3 vShirt, vTrim, vSkin, vHair, vAt, vN, vSee, vEye; varying float vPart, vSeed, vJoy, vDeep, vDark; varying vec3 vRay;
-  void main(){
-    vRay = normal; vDark = dark; vec3 p = position, bent = normal; float beat = time * (4.6 + aSeed * 1.6) + aSeed * 40.0, kind = fract(aSeed * 13.0), wide = 0.92 + fract(aSeed * 31.0) * 0.26;
-    float keen = step(aSeed, 0.25 + hype * 0.8), leap = sin(beat), jump = max(leap, 0.0) * (0.06 + hype * 0.95) * keen, press = max(-leap, 0.0) * hype * keen * 0.12;
-    if (limb >= 0.0) {
-      float raise = clamp(keen * (0.2 + hype * 1.1), 0.0, 1.0), side = sign(p.x), a = (-2.7 * raise - 0.3 * (1.0 - raise) + sin(beat * 1.4 + aSeed * 9.0 + side * 0.6) * 0.3 * raise) * limb; mat2 m = mat2(cos(a), -sin(a), sin(a), cos(a));
-      vec3 hinge = vec3(side * SHOULDER.x, SHOULDER.y, 0.01), q = p - hinge; q.yz = m * q.yz; bent.yz = m * bent.yz; q.x += side * 0.3 * raise * max(q.y, 0.0) * limb; p = q + hinge;
-      p.xz *= mix(wide, 1.0, smoothstep(1.95, 2.1, position.y) * (1.0 - limb));
-    } else if ((part > 2.5 && part < 3.5) || (part > 6.5 && part < 7.5)) {
-      float raise = clamp(keen * (0.2 + hype * 1.1), 0.0, 1.0), a = -2.75 * raise - 0.35 * (1.0 - raise) + sin(beat * 1.4 + aSeed * 9.0) * 0.3 * raise, open = sign(p.x) * 0.34 * raise; mat2 m = mat2(cos(a), -sin(a), sin(a), cos(a));
-      vec3 q = p - vec3(sign(p.x) * 0.4, 1.74, 0.0); q.yz = m * q.yz; bent.yz = m * bent.yz; q.x += open * max(q.y, 0.0); p = q + vec3(sign(p.x) * 0.4 * wide, 1.74, 0.0);
-    } else if (part < 0.5) p.xz *= wide;
-    if (p.y > 1.9) { float nod = sin(beat * 0.5 + aSeed * 6.0) * 0.09; p.x += nod * (p.y - 1.9); }
-    p.y *= 1.0 - press; p.xz *= 1.0 + press * 0.6;
-    p.x += sin(beat * 0.5) * 0.05 * max(p.y - 0.3, 0.0); p.y += jump;
-    vShirt = aShirt; vTrim = aTrim; vSkin = aSkin; vHair = aHair; vAt = position; vPart = part; vSeed = aSeed; vJoy = clamp(hype * 1.4 * keen, 0.0, 1.0);
-    vDeep = mix(1.0, mix(1.3, 0.34, smoothstep(0.0, 26.0, instanceMatrix[3].y)), night);
-    vN = normalize(mat3(instanceMatrix) * bent);
-    vec4 world = instanceMatrix * vec4(p, 1.0); vEye = cameraPosition - (modelMatrix * world).xyz;
-    vec4 view = modelViewMatrix * world; vSee = view.xyz;
-    gl_Position = projectionMatrix * view;
-  }`;
-const FAN_FRAGMENT = `varying vec3 vShirt, vTrim, vSkin, vHair, vAt, vN, vSee, vEye; varying float vPart, vSeed, vJoy, vDeep, vDark; varying vec3 vRay; uniform vec3 tone, haze, back, mouth; uniform float night, clear;
-  float oval(vec2 p, vec2 at, vec2 size){ return length((p - at) / size); }
-  void main(){
-    vec3 c = vSkin, n = normalize(vN); float shut = 1.0, part = floor(vPart + 0.5), kind = fract(vSeed * 13.0), near = 1.0 - smoothstep(0.02, 0.09, fwidth(vAt.y));
-    if (part < 0.5 || part == 3.0) {
-      float style = fract(vSeed * 3.0);
-      c = style < 0.5 ? mix(vShirt, vTrim, smoothstep(-0.12, 0.12, sin(vAt.x * 21.0))) : style < 0.62 ? mix(vShirt, vTrim, smoothstep(0.02, 0.0, abs(vAt.y - 1.5) - 0.13)) : vShirt;
-      if (part == 3.0) c = mix(c, vSkin, smoothstep(1.5, 1.46, vAt.y));
-      else if (vDark > 0.0) shut = 0.3 + 0.7 * vDark;
-      else { shut = mix(0.5, 1.0, smoothstep(0.7, 1.5, vAt.y)) * mix(0.62, 1.0, smoothstep(1.98, 1.78, vAt.y)); c = mix(c, vTrim, smoothstep(1.86, 1.88, vAt.y)); }
-    } else if (part == 1.0) {
-      vec2 h = (vAt.xy - vec2(0.0, 2.38)) / vec2(0.41, 0.45); float mirror = abs(h.x), front = step(0.05, vAt.z);
-      shut = mix(0.55, 1.0, smoothstep(-1.0, -0.35, h.y));
-      c = mix(c, c * vec3(1.12, 0.66, 0.56), front * 0.5 * smoothstep(1.0, 0.2, oval(vec2(mirror, h.y), vec2(0.52, -0.2), vec2(0.24, 0.18))));
-      c = mix(c, c * vec3(0.92, 0.6, 0.5), front * 0.7 * smoothstep(1.0, 0.7, oval(h, vec2(0.0, -0.1), vec2(0.1, 0.09))));
-      float eye = oval(vec2(mirror, h.y), vec2(0.34, 0.1), vec2(0.15, mix(0.21, 0.13, vJoy))), pupil = oval(vec2(mirror, h.y), vec2(0.33, 0.09), vec2(0.105, 0.16));
-      c = mix(c, vec3(0.94, 0.93, 0.9), front * smoothstep(1.06, 0.94, eye)); c = mix(c, vec3(0.06, 0.035, 0.03), front * smoothstep(1.08, 0.92, pupil) * smoothstep(1.06, 0.94, eye));
-      c = mix(c, vec3(1.0), front * smoothstep(1.1, 0.8, oval(h, vec2(h.x > 0.0 ? 0.37 : -0.29, 0.16), vec2(0.035, 0.045))));
-      c = mix(c, vHair * 0.8, front * smoothstep(1.05, 0.9, oval(vec2(mirror, h.y - vJoy * 0.06 + mirror * mirror * 0.4), vec2(0.35, 0.41), vec2(0.19, 0.045))));
-      float smile = h.y + 0.46 - h.x * h.x * 0.75, open = 0.03 + vJoy * 0.2;
-      c = mix(c, vec3(0.34, 0.07, 0.07), front * smoothstep(0.32, 0.29, mirror) * smoothstep(-open - 0.02, -open, smile * step(smile, 0.0)) * smoothstep(0.035, 0.015, smile));
-      c = mix(c, vec3(0.97), front * vJoy * smoothstep(0.26, 0.23, mirror) * smoothstep(-0.075, -0.06, smile) * smoothstep(0.02, 0.0, smile));
-    } else if (part > 9.5) {
-      shut = 0.35 + 0.65 * vDark;
-      if (part == 12.0) c = vHair * (0.8 + 0.4 * max(n.y, 0.0));
-      else if (part == 13.0) c = vec3(0.86, 0.84, 0.8);
-      else if (part == 14.0) { float far = length(vRay.xy - vec2(0.0, 0.02)); c = mix(vec3(0.05, 0.03, 0.025), vec3(0.9, 0.88, 0.86), smoothstep(0.5, 0.58, far)); c = mix(c, vec3(1.0), smoothstep(0.17, 0.12, distance(vRay.xy, vec2(0.2, 0.24)))); shut = 0.95; }
-      else if (part == 15.0) c = vec3(0.3, 0.06, 0.06);
-      if (part == 10.0) {
-        vec2 h = vAt.xy - mouth.xy; float front = step(mouth.z - 0.12, vAt.z), smile = h.y - h.x * h.x * 5.0 + 0.012, open = 0.012 + vJoy * 0.07;
-        c = mix(c, c * vec3(1.1, 0.68, 0.6), front * 0.55 * smoothstep(1.0, 0.6, oval(h, vec2(0.0, 0.004), vec2(0.13, 0.045 + vJoy * 0.04))));
-        c = mix(c, vec3(0.3, 0.06, 0.06), front * smoothstep(0.115, 0.105, abs(h.x)) * smoothstep(-open - 0.006, -open, smile) * smoothstep(0.012, 0.004, smile));
-        c = mix(c, vec3(0.96), front * vJoy * smoothstep(0.1, 0.09, abs(h.x)) * smoothstep(-0.03, -0.024, smile) * smoothstep(0.006, 0.0, smile));
-      }
-    } else if (part == 2.0) c = vHair * (0.85 + 0.35 * near * sin(atan(vAt.x, vAt.z + 0.1) * 26.0) * sin(vAt.y * 9.0 + vSeed * 20.0) * 0.6 + 0.2 * n.y);
-    else if (part == 4.0) { c = mix(vec3(0.05, 0.08, 0.17), vec3(0.3, 0.24, 0.17), step(0.55, fract(vSeed * 7.0))); shut = 0.55; }
-    else if (part == 5.0) c = vec3(0.6);
-    if (kind >= 0.74 && part == 2.0) c = vShirt * 0.95;
-    float sun = dot(n, normalize(vec3(-0.5, 0.75, 0.5))), key = smoothstep(-0.3, 0.95, sun), edge = pow(clamp(1.0 - dot(n, normalize(vEye)), 0.0001, 1.0), 3.0);
-    vec3 light = mix(back * 0.62, vec3(0.34), 0.35) + vec3(1.0, 0.95, 0.86) * key * 0.72 + vec3(0.18) * max(n.y, 0.0);
-    c = c * light * shut * vDeep + (part == 1.0 || part == 7.0 || part == 10.0 || part == 11.0 ? c * vec3(0.2, 0.05, 0.02) * (1.0 - key) : vec3(0.0)) + back * edge * 0.42 * shut * smoothstep(-0.3, 0.6, n.y);
-    vec3 lit = mix(tone, vec3(1.0, 0.93, 0.84), night * smoothstep(0.5, 1.2, vDeep) * 0.8);
-    gl_FragColor = vec4(mix(c * lit, haze, smoothstep(26.0, 300.0, length(vSee) - clear) * 0.45), 1.0);
-    #include <colorspace_fragment>
-  }`;
-
-const fanShapes = {};
-function fanGeometry() {
-  if (fanShapes.far) return fanShapes.far;
-  const out = { position: [], normal: [], part: [], index: [] };
-  const put = (geometry, x, y, z, part) => {
-    const start = out.position.length / 3, { position, normal } = geometry.attributes;
-    for (let i = 0; i < position.count; i++) { out.position.push(position.getX(i) + x, position.getY(i) + y, position.getZ(i) + z); out.normal.push(normal.getX(i), normal.getY(i), normal.getZ(i)); out.part.push(part); }
-    for (let i = 0; i < geometry.index.count; i++) out.index.push(start + geometry.index.getX(i));
-  };
-  put(new T.LatheGeometry([[0.36, 0.72], [0.4, 0.95], [0.385, 1.3], [0.41, 1.6], [0.36, 1.8], [0.2, 1.93], [0.12, 2.02]].map(([r, y]) => new T.Vector2(r, y)), 7).scale(1.08, 1, 0.78), 0, 0, 0, 0);
-  put(new T.SphereGeometry(0.41, 8, 6).scale(1, 1.1, 0.95), 0, 2.38, 0.02, 1);
-  put(new T.SphereGeometry(0.455, 8, 3, 0, Math.PI * 2, 0, 1.42).scale(1, 1.1, 1).rotateX(-0.44), 0, 2.43, -0.03, 2);
-  [-1, 1].forEach((side) => {
-    put(new T.CylinderGeometry(0.11, 0.09, 0.72, 5, 1, true), side * 0.47, 1.42, 0, 3);
-    put(new T.SphereGeometry(0.13, 4, 3), side * 0.47, 1.03, 0, 7);
-    put(new T.CylinderGeometry(0.17, 0.12, 0.8, 4, 1, true), side * 0.18, 0.42, 0, 4);
-  });
-  out.limb = out.part.map(() => -1);
-  out.dark = out.part.map(() => 0);
-  fanShapes.far = out;
-  return out;
-}
-
-const PEOPLE = [[0, 'curls'], [3, 'crop'], [2, 'long'], [4, 'quiff']], TALL = 0.72;
-const personGeometry = (i) => fanShapes[`p${i}`] ||= supporter(...PEOPLE[i], TALL);
-
 const SECTORS = 9;
 const apart = ([x, y, z]) => Math.hypot(Math.max(0, -x, x - W), Math.max(0, -z, z - H)) + y * 1.4;
-function crowd(spots, share, kit, night, random, place, faces) {
+function crowd(spots, share, night, random, place) {
   const ranked = [...spots].sort((a, b) => apart(a) - apart(b)), full = Math.round(ranked.length * share * 0.55), rest = (share * 0.45) / Math.max(1 - share * 0.55, 0.01);
   const seats = ranked.filter((_, i) => random() < (i < full ? 0.94 : rest)), sectors = Array.from({ length: SECTORS }, () => []), stand = new T.Group();
   seats.forEach((seat) => sectors[sectorOf(seat[0], seat[2], SECTORS)].push(seat));
-  stand.uniforms = { time: { value: 0 }, clear: { value: 0 }, hype: { value: 0 }, night: { value: night ? 1 : 0 }, tone: { value: new T.Color(night ? (place.stars >= 1 ? '#857bb4' : '#aaa4d6') : '#fff1dc') }, haze: { value: new T.Color(place.fog) }, back: { value: new T.Color(place.rim) } };
-  const front = new Set([...seats].sort((a, b) => apart(a) - apart(b)).slice(0, faces)), close = (seat) => front.has(seat);
-  sectors.forEach((list) => {
-    const near = list.filter(close), far = list.filter((seat) => !close(seat));
-    PEOPLE.forEach((_, i) => { const some = near.filter((_, k) => k % PEOPLE.length == i); if (some.length) stand.add(sector(some, stand.uniforms, kit, random, personGeometry(i))); });
-    if (far.length) stand.add(sector(far, stand.uniforms, kit, random, fanGeometry()));
-  });
+  stand.uniforms = { time: { value: 0 }, clear: { value: 0 }, hype: { value: 0 }, night: { value: night ? 1 : 0 }, tone: { value: new T.Color(night ? ('#b9bdcb') : '#fff1dc') }, haze: { value: new T.Color(place.fog) } };
+  sectors.forEach((list) => { if (list.length) stand.add(block(list, stand.uniforms, random)); });
   return stand;
-}
-
-function sector(seats, uniforms, kit, random, shape) {
-  const geometry = new T.InstancedBufferGeometry();
-  geometry.setAttribute('position', new T.Float32BufferAttribute(shape.position, 3));
-  geometry.setAttribute('normal', new T.Float32BufferAttribute(shape.normal, 3));
-  geometry.setAttribute('part', new T.Float32BufferAttribute(shape.part, 1));
-  geometry.setAttribute('limb', new T.Float32BufferAttribute(shape.limb, 1));
-  geometry.setAttribute('dark', new T.Float32BufferAttribute(shape.dark, 1));
-  geometry.setIndex(shape.index);
-  const shirt = new Float32Array(seats.length * 3), trim = new Float32Array(seats.length * 3), skin = new Float32Array(seats.length * 3), hair = new Float32Array(seats.length * 3), seed = new Float32Array(seats.length);
-  const mesh = new T.InstancedMesh(geometry, new T.ShaderMaterial({ uniforms: { ...uniforms, mouth: { value: new T.Vector3(...(shape.mouth || [0, -9, 0])) } }, vertexShader: FAN_VERTEX, fragmentShader: FAN_FRAGMENT }), seats.length);
-  const colors = [kit.c1, kit.c1, kit.c1, kit.c1, kit.c2, kit.c2, '#2b2a38', '#f3e6cf', '#5d7fb8'].map((hex) => new T.Color(hex));
-  const tones = ['#f0c49c', '#d89a6a', '#b9784a', '#8a5433', '#f5d3b5'].map((hex) => new T.Color(hex));
-  const manes = ['#241a18', '#3b271d', '#5d3b24', '#17131a', '#8c8a90', '#a2713a'].map((hex) => new T.Color(hex));
-  const matrix = new T.Matrix4(), place = new T.Vector3(), turn = new T.Quaternion(), size = new T.Vector3(), up = new T.Vector3(0, 1, 0);
-  seats.forEach(([x, y, z, look], i) => {
-    const s = (shape.mouth ? 1.05 : 0.86) + random() * (shape.mouth ? 0.25 : 0.16);
-    matrix.compose(place.set(x + (random() - 0.5) * 0.35, y, z + (random() - 0.5) * 0.25), turn.setFromAxisAngle(up, look + (random() - 0.5) * 0.4), size.set(s, s, s));
-    mesh.setMatrixAt(i, matrix);
-    const worn = (random() * colors.length) | 0, [one, two] = [colors[0], colors[4]];
-    colors[worn].toArray(shirt, i * 3);
-    (worn < 4 ? two : worn < 6 ? one : colors[7]).toArray(trim, i * 3);
-    tones[(random() * tones.length) | 0].toArray(skin, i * 3);
-    manes[(random() * manes.length) | 0].toArray(hair, i * 3);
-    seed[i] = random();
-  });
-  geometry.setAttribute('aShirt', new T.InstancedBufferAttribute(shirt, 3));
-  geometry.setAttribute('aTrim', new T.InstancedBufferAttribute(trim, 3));
-  geometry.setAttribute('aSkin', new T.InstancedBufferAttribute(skin, 3));
-  geometry.setAttribute('aHair', new T.InstancedBufferAttribute(hair, 3));
-  geometry.setAttribute('aSeed', new T.InstancedBufferAttribute(seed, 1));
-  geometry.computeBoundingSphere();
-  geometry.boundingSphere.radius += 1.5;
-  mesh.computeBoundingSphere();
-  return mesh;
 }
 
 function flag(x, y, z, kit, size, turn) {
@@ -309,7 +173,8 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
   const id = st.id, place = PLACES[id], random = seeded(id.length * 977 + 13), root = new T.Group(), near = new T.Group();
   const night = place.stars > 0.3, field = pitch(id, grass, quality ? 17 : 12, stamp), flock = night ? null : birds();
   root.add(sky(place, id), field, near);
-  if (flock) root.add(flock);
+  const pecking = night ? null : pigeons(random);
+  if (flock) root.add(flock, pecking);
   root.add(land(id));
   const back = new Builder(), front = new Builder(), blocks = new Blocks(night), lamps = [], glows = [], beams = [], far = [], close = [], flags = [], parked = [], movers = [];
   const plain = (hex) => hex, wall = () => WALLS[(random() * WALLS.length) | 0], stone = () => STONE[(random() * STONE.length) | 0], lit = night ? 0.8 : id == 'potrero' ? 0.35 : 0.1;
@@ -465,13 +330,13 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
     const ribs = giant ? 40 : 36, tall = giant ? 48 : 38;
     for (let i = 0; i < ribs; i++) {
       const a = (i / ribs) * Math.PI * 2, target = Math.sin(a) > 0.42 ? front : back, cx = Math.cos(a), cz = Math.sin(a);
-      target.box(50 + cx * (ring + 2), tall / 2, 32 + cz * (ringZ + 2), 1.4, tall, 2.4, giant ? '#8478b8' : '#d6e8e4', -a);
-      target.slab(50 + cx * (ring + 0.6), tall * 0.42, 32 + cz * (ringZ + 0.6), 0.6, tall * 0.8, ((Math.PI * 2) / ribs) * ring, giant ? '#4c4078' : '#5f9296', -a);
-      if (giant) target.box(50 + cx * (ring - 6), 47, 32 + cz * (ringZ - 6), 15.6, 0.7, 16, '#43396c', -a + Math.PI / 2, 0.1);
+      target.box(50 + cx * (ring + 2), tall / 2, 32 + cz * (ringZ + 2), 1.4, tall, 2.4, giant ? '#9a979e' : '#d6e8e4', -a);
+      target.slab(50 + cx * (ring + 0.6), tall * 0.42, 32 + cz * (ringZ + 0.6), 0.6, tall * 0.8, ((Math.PI * 2) / ribs) * ring, giant ? '#55545e' : '#5f9296', -a);
+      if (giant) target.box(50 + cx * (ring - 6), 47, 32 + cz * (ringZ - 6), 15.6, 0.7, 16, '#3a3a42', -a + Math.PI / 2, 0.1);
       if (cz < 0.42 && (giant || i % 3 == 0)) glows.push([50 + cx * (giant ? ring - 14 : ring), giant ? 45 : 37, 32 + cz * (giant ? ringZ - 14 : ringZ)]);
       if (cz < 0.3 && i % 5 == 0) beams.push([50 + cx * (ring - 12), giant ? 45 : 37, 32 + cz * (ringZ - 12), 50 + cx * 16, 32 + cz * 10]);
     }
-    const apron = new T.Mesh(new T.CircleGeometry(1, 72), new T.MeshStandardMaterial({ color: giant ? '#3d3157' : '#8d5648', roughness: 0.95 }));
+    const apron = new T.Mesh(new T.CircleGeometry(1, 72), new T.MeshStandardMaterial({ color: giant ? '#3b3d40' : '#8d5648', roughness: 0.95 }));
     apron.rotation.x = -Math.PI / 2;
     apron.position.set(50, -0.05, 32);
     apron.scale.set(77, 52, 1);
@@ -482,13 +347,13 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
       const screen = sign('EL COLOSO', '#17141f', '#ffd23f', 30, 9, { lit: 1.3 });
       screen.position.set(50, 33, -37);
       root.add(screen);
-      back.box(50, 33, -37.6, 31.4, 10.4, 0.8, '#2a2440');
+      back.box(50, 33, -37.6, 31.4, 10.4, 0.8, '#26262c');
     } else [[-64, -70], [-46, -76], [150, -72]].forEach(([cx, cz]) => { back.tube(cx, 26, cz, 2.4, 3.6, 52, '#b5553a', 18).tube(cx, 47, cz, 2.6, 2.7, 5, '#f3e3c8', 18); });
     road(back, 50, -96, 340, 14);
     movers.push(traffic(-120, 220, -96, 6));
     suburb(-160, 260, -170, -106, giant ? [26, 70] : [10, 40], 0.95);
     parked.push(...parking(back, -92, -40, 14, 4, random, 0.9), ...parking(back, 192, -40, 14, 4, random, 0.9), ...parking(back, -96, 100, 14, 5, random, 0.9), ...parking(back, 196, 100, 14, 5, random, 0.9));
-    for (let i = 0; i < 12; i++) tree(back, -110 + i * 29, -84, 4.4, i % 3 ? '#3f7a52' : '#7a5fa8', random);
+    for (let i = 0; i < 12; i++) tree(back, -110 + i * 29, -84, 4.4, i % 3 ? '#3f7a52' : '#4f7a3c', random);
     [[-34, -64], [134, -64]].forEach(([bx, bz]) => back.box(bx, 3, bz, 9, 6, 6, kit.c1).box(bx, 6.4, bz, 10, 0.8, 7, '#f6ecd8'));
   }
 
@@ -499,7 +364,7 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
   if (front.index.length) near.add(front.mesh());
   const limit = quality ? 4200 : 2300, share = clamp(0.12 + fans * 0.86, 0.1, 1);
   const crowds = [[far, root], [close, near]].filter(([spots]) => spots.length).map(([spots, parent]) => {
-    const total = far.length + close.length, mesh = crowd(spots, Math.min(share, limit / total), kit, night, random, place, Math.round((quality ? 760 : 260) * spots.length / total));
+    const total = far.length + close.length, mesh = crowd(spots, Math.min(share, limit / total), night, random, place);
     parent.add(mesh);
     return mesh;
   });
@@ -517,5 +382,5 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
   });
   const goals = [goal(0), goal(1)];
   root.add(...goals);
-  return { root, near, crowds, flags, goals, place, night, field, movers, flock, trees };
+  return { root, near, crowds, flags, goals, place, night, field, movers, flock, pecking, trees };
 }

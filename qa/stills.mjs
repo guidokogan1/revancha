@@ -39,7 +39,7 @@ async function still(name) {
     for (let i = 0; i < 4; i++) { engine.fresh = kind != 'cele'; draw(); }
   }, { kind, index });
   await tab.waitForTimeout(150);
-  await tab.screenshot({ path: join(out, `${name}.png`) });
+  await tab.screenshot({ timeout: 90000, path: join(out, `${name}.png`) });
   console.log(name, `${((Date.now() - from) / 1000).toFixed(1)}s`);
   await browser.close();
 }

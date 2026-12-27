@@ -6,7 +6,7 @@ const FIVES = [[0, 1, PHI], [0, 1, -PHI], [1, PHI, 0], [-1, PHI, 0], [PHI, 0, 1]
 const SIXES = [[1, 1, 1], [1, 1, -1], [1, -1, 1], [-1, 1, 1], [0, PHI, 1 / PHI], [0, PHI, -1 / PHI], [1 / PHI, 0, PHI], [-1 / PHI, 0, PHI], [PHI, 1 / PHI, 0], [-PHI, 1 / PHI, 0]].map((p) => new T.Vector3(...p).normalize());
 
 export const BALLS = {
-  trapo: { name: 'La de trapo', style: 0, tones: ['#c9a06a', '#8d5b32', '#e8d6b0'], rough: 0.95, seam: 1.5 },
+  trapo: { name: 'La gastada', style: 2, tones: ['#c4bba6', '#2f2c2b', '#2f2c2b'], rough: 0.86, seam: 1.6, worn: 0.5 },
   cuero: { name: 'La de cuero', style: 1, tones: ['#a8622c', '#8a4a1e', '#e0b070'], rough: 0.62, seam: 1.3 },
   clasica: { name: 'La clásica', style: 2, tones: ['#f6f4ec', '#17161d', '#17161d'], rough: 0.42, seam: 1 },
   tanguera: { name: 'La tanguera', style: 3, tones: ['#f7f5ee', '#17161d', '#2f7bd0'], rough: 0.36, seam: 0.7 },
@@ -22,26 +22,6 @@ const PANELS = `
   float dot3(vec3 p){ p = fract(p * vec3(0.1031, 0.11369, 0.13787)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
   float cloud(vec3 p){ p += 40.0; vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(dot3(i), dot3(i + vec3(1, 0, 0)), f.x), mix(dot3(i + vec3(0, 1, 0)), dot3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(dot3(i + vec3(0, 0, 1)), dot3(i + vec3(1, 0, 1)), f.x), mix(dot3(i + vec3(0, 1, 1)), dot3(i + 1.0), f.x), f.y), f.z); }
   float turnOf(vec3 d, vec3 axis){ vec3 u = normalize(cross(axis, vec3(0.31, 0.74, 0.6))); return atan(dot(d, cross(axis, u)), dot(d, u)); }
-  vec3 rag(vec3 d, float close){
-    vec3 tone = uOne * 0.7;
-    for (int i = 0; i < 8; i++) {
-      float id = float(i), along = turnOf(d, uBand[i].xyz), s = dot(d, uBand[i].xyz) + 0.022 * sin(along * 3.0 + id * 2.0), wide = uBand[i].w, inside = wide - abs(s);
-      if (inside < 0.0) { tone *= mix(0.5, 1.0, smoothstep(0.0, 0.09, -inside)); continue; }
-      tone = i == 1 ? vec3(0.42, 0.11, 0.075) : i == 4 ? vec3(0.13, 0.2, 0.3) : i == 2 || i == 7 ? uTwo * 1.25 : i == 3 || i == 6 ? uThree : uOne;
-      if (i == 3) tone = mix(tone, vec3(0.42, 0.11, 0.075), smoothstep(0.02, 0.0, abs(abs(s) - wide * 0.55) - 0.022));
-      float pleat = sin(s / wide * 7.0 + 1.6 * sin(along * 2.0 + id));
-      skinHigh = 0.004 * id + 0.022 * smoothstep(0.0, 0.05, inside) + 0.0045 * pleat;
-      tone *= 0.86 + 0.14 * smoothstep(0.0, 0.05, inside) + 0.06 * pleat;
-      tone *= 1.0 - 0.1 * close * sin(s * 210.0) * sin(along * 95.0);
-    }
-    for (int i = 0; i < 3; i++) {
-      float along = turnOf(d, uBand[i + 3].zxy), inside = 0.022 - abs(dot(d, uBand[i + 3].zxy));
-      if (inside < 0.0) { tone *= mix(0.6, 1.0, smoothstep(0.0, 0.035, -inside)); continue; }
-      tone = uThree * (0.82 + 0.3 * close * sin(along * 90.0 + inside * 130.0));
-      skinHigh = 0.05 + 0.012 * sqrt(inside / 0.022);
-    }
-    return tone;
-  }
   vec3 hide(vec3 d, float close){
     vec3 h = abs(d); float top = max(h.x, max(h.y, h.z)), id; vec2 p;
     if (top == h.x) { p = d.yz / top; id = d.x > 0.0 ? 1.0 : 2.0; } else if (top == h.y) { p = d.zx / top; id = d.y > 0.0 ? 3.0 : 4.0; } else { p = d.xy / top; id = d.z > 0.0 ? 5.0 : 6.0; }
@@ -97,7 +77,7 @@ export function ballMaterial() {
       .replace('#include <color_fragment>', `
         vec3 d = normalize(vSpot); skinHigh = 0.0; skinDull = 0.0;
         float close = 1.0 - smoothstep(0.006, 0.02, length(fwidth(d)));
-        vec3 tone = uStyle < 0.5 ? rag(d, close) : uStyle < 1.5 ? hide(d, close) : patch32(d, close);
+        vec3 tone = uStyle < 1.5 ? hide(d, close) : patch32(d, close);
         float mud = smoothstep(0.62 - uDirt * 0.5, 0.95 - uDirt * 0.4, cloud(d * 3.2 + 7.0) * 0.6 + cloud(d * 11.0) * 0.4) * min(1.0, uDirt * 3.0);
         skinDull += mud * 0.5;
         diffuseColor.rgb = mix(tone, vec3(0.2, 0.13, 0.07), mud * 0.6);`)

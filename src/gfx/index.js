@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { photograph } from './fans.js';
 import { W, H, G0, G1, LIFT, BAR, ROUND, clamp, lerp, calm, rim, glow, damp, heaven, dispose, clay } from './core.js';
 import { Player } from './players.js';
 import { juggle, strideOf } from './motion.js';
@@ -126,6 +127,7 @@ class Engine {
     const kit = match.T[0], key = [match.st.id, match.grass.toFixed(2), match.crowd.toFixed(1), kit.c1, kit.c2, kit.name].join();
     if (key === this.placeKey) return;
     if (this.place) { this.scene.remove(this.place.root, this.lights, this.blades); dispose(this.place.root); dispose(this.blades); dropFacades(); this.lights.sun.shadow.map?.dispose(); }
+    photograph(this.renderer, this.describe, kit, this.air('studio'));
     this.place = stadium(match.st, match.grass, match.crowd, kit, !touch, this.soil.stamp);
     this.soil.wipe();
     this.puffs.list = [];
@@ -212,6 +214,7 @@ class Engine {
     own.net.visible = !inside;
     if (inside && !own.ghost) { own.ghost = own.solid.clone(); Object.assign(own.ghost, { transparent: true, opacity: 0.34, depthWrite: false }); }
     own.frame.material = inside ? own.ghost : own.solid;
+    this.pulse = calm || match.still || match.aim ? 0 : match.cele > 0 ? 1 : 0.4;
     this.place3(view, match.shake > 0 ? match.shake : 0, this.near);
   }
 
@@ -408,6 +411,8 @@ class Engine {
       this.camera.fov = lerp(view.fov || FOV, fov, near);
     }
     this.camera.lookAt(mark);
+    this.hand = lerp(this.hand || 0, this.pulse || 0, 0.04);
+    if (this.hand > 0.001) { const t = this.clock / 1000, by = this.hand * 0.0034; this.camera.rotateX((Math.sin(t * 1.3) + Math.sin(t * 2.9 + 1) * 0.5) * by); this.camera.rotateY((Math.sin(t * 1.05 + 2) + Math.sin(t * 2.3) * 0.5) * by); this.camera.rotateZ(Math.sin(t * 0.8 + 4) * by * 0.8); }
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
@@ -654,6 +659,7 @@ class Engine {
       wave.power.value = 2.4;
       wave.beat.value = 0;
     }
+    if (this.place.pecking && (cele > 0 || ball.shot || (!ball.owner && ball.y < 5 && ball.x > 16))) this.place.pecking.startle();
     this.scored = cele > 0;
     this.place.goals.forEach(({ wave }) => { wave.power.value *= Math.exp(-dt * 2.2); wave.beat.value += dt; });
     this.alive(dt, now);
@@ -674,7 +680,7 @@ class Engine {
     air.tall.value = this.height * this.ratio * 0.5;
     this.place.trees.wind(now);
     this.place.movers.forEach((lane) => lane.drive && lane.drive(dt));
-    if (this.place.flock) this.place.flock.uniforms.time.value = calm ? 0 : now;
+    if (this.place.flock) { this.place.flock.uniforms.time.value = calm ? 0 : now; if (!calm) this.place.pecking.live(dt, now % 5000); }
     this.blades.move(this.view.x, this.view.z + 4, now);
   }
 
@@ -977,6 +983,7 @@ class Engine {
 
   postcard(st, grass, fans, kit, canvas) {
     if (this.lost) return;
+    photograph(this.renderer, this.describe, kit, this.air('studio'));
     const scene = new T.Scene(), place = PLACES[st.id], built = stadium(st, grass, fans, kit, false), lights = lamps(place);
     built.near.visible = false;
     scene.environment = this.air(st.id);
