@@ -311,3 +311,15 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Why:** seven of eight reviewers read some goals as saves, saw passes called clean cut at once, and saw receivers stop short of their mark.
 - **Status:** a proposal from the jury of R38; Guido asked that hitting the ball always feels good ("Fíjate que siempre se sienta bien pegarle").
 - **Check:** `play-qa` (met on the run above 5 m/s), `human-qa` (ball covered under 4% of frames, measured where the body is drawn), and the jury.
+
+**R43. The people are the picture.**
+- **What:** every player is built on Blender Studio's Snow (CC BY, credited in Ajustes and in the README) with our proportions, six faces, ten hair styles, three kinds of facial hair and eleven expressions. Eyes are big, noses small, and the resting face has a light smile. A scorer laughs. Stripes go around the shirt, so they stay straight seen from the side. The front rows of every stadium are the same people in a light version; only the rows behind them are simple figures.
+- **Why:** Guido, 26/12: "los jugadores, sobre todo eso, están todavía medio raros, tiene que tener una calidad absurdamente superior".
+- **Status:** the request is Guido's; the faces are a proposal.
+- **Check:** `node qa/figures.mjs <new folder> faces` and `bodies` before and after any change, side by side; `gfx-qa stadiums` stays under 160 draws. The figure is regenerated with `tools/figure/build.sh`, never edited by hand in `src/gfx/bodies.js`.
+
+**R44. The scoreboard is a broadcast.**
+- **What:** each side is a slanted tile in its club colour with the second colour as a stripe, the two scores sit on ink between them, and the clock is a separate small tile. The figure that changes drops in when somebody scores.
+- **Why:** Guido asked for a new version of the design, "como si hubiera un upgrade como fue de dota 1 a dota 2".
+- **Status:** a proposal.
+- **Check:** tile text goes through `fitClub`, so it always reaches 4.5:1; `screens-qa`.

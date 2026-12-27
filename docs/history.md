@@ -598,3 +598,11 @@ Guido: "Segui trabajando toda esta jugabilidad, de todos los modos, del partido,
 - **Menus:** fewer words on the market, meters in ink, empty places drawn as icons.
 - **Checks changed with the mechanics:** a ball caught by a hand no longer counts as a jump on screen, and a header counts when you draw it, because the player nods before the ball leaves. `human-qa` measures the shooter where he is drawn, not where the simulation has him.
 - **Not known yet:** how it feels under a real finger, and the frame rate of a real phone.
+
+## New players, new crowd (27/12/2026)
+
+- **Players** (R43): rebuilt in Blender from Snow. The old hand-sculpted heads and their tools are gone. `tools/figure/` turns the source into `src/gfx/bodies.js` (3.4 MB, compressed).
+- **Crowd:** the 760 seats nearest the pitch on a computer, 260 on a phone, are real figures with faces and arms.
+- **Scoreboard** (R44): broadcast tiles in the club colours.
+- **Rivals** shoot from 21 m of the goal instead of 19, so there is about one save per match.
+- **Not known yet:** the frame rate of a real phone with the new figures.
