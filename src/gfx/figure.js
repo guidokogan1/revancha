@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { MeshoptDecoder } from '../../node_modules/meshoptimizer/meshopt_decoder_reference.js';
-import { rim, glow, underSky } from './core.js';
+import { rim, glow, underSky, clamp } from './core.js';
 import { LEG } from './motion.js';
 import { TABLE, DATA, ATLAS } from './bodies.js';
 
@@ -137,6 +137,42 @@ export function bodyGeometry(look, keeper, fine) {
   geometries.set(key, geometry);
   if (geometries.size > 40) { const [oldest, spare] = geometries.entries().next().value; spare.dispose(); geometries.delete(oldest); }
   return geometry;
+}
+
+export const STAND = { torso: 0, bag: 4, shoe: 5, face: 10, skin: 11, hair: 12, sock: 13, eye: 14, mouth: 15 };
+const WORN = { [REGION.hair]: STAND.hair, [REGION.lash]: STAND.hair, [REGION.shirt]: STAND.torso, [REGION.trim]: STAND.torso, [REGION.shorts]: STAND.bag, [REGION.hem]: STAND.bag, [REGION.socks]: STAND.sock, [REGION.boots]: STAND.shoe, [REGION.sole]: STAND.shoe, [REGION.laces]: STAND.shoe, [REGION.eye]: STAND.eye, [REGION.teeth]: STAND.mouth, [REGION.gum]: STAND.mouth };
+export function supporter(face, style, size) {
+  const body = bodyGeometry({ face, style, beard: 0, band: false }, false, false), { position, normal, aux, skinIndex, skinWeight } = body.attributes, [from, many] = body.userData.parts.low, seen = new Map();
+  const out = { position: [], normal: [], part: [], limb: [], dark: [], index: [], mouth: [0, 0, 0] }, spot = new T.Vector3(), way = new T.Vector3(), axis = new T.Vector3(0, 0, 1);
+  let teeth = 0;
+  for (let i = 0; i < position.count; i++) if (aux.array[i * 4] == REGION.teeth) { teeth++; out.mouth.forEach((v, k) => { out.mouth[k] = v + position.getComponent(i, k) * size; }); }
+  out.mouth = out.mouth.map((v) => v / Math.max(teeth, 1));
+  const add = (i) => {
+    let arm = 0, head = 0, side = 1;
+    for (let k = 0; k < 4; k++) {
+      const name = BONES[skinIndex.getComponent(i, k)][0], share = skinWeight.array[i * 4 + k] / 255;
+      if (/^(arm|fore)/.test(name)) { arm += share; side = name.endsWith('L') ? 1 : -1; }
+      if (name == 'head') head += share;
+    }
+    spot.fromBufferAttribute(position, i);
+    way.fromBufferAttribute(normal, i).normalize();
+    if (arm > 0) {
+      const [x, y] = TABLE.ways.L[0], turn = -side * Math.atan2(x, -y) * 0.9 * arm;
+      spot.x -= side * OUT; spot.y -= TOP;
+      spot.applyAxisAngle(axis, turn);
+      way.applyAxisAngle(axis, turn);
+      spot.x += side * OUT; spot.y += TOP;
+    }
+    const at = out.part.length;
+    out.position.push(...spot.multiplyScalar(size));
+    out.normal.push(...way);
+    out.part.push(WORN[aux.array[i * 4]] ?? (head > 0.5 ? STAND.face : STAND.skin));
+    out.limb.push(arm);
+    out.dark.push(clamp((aux.array[i * 4 + 1] - 0) / 255, 0, 1));
+    return at;
+  };
+  for (let i = from; i < from + many; i++) { const v = body.index.getX(i); if (!seen.has(v)) seen.set(v, add(v)); out.index.push(seen.get(v)); }
+  return out;
 }
 
 const CLOTH = `

@@ -420,11 +420,17 @@ body:has(#onb.on) :is(header,main,.tiles){visibility:hidden}
 #match.sim>:not(#end){display:none}
 #match.rot{inset:auto;left:0;top:0;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
 #mcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.board{position:absolute;top:calc(10px + var(--st));left:calc(12px + var(--sl));display:flex;align-items:stretch;height:44px;border-radius:var(--pill);overflow:hidden;background:var(--ink);font:800 var(--t-s)/1 var(--tx);font-variant-numeric:tabular-nums;pointer-events:none}
-.board span{display:flex;align-items:center;gap:7px;padding:0 var(--sp3)}
-.tm i{width:9px;height:18px;border-radius:var(--r0);background:var(--a);box-shadow:inset -4px 0 0 var(--b)}
-.board .sc{background:var(--white);color:var(--ink);font-size:var(--t-m);font-weight:900}
-.board .mn{color:var(--gold-on-ink)}
+.board{position:absolute;top:calc(10px + var(--st));left:calc(16px + var(--sl));display:flex;align-items:stretch;height:40px;font:900 var(--t-b)/1 var(--tx);font-stretch:88%;font-variant-numeric:tabular-nums;pointer-events:none;transform:skewX(-9deg);filter:drop-shadow(0 3px 0 var(--shade))}
+.board span{display:flex;align-items:center;justify-content:center;padding:0 var(--sp3)}
+.board b{transform:skewX(9deg)}
+.board .tm{min-width:62px;background:var(--a);color:var(--on);border-left:6px solid var(--b)}
+.board .tm.away{border-left:0;border-right:6px solid var(--b)}
+.board .sc{gap:0;padding:0;background:var(--ink);color:var(--white);font-size:var(--t-l)}
+.board .sc b{display:grid;place-items:center;width:34px;height:100%}
+.board .sc b+b{box-shadow:-2px 0 0 -1px var(--ink3)}
+.board .sc .hit{animation:tally .9s var(--pop)}
+.board .mn{align-self:center;height:30px;margin-left:var(--sp1);padding:0 10px;border-radius:var(--r1);background:var(--ink);color:var(--gold-on-ink);font-size:var(--t-s)}
+@keyframes tally{0%{transform:skewX(9deg) translateY(-60%) scale(1.9);color:var(--go)}45%{transform:skewX(9deg) scale(1.35);color:var(--go)}100%{transform:skewX(9deg)}}
 .drill{display:none;position:absolute;top:calc(8px + var(--st));left:calc(12px + var(--sl));align-items:center;gap:var(--sp2);background:var(--ink);color:var(--chalk);border-radius:var(--pill)}
 .training .drill{display:flex}
 .training :is(#hud,.crowdchip,.tac){display:none}
