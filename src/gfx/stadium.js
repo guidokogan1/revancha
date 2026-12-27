@@ -222,7 +222,7 @@ function fanGeometry() {
 const PEOPLE = [[0, 'curls'], [3, 'crop'], [2, 'long'], [4, 'quiff']], TALL = 0.63;
 const personGeometry = (i) => fanShapes[`p${i}`] ||= supporter(...PEOPLE[i], TALL);
 
-const SECTORS = 12;
+const SECTORS = 9;
 const apart = ([x, y, z]) => Math.hypot(Math.max(0, -x, x - W), Math.max(0, -z, z - H)) + y * 1.4;
 function crowd(spots, share, kit, night, random, place, faces) {
   const seats = spots.filter(([, y]) => random() < share * (night ? 1.7 - y / 26 : 1)), sectors = Array.from({ length: SECTORS }, () => []), stand = new T.Group();

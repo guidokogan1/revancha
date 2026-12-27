@@ -74,9 +74,9 @@ const light = async () => {
       const engine = __t.gfx(), { main, plain } = engine.cinema, { width, height } = main, raw = new Uint16Array(width * height * 4), shown = new Uint8Array(width * height * 4);
       engine.renderer.readRenderTargetPixels(main, 0, 0, width, height, raw);
       engine.renderer.readRenderTargetPixels(plain, 0, 0, width, height, shown);
-      let broken = 0, sum = 0;
-      for (let i = 0; i < raw.length; i += 4) { if (half(raw[i]) || half(raw[i + 1]) || half(raw[i + 2])) broken++; sum += shown[i] + shown[i + 1] + shown[i + 2]; }
-      return { broken, shown, width, height, mean: sum / (width * height * 3) };
+      let broken = 0, sum = 0; const mask = new Uint8Array(width * height);
+      for (let i = 0; i < raw.length; i += 4) { if (half(raw[i]) || half(raw[i + 1]) || half(raw[i + 2])) { broken++; mask[i >> 2] = 1; } sum += shown[i] + shown[i + 1] + shown[i + 2]; }
+      return { broken, mask, shown, width, height, mean: sum / (width * height * 3) };
     };
   });
   for (let i = 0; i < 6; i++) {
@@ -100,10 +100,10 @@ const light = async () => {
     shoot(0);
     const clean = shoot(0), again = shoot(0), hurt = shoot(1);
     performance.now = now; cone.material = mine;
-    const gaps = (one, two) => { let changed = 0, black = 0; for (let i = 0; i < one.shown.length; i += 4) { const gap = Math.max(...[0, 1, 2].map((c) => Math.abs(one.shown[i + c] - two.shown[i + c]))); if (gap > 24) changed++; if (two.shown[i] + two.shown[i + 1] + two.shown[i + 2] < 6 && one.shown[i] + one.shown[i + 1] + one.shown[i + 2] > 60) black++; } return { changed, black }; };
+    const gaps = (one, two) => { let changed = 0, black = 0, spread = 0; for (let i = 0; i < one.shown.length; i += 4) { const gap = Math.max(...[0, 1, 2].map((c) => Math.abs(one.shown[i + c] - two.shown[i + c]))); if (gap > 24) { changed++; const at = i >> 2, x = at % two.width; if (![-2, -1, 0, 1, 2].some((dx) => x + dx >= 0 && x + dx < two.width && two.mask[at + dx])) spread++; } if (two.shown[i] + two.shown[i + 1] + two.shown[i + 2] < 6 && one.shown[i] + one.shown[i + 1] + one.shown[i + 2] > 60) black++; } return { changed, black, spread }; };
     return { broken: hurt.broken, ...gaps(clean, hurt), control: gaps(clean, again) };
   });
-  check('a broken pixel does not spread or turn black', spill.broken > 100 && spill.changed < spill.broken * 0.5 && !spill.black, `${spill.broken} broken on purpose, ${spill.changed} visible, ${spill.black} black, ${spill.control.changed} without any`);
+  check('a broken pixel does not spread or turn black', spill.broken > 100 && spill.spread < spill.broken * 0.05 && !spill.black, `${spill.broken} broken on purpose, ${spill.changed} mended with a different tone, ${spill.spread} beyond them, ${spill.black} black, ${spill.control.changed} without any`);
   check('no errors in the light check', !errors.length, errors[0]);
 };
 
