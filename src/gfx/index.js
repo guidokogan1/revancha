@@ -952,7 +952,7 @@ class Engine {
     if (options.joy) actor.delight();
     if (options.act) options.act(actor);
     scene.add(sun, fill, actor.group);
-    const camera = new T.PerspectiveCamera(22, width / height, 0.1, 50), head = actor.crown(), [eye, far] = options.full ? [2.75, 16.5] : [head.y + 0.36, 4.3], middle = options.full ? 0 : head.x;
+    const camera = new T.PerspectiveCamera(22, width / height, 0.1, 50), head = actor.crown(), [eye, far] = options.full ? [2.45, 14] : [head.y + 0.2, options.near || 3.1], middle = options.full ? 0 : head.x;
     camera.position.set(middle, eye + 0.25, far);
     camera.lookAt(middle, eye, 0);
     const warm = rim.value.getHexString(), dim = glow.value;

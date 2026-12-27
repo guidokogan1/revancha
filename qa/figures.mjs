@@ -17,9 +17,9 @@ await tab.goto(`file://${page}`);
 await tab.waitForTimeout(300);
 const image = await tab.evaluate(([kind, from]) => {
   window.requestAnimationFrame = () => 0;
-  const engine = __t.gfx(), full = kind == 'bodies', names = ['Tito', 'Bruno Vega', 'Cacho', 'Nando', 'Pipa', 'Rulo Paz', 'Sergio', 'Lolo', 'Mateo Ruiz', 'Dante', 'Beto', 'Ivo', 'Gordo', 'Fede', 'Zurdo', 'Kevin'].slice(+from), people = [...__t.S.squad.slice(0, +from ? 0 : 4), ...names.map((n) => ({ ...__t.S.squad[1], n }))].slice(0, 8), [w, h] = full ? [400, 620] : [400, 440], sheet = Object.assign(document.createElement('canvas'), { width: w * 4, height: h * 2 }), pen = sheet.getContext('2d');
+  const engine = __t.gfx(), full = kind == 'bodies', near = kind == 'close' ? 1.75 : 0, names = ['Tito', 'Bruno Vega', 'Cacho', 'Nando', 'Pipa', 'Rulo Paz', 'Sergio', 'Lolo', 'Mateo Ruiz', 'Dante', 'Beto', 'Ivo', 'Gordo', 'Fede', 'Zurdo', 'Kevin'].slice(+from), people = [...__t.S.squad.slice(0, +from ? 0 : 4), ...names.map((n) => ({ ...__t.S.squad[1], n }))].slice(0, 8), [w, h] = full ? [400, 620] : near ? [480, 520] : [400, 440], sheet = Object.assign(document.createElement('canvas'), { width: w * 4, height: h * 2 }), pen = sheet.getContext('2d');
   pen.fillStyle = '#7d8a99'; pen.fillRect(0, 0, sheet.width, sheet.height);
-  people.forEach((person, i) => { const cell = document.createElement('canvas'); engine.portrait(__t.dress(person, i), { c1: '#e23a3a', c2: '#ffffff', name: 'Revancha' }, cell, w, h, { full, face: [0.32, 0, 0.7, 0.32, -0.5, 1.4, 0.32, 0][i], joy: i == 3 || i == 6 }); pen.drawImage(cell, (i % 4) * w, (i >> 2) * h); });
+  people.forEach((person, i) => { const cell = document.createElement('canvas'); engine.portrait(__t.dress(person, i), { c1: '#e23a3a', c2: '#ffffff', name: 'Revancha' }, cell, w, h, { full, near, face: [0.32, 0, 0.7, 0.32, -0.5, 1.4, 0.32, 0][i], joy: i == 3 || i == 6 }); pen.drawImage(cell, (i % 4) * w, (i >> 2) * h); });
   return sheet.toDataURL('image/png');
 }, [kind, from]);
 writeFileSync(join(out, `${kind}.png`), Buffer.from(image.split(',')[1], 'base64'));

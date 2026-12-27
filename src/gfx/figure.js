@@ -31,13 +31,13 @@ const view = (Type, id) => {
 };
 
 export const skin = { ready: false };
-const atlas = new T.Texture();
-atlas.anisotropy = 4;
-{
-  const image = new Image();
-  image.onload = () => { atlas.image = image; atlas.needsUpdate = true; skin.ready = true; };
-  image.src = ATLAS;
-}
+const sheets = ATLAS.map((src) => {
+  const sheet = new T.Texture(), image = new Image();
+  sheet.anisotropy = 4;
+  image.onload = () => { sheet.image = image; sheet.needsUpdate = true; skin.ready = sheets.every((one) => one.image); };
+  image.src = src;
+  return sheet;
+});
 
 const WIDE = 1024;
 let feelings;
@@ -83,7 +83,7 @@ export function bodyGeometry(look, keeper, fine) {
   face.eyes.forEach((eye) => add('eye', TABLE.eye, null, { region: REGION.eye, eye }));
   let ring;
   if (look.band) {
-    ring = new T.TorusGeometry(1, 0.05, 8, fine ? 56 : 28).rotateX(Math.PI / 2).scale(0.325 * face.wide, 0.5, 0.355).rotateX(-0.12).translate(0, NECK + 0.53 * face.tall, -0.056);
+    ring = new T.TorusGeometry(1, 0.05, 8, fine ? 56 : 28).rotateX(Math.PI / 2).scale(0.196 * face.wide, 0.5, 0.246).rotateX(-0.16).translate(0, NECK + 0.31 * face.tall, 0.09);
     parts.push({ ring, count: ring.attributes.position.count });
   }
   const total = parts.reduce((sum, { count }) => sum + count, 0);
@@ -140,7 +140,7 @@ export function bodyGeometry(look, keeper, fine) {
 }
 
 export function glove(body, side) {
-  const { position, normal, aux } = body.attributes, [from, many] = body.userData.parts.full, places = [], facing = [], seen = new Map(), index = [], ways = [new T.Vector3(side * 0.76, -0.65, 0), new T.Vector3(side * -0.65, -0.76, 0)].map((way) => way.normalize()), spot = new T.Vector3(), middle = new T.Vector3(side * 1.33, 2.15, 0.05);
+  const { position, normal, aux } = body.attributes, [from, many] = body.userData.parts.full, places = [], facing = [], seen = new Map(), index = [], ways = [new T.Vector3(side * 0.36, -0.86, 0.36), new T.Vector3(side * -0.86, -0.36, 0)].map((way) => way.normalize()), spot = new T.Vector3(), middle = new T.Vector3(side * 0.95, 1.95, 0.27);
   const put = (out) => out.push(spot.dot(ways[1]), spot.dot(ways[0]), spot.z);
   const add = (i) => {
     if (!seen.has(i)) {
@@ -222,7 +222,7 @@ const CLOTH = `
     float far = asin(clamp(length(look), 0.0, 1.0)), soft = max(fwidth(far), 0.012), turn = atan(look.y, look.x), under = smoothstep(0.25, -0.42, look.y);
     float fibre = 0.88 + 0.12 * sin(turn * 23.0 + sin(turn * 7.0) * 2.0) * smoothstep(0.24, 0.36, far);
     vec3 iris = uIris * fibre * mix(0.8, 1.7, under) * mix(1.0, 0.3, smoothstep(0.38, 0.5, far));
-    vec3 white = vec3(0.92, 0.9, 0.88) * mix(vec3(0.82, 0.72, 0.7), vec3(1.0), smoothstep(0.98, 0.55, length(ray.xy)));
+    vec3 white = vec3(0.74, 0.71, 0.68) * mix(vec3(0.82, 0.72, 0.7), vec3(1.0), smoothstep(0.98, 0.55, length(ray.xy)));
     vec3 eye = mix(white, iris, smoothstep(0.51 + soft, 0.51 - soft, far));
     eye = mix(eye, vec3(0.008, 0.006, 0.008), smoothstep(0.24 + soft, 0.24 - soft, far));
     eye *= mix(0.6, 1.0, smoothstep(0.72, 0.3, ray.y)) * mix(0.75, 1.0, smoothstep(0.95, 0.6, abs(ray.x)));
@@ -247,8 +247,8 @@ const FEEL = `
 
 const ROUGH = [0.5, 0.46, 0.78, 0.8, 0.8, 0.8, 0.9, 0.3, 0.42, 0.7, 0.6, 0.16, 0.85, 0.6, 0.22, 0.35];
 export function figureMaterial(shared) {
-  const material = new T.MeshStandardMaterial({ roughness: 1, metalness: 0 });
-  const uniforms = shared || { uTone: { value: ROUGH.map(() => new T.Color()) }, uRough: { value: ROUGH }, uShirt: { value: null }, uAtlas: { value: atlas }, uFeel: { value: moodTexture() }, uMood: { value: MOODS.map(() => 0) }, uWarm: { value: new T.Color() }, uIris: { value: new T.Color() }, uShort: { value: 0 }, uStubble: { value: 0 }, uRim: rim, uLift: { value: new T.Vector2() }, uFlop: { value: new T.Vector3() }, uSway: { value: 0 }, uSeed: { value: 0 }, uGrime: { value: 0 }, uSweat: { value: 0 }, uSoil: { value: new T.Color('#7a5532') }, uGlow: glow, uGaze: { value: new T.Vector2() } };
+  const material = new T.MeshStandardMaterial({ roughness: 1, metalness: 0, side: T.DoubleSide });
+  const uniforms = shared || { uTone: { value: ROUGH.map(() => new T.Color()) }, uRough: { value: ROUGH }, uShirt: { value: null }, uAtlas: { value: sheets[0] }, uRelief: { value: sheets[1] }, uFeel: { value: moodTexture() }, uMood: { value: MOODS.map(() => 0) }, uWarm: { value: new T.Color() }, uIris: { value: new T.Color() }, uShort: { value: 0 }, uStubble: { value: 0 }, uRim: rim, uLift: { value: new T.Vector2() }, uFlop: { value: new T.Vector3() }, uSway: { value: 0 }, uSeed: { value: 0 }, uGrime: { value: 0 }, uSweat: { value: 0 }, uSoil: { value: new T.Color('#7a5532') }, uGlow: glow, uGaze: { value: new T.Vector2() } };
   material.tones = uniforms;
   material.onBeforeCompile = (shader) => {
     underSky(shader);
@@ -257,36 +257,38 @@ export function figureMaterial(shared) {
       .replace('#include <common>', `#include <common>\n${FEEL}`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 felt = position; feel(felt, objectNormal); objectNormal = normalize(objectNormal);')
       .replace('#include <begin_vertex>', `vec3 transformed = felt; float region = floor(aux.x * 255.0 + 0.5);
-        vAux = vec4(region, aux.yzw); vRest = vec3(position.x, position.y < 1.2 ? 0.18 + (position.y - 0.2) * 0.78 : position.y < 2.07 ? 0.96 + (position.y - 1.2) * 0.9425 : 1.78 + (position.y - 2.07) * 0.921, position.z); vRestNormal = normal; vSheet = sheet;
+        vAux = vec4(region, aux.yzw); vRest = position; vRestNormal = normal; vSheet = sheet;
         if (region == 1.0 && aux.w < 0.9) { float loose = aux.z * aux.z * 1.1; vec3 out3 = normalize(position - vec3(0.0, ${(NECK + 0.4).toFixed(3)}, -0.05)), slide = uFlop * loose * (0.8 + 0.4 * sin(position.x * 9.0 + position.z * 7.0)); transformed += slide - out3 * min(dot(slide, out3), 0.0) + out3 * length(slide) * 0.12; }
         if (region == 2.0) transformed += uFlop * vec3(0.7, 0.45, 0.7) * smoothstep(2.15, 1.72, position.y) * smoothstep(0.75, 0.5, abs(position.x));
         if (region == 4.0) { float lift = position.x > 0.0 ? uLift.x : uLift.y, loose = smoothstep(1.75, 1.2, position.y); transformed.x += (sign(position.x) * 0.24 - position.x) * 0.3 * lift * loose; transformed.z -= max(0.0, position.z) * 0.3 * lift * loose; transformed.z -= max(0.0, -position.z) * 0.25 * lift * loose; }`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec4 vAux; varying vec3 vRest; varying vec3 vRestNormal; varying vec2 vSheet;
-        uniform vec3 uTone[16]; uniform float uRough[16]; uniform sampler2D uShirt, uAtlas; uniform vec3 uWarm, uIris, uRim; uniform float uShort, uStubble, uSway, uSeed, uGrime, uSweat, uGlow; uniform vec3 uSoil; uniform vec2 uGaze;
+        uniform vec3 uTone[16]; uniform float uRough[16]; uniform sampler2D uShirt, uAtlas, uRelief; uniform vec3 uWarm, uIris, uRim; uniform float uShort, uStubble, uSway, uSeed, uGrime, uSweat, uGlow; uniform vec3 uSoil; uniform vec2 uGaze;
         ${CLOTH}`)
       .replace('#include <color_fragment>', `
         int region = int(vAux.x + 0.5);
-        vec3 tone = uTone[region], restN = normalize(vRestNormal), print = texture2D(uAtlas, vSheet).rgb;
-        float wet = region == 11 ? 1.0 : 0.0, nap = 0.0, woven = 0.0, shorn = 0.0, strand = 0.0, damp = 0.0, cavity = 1.0;
+        vec3 tone = uTone[region], restN = normalize(vRestNormal), print = texture2D(uAtlas, vSheet).rgb, carved = texture2D(uRelief, vSheet).rgb;
+        float wet = region == 11 ? 1.0 : 0.0, nap = 0.0, woven = region == 0 ? 1.0 : 0.0, shorn = 0.0, strand = 0.0, damp = 0.0, cavity = 1.0, pit = 0.0;
         if (region == 0) {
-          tone *= pow(print, vec3(2.2)) * 2.0;
           vec3 h = vRest - vec3(0.0, ${NECK.toFixed(3)}, 0.0);
-          float flush = exp(-(pow((abs(h.x) - 0.25) / 0.1, 2.0) + pow((h.y - 0.13) / 0.09, 2.0))) * step(0.1, h.z) + 0.7 * exp(-(pow(h.x / 0.09, 2.0) + pow((h.y - 0.19) / 0.06, 2.0))) * step(0.4, h.z) + 0.8 * smoothstep(0.42, 0.5, abs(h.x)) * step(-0.05, h.y);
-          tone = mix(tone, uWarm, clamp(flush, 0.0, 1.0) * 0.13);
-          float tiny = 1.0 - smoothstep(0.003, 0.012, fwidth(h.y) + fwidth(h.x)), dots = mist(h * 70.0) * 0.55 + mist(h * 130.0) * 0.45;
+          tone = mix(tone, uWarm, print.g * 0.55) * print.r * 2.0;
+          tone = mix(tone, uTone[1] * 0.8, print.b);
+          float tiny = 1.0 - smoothstep(0.003, 0.012, fwidth(h.y) + fwidth(h.x)), dots = mist(h * 110.0) * 0.55 + mist(h * 210.0) * 0.45;
+          pit = (mist(h * 300.0) - 0.5) * 0.0003 * (1.0 - smoothstep(0.0006, 0.0018, fwidth(h.x) + fwidth(h.y))) * step(-0.3, h.y);
           shorn = max(vAux.z * uShort, vAux.w * uStubble);
           nap = (dots - 0.5) * tiny * shorn;
           tone = mix(tone, uTone[1] * 1.15 * (1.0 + nap * 1.2), shorn * mix(1.0, 0.72 + 0.56 * dots, tiny));
           tone *= 0.985 + mist(vRest * 5.0 + uSeed) * 0.03;
-          tone = mix(tone, uWarm, 0.18 * near(vRest.y, 0.93, 0.12) * step(vRest.y, 1.2));
           damp = uSweat * smoothstep(0.35, 0.75, mist(vRest * 7.0 + 3.0));
         } else if (region == 1) {
-          strand = vAux.w > 0.9 ? 0.5 : mist(vec3(vRest.x * 26.0, vRest.y * 7.0, vRest.z * 26.0));
-          tone *= (0.72 + 0.5 * vAux.z) * (0.86 + strand * 0.3);
+          float fibre = 1.0 - smoothstep(0.05, 0.3, fwidth(vAux.w)), lane = vAux.w * 11.0 + mist(vRest * 9.0) * 9.0;
+          strand = mix(0.5, mist(vec3(lane, vAux.z * 1.6, 2.0)), fibre);
+          if (vAux.z > 0.02 && strand < smoothstep(0.1, 1.0, vAux.z) * 0.5 + pow(abs(vAux.w * 2.0 - 1.0), 3.0) * 0.45 - 0.05 - 0.3 * (1.0 - fibre)) discard;
+          if (vAux.z <= 0.02) { strand = mist(vec3(vRest.x * 90.0, vRest.y * 22.0, vRest.z * 90.0)); if (strand * 0.8 + 0.15 > vAux.w * 1.5) discard; }
+          tone *= (0.5 + 0.75 * vAux.z) * (0.62 + strand * 0.76);
         } else if (region == 2) {
-          float high = clamp((vRest.y - 1.6) / 1.65, 0.004, 0.996), around = atan(vRest.x / 0.5, abs(vRest.z) / 0.3) * 0.5, across = mix(around, vRest.x, smoothstep(0.5, 0.62, abs(vRest.x))) / 1.9;
+          float high = clamp((vRest.y - 1.9) / 1.72, 0.004, 0.996), around = atan(vRest.x / 0.5, abs(vRest.z) / 0.3) * 0.5, across = mix(around, vRest.x, smoothstep(0.5, 0.62, abs(vRest.x))) / 1.9;
           vec3 front = texture2D(uShirt, vec2(clamp(0.5 + across, 0.004, 0.996) * 0.5, high)).rgb, back = texture2D(uShirt, vec2(clamp(0.5 - across, 0.004, 0.996) * 0.5 + 0.5, high)).rgb;
           tone = mix(back, front, smoothstep(-0.02, 0.02, vRest.z));
           float soft = fwidth(vAux.w) + 0.02, slim = fwidth(vAux.z) + 0.02, collar = smoothstep(0.24 + soft, 0.24 - soft, vAux.w), cuff = smoothstep(0.26 + slim, 0.26 - slim, vAux.z);
@@ -300,8 +302,8 @@ export function figureMaterial(shared) {
           tone = mix(tone, uTone[3], near(vAux.z, 0.87, 0.03) + near(vAux.z, 0.78, 0.03));
         } else if (region == 11) tone = eyeball(restN);
         else if (region == 14) tone *= 0.8 + 0.2 * vAux.y;
-        float fold = folds(vRest, region), grainy = 1.0 - smoothstep(0.004, 0.02, fwidth(vRest.y));
-        if (region == 2 || region == 4 || region == 7 || region == 8) { woven = 1.0; cavity = clamp(0.55 + print.b * 0.9, 0.6, 1.12); tone *= mix(1.0, cavity, region == 2 ? 0.7 : 0.5); }
+        float fold = folds(vRest, region) * (region == 6 ? 1.0 : 0.3), grainy = 1.0 - smoothstep(0.004, 0.02, fwidth(vRest.y));
+        if (region == 2 || region == 4 || region == 7 || region == 8) { woven = 1.0; cavity = clamp(print.r * 2.0, 0.5, 1.2); tone *= cavity; }
         if (region == 2 || region == 4) {
           tone *= 0.97 + fold * 1.6;
           damp = uSweat * smoothstep(0.52, 0.7, mist(vec3(vRest.x * 3.0, vRest.y * 2.2, uSeed)) * (region == 2 ? smoothstep(1.9, 2.9, vRest.y) + 0.35 : 0.5));
@@ -314,26 +316,26 @@ export function figureMaterial(shared) {
         }
         diffuseColor.rgb = tone;
         float occlusion = min(vAux.y * 1.12, 1.0); if (region == 0) occlusion = mix(occlusion, 1.0, 0.45 * step(${NECK.toFixed(3)} - 0.1, vRest.y));`)
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(uRough[region], region == 0 ? 0.26 : 0.6, damp);
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(region == 0 ? 0.28 + carved.b * 0.5 : uRough[region], region == 0 ? 0.26 : 0.6, damp);
         roughnessFactor = mix(roughnessFactor, 0.75, shorn);
-        if (region == 1) roughnessFactor += (strand - 0.5) * 0.25;`)
+        if (region == 1) roughnessFactor = 0.52 + (strand - 0.5) * 0.3;`)
       .replace('#include <normal_fragment_maps>', `
         vec3 acrossX = dFdx(-vViewPosition), acrossY = dFdy(-vViewPosition);
         if (woven > 0.5) {
           vec2 stepX = dFdx(vSheet), stepY = dFdy(vSheet); vec3 q1 = cross(acrossY, normal), q0 = cross(normal, acrossX);
           vec3 along = q1 * stepX.x + q0 * stepY.x, over = q1 * stepX.y + q0 * stepY.y; float most = max(dot(along, along), dot(over, over));
-          vec2 bump = (print.rg * 2.0 - 1.0) * (region == 2 ? 0.95 : 0.8);
+          vec2 bump = (carved.rg * 2.0 - 1.0) * (region == 0 ? 0.9 : 1.15);
           if (most > 0.0) normal = normalize((along * bump.x + over * bump.y) * faceDirection / sqrt(most) + normal);
         }
-        float relief = fold * 0.4 + 0.006 * nap;
-        if (region == 1) relief += 0.008 * strand;
+        float relief = fold * 0.4 + 0.006 * nap + pit;
+        if (region == 1) relief += 0.0012 * strand;
         vec3 sideX = cross(acrossY, normal), sideY = cross(normal, acrossX);
         float area = dot(acrossX, sideX) * faceDirection;
         normal = normalize(abs(area) * normal - sign(area) * (dFdx(relief) * sideX + dFdy(relief) * sideY) * 1.2);`)
       .replace('#include <aomap_fragment>', `
         float shut = mix(0.24, 1.0, occlusion);
         vec3 bleed = region == 0 ? pow(vec3(shut), vec3(0.8, 1.04, 1.1)) : vec3(shut);
-        reflectedLight.indirectDiffuse *= bleed; reflectedLight.directDiffuse *= mix(vec3(1.0), bleed, 0.6); reflectedLight.indirectSpecular *= shut * shut; reflectedLight.directSpecular *= 1.0 - wet * 0.85;`)
+        reflectedLight.indirectDiffuse *= bleed; reflectedLight.directDiffuse *= mix(vec3(1.0), bleed, 0.6); reflectedLight.indirectSpecular *= shut * shut; reflectedLight.directSpecular *= 1.0 - wet * 0.85; if (region == 1) { reflectedLight.indirectSpecular *= 0.34; reflectedLight.directSpecular *= 0.5; }`)
       .replace('#include <opaque_fragment>', `
         float edge = clamp(1.0 - dot(normalize(vViewPosition), normal), 0.0001, 0.9999);
         float lit = smoothstep(-0.25, 0.75, normal.y) * occlusion;

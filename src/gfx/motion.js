@@ -5,7 +5,7 @@ import { JOINTS, mix, readTurn, sample, turnOf, wearClip } from './clips.js';
 
 const aim = new Matrix4(), part = new Matrix4(), angles = new Euler();
 
-export const LEG = { hip: 2.07, out: 0.21, thigh: 0.87, shin: 1, ankle: 0.2, toe: 0.34 };
+export const LEG = { hip: 2.07, out: 0.21, thigh: 0.94, shin: 0.93, ankle: 0.2, toe: 0.34 };
 export const CHANNELS = ['rootY', 'rootP', 'rootR', 'hipX', 'hipY', 'hipZ',
   ...['hips', 'spine', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'].flatMap((name) => [`${name}x`, `${name}y`, `${name}z`])];
 const TAU = Math.PI * 2;
