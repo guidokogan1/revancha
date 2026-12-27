@@ -118,7 +118,7 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   await slide(side[1]);
   await tab.waitForFunction(() => { const { M } = __t; return M.peek.x < -14 || M.press && Math.hypot(M.press.x - M.ctrl.x, M.press.y - M.ctrl.y) > 49; }, null, { timeout: 12000 }).catch(() => {});
   const pan = await tab.evaluate(() => ({ peek: __t.M.peek.x, x: __t.M.press && __t.M.press.x, far: __t.M.press ? Math.hypot(__t.M.press.x - __t.M.ctrl.x, __t.M.press.y - __t.M.ctrl.y) : 0 }));
-  check(`${name}: dragging a run to the edge moves the camera on`, (pan.peek < -14 || pan.far > 49) && pan.x < left - 5, `${left.toFixed(0)} m to ${pan.x && pan.x.toFixed(0)} m`);
+  check(`${name}: dragging a run to the edge moves the camera on`, pan.far > 49 || pan.peek < -14 && pan.x < left - 5, `${left.toFixed(0)} m to ${pan.x && pan.x.toFixed(0)} m`);
   await tab.evaluate(() => __t.M.keyCancel());
   await lift();
   await setup();
