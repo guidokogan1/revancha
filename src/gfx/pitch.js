@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { W, H, clay, canvasTexture, seeded, clamp, lerp, calm, underSky } from './core.js';
 import { PLACES } from './places.js';
+import { TURF, turfUniforms } from './turf.js';
 
 export const EDGE = 9;
 const WIDE = W + EDGE * 2, DEEP = H + EDGE * 2;
@@ -43,43 +44,6 @@ function pitchTexture(id, grass, scale) {
       }
     }
     ctx.putImageData(image, 0, 0);
-    const chalk = document.createElement('canvas');
-    chalk.width = width;
-    chalk.height = height;
-    const pen = chalk.getContext('2d');
-    pen.setTransform(scale, 0, 0, scale, EDGE * scale, EDGE * scale);
-    pen.strokeStyle = pen.fillStyle = place.line;
-    pen.lineWidth = 0.46;
-    if (id == 'potrero') pen.setLineDash([2.6, 0.5, 1.4, 0.7]);
-    pen.strokeRect(0, 0, W, H);
-    pen.beginPath();
-    pen.moveTo(50, 0);
-    pen.lineTo(50, H);
-    pen.stroke();
-    pen.beginPath();
-    pen.arc(50, 32, 8.5, 0, 7);
-    pen.stroke();
-    [0, 1].forEach((side) => {
-      const x = side ? W : 0, k = side ? -1 : 1;
-      pen.strokeRect(side ? W - 16 : 0, 14, 16, 36);
-      pen.strokeRect(side ? W - 6 : 0, 23, 6, 18);
-      pen.beginPath();
-      pen.arc(x + k * 11, 32, 8.5, side ? Math.PI - 0.94 : -0.94, side ? Math.PI + 0.94 : 0.94);
-      pen.stroke();
-      pen.beginPath();
-      pen.arc(x + k * 11, 32, 0.45, 0, 7);
-      pen.fill();
-      [0, H].forEach((y) => { pen.beginPath(); pen.arc(x, y, 1.6, 0, 7); pen.stroke(); });
-    });
-    pen.beginPath();
-    pen.arc(50, 32, 0.5, 0, 7);
-    pen.fill();
-    pen.setTransform(1, 0, 0, 1, 0, 0);
-    pen.setLineDash([]);
-    pen.globalCompositeOperation = 'destination-out';
-    const random = seeded(8), worn = Math.round(9000 * (0.25 + wear));
-    for (let i = 0; i < worn; i++) { pen.globalAlpha = random() * 0.55; pen.beginPath(); pen.arc(random() * width, random() * height, scale * (0.05 + random() * 0.3), 0, 7); pen.fill(); }
-    ctx.drawImage(chalk, 0, 0);
   });
 }
 
@@ -145,25 +109,34 @@ export function pitch(id, grass, scale, stamp = { value: blank }) {
   const material = clay({ map: pitchTexture(id, grass, scale), glow: 0, rough: 0.95 }), base = material.onBeforeCompile;
   material.onBeforeCompile = (shader) => {
     base(shader);
-    shader.uniforms.uStamp = stamp;
+    Object.assign(shader.uniforms, turfUniforms(id), { uStamp: stamp });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlot;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlot = uv;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec2 vPlot; uniform sampler2D uStamp;
-        float speck(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(41.3, 289.1)), dot(i + vec2(1, 0), vec2(41.3, 289.1)), dot(i + vec2(0, 1), vec2(41.3, 289.1)), dot(i + 1.0, vec2(41.3, 289.1)))) * 45758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }`)
+${TURF}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec2 spot = vPlot * ${SPAN}; float tread = texture2D(uStamp, vPlot).r;
-        float green = clamp((diffuseColor.g - diffuseColor.r) * 9.0, 0.0, 1.0);
-        float blade = speck(spot * vec2(9.0, 4.0)) * 0.5 + speck(spot * vec2(21.0, 9.0)) * 0.5, close = 1.0 - smoothstep(0.02, 0.16, fwidth(spot.x));
-        diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.0 - 0.14 * green);
-        diffuseColor.rgb *= mix(1.0, mix(0.72, 1.16, blade), close * 0.9);
+        vec2 m = vec2(spot.x - ${EDGE}.0, ${DEEP}.0 - spot.y - ${EDGE}.0); float grain = fwidth(m.x) + fwidth(m.y), close = 1.0 - smoothstep(0.04, 0.3, grain), clump = 1.0 - smoothstep(0.12, 0.8, grain);
+        float green = clamp((diffuseColor.g - diffuseColor.r) * 9.0, 0.0, 1.0), blade = speck(spot * vec2(9.0, 4.0)) * 0.5 + speck(spot * vec2(21.0, 9.0)) * 0.5;
+        vec2 toward = m + uSunWay * 0.2; float tuft = speck(m * 1.5) * 0.45 + speck(m * 4.3) * 0.55, shield = speck(toward * 1.5) * 0.45 + speck(toward * 4.3) * 0.55, broad = speck(m * 0.11 + 6.0) * 0.6 + speck(m * 0.37 + 1.0) * 0.4;
+        vec3 lush = diffuseColor.rgb * mix(vec3(1.2, 1.02, 0.62), vec3(0.72, 0.98, 0.86), smoothstep(0.25, 0.75, broad));
+        diffuseColor.rgb = mix(diffuseColor.rgb, lush, green);
+        diffuseColor.rgb *= 1.0 + clump * clamp((tuft - shield) * 1.5, -0.42, 0.42) * mix(0.55, 1.0, green);
+        diffuseColor.rgb *= mix(1.0, mix(0.66, 1.2, blade), close * 0.9);
+        float row = m.x / 10.0 + 10.0, side = abs(fract(row * 0.5) - 0.5) * 20.0 - 5.0, rows = smoothstep(-0.12, 0.12, side + (speck(m * 2.0) - 0.5) * 0.3) * 2.0 - 1.0;
+        diffuseColor.rgb *= 1.0 + rows * uMow * green;
+        float lawn = lawnAt(m); diffuseColor.rgb = mix(landAt(m, close), diffuseColor.rgb, lawn);
+        float powder = speck(m * 2.3) * 0.5 + speck(m * 7.0) * 0.5, rough = uKind < 0.5 ? 1.0 : uKind < 1.5 ? 0.45 : 0.12, thick = 0.16 + (powder - 0.5) * 0.12 * rough, soft = max(grain * 0.5, 0.012);
+        float chalk = 1.0 - smoothstep(thick - soft, thick + soft, chalkAt(m)); chalk *= mix(1.0, smoothstep(0.16, 0.5, speck(m * 0.5 + 20.0) * 0.55 + powder * 0.45), rough) * mix(1.0, 0.72 + 0.45 * blade, close);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uInk.rgb * uInk.rgb, chalk * uInk.a);
         diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.56, 0.5, 0.46), vec3(0.62, 0.7, 0.5), green), tread * 0.85);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec2 one = vec2(0.09) / ${SPAN}; float px = texture2D(uStamp, vPlot + vec2(one.x, 0.0)).r - texture2D(uStamp, vPlot - vec2(one.x, 0.0)).r, pz = texture2D(uStamp, vPlot + vec2(0.0, one.y)).r - texture2D(uStamp, vPlot - vec2(0.0, one.y)).r;
         vec3 dent = vec3(px * 0.55 + (blade - 0.5) * 0.5 * close, 1.0, -pz * 0.55 + (speck(spot * 13.0) - 0.5) * 0.5 * close);
         normal = normalize((viewMatrix * vec4(normalize(dent), 0.0)).xyz);`);
   };
-  material.customProgramCacheKey = () => 'pitch';
+  material.customProgramCacheKey = () => 'pitch2';
   const mesh = new T.Mesh(new T.PlaneGeometry(WIDE, DEEP), material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(50, 0, 32);
@@ -177,7 +150,7 @@ export function pitch(id, grass, scale, stamp = { value: blank }) {
   return mesh;
 }
 
-export function turfBlades(map, stamp, count, tall, stems = 7) {
+export function turfBlades(id, map, stamp, count, tall, stems = 7) {
   const thick = stems > 4 ? 0.021 : 0.03, spread = [84, 58], random = seeded(3), position = [], bend = [], index = [], geometry = new T.InstancedBufferGeometry();
   for (let i = 0; i < stems; i++) {
     const a = i * 1.7 + 0.4, off = 0.05 + (i % 3) * 0.055, ox = Math.cos(i * 2.4) * off, oz = Math.sin(i * 2.4) * off, c = Math.cos(a) * thick, s = Math.sin(a) * thick;
@@ -193,18 +166,18 @@ export function turfBlades(map, stamp, count, tall, stems = 7) {
   for (let i = 0; i < count; i++) spots.set([random() * spread[0], random() * spread[1], random(), random()], i * 4);
   geometry.setAttribute('aSpot', new T.InstancedBufferAttribute(spots, 4));
   geometry.instanceCount = count;
-  const uniforms = { uPlot: { value: map }, uStamp: stamp, uAt: { value: new T.Vector2(50, 32) }, uTime: { value: 0 }, uTall: { value: tall } };
+  const uniforms = { uPlot: { value: map }, uStamp: stamp, uAt: { value: new T.Vector2(50, 32) }, uTime: { value: 0 }, uTall: { value: tall }, ...turfUniforms(id) };
   const material = new T.MeshLambertMaterial({ side: T.DoubleSide });
   material.onBeforeCompile = (shader) => {
     underSky(shader);
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aSpot; attribute float bend; uniform sampler2D uPlot, uStamp; uniform vec2 uAt; uniform float uTime, uTall; centroid varying vec3 vTone;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aSpot; attribute float bend; uniform sampler2D uPlot, uStamp; uniform vec2 uAt; uniform float uTime, uTall; centroid varying vec3 vTone;\n' + TURF)
       .replace('#include <begin_vertex>', `
         vec2 span = vec2(${spread[0]}.0, ${spread[1]}.0), root = mod(aSpot.xy - uAt + span * 0.5, span) + uAt - span * 0.5;
         vec2 plot = vec2((root.x + ${EDGE}.0) / ${WIDE}.0, 1.0 - (root.y + ${EDGE}.0) / ${DEEP}.0);
         vec3 ground = texture2D(uPlot, plot).rgb; float tread = texture2D(uStamp, plot).r;
-        float green = smoothstep(0.3, 0.46, (ground.g - ground.r) / max(ground.g, 0.01)) * step(0.004, min(min(plot.x, plot.y), min(1.0 - plot.x, 1.0 - plot.y)));
+        float green = smoothstep(0.3, 0.46, (ground.g - ground.r) / max(ground.g, 0.01)) * step(0.004, min(min(plot.x, plot.y), min(1.0 - plot.x, 1.0 - plot.y))) * smoothstep(0.35, 0.75, lawnAt(root)); float broad = speck(root * 0.11 + 6.0) * 0.6 + speck(root * 0.37 + 1.0) * 0.4, rows = step(0.0, abs(fract((root.x / 10.0 + 10.0) * 0.5) - 0.5) * 20.0 - 5.0) * 2.0 - 1.0; ground *= mix(vec3(1.2, 1.02, 0.62), vec3(0.72, 0.98, 0.86), smoothstep(0.25, 0.75, broad)) * (1.0 + rows * uMow);
         vec2 rim = abs(root - uAt) / (span * 0.5); float show = 1.0 - smoothstep(0.86, 1.0, max(rim.x, rim.y));
         float size = green * show * uTall * (0.55 + aSpot.z * 0.75) * (1.0 - tread * 0.78), a = aSpot.w * 6.28;
         vec3 transformed = position; transformed.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * transformed.xz * (0.8 + aSpot.z * 0.5) * step(0.01, size);
@@ -212,11 +185,11 @@ export function turfBlades(map, stamp, count, tall, stems = 7) {
         float gust = sin(uTime * 1.7 + root.x * 0.16 + root.y * 0.1) * 0.5 + sin(uTime * 3.1 + root.x * 0.6 + aSpot.w * 5.0) * 0.25;
         transformed.x += bend * size * (0.28 * gust + 0.12 + tread * 0.6);
         transformed += vec3(root.x, 0.0, root.y);
-        vTone = mix(vec3(dot(ground, vec3(0.3, 0.6, 0.1))), ground, 0.86) * mix(0.66, 1.1 + aSpot.w * 0.26, bend) * mix(vec3(1.0), vec3(1.14, 1.02, 0.7), aSpot.z * aSpot.z * 0.6 * bend);`);
+        vTone = mix(vec3(dot(ground, vec3(0.3, 0.6, 0.1))), ground, 0.86) * mix(0.66, 1.1 + aSpot.w * 0.26, bend) * mix(vec3(1.0), vec3(1.14, 1.02, 0.7), aSpot.z * aSpot.z * 0.6 * bend); vTone = mix(vTone, uInk.rgb * uInk.rgb * mix(0.55, 1.0, bend), (1.0 - smoothstep(0.1, 0.2, chalkAt(root))) * uInk.a * (uKind < 0.5 ? 0.7 : 0.92));`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\ncentroid varying vec3 vTone;').replace('#include <color_fragment>', 'diffuseColor.rgb = vTone;')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); vec3 nonPerturbedNormal = normal;');
   };
-  material.customProgramCacheKey = () => 'blades';
+  material.customProgramCacheKey = () => 'blades2';
   const mesh = new T.Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.receiveShadow = true;

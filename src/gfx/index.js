@@ -125,7 +125,7 @@ class Engine {
     this.place = stadium(match.st, match.grass, match.crowd, kit, !touch, this.soil.stamp);
     this.soil.wipe();
     this.puffs.list = [];
-    this.blades = turfBlades(this.place.field.material.map, this.soil.stamp, touch ? 24000 : 60000, 0.17 + match.grass * 0.06, touch ? 4 : 7);
+    this.blades = turfBlades(match.st.id, this.place.field.material.map, this.soil.stamp, touch ? 30000 : 95000, 0.2 + match.grass * 0.07, touch ? 4 : 7);
     this.scene.add(this.blades);
     this.scene.environment = this.air(match.st.id);
     this.scene.environmentIntensity = this.place.place.air;

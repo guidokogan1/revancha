@@ -2,6 +2,7 @@ import * as T from 'three';
 import { W, H, G0, G1, BAR, Builder, clay, canvasTexture, seeded, clamp, lerp, slices, sectorOf } from './core.js';
 import { PLACES } from './places.js';
 import { pitch } from './pitch.js';
+import { land } from './turf.js';
 import { WALLS, Blocks, sign, tree, house, flats, cars, traffic, road, parking, garage, church, crane, lamp, birds } from './town.js';
 
 const SIGNS = ['MATE COSIDO', 'FERRETERÍA TITO', 'PIZZA LA QUINTA', 'RADIO POTRERO', 'YERBA EL ABUELO', 'GASEOSA FÚLBO', 'KIOSCO 24', 'BOTINES PATADÓN'];
@@ -287,11 +288,7 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
   const night = place.stars > 0.3, field = pitch(id, grass, quality ? 17 : 12, stamp), flock = night ? null : birds();
   root.add(sky(place), field, near);
   if (flock) root.add(flock);
-  const land = new T.Mesh(new T.CircleGeometry(420, 48), clay({ color: place.land, glow: 0 }));
-  land.rotation.x = -Math.PI / 2;
-  land.position.set(50, -0.08, 32);
-  land.receiveShadow = true;
-  root.add(land);
+  root.add(land(id));
   const back = new Builder(), front = new Builder(), blocks = new Blocks(night), lamps = [], glows = [], beams = [], far = [], close = [], flags = [], parked = [], movers = [];
   const plain = (hex) => hex, wall = () => WALLS[(random() * WALLS.length) | 0], stone = () => STONE[(random() * STONE.length) | 0], lit = night ? 0.8 : id == 'potrero' ? 0.35 : 0.1;
 
