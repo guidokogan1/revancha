@@ -199,7 +199,7 @@ class Engine {
     } else if (match.cele > 0 && match.hero && match.scene && match.party > 0.95) {
       const { hero } = match;
       const crowd = match.ps.filter((one) => one.t === hero.t && !one.gk && !one.out && Math.hypot(one.x - hero.x, one.y - hero.y) < 7).map((one) => one.x), mid = portrait ? (Math.min(...crowd, hero.x) + Math.max(...crowd, hero.x)) / 2 : hero.x;
-      goal = { x: mid, z: hero.y - 0.6, y: portrait ? 2.2 : 3.6, dist: portrait ? 34 : 33, tilt: 0.2, yaw: calm ? 0 : (hero.x > 50 ? -1 : 1) * clamp(0.34 - (match.party - 0.95) * 0.09, 0, 0.34) };
+      goal = { x: mid, z: hero.y - 0.6, y: portrait ? 2.2 : 3.6, dist: portrait ? clamp((Math.max(...crowd, hero.x) - Math.min(...crowd, hero.x) + 3.4) * 3.5, 34, 52) : 33, tilt: 0.2, yaw: calm ? 0 : (hero.x > 50 ? -1 : 1) * clamp(0.34 - (match.party - 0.95) * 0.09, 0, 0.34) };
     } else if (match.cele > 0) {
       const side = match.ball.x > 50 ? 1 : -1, turn = calm ? 0.35 : 0.2 + (match.party || 0) * 0.16;
       const hero = match.hero || match.ps.find((p) => p === match.ball.lock) || match.ps.find((p) => p.t === match.celeTeam && !p.gk);
@@ -316,6 +316,7 @@ class Engine {
   covers(person, match) {
     const { ball } = match, { owner } = ball;
     if (this.spot && this.spot.k == 'aim' && person === this.spot.of) return false;
+    if (match.key && !match.demo && !this.near && match.cele <= 0 && !match.still && person !== owner && this.seat) return this.masks(person);
     if (this.spot && this.spot.k == 'save' && this.near > 0.5 && !person.gk && !person.ref && person !== owner && person !== match.ctrl) {
       const { x, z } = this.camera.position, dx = ball.x - x, dz = ball.y - z, far = dx * dx + dz * dz || 1, u = ((person.x - x) * dx + (person.y - z) * dz) / far;
       return u > 0 && u < 1 && Math.hypot(person.x - x - dx * u, person.y - z - dz * u) < 2.4;
@@ -325,6 +326,12 @@ class Engine {
     if (person === main.of) { person.veil = false; return false; }
     const list = rest.some((spot) => spot.of === person) ? [main] : [main, ...rest];
     person.veil = list.some((spot) => this.overlap(mine, spot.box) > (person.veil ? 0.42 : 0.55));
+    return person.veil;
+  }
+
+  masks(person) {
+    const [x, y] = this.project(this.seat.x, this.seat.z, this.seat.y), { left, right, top, bottom, far } = this.outline(person), room = (right - left) * (person.veil ? 0.35 : 0.1);
+    person.veil = far < Math.hypot(this.seat.x - this.camera.position.x, this.seat.z - this.camera.position.z) - 0.4 && x > left - room && x < right + room && y > top - room && y < bottom;
     return person.veil;
   }
 

@@ -633,7 +633,7 @@ const REACH={tap:18,drag:20,guard:60};
 const THRU={least:4,most:50,rush:1.12,over:13,top:4.2};
 const GUARD={see:36,behind:10,from:40,after:.35,wait:5,shown:.35,feint:.8,feintFrom:4,rush:1.6,often:.26};
 const SAVE={line:.9,wait:1.8,least:1.2,rush:.09,clear:.72,good:1.45,held:.6,shy:.105,reach:15};
-const INK={ride:.8,least:30,slow:.45,fast:4.4,v:[31,49],over:.45,flat:.055,bend:.9,most:5.5};
+const INK={ride:.8,least:18,slow:.45,fast:4.4,v:[31,49],over:.45,flat:.055,bend:.9,most:5.5};
 const FURY={pass:.13,win:.2,save:.34,shot:.12,calm:.35,least:.3,hold:.72,speed:1.2,beat:2.3,sure:.45};
 const SPECIAL={fire:{name:'Cañonazo'},wind:{name:'Huracán'},bolt:{name:'Relámpago'}};
 const DRILL={rest:{shot:1.35,pass:1.3,save:1.7,guard:1.35},top:8,
@@ -1041,7 +1041,7 @@ inkBend(path,to){
     const b=this.ball,mx=lerp(b.x,W,.5),my=lerp(b.y,to.y,.5),h=tall(to.z*.5+.5),[x0,y0]=this.lens.P(mx,my,h),[x1,y1]=this.lens.P(mx,my+1,h);
     amount=Math.abs(off)*len/Math.max(1,Math.abs(((y1-y0)*dx-(x1-x0)*dy)/len));
   }
-  let bow=Math.sign(off)*Math.min(amount*INK.ride,INK.most,far*.3);
+  let bow=Math.sign(off)*clamp(Math.abs(off)/INK.flat-1,0,1)*Math.min(amount*INK.ride,INK.most,far*.3);
   if(this.lens&&to){
     const b=this.ball,ball=this.cv.clientWidth*.02,ends=[this.lens.P(b.x,b.y,.5)[0],this.lens.P(W,to.y,tall(to.z))[0]],xs=[...path.map(q=>q.x),...ends],lo=Math.max(24,Math.min(...xs)-ball),hi=Math.min(this.cv.clientWidth-24,Math.max(...xs)+ball);
     const strays=k=>[.2,.35,.5,.65,.8,.9].some(u=>{const [x]=this.lens.P(lerp(b.x,W,u),lerp(b.y,to.y,u)+k*4*u*(1-u),tall(to.z*u));return x<lo||x>hi});
@@ -1358,14 +1358,14 @@ spaceSay(v){return `${v.box?'Centro':v.loft?'Por arriba':'Al hueco'} · ${v.risk
 besides(text,ctx,places,avoid,cw,ch){
   ctx.font='700 14px Fredoka,sans-serif';const w=ctx.measureText(text).width/2+14;let best=null;
   places(w).forEach(([x,y],i)=>{
-    const X=clamp(x,w+8,cw-w-8),Y=clamp(y,82,ch-62),hits=avoid.reduce((n,[ax,ay,r])=>n+(Math.abs(ax-X)<w+r&&Math.abs(ay-Y+8)<16+r?1:0),0),cost=hits*10+i*.6+hyp(X-x,Y-y)*.2+(this.besideAt===i?-1.5:0);
+    const X=clamp(x,w+8,cw-w-8),Y=clamp(y,82,ch-62),hits=avoid.reduce((n,[ax,ay,r,heavy=1])=>n+(Math.abs(ax-X)<w+r&&Math.abs(ay-Y+8)<14+r?heavy:0),0),cost=hits*10+i*.6+hyp(X-x,Y-y)*.2+(this.besideAt===i?-1.5:0);
     if(!best||cost<best.cost)best={X,Y,cost,i};
   });
   return best;
 },
-overHead(P,q){const [x,y]=P(q.x,q.y,6),[fx,fy]=P(q.x,q.y,0),half=(fy-y)*.24;return w=>[[x,y-8],[x+w+half,y+22],[x-w-half,y+22],[x+w*.7,y-12],[x-w*.7,y-12],[fx,fy+40],[x+w+half,y+58],[x-w-half,y+58]]},
-onGrass(P,at,r){const [x,y]=P(at.x,at.y,0),wide=Math.abs(P(at.x+r*.56,at.y+r*.83,0)[0]-x)+8,deep=wide*.55;return w=>[[x,y+deep+24],[x+w+wide,y+8],[x-w-wide,y+8],[x,y-deep-14],[x+w,y+deep+22],[x-w,y+deep+22],[x+w,y-deep-14],[x-w,y-deep-14]]},
-figures(P){return this.ps.filter(q=>!q.out).flatMap(q=>[.6,2.4,4.2,5.8].map(h=>P(q.x,q.y,h)).map(([x,y])=>[x,y,9]))},
+overHead(P,q){const [x,y]=P(q.x,q.y,6),[fx,fy]=P(q.x,q.y,0),half=(fy-y)*.24;return w=>[[x,y-8],[x+w+half,y+22],[x-w-half,y+22],[x+w*.7,y-12],[x-w*.7,y-12],[x,y-34],[x+w+half,y-22],[x-w-half,y-22],[fx,fy+40],[x+w+half,y+58],[x-w-half,y+58]]},
+onGrass(P,at,r){const [x,y]=P(at.x,at.y,0),wide=Math.abs(P(at.x+r*.56,at.y+r*.83,0)[0]-x)+8,deep=wide*.55;return w=>[[x,y+deep+24],[x+w+wide,y+8],[x-w-wide,y+8],[x,y-deep-14],[x+w,y+deep+22],[x-w,y+deep+22],[x+w,y-deep-14],[x-w,y-deep-14],[x,y+deep+50],[x+w+wide+30,y+30],[x-w-wide-30,y+30],[x+w+wide+30,y-30],[x-w-wide-30,y-30]]},
+figures(P){return this.ps.filter(q=>!q.out).flatMap(q=>{const foot=P(q.x,q.y,0)[1],size=Math.abs(foot-P(q.x,q.y,6)[1]);return[[.6,.1],[2.4,.13],[5.1,.2]].map(([h,r])=>[...P(q.x,q.y,h),size*r+2,h>4?4:2])})},
 drawGuard(ctx,P){
   const g=this.guard;if(!g)return;
   const cw=this.cv.clientWidth,ch=this.cv.clientHeight,lens=(x,y,h=0)=>P(x,y,h),[ox,oy]=lens(g.o.x,g.o.y),ways=g.picks.flatMap(q=>{const to=this.guardGoes(q),[tx,ty]=lens(to.x,to.y);return[.2,.35,.5,.65,.8,1].map(u=>[lerp(ox,tx,u),lerp(oy,ty,u),u==1?20:10])}),avoid=[...this.figures(lens),...ways],settle=(X,Y)=>[-34,0,34].forEach(dx=>avoid.push([X+dx,Y-8,12]));
@@ -1740,7 +1740,7 @@ function renderCareer(){const d=S.lg.d,fx=S.car.fx,t=table();$('#lgName').textCo
 $('#lgNote').textContent=(d<9?`El primero asciende a ${DIVN[d+1]} y cobra ${fmt(PRIZE[d])}.`:`El campeón cobra ${fmt(PRIZE[9])}. Primero y segundo juegan la Copa Libertadora; tercero y cuarto, la Copa Sureña.`);$('#lgNote').insertAdjacentHTML('beforeend',`<span class="more"> ${d>0?'El último desciende.':'En el barrio no se desciende.'}</span>`);
 $('#ltab').innerHTML=`<thead><tr><th></th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>DG</th><th>Pts</th></tr></thead><tbody>${t.map((r,i)=>`<tr class="${r.id?'':'me'} ${i==0&&d<9?'up':d==9&&i<2?'cp':d==9&&i<4?'cp2':''} ${i==5&&d>0?'dn':''}"><td>${i+1}</td><td><i class="sw" style="background:${tcol(r.id)};--two:${r.id?DIVS[S.lg.d][1][r.id-1][3]:HOME.c2}"></i>${esc(tname(r.id))}</td><td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td>${r.gf-r.gc>0?'+':''}${r.gf-r.gc}</td><td>${r.pts}</td></tr>`).join('')}</tbody>`;
 $('#lfix').innerHTML=Array.from({length:FECHAS},(_,i)=>{const f=myFecha(i);return`<li class="${f.r||''}${i==fx?' now':''}" aria-label="Fecha ${i+1}, ${esc(tname(f.opp))}, ${f.away?'de visitante':'de local'}"><span>${i+1}</span><b>${tshort(f.opp)}</b><em>${f.r?f.me+'-'+f.th:ic(f.away?'away':'home')}</em></li>`}).join('');
-const LX=[40,64,72,56,34],STEP=46,at=i=>[LX[i%5],(DIVN.length-1-i)*STEP+STEP/2],line=(from,to)=>Array.from({length:to-from+1},(_,k)=>{const [x,y]=at(from+k);if(!k)return`M${x} ${y}`;const [px,py]=at(from+k-1);return`C${px} ${py-STEP/2} ${x} ${y+STEP/2} ${x} ${y}`}).join('');
+const LX=[40,64,72,56,34],STEP=44,at=i=>[LX[i%5],(DIVN.length-1-i)*STEP+STEP/2],line=(from,to)=>Array.from({length:to-from+1},(_,k)=>{const [x,y]=at(from+k);if(!k)return`M${x} ${y}`;const [px,py]=at(from+k-1);return`C${px} ${py-STEP/2} ${x} ${y+STEP/2} ${x} ${y}`}).join('');
 $('#ladder').innerHTML=`<svg class="trail" viewBox="0 0 110 ${DIVN.length*STEP}" width="110" height="${DIVN.length*STEP}" aria-hidden="true"><path class="bed" d="${line(0,DIVN.length-1)}"/><path class="dash" d="${line(0,DIVN.length-1)}"/>${d?`<path class="walked" d="${line(0,d)}"/>`:''}</svg>`+DIVN.map((n,i)=>{const cls=i<d?'done':i==d?'now':i==DIVN.length-1?'top':'';return`<li class="${cls} x${i%5}"><span class="n">${i<d?ic('check'):i==d?`<span class="crest">${crestSvg(HOME.c1,HOME.c2,HOME.short)}</span>`:i==DIVN.length-1?ic('trophy'):i+1}</span><div><b>${n}</b><small>${i==d?S.form.length?'Vas '+myPos()+'º':'Arrancás acá':'Media rival '+Math.round(AVG(i))}</small></div>${i<d?'':`<em>${ic('coins')}${fmt(PRIZE[i])}</em>`}</li>`}).join('');
 const C=S.cups||[];$('#cupsBox').innerHTML=(C.length?C.map(c=>{const D=CUPS[c.id];return`<p><b>${D.n}</b>${c.won?'¡Campeón!':c.alive?`${D.r[c.rd]}, antes de la fecha ${D.at[c.rd]+1}`:`Afuera en ${D.r[c.rd].toLowerCase()}`}</p>`}).join(''):[['lib','Primero y segundo'],['sur','Tercero y cuarto']].map(([id,who])=>`<p class="cuprow${id=='lib'?' gold':''}"><i>${ic('trophy')}</i><b>${CUPS[id].n}</b><span>${d<9?'Desde Primera':who}</span><em>${ic('coins')}${fmt(CUPS[id].win)}</em></p>`).join(''))+((S.tro||[]).length?`<h3>Vitrina</h3><p class="note">${S.tro.map(esc).join(' · ')}</p>`:'')}
 function showOnb(){const box=$('#onbBox');let kit=0;

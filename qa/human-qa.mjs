@@ -36,7 +36,7 @@ async function walk(size) {
       window.__on = 1; window.__fake ||= 1e5;
       if (!M.__s) { M.__s = M.step.bind(M); M.__d = M.draw.bind(M); M.step = () => {}; M.draw = () => {}; }
       const go = (ms) => { for (let t = 0; t < ms; t += 1000 / 60) { M.__s(1 / 60); window.__fake += 1000 / 60; } M.frames = ms / 16; __t.gfx().draw = () => {}; M.__d(); };
-      M.pause = 0; M.cele = 0; M.eye = null; M.resume(); M.mode = 'atk'; M.score = [0, 0]; M.time = 5; M.ball.inGoal = -1; M.ball.gone = null; M.ball.shot = false; M.cut = true;
+      M.pause = 0; M.cele = 0; M.eye = M.guard = M.parry = null; M.resume(); M.mode = 'atk'; M.score = [0, 0]; M.time = 5; M.ball.inGoal = -1; M.ball.gone = null; M.ball.shot = false; M.cut = true;
       const p = M.team(0).find((q) => q.r == 'DEL'), [x, y] = spot, keeper = M.team(1).find((q) => q.gk);
       M.ps.forEach((q) => { q.act = q.wind = q.set = null; q.stun = 0; q.rest = 0; });
       Object.assign(p, { x, y, vx: 0, vy: 0, fx: 1, fy: 0 }); Object.assign(M.ball, { owner: p, x: x + 1, y, z: 0, vx: 0, vy: 0, vz: 0 }); Object.assign(keeper, { x: 98.2, y: 32 + (y - 32) * 0.3 });

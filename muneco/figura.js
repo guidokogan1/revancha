@@ -53,6 +53,7 @@ function torso(look, keeper) {
   const cloth = (x, y, z) => { const n = x > 0 ? 'L' : 'R', arm = soft(-0.02, 0.16, trunk(x, y, z)) * soft(0.36, 0.5, Math.abs(x)) * soft(2.35, 2.6, y), hips = 1 - soft(1.95, 2.5, y); return [[id[`arm${n}`], arm], [id.spine, (1 - arm) * (1 - hips)], [id.hips, (1 - arm) * hips]]; };
   const sleeves = sides.map(([, s]) => { const w = flip(UPPER, s), o = shoulder(s); return slice(cone(on(o, w, 0.02), on(o, w, 0.8), 0.225, 0.29), on(o, w, 0.55), w, 0.09); });
   put(REGION.shirt, slice(melt(0.07, loose, ...sleeves), V(0, 1.96, 0), V(0, -1, 0), 0.09), cloth, 0.044, 'cloth');
+  sides.forEach(([n, s]) => put(REGION.shirt, blob(shoulder(s).addScaledVector(flip(UPPER, s), 0.015), V(0.25, 0.25, 0.25)), () => [[id[`arm${n}`], 1]], 0.05, 'cap'));
   put(REGION.trim, ring(V(0, 3.36, 0.02), 0.225, 0.052), () => [[id.spine, 1]], 0.032);
   put(REGION.skin, cone(V(0, 3.2, 0), V(0, 3.74, 0.03), 0.205, 0.2), (x, y) => two('spine', 'head', soft(3.4, 3.65, y)));
   const legSplit = (x, y) => { const left = soft(-0.06, 0.06, x), down = soft(2.12, 1.72, y); return [[id.hips, 1 - down], [id.legL, down * left], [id.legR, down * (1 - left)]]; };
@@ -126,7 +127,7 @@ const carved = (list, around, coarse) => {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = n.getX(i), b = n.getY(i), c = n.getZ(i);
       out.position.push(x, y, z); out.normal.push(a, b, c);
       const shade = [0.1, 0.22].reduce((sum, far) => sum + hold(whole(x + a * far, y + b * far, z + c * far) / far, 0, 1), 0) / 2;
-      out.aux.push(region, shade, extra == 'face' || extra == 'right' ? 1 : extra == 'left' ? -1 : extra == 'cloth' ? list.trunk(x, y, z) : 0);
+      out.aux.push(region, extra == 'cap' ? 0.85 : shade, extra == 'face' || extra == 'right' ? 1 : extra == 'left' ? -1 : extra == 'cloth' ? list.trunk(x, y, z) : 0);
       const pairs = weigh(x, y, z).filter(([, w]) => w > 0.001), sum = pairs.reduce((all, [, w]) => all + w, 0) || 1;
       for (let k = 0; k < 4; k++) { out.bone.push(pairs[k] ? pairs[k][0] : 0); out.weight.push(pairs[k] ? pairs[k][1] / sum : 0); }
     }
