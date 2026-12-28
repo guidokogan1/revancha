@@ -224,6 +224,7 @@ class Engine {
     this.fresh = false;
     const own = this.place.goals[0], inside = this.near > 0.5 && !!this.spot && this.spot.k == 'save' || !!match.still && !match.demo && !match.aim && (match.guard ? match.guard.o.x : match.ctrl ? match.ctrl.x : 50) < 26;
     own.net.visible = !inside;
+    if (this.place.rear) this.place.rear.visible = this.camera.position.x > -5;
     if (inside && !own.ghost) { own.ghost = own.solid.clone(); Object.assign(own.ghost, { transparent: true, opacity: 0.34, depthWrite: false }); }
     own.frame.material = inside ? own.ghost : own.solid;
     this.hand = lerp(this.hand || 0, calm || match.still || match.aim ? 0 : match.cele > 0 ? 1 : 0.4, 1 - Math.exp(-dt * 3));
@@ -260,11 +261,11 @@ class Engine {
   sightline(pov) {
     if (pov.k == 'hold') return { eye: new T.Vector3(pov.x + 15, 4.2, pov.y + (pov.flat && pov.side ? -pov.side * 5.5 : pov.y > 32 ? -4.5 : 4.5)), at: new T.Vector3(pov.x, pov.flat ? 1.9 : 2.5, pov.y + (pov.flat && pov.side ? Math.sign(pov.side) * 1.7 : 0)), fov: this.width > this.height ? 34 : 50, far: 15, x: pov.x };
     const save = pov.k == 'save', far = Math.hypot(W - pov.x, 32 - pov.y), seen = [G0, G1].flatMap((side) => [save ? 2 : 0, BAR].map((height) => new T.Vector3(save ? 0 : W, height, side)));
-    const lens = new T.PerspectiveCamera(40, this.width / this.height, 0.5, 900), eye = this.height > this.width ? new T.Vector3(-15.5, 8.4, 33.4) : new T.Vector3(-9.5, 5.2, 34.4), at = new T.Vector3(4, 2.9, lerp(32, pov.y, 0.08));
+    const lens = new T.PerspectiveCamera(40, this.width / this.height, 0.5, 900), eye = this.height > this.width ? new T.Vector3(-20.5, 10.4, 33.2) : new T.Vector3(-9.5, 5.2, 34.4), at = new T.Vector3(4, this.height > this.width ? 4.4 : 2.9, lerp(32, pov.y, 0.08));
     if (save) seen.push(new T.Vector3(pov.x, 0, pov.y), new T.Vector3(pov.x, 5, pov.y));
     else {
-      const ahead = new T.Vector3(W - pov.x, 0, 32 - pov.y).normalize(), ball = pov.head ? new T.Vector3(...pov.head) : new T.Vector3(pov.x, 0, pov.y).addScaledVector(ahead, 1), tall = this.height > this.width, back = pov.head ? 12.5 : 11 + far * (tall ? 0.42 : 0.55), height = pov.head ? pov.head[1] + 4.6 : tall ? 8.4 + far * 0.1 : 4.2 + far * 0.04;
-      eye.copy(ball).addScaledVector(ahead, -back).addScaledVector(new T.Vector3(-ahead.z, 0, ahead.x), pov.head ? -4.6 : tall ? 0.3 + back * 0.03 : 1.2 + back * 0.12 + clamp((17 - far) * 0.3, 0, 2.4)).setY(height);
+      const ahead = new T.Vector3(W + (pov.head ? 0 : 9) - pov.x, 0, 32 - pov.y).normalize(), ball = pov.head ? new T.Vector3(...pov.head) : new T.Vector3(pov.x, 0, pov.y).addScaledVector(ahead, 1), tall = this.height > this.width, tight = pov.head ? 0 : clamp((Math.abs(pov.y - 32) / Math.max(W - pov.x, 1) - 0.5) / 0.9, 0, 1), back = pov.head ? 12.5 : 11 + far * (tall ? 0.42 : 0.55), height = pov.head ? pov.head[1] + 4.6 : tall ? 8.4 + far * 0.1 : 4.2 + far * 0.04 + tight * 1.8;
+      eye.copy(ball).addScaledVector(ahead, -back).addScaledVector(new T.Vector3(-ahead.z, 0, ahead.x), pov.head ? -4.6 : tall ? 0.3 + back * 0.03 : 1.2 + back * 0.12 + clamp((17 - far) * 0.3, 0, 2.4) + tight * 3).setY(height);
       eye.z = clamp(eye.z, 1.6, 62.4);
       const low = Math.min(Math.atan2(ball.y - height, back), Math.atan2(-height, far + back)), high = Math.atan2(BAR - height, far + back);
       const toward = new T.Vector3(lerp(ball.x, W, 0.66) - eye.x, 0, lerp(ball.z, 32, 0.66) - eye.z).normalize();
@@ -274,7 +275,7 @@ class Engine {
     }
     lens.position.copy(eye);
     lens.lookAt(at);
-    const room = save ? [this.height > this.width ? 0.9 : 0.78, 0.74] : [0.7, 0.9];
+    const room = save ? [this.height > this.width ? 0.9 : 0.78, 0.74] : [0.72, 0.87];
     for (let pass = 0; pass < 4; pass++) {
       lens.updateProjectionMatrix();
       lens.updateMatrixWorld();
@@ -294,10 +295,7 @@ class Engine {
 
   covers(person, match) {
     const { ball } = match, { owner } = ball;
-    if (this.spot && this.spot.k == 'aim' && person === this.spot.of && ball.shot && !owner && this.near > 0.5) {
-      const [x, y] = this.project(ball.x, ball.y, this.seat ? this.seat.y : 1), { left, right, top, bottom } = this.outline(person), slim = (right - left) * 0.2;
-      return x > left + slim && x < right - slim && y > top && y < bottom;
-    }
+    if (this.spot && this.spot.k == 'aim' && person === this.spot.of) return false;
     if (this.spot && this.spot.k == 'save' && this.near > 0.5 && !person.gk && !person.ref && person !== owner && person !== match.ctrl) {
       const { x, z } = this.camera.position, dx = ball.x - x, dz = ball.y - z, far = dx * dx + dz * dz || 1, u = ((person.x - x) * dx + (person.y - z) * dz) / far;
       return u > 0 && u < 1 && Math.hypot(person.x - x - dx * u, person.y - z - dz * u) < 2.4;
@@ -343,6 +341,11 @@ class Engine {
     if (!this.spot || this.spot.k != 'aim' || this.near < 0.5 || person.gk || person.ref || person === this.spot.of || person.t !== 0 && !(match.cele > 0) && !(this.spot.shot && !match.ball.owner && person.x < match.ball.x - 1)) return false;
     const { x, z } = this.camera.position, u = (person.x - x) / (W - x);
     return u > 0 && u < 1.02 && person.y > lerp(z, G0 - 1.4, u) && person.y < lerp(z, G1 + 1.4, u);
+  }
+
+  overBall(person, match) {
+    const { ball } = match, [x, y] = this.project(ball.x, ball.y, this.seat ? this.seat.y : 1), { left, right, top, bottom } = this.outline(person), slim = (left - right) * 0.12;
+    return ball.shot && x > left + slim && x < right - slim && y > top && y < bottom;
   }
 
   shadesBall(actor) {
@@ -445,6 +448,8 @@ class Engine {
   }
 
   act(match, people, clock, now) {
+    const toward = new T.Vector3(); this.camera.getWorldDirection(toward); const flat = Math.hypot(toward.x, toward.z) || 1;
+    match.viewDir = this.near < 0.1 ? { x: -toward.x / flat, y: -toward.z / flat } : null;
     const { ball } = match, frozen = !!match.still && !match.demo, dt = frozen ? 0 : clock * (match.key && !match.demo && !(match.cele > 0) ? clamp(match.tempo, 0.15, 1.3) : 1);
     people.forEach((person) => {
       const actor = this.actors.get(person);
@@ -453,11 +458,11 @@ class Engine {
       if (person.out) return;
       const act0 = person.act, close = this.spot && this.spot.k == 'aim', facing = this.spot && this.spot.k == 'save' && match.eye && match.eye.k == 'save';
       if (close && this.spot.of === person && ball.strike && !ball.owner && !match.aim && !this.spot.shot) { this.spot.shot = true; this.spot.kicked = now; }
-      const crop = false, inFront = crop || this.blocksHero(person, match), inTheWay = person.gk && !inFront ? person.t === 0 && facing   : inFront || this.covers(person, match), gone = !person.gk && close && this.spot.of === person && this.spot.shot && !match.aim && this.near > 0.5 && (this.spot.gone = this.spot.gone || now - this.spot.kicked > 0.012 && this.shadesBall(actor));
+      const crop = false, inFront = crop || this.blocksHero(person, match), inTheWay = person.gk && !inFront ? person.t === 0 && facing   : inFront || this.covers(person, match), gone = !person.gk && close && this.spot.of === person && this.spot.shot && !match.aim && this.near > 0.5 && (this.spot.gone = this.spot.gone || now - this.spot.kicked > 0.012 && (this.shadesBall(actor) || this.overBall(person, match)));
       actor.fade(gone && person.away > 0.99 ? 0 : inFront ? (match.cele > 0 || this.near > 0.5 ? 0 : 0.45) : inTheWay ? (person.gk ? (match.parry && !match.parry.pick ? 0 : !ball.owner && act0 && act0.k == 'dive' && act0.t < act0.at ? 0 : 1) : 0.4) : 1, inFront && !crop ? 1 : crop ? clock * 14 : calm || gone || this.snap || match.cele > 0 && !person.shy || close && this.spot.of === person ? 1 : clock * (person.gk ? 45 : inTheWay ? 30 : 9));
       actor.big = match.demo ? 1 : lerp(1.18, 1, smooth(0, 0.6, this.near));
       actor.group.position.set(person.x, 0, person.y);
-      person.away = gone ? Math.min(1, (person.away || 0) + clock / 0.2) : 0;
+      person.away = gone ? Math.min(1, (person.away || 0) + clock / 0.05) : 0;
       if (close && this.spot.head && this.spot.of === person) this.behind(actor, person, match, clock);
       const { act } = person, aiming = frozen && person === match.ctrl && !!match.aim, poised = frozen && !!match.aim && !!person.gk && person.t !== match.ctrl.t;
       if (frozen && !aiming && !poised && !this.reset && actor.posed) { actor.posed = true; return; }
@@ -785,7 +790,7 @@ class Engine {
       if (match.canAim(player) && !match.aim) marks.goal(match.goalOn ? 0.75 : calm ? 0.45 : 0.36 + Math.sin(now * 5) * 0.2);
     } else if (match.guard) {
       const { o, picks } = match.guard, tell = match.guardTell(), pulse = calm ? 0 : Math.sin(now * 5) * 0.14;
-      if (tell) { const dash = tell.run ? 1.6 : 0; marks.arrow(o.x, o.y, tell.x, tell.y, '#ffffff', { thick: 0.58, dash }); marks.arrow(o.x, o.y, tell.x, tell.y, '#ff4a3d', { thick: 0.42, dash }); }
+      if (tell) { const dash = tell.run ? 1.6 : 0; marks.arrow(o.x, o.y, tell.x, tell.y, '#ffffff', { thick: 0.78, dash }); marks.arrow(o.x, o.y, tell.x, tell.y, '#ff4a3d', { thick: 0.52, dash }); }
       picks.forEach((other) => { const spot = match.guardGoes(other); marks.ring(spot.x, spot.y, (other === match.sel ? 2.4 : 2.1) + pulse, other === match.sel ? GOLD : '#ffffff', 0.3); });
     } else if (!match.demo) {
       const { trail } = match;

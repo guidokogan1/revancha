@@ -47,9 +47,9 @@ export const ZONE = `uniform float zone, crack, era, kind, surge, wave, trailOn;
   }
   vec3 zoned(vec3 c, vec2 uv){
     float z = texture2D(depthMap, uv).x; vec4 p = unview * vec4(vec3(uv, z) * 2.0 - 1.0, 1.0); vec3 at = p.xyz / p.w, way = normalize(at - from); if (z > 0.99999 && way.y < -0.02 || at.y < -0.3) { at = from - way * from.y / way.y; z = 0.5; }
-    float gray = dot(c, vec3(0.3, 0.59, 0.11)), far = z > 0.99999 ? 400.0 : length(at.xz - heart.xz) + max(at.y, 0.0) * 0.6, edge = wave - far + (zn(at.xz * 0.6 + era) - 0.5) * 3.0;
+    float gray = dot(c, vec3(0.3, 0.59, 0.11)), far = z > 0.99999 ? 150.0 : length(at.xz - heart.xz) + max(at.y, 0.0) * 0.6, edge = wave - far + (zn(at.xz * 0.6 + era) - 0.5) * 3.0;
     if (edge < 0.0 && wave < 390.0) return c + hot * 1.4 * smoothstep(-1.6, 0.0, edge);
-    float inside = step(-3.5, at.x) * step(at.x, 104.4) * step(-3.5, at.z) * step(at.z, 67.5) * step(at.y, 11.0), leafy = smoothstep(0.0, 0.05, c.g - max(c.r, c.b)), low = 1.0 - smoothstep(0.05 + leafy * 0.2, 0.12 + leafy * 0.3, at.y); low = max(low, leafy * max(step(100.4, at.x), max(step(at.z, -0.4), step(64.4, at.z))) * step(at.y, 1.6));
+    float inside = step(-3.5, at.x) * step(at.x, 100.8 + 3.6 * step(abs(at.z - 32.0), 9.6) * step(at.y, 7.2)) * step(-1.6, at.z) * step(at.z, 65.6) * step(at.y, 9.0), leafy = smoothstep(0.0, 0.05, c.g - max(c.r, c.b)), low = 1.0 - smoothstep(0.05 + leafy * 0.2, 0.12 + leafy * 0.3, at.y); low = max(low, leafy * max(step(100.4, at.x), max(step(at.z, -0.4), step(64.4, at.z))) * step(at.y, 1.6));
     vec3 beyond = zworld(way); float hazy = smoothstep(0.02, 0.35, gray); beyond = mix(beyond * 0.62 + deep * 0.3, beyond, smoothstep(0.02, 0.3, way.y)) + midTone * hazy * 0.05;
     float line = zlines(at.xz), soft = length(at - from) * 0.0011, neon = 1.0 - smoothstep(0.17, 0.2 + soft * 2.0, line), halo = exp(-line * 1.7);
     vec2 toGoal = vec2(100.0, 32.0) - heart.xz, dir = normalize(toGoal); float along = dot(at.xz - heart.xz, dir), side = abs(dot(at.xz - heart.xz, vec2(-dir.y, dir.x)));
@@ -80,11 +80,11 @@ export const ZONE = `uniform float zone, crack, era, kind, surge, wave, trailOn;
   vec3 zbreak(vec2 uv, float ratio, vec3 plain){
     vec2 k = vec2(ratio, 1.0) * 7.0, q = uv * k, cell = floor(q), best = vec2(0.0), next = vec2(0.0); float near = 9.0, second = 9.0;
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = cell + vec2(x, y), s = g + 0.5 + (vec2(zh(g), zh(g + 9.7)) - 0.5) * 0.92; float d = length(q - s); if (d < near) { second = near; next = best; near = d; best = s; } else if (d < second) { second = d; next = s; } }
-    float rim = dot(q - (best + next) * 0.5, normalize(best - next)), wait = length((best / k - path[0].xy) * vec2(ratio, 1.0)) * 0.28 + zh(best) * 0.12, t = clamp((crack - wait) / 0.55, 0.0, 1.0), gone = t * t;
-    if (t >= 1.0 || rim < gone * 0.75) return plain + core * 0.9 * (1.0 - smoothstep(0.0, 0.07, abs(rim - gone * 0.75))) * (1.0 - t);
+    float rim = dot(q - (best + next) * 0.5, normalize(best - next)), wait = length((best / k - path[0].xy) * vec2(ratio, 1.0)) * 0.2 + zh(best) * 0.08, t = clamp((crack - wait) / 0.36, 0.0, 1.0), gone = t * t;
+    if (t >= 1.0 || rim < gone * 0.75) return plain + core * 0.9 * (1.0 - smoothstep(0.0, 0.035, abs(rim - gone * 0.75))) * (1.0 - t);
     vec2 slip = (zh(best + 3.1) - 0.5) * vec2(0.05, 0.0) * t + vec2(0.0, gone * 0.12); vec2 look = clamp(uv + slip + (uv - best / k) * t * 0.35, 0.001, 0.999);
     vec3 c = zoned(max(texture2D(map, look).rgb, 0.0), look);
-    return c * (1.0 + (zh(best + 5.0) - 0.4) * 0.5 * smoothstep(0.0, 0.08, crack)) + core * (1.0 - smoothstep(0.0, 0.045, rim - gone * 0.75)) * 0.8;
+    return c * (1.0 + (zh(best + 5.0) - 0.4) * 0.5 * smoothstep(0.0, 0.08, crack)) + core * (1.0 - smoothstep(0.0, 0.025, rim - gone * 0.75)) * 0.8;
   }`;
 
 export class Zone {
@@ -93,7 +93,7 @@ export class Zone {
   follow(special, dt, still, calm) {
     if (special && !special.broke && !special.gone) {
       if (!this.shown || this.crack || this.shown.k !== special.k) Object.assign(this, { shown: { k: special.k }, open: 0, crack: 0, clock: 0, points: [] });
-      this.open = calm ? 1 : Math.min(1, this.open + dt / 0.85);
+      this.open = calm ? 1 : Math.min(1, this.open + dt / 0.6);
     } else if (this.shown) {
       if (calm) this.shown = null;
       else if (special && special.broke) { this.crack += dt; if (this.crack > 1.15) this.shown = null; }
@@ -112,7 +112,7 @@ export class Zone {
     u.deep.value.set(tone.deep); u.midTone.value.set(tone.mid); u.hot.value.set(tone.hot); u.core.value.set(tone.core);
     u.era.value = this.clock;
     u.crack.value = this.crack;
-    u.wave.value = this.open >= 1 ? 400 : 1 + this.open ** 2.2 * 150;
+    u.wave.value = this.open >= 1 ? 400 : 1 + this.open ** 2 * 388;
     u.heart.value.copy(heart);
     u.from.value.setFromMatrixPosition(camera.matrixWorld);
     u.unview.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);

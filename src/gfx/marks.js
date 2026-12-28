@@ -49,7 +49,7 @@ export class Marks {
     }
     const mesh = pool[at];
     mesh.visible = true;
-    mesh.material.depthTest = !this.over || kind == 'base';
+    mesh.material.depthTest = !this.over || kind != 'arrow';
     mesh.renderOrder = this.over && kind == 'arrow' ? 3 + this.used[kind] : 0;
     mesh.layers.set(this.over && kind == 'arrow' ? 2 : 0);
     return mesh;

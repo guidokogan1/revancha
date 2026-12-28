@@ -8,7 +8,7 @@ const SIXES = [[1, 1, 1], [1, 1, -1], [1, -1, 1], [-1, 1, 1], [0, PHI, 1 / PHI],
 
 export const BALLS = {
   trapo: { name: 'La gastada', style: 2, tones: ['#fffaf0', '#2b2550', '#2b2550'], rough: 0.86, seam: 1.6 },
-  cuero: { name: 'La de cuero', style: 1, tones: ['#ffffff', '#ff8f2e', '#2b2550'], rough: 0.62, seam: 1.3 },
+  cuero: { name: 'La de cuero', style: 2, tones: ['#ffffff', '#2b2550', '#ff8f2e'], rough: 0.62, seam: 1.3 },
   clasica: { name: 'La clásica', style: 2, tones: ['#f6f4ec', '#17161d', '#17161d'], rough: 0.42, seam: 1 },
   tanguera: { name: 'La tanguera', style: 3, tones: ['#f7f5ee', '#17161d', '#2f7bd0'], rough: 0.36, seam: 0.7 },
   copera: { name: 'La copera', style: 4, tones: ['#fbfaf6', '#e23a2e', '#ffc531'], rough: 0.3, seam: 0.6 },

@@ -108,10 +108,10 @@ const block = (list, x, z, w, h, d, wall, night, random) => {
 const lamp = (list, x, z, h) => { list.push(brick(1.1, h, 1.1, '#ffffff', x, h / 2, z, 0.25), brick(9, 5, 1.6, '#2b2550', x, h + 1.5, z, 0.5)); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) list.push(brick(2.1, 1.7, 0.5, '#fff6c8', x + (i - 1) * 2.7, h + 0.5 + j * 2.1, z + 0.9, 0.2)); };
 
 export function stadium(st, grass, fans, kit, quality) {
-  const { id } = st, place = PLACES[id], random = seeded(id.length * 977 + 13), root = new T.Group(), near = new T.Group(), night = place.stars > 0.3, field = floor(id, grass, true, st.name.toUpperCase()), pick = (list) => list[(random() * list.length) | 0];
-  const stands = [], front = [], far = [], close = [], scenery = [], uniforms = { time: { value: 0 }, hype: { value: 0 }, clear: { value: 0 } }, c1 = kit.c1, c2 = kit.c2, seat = [c1, pale(c1) ? '#2b2550' : '#ffffff'];
-  root.add(sky(place), field, near);
-  const stand = (cx, cz, wide, turn, rows, tones, { rise = 2, deep = 3, list = stands, spots = far, start = 1.6, wall = '#7a5cff' } = {}) => {
+  const { id } = st, place = PLACES[id], random = seeded(id.length * 977 + 13), root = new T.Group(), near = new T.Group(), rear = new T.Group(), night = place.stars > 0.3, field = floor(id, grass, true, st.name.toUpperCase()), pick = (list) => list[(random() * list.length) | 0];
+  const stands = [], front = [], far = [], close = [], hind = [], back = [], scenery = [], uniforms = { time: { value: 0 }, hype: { value: 0 }, clear: { value: 0 } }, c1 = kit.c1, c2 = kit.c2, seat = [c1, pale(c1) ? '#2b2550' : '#ffffff'];
+  root.add(sky(place), field, near, rear);
+  const stand = (cx, cz, wide, turn, rows, tones, { rise = 2, deep = 3, list = cx < 0 ? back : stands, spots = cx < 0 ? hind : far, start = 1.6, wall = '#7a5cff' } = {}) => {
     const c = Math.cos(turn), s = Math.sin(turn), at = (x, z) => [cx + x * c + z * s, cz - x * s + z * c];
     for (let r = 0; r < rows; r++) {
       const [x, z] = at(0, -(r + 0.5) * deep), high = start + r * rise;
@@ -146,7 +146,7 @@ export function stadium(st, grass, fans, kit, quality) {
     [[-9, 8], [-9, 11.4]].forEach(([x, z], i) => stands.push(brick(3, 3, 3, '#f0a040', x, 1.5, z, 0.25, i * 0.2), brick(3.2, 0.5, 3.2, '#b8642c', x, 2.7, z, 0.15, i * 0.2)));
     for (let i = 0; i < 44; i++) far.push([3 + random() * 94, 0, -6.4 - random() * 2, 0]);
     far1(4, ['#e2b27a', '#d19a5c'], { rise: 1.7, wall: '#b8642c' }, 'EL POTRERO');
-    for (let i = 0; i < 18; i++) far.push([-7 - random() * 4, 0, 6 + random() * 52, 1.57]);
+    for (let i = 0; i < 18; i++) hind.push([-7 - random() * 4, 0, 6 + random() * 52, 1.57]);
     for (let i = 0; i < 20; i++) close.push([4 + random() * 92, 0, 70 + random() * 3, Math.PI]);
   }
   if (id == 'barrio') {
@@ -180,6 +180,7 @@ export function stadium(st, grass, fans, kit, quality) {
 
   root.add(solid(stands), solid(scenery));
   if (front.length) near.add(solid(front));
+  if (back.length) rear.add(solid(back));
   const isles = [[-120, 8, -96, 4], [20, 24, -170, 5], [196, 14, -110, 4], [-130, -8, 60, 4], [214, -4, 70, 4], [120, 34, -190, 3]].map(([x, y, z, n], i) => {
     const parts = [];
     for (let a = 0; a < n; a++) for (let b = 0; b < 3; b++) { const px = (a - (n - 1) / 2) * 9, pz = (b - 1) * 9; parts.push(brick(8.9, 3, 8.9, place.tiles[(a + b) % 2], px, -1.5, pz, 0.35), brick(8.7, 7, 8.7, place.soil[0], px, -6.4, pz, 0.7)); if ((a + b) % 2) parts.push(brick(7, 6, 7, place.soil[1], px, -12.6, pz, 0.7)); }
@@ -189,11 +190,11 @@ export function stadium(st, grass, fans, kit, quality) {
   const puff = mergeGeometries([[3.4, 0, 0, 1.5, 0.95], [2.6, -4.6, -0.6, 1.3, 0.85], [2.8, 4.8, -0.5, 1.4, 0.85], [2.1, 1.8, 1.8, 1.2, 1]].map(([r, x, y, a, b]) => ball(r, '#ffffff', x, y, 0, a, b, 1))), fluff = new T.MeshStandardMaterial({ color: night ? '#aeb6ea' : '#ffffff', emissive: place.sky[1], emissiveIntensity: night ? 0.25 : 0.4, roughness: 1 });
   const clouds = [[-90, 74, -190, 5], [60, 96, -230, 6], [170, 66, -170, 4.6], [-170, 40, -60, 4], [250, 44, -30, 4.4], [-60, -34, 150, 5], [150, -36, 140, 5], [-110, -24, 10, 4], [214, -30, 20, 4]].map(([x, y, z, s]) => { const mesh = new T.Mesh(puff, fluff); mesh.position.set(x, y, z); mesh.scale.setScalar(s); mesh.userData.x = x; root.add(mesh); return mesh; });
 
-  const limit = quality ? 1300 : 750, total = far.length + close.length, share = Math.min(clamp(0.2 + fans * 0.8, 0.15, 0.94), limit / Math.max(1, total)), shapes = fanShapes(), hues = [c1, c1, c1, seat[1], c2 || '#ffc93c', '#ffc93c'], crowds = [];
+  const limit = quality ? 1300 : 750, total = far.length + close.length + hind.length, share = Math.min(clamp(0.2 + fans * 0.8, 0.15, 0.94), limit / Math.max(1, total)), shapes = fanShapes(), hues = [c1, c1, c1, seat[1], c2 || '#ffc93c', '#ffc93c'], crowds = [];
   const settle = (spots, parent) => { const parts = new Map(); spots.filter(() => random() < share).forEach((spot) => { const key = Math.floor((Math.atan2(spot[2] - 32, spot[0] - 50) / 6.2832 + 0.5) * 8); parts.set(key, [...(parts.get(key) || []), spot]); }); parts.forEach((list) => { const group = crowd(list, shapes, uniforms, hues, random); group.uniforms = uniforms; parent.add(group); crowds.push(group); }); };
-  settle(far, root); settle(close, near);
+  settle(far, root); settle(close, near); settle(hind, rear);
   const goals = [goal(0), goal(1)];
   root.add(...goals);
   const wind = (now) => { beat(now); if (calm) return; isles.forEach((mesh) => { mesh.position.y = mesh.userData.y + Math.sin(now * 0.5 + mesh.userData.i * 1.7) * 1.6; }); clouds.forEach((mesh, i) => { mesh.position.x = mesh.userData.x + Math.sin(now * 0.05 + i) * 16; }); goals.forEach(({ wave }, i) => { if (wave.power.value > 2.3 && !goals[i].shook) { goals[i].shook = true; ripple(i ? W : 0, 32, 0.8); } else if (wave.power.value < 1) goals[i].shook = false; }); };
-  return { root, near, crowds, flags: [], goals, place, night, field, movers: [], flock: null, pecking: null, trees: { wind, visible: true } };
+  return { root, near, rear, crowds, flags: [], goals, place, night, field, movers: [], flock: null, pecking: null, trees: { wind, visible: true } };
 }
