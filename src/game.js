@@ -314,7 +314,9 @@ this.ment=[0,0];this.energy=[1,1];this.ctrl=null;this.swT=0;this.aimQ=null;this.
 const p=this.st.press*this.crowd;this.boost=1+p*.06;this.err=p*.13+(o.away.err||0);this.slow=o.away.slow||1;this.rs=o.away.str||1;this.key=o.scheme=='jug';this.way=this.key?wayOf(o.away.name):PLAIN;if(!this.key&&!o.demo){const kind=o.away.lvl==null?0:clamp(1-o.away.lvl/5,0,1);this.rs*=1-kind*.09;this.slow*=1+kind*.4;this.err+=kind*.07}
 this.kickoff(o.kick||0);if(o.setup)o.setup(this);if(this.key)this.initPlays()}
 moveRef(dt){if(this.drill){this.ref=null;return}const b=this.ball,r=this.ref||(this.ref={ref:true,i:99,t:2,st:{n:'Árbitro'},x:50,y:46,vx:0,vy:0,fx:0,fy:-1,ph:0,stun:0,kickT:0});const tx=clamp(b.x+(b.y<20?17:7),10,86),ty=Math.max(2,b.y-24);let dx=tx-r.x,dy=ty-r.y;this.ps.forEach(p=>{const ax=r.x-p.x,ay=r.y-p.y,l=hyp(ax,ay)||1;if(l<8){dx+=ax/l*(8-l)*2.4;dy+=ay/l*(8-l)*2.4}});const d=hyp(dx,dy),sp=d<1.5||this.hero?0:Math.min(11,d*1.4);r.vx=lerp(r.vx,d?dx/d*sp:0,clamp(dt*4,0,1));r.vy=lerp(r.vy,d?dy/d*sp:0,clamp(dt*4,0,1));r.x+=r.vx*dt;r.y+=r.vy*dt;const s=hyp(r.vx,r.vy);r.ph+=s*dt*.95;const fx=b.x-r.x,fy=b.y-r.y,fl=hyp(fx,fy)||1;r.fx=fx/fl;r.fy=fy/fl}
-header(p){const b=this.ball;const gx=p.t?0:W,dir=p.t?-1:1;const dg=hyp(gx-p.x,32-p.y),att=dg<17&&Math.abs(p.y-32)<12,tgt=b.target===p;let vx,vy,vz,shot=false;
+header(p){const b=this.ball;
+if(b.nod===p){const out=Math.sign(p.y-32)||1;b.nod=null;b.safe=0;this.kick(p,-14-Math.random()*5,out*(5+Math.random()*7),5,false,true);b.target=null;p.act={k:'head',t:0,d:.42};p.hc=this.time+.6;this.say(`La ganó de arriba ${lastN(p.st.n)}`);if(!this.demo)sfx('head');return true}
+const gx=p.t?0:W,dir=p.t?-1:1;const dg=hyp(gx-p.x,32-p.y),att=dg<17&&Math.abs(p.y-32)<12,tgt=b.target===p;let vx,vy,vz,shot=false;
 if(att&&this.key&&!this.demo&&this.mode=='fast'){p.hc=this.time+.5;return false}
 if(att&&p.t==0&&this.key&&!this.demo&&this.mode=='atk'&&b.last==0){this.decideHead(p);return true}
 if(att&&(b.last===p.t||Math.random()<.45)){const aim=32+(Math.random()-.5)*6.4;const a=Math.atan2(aim-p.y,gx-p.x)+(Math.random()-.5)*2*(.1+(1-p.st.sho/100)*.2+(p.t==1?this.err*.4:0));const v=19+p.st.sho*.09;vx=Math.cos(a)*v;vy=Math.sin(a)*v;vz=-2+Math.random()*3;shot=true;this.curl=0}
@@ -459,6 +461,8 @@ for(let t=0;t<2;t++){const m=ment[t],bu=U(t,b.x),has=atk==t&&(b.owner?b.owner.t=
 let dl,ml,fl;if(has){dl=clamp(bu-28+m*11,12,60);ml=clamp(bu-8+m*9,24,78);fl=clamp(bu+14+m*6,38,92)}else{dl=clamp(bu-20+m*11,8,50);ml=clamp(dl+13+m*3,20,62);fl=clamp(ml+15+m*3,28,74)}
 const wide=has?1.3:.72,shift=has?.15:.4;
 shape[t]={has,dl,ml,fl,pos:i=>{const s=this.fs[t].slots[i],r=this.fs[t].pos[i];const u=r=='DEL'?fl:r=='MED'?ml:dl;const lane=s[1]-32;return{x:X(t,u),y:clamp(32+lane*wide+(b.y-32)*shift,3,61)}}}}
+if(b.nod&&(b.owner&&!b.owner.set||!b.owner&&b.z<1.1&&b.vz<0))b.nod=null;
+if(this.corner&&b.owner&&b.owner!==this.corner){this.corner=null;this.ps.forEach(p=>p.post=null)}
 const roles=new Map(),raid=this.raiders(),presser=p=>roles.get(p)=='chase'&&!this.ps.some(q=>q!==p&&q.t==p.t&&roles.get(q)=='chase'&&hyp(q.x-b.x,q.y-b.y)<hyp(p.x-b.x,p.y-b.y));
 for(let t=0;t<2;t++){const mine=this.team(t).filter(p=>!p.gk&&(this.key||p!==this.ctrl));
 if(b.owner&&b.owner.t==t){const o=b.owner;const near=mine.filter(p=>p!==o).sort((p,q)=>hyp(p.x-o.x,p.y-o.y)-hyp(q.x-o.x,q.y-o.y));if(near[0])roles.set(near[0],'support1');if(near[1])roles.set(near[1],'support2');const run=mine.find(p=>p.r=='DEL'&&p!==o)||mine.find(p=>p.r=='MED'&&p!==o);if(run&&!roles.has(run))roles.set(run,'run');continue}
@@ -487,6 +491,8 @@ else if(wide&&deep&&Math.random()<(way.wing?.95:.7)){const box=this.team(p.t).fi
 else if((od<3.4&&Math.random()<way.hurry)||p.hold>2.8||Math.random()<way.pass){const q=this.bestPass(p,null);if(q)this.pass(p,q)}}}
 if(this.key&&!p.set&&!p.gk){tx=clamp(tx,3,W-3);ty=clamp(ty,3,H-3)}max*=.88}
 else if(p.hunt){const {o,at,t}=p.hunt,to=o&&b.owner===o?{x:o.x+o.vx*.12,y:o.y+o.vy*.12}:b.owner?at||b:this.chase(p);tx=to.x;ty=to.y;max*=GUARD.rush+t*.5}
+else if(b.nod===p&&!b.owner){const at=this.airSpot(p)||b;tx=at.x;ty=at.y;max*=1.3}
+else if(p.post&&p!==b.owner&&p!==b.target&&!(b.owner!==this.corner&&roles.get(p)=='chase')){tx=p.post.x;ty=p.post.y}
 else if(p.lure){tx=p.lure.x;ty=p.lure.y;max*=1.2}
 else if(p.gk){const lx=ownX+(p.t?-1.8:1.8);tx=lx;ty=clamp(32+(b.y-32)*(this.key&&!this.demo&&p.t==0?.15:.4),G0+1.5,G1-1.5);
 if(!b.owner&&b.shot&&Math.sign(b.vx)==(p.t?1:-1))ty=this.keep(p,lx,ty);
@@ -572,7 +578,7 @@ const wide=b.last!==side&&(b.shot||!!b.strike),high=b.z>BAR;if(wide&&b.gone==nul
 if(!cele&&this.key&&this.drill&&b.gone==null&&(ny<0||ny>H)){b.gone=9;b.x=nx;b.y=ny;return}
 if(!cele&&b.gone==null&&(ny<0||ny>H)){const t=1-b.last;const[n]=this.nearest(this.team(t).filter(p=>!p.gk),b.x,ny<0?0:H);n.x=clamp(b.x,2,W-2);n.y=ny<0?.6:H-.6;Object.assign(b,{owner:n,vx:0,vy:0,vz:0,z:0,last:t,target:null,shot:false});n.fx=0;n.fy=ny<0?1:-1;n.hold=0;n.set='throw';n.act=null;this.pause=.5;return}
 b.x=nx;b.y=ny;if(sp<(this.save?3:10))b.shot=false;if(cele)return;
-for(const p of this.ps){if(p.out||(p.act&&p.act.k=='slide'))continue;if(p===b.lock&&b.lockT>0||p.t==1&&b.safe>0||p.still>0||this.waits(p))continue;if(p===b.skip||p.stun>0||!p.gk&&b.shot&&b.strike&&(b.strike.head&&b.vx>0||p.t==b.last)||this.key&&!this.demo&&this.mode!='fast'&&b.shot&&b.last==1&&p.t==0&&!p.gk&&(this.parry||this.eye&&this.eye.k=='save'))continue;if(b.target&&b.target!==p&&b.target.t==p.t&&p.t==b.last&&this.key&&p.t==0&&!p.gk&&!b.shot&&hyp(b.vx,b.vy)>9)continue;const bow=this.bendAt(b.x),d=hyp(p.x-b.x,p.y-b.y-bow);
+for(const p of this.ps){if(p.out||(p.act&&p.act.k=='slide'))continue;if(b.nod&&p!==b.nod&&!p.gk||p===b.lock&&b.lockT>0||p.t==1&&b.safe>0&&p!==b.nod||p.still>0||this.waits(p))continue;if(p===b.skip||p.stun>0||!p.gk&&b.shot&&b.strike&&(b.strike.head&&b.vx>0||p.t==b.last)||this.key&&!this.demo&&this.mode!='fast'&&b.shot&&b.last==1&&p.t==0&&!p.gk&&(this.parry||this.eye&&this.eye.k=='save'))continue;if(b.target&&b.target!==p&&b.target.t==p.t&&p.t==b.last&&this.key&&p.t==0&&!p.gk&&!b.shot&&hyp(b.vx,b.vy)>9)continue;const bow=this.bendAt(b.x),d=hyp(p.x-b.x,p.y-b.y-bow);
 if(p.gk){if(p.act&&p.act.at&&!p.act.ok&&!b.shot)continue;const sure=b.shot&&p.t==0&&this.save&&this.save.sure,reach=sure?14:b.shot?this.save&&this.save.ok?4.6:3.1:2.2;if(d>reach||b.z>BAR+.6&&!sure||b.shot&&p.t!=b.last&&(sure?b.x-p.x:Math.abs(b.x-p.x))>(sure?1.8:1.2))continue;
 if(b.shot&&p.t==1&&b.last==0&&!this.demo&&Math.abs(this.lineSpot()-32)>(G1-G0)/2-.12){b.skip=p;continue}
 if(b.shot&&p.t==0&&this.parry&&!this.parry.pick&&!this.save&&b.x>1.2)continue;
@@ -587,9 +593,9 @@ clearAway(b,out){
   const mate=this.nearest(this.team(0).filter(q=>!q.gk&&!q.out),b.x+12,32+out*18)[0];this.team(1).forEach(q=>{if(!q.gk&&hyp(q.x-b.x,q.y-b.y)<26){q.still=.9;q.cool=Math.max(q.cool,2)}});if(!mate)return;
   b.target=mate;mate.meetT=0;mate.stun=0;mate.go=0;const dx=mate.x-b.x,dy=mate.y-b.y,d=hyp(dx,dy)||1,v=clamp(d*1.3+6,17,32);if(dy*out>-3){b.vx=dx/d*v;b.vy=dy/d*v}
 }
-setCorner(n,cx,cy,side){const b=this.ball,at=n.t,gx=side?W:0,dir=side?-1:1;n.x=cx;n.y=cy;n.vx=n.vy=0;Object.assign(b,{owner:n,vx:0,vy:0,vz:0,z:0,x:cx,y:cy,last:at,target:null,shot:false,header:false});n.fx=dir;n.fy=cy<32?1:-1;n.hold=0;n.set='corner';n.act=null;if(this.eye){this.eye=null;this.cut=true}
-const atk=this.team(at).filter(p=>!p.gk&&p!==n).sort((a,c)=>hyp(a.x-gx,a.y-32)-hyp(c.x-gx,c.y-32));const spots=[[7,26.5],[11,38.5],[5,33],[16,31]];atk.slice(0,4).forEach((p,i)=>{p.x=gx+dir*spots[i][0];p.y=spots[i][1];p.vx=p.vy=0});
-const def=this.team(1-at).filter(p=>!p.gk).sort((a,c)=>hyp(a.x-gx,a.y-32)-hyp(c.x-gx,c.y-32));def.slice(0,4).forEach((p,i)=>{const m=atk[i];if(m){p.x=m.x+dir*1.3;p.y=m.y+(i%2?.8:-.8)}else{p.x=gx+dir*5;p.y=32}p.vx=p.vy=0});const gk=this.ps.find(p=>p.t==1-at&&p.gk);if(gk){gk.x=gx+dir*-.2+(side?-1.2:1.2);gk.y=32}
+setCorner(n,cx,cy,side){this.corner=n;const b=this.ball,at=n.t,gx=side?W:0,dir=side?-1:1;n.x=cx;n.y=cy;n.vx=n.vy=0;Object.assign(b,{owner:n,vx:0,vy:0,vz:0,z:0,x:cx,y:cy,last:at,target:null,shot:false,header:false});n.fx=dir;n.fy=cy<32?1:-1;n.hold=0;n.set='corner';n.act=null;if(this.eye){this.eye=null;this.cut=true}
+const near=cy<32?-1:1,put=(p,[deep,wide])=>{p.post={x:gx+dir*deep,y:32+near*wide};p.x=p.post.x;p.y=p.post.y;p.vx=p.vy=0},far=(list,seen)=>list.sort((a,c)=>hyp(a.x-gx,a.y-32)-hyp(c.x-gx,c.y-32)).slice(0,seen);
+this.ps.forEach(p=>p.post=null);far(this.team(at).filter(p=>!p.gk&&p!==n&&!p.out),4).forEach((p,i)=>put(p,CORNER.runs[i]));far(this.team(1-at).filter(p=>!p.gk&&!p.out),4).forEach((p,i)=>put(p,CORNER.marks[i]));const gk=this.ps.find(p=>p.t==1-at&&p.gk);if(gk){gk.x=gx+dir*-.2+(side?-1.2:1.2);gk.y=32}
 this.pause=.9;this.say('Córner')}
 puff(x,y,n){for(let i=0;i<n;i++)this.parts.push({x,y,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6-2,c:this.grass>.55?'#3f8f4e':'#8b6b45',life:.4,s:.45})}
 say(m,ok){const w=this.ball.owner;this.said=1.4;this.owed=false;if(ok!=null&&this.key&&!this.drill&&!this.demo&&(this.mode!='fast'||this.eye)){this.sayFor=null;this.outcome=OUTCOME;this.o.onSay&&this.o.onSay(m,ok);return}this.sayFor=w?w.t:null;if(this.key&&this.mode=='fast')this.tell(/[.!]$/.test(m)?m:m+'.');else this.o.onSay&&this.o.onSay(m)}
@@ -625,6 +631,7 @@ toWorld(dx,dy){return this.por?{x:-dy,y:dx}:{x:dx,y:dy}}
 const riskTone=(risk,clean='#ffd23f')=>risk>.6?'#ff6b5e':risk>.3?'#ff9a2e':clean;
 const GLIDE={from:1.18,fade:8,floor:.025,brake:14,shield:.2};
 const RUN={odds:.86,tire:.1,least:.45,most:.94,halt:3,dodge:.24,clear:1.35};
+const CORNER={duel:.75,lose:.9,runs:[[7,8.5],[8,-6.5],[16.5,2],[27,-9]],marks:[[3.4,5],[4.6,-4.6],[11.5,-1.5],[26,4]]};
 const PLAY={speed:{fast:4.8,atk:1.18,def:1.28,shot:.62},clock:.63,gap:14,calm:1.3,atkFrom:63,relief:12,room:8,steps:3,closeTo:28,patience:4,stretch:2.4,hurry:1.7,defFrom:63,maxRun:96,aimFrom:62,see:36,side:17,behind:14,offers:3,apart:.42,sliver:.26,far:12,touch:.3,due:28};
 const MOUTH={y:[G0+.55,G1-.55],z:[.08,2.8],h:6.4,lift:1.9};
 const RUNUP={time:.27,back:2.2,side:3,plant:.95,foot:.3};
@@ -977,7 +984,7 @@ sights(p){
   if(this.guard)return this.guard.picks.flatMap(q=>[[q.x,q.y,5.4],[q.x,q.y,0]]).concat([[Math.max(4,this.guard.o.x-14),32,0],[this.guard.o.x,this.guard.o.y,0],[this.guard.o.x,this.guard.o.y,6]]);
   const list=[[p.x,p.y,6],[p.x,p.y,0]],goal=[[W+1,G0,BAR+1],[W+1,G1,0],[W+1,G1,BAR]];
   if(!p.set){const tall=this.cv.clientHeight>this.cv.clientWidth,side=tall?PLAY.side*.66:PLAY.side,far=Math.min(W+1,p.x+PLAY.see*(tall?.55:1)),mid=Math.min(W-4,p.x+14);list.push([far,p.y,0],[mid,Math.max(4,p.y-side),0],[mid,Math.min(H-3,p.y+side),0])}
-  if(this.canAim(p)||!p.set&&p.x+PLAY.see>W&&this.cv.clientHeight<=this.cv.clientWidth)list.push(...goal);
+  if(p.set=='corner'||this.canAim(p)||!p.set&&p.x+PLAY.see>W&&this.cv.clientHeight<=this.cv.clientWidth)list.push(...goal);
   this.team(0).forEach(q=>{if(!q.gk&&q!==p&&((this.offers||[]).includes(q)||p.set&&hyp(q.x-p.x,q.y-p.y)<36))list.push([q.x,q.y,5.4],[q.x,q.y,0])});
   return list;
 },
@@ -1003,14 +1010,14 @@ narrate(o){
   const a=shortN(was,this),b=shortN(o,this),s=this.T[1].short;
   this.tell(o.gk?TELL.keeper(b):was.t==o.t?(o.t?TELL.theirs(a,b,s):TELL.pass(a,b)):o.t?TELL.lost(a,b,s):TELL.won(a,b));
 },
-laneRisk(p,mate){return this.riskTo(p,this.meetSpot(p,mate),this.crosses(p,mate))},
+laneRisk(p,mate){return p.set=='corner'?clamp(CORNER.duel-this.nearest(this.team(1).filter(q=>!q.gk&&!q.out),mate.x,mate.y)[1]*.08,0,1):this.riskTo(p,this.meetSpot(p,mate),this.crosses(p,mate))},
 riskTo(p,to,cross){
   const dx=to.x-p.x,dy=to.y-p.y,d=hyp(dx,dy),high=cross||d>26,v=clamp(d*1.25+17,22,44)*.85,over=cross?clamp(d*1.05+8,16,30):clamp(d*.95+9,20,38),up=u=>{const t=d*u/over,all=d/over;return GRAV*t*(all*(cross?1.02:.92)-t)/2+(cross?1.8*u:0)};let room=9;
   this.team(1).forEach(o=>{for(let u=.1;u<1.01;u+=.1){if(high&&up(u)>1.7)continue;room=Math.min(room,hyp(o.x-p.x-dx*u,o.y-p.y-dy*u)-1.4-(5+u*2)*(.1+d*u/v))}});
   return clamp(room>0?.5-room*.2:.5-room*.1,0,1)*(cross?.55:high?.8:1);
 },
 crosses(p,q){return p.set=='corner'||!p.set&&p.x>80&&Math.abs(p.y-32)>13&&Math.abs(W-q.x)<20&&Math.abs(q.y-32)<14},
-playPass(q){if(this.aim&&this.aim.head){this.playShot(this.aim.y,this.aim.z);return}q.go=0;const p=this.ctrl,to=this.meetSpot(p,q);this.from=Math.min(this.from,q.x-PLAY.room);this.mark(p,to.x,to.y,'pass',q,this.laneRisk(p,q));this.resume();this.o.onPlay&&this.o.onPlay('pass',this);p.go=1.5;if(this.crosses(p,q))this.cross(p,q);else this.pass(p,q);this.ball.sure=.3;if(this.trail.risk<=.3){this.ball.sure=2.4;this.lane={x0:p.x,y0:p.y,x1:to.x,y1:to.y};if(q.meet&&!this.crosses(p,q)){q.line={x0:p.x,y0:p.y,x1:q.meet.x,y1:q.meet.y};q.meetT=1.7}}},
+playPass(q){if(this.aim&&this.aim.head){this.playShot(this.aim.y,this.aim.z);return}q.go=0;const p=this.ctrl,to=this.meetSpot(p,q);this.from=Math.min(this.from,q.x-PLAY.room);this.mark(p,to.x,to.y,'pass',q,this.laneRisk(p,q));this.resume();this.o.onPlay&&this.o.onPlay('pass',this);p.go=1.5;const duel=p.set=='corner'&&this.trail.risk>.3&&Math.random()<this.trail.risk*CORNER.lose;if(this.crosses(p,q))this.cross(p,q);else this.pass(p,q);this.ball.nod=duel?this.nearest(this.team(1).filter(o=>!o.gk&&!o.out),q.x,q.y)[0]:null;this.ball.sure=.3;if(this.trail.risk<=.3){this.ball.sure=2.4;this.lane={x0:p.x,y0:p.y,x1:to.x,y1:to.y};if(q.meet&&!this.crosses(p,q)){q.line={x0:p.x,y0:p.y,x1:q.meet.x,y1:q.meet.y};q.meetT=1.7}}},
 runEnd(x,y){const p=this.ctrl,d=hyp(x-p.x,y-p.y)||1,k=Math.min(1,PLAY.maxRun/d);return{x:clamp(p.x+(x-p.x)*k,3.2,W-3.2),y:clamp(p.y+(y-p.y)*k,3.2,H-3.2)}},
 playRun(x,y){
   const p=this.ctrl;if(p.set||this.aim&&this.aim.head)return false;

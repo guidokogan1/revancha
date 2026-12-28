@@ -214,12 +214,12 @@ class Engine {
     if (match.still && !match.demo && match.ctrl) {
       const { x, z, ...rest } = this.frameChoice(match, goal);
       goal = { ...rest, x: x + match.peek.x, z: z + match.peek.y };
-    } else if (!match.demo && match.cele <= 0) this.keepIn(goal, [match.ball.target, match.ball.owner || match.ball].filter(Boolean));
+    } else if (!match.demo && match.cele <= 0) this.keepIn(goal, [match.ball.target, match.ball.owner || match.ball].filter(Boolean), match.ball.owner?.set == 'corner' ? 0.92 : undefined);
     if (match.cut) { match.cut = false; this.fresh = true; this.reset = !!match.drill && !match.drill.done && !match.ball.shot; this.confetti.uniforms.age.value = 99; }
     const ease = this.fresh || calm && match.cele <= 0 ? 1 : 1 - Math.exp(-dt * (match.cele > 0 ? (match.party > 0.95 ? 4 : 2.6) : match.still ? 9 : 6));
     if (match.key && !match.demo && match.cele <= 0) this.glide(view, goal, this.fresh || calm ? 0 : dt, match.press && match.press.moved ? 0.12 : 0.42);
     else { this.speed = {}; ['x', 'z', 'y', 'dist', 'tilt', 'yaw', 'fov'].forEach((key) => { view[key] = lerp(view[key] ?? FOV, goal[key] ?? FOV, ease); }); }
-    if (!match.still && !match.demo && match.cele <= 0 && !this.near) this.keepIn(view, [match.ball], 0.86);
+    if (!match.still && !match.demo && match.cele <= 0 && !this.near) this.keepIn(view, [match.ball], match.ball.owner?.set == 'corner' ? 0.94 : 0.86);
     this.look(match, dt);
     this.snap = this.fresh;
     this.fresh = false;
@@ -445,7 +445,7 @@ class Engine {
   board(match) {
     const upright = this.height > this.width, { ball } = match, at = ball.owner || ball, ours = (ball.owner ? ball.owner.t : ball.last) === 0, { across, high, tilt, fov, lead, span } = upright ? BOARD.tall : BOARD.wide;
     const dist = (upright ? (across * this.height) / this.width : high) / (2 * Math.tan((fov * Math.PI) / 360)), side = upright ? across / 2 : high / 2;
-    return { x: clamp(at.x + (ours ? lead : -lead * 0.6), ...span), z: clamp(at.y, side - 6, H + 6 - side), y: 1, dist, tilt, yaw: upright ? -Math.PI / 2 : 0, fov };
+    return { x: clamp(at.x + (ours ? lead : -lead * 0.6), ...span), z: clamp(at.set == 'corner' ? lerp(at.y, 32, 0.6) : at.y, side - 6, H + 6 - side), y: 1, dist, tilt, yaw: upright ? -Math.PI / 2 : 0, fov };
   }
 
   glide(view, goal, dt, lag) {
