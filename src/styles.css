@@ -803,8 +803,8 @@ header{grid-template-columns:1fr auto}
 }
 
 @media(min-width:700px){
-.slots{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,1fr);gap:var(--sp2);padding-top:var(--sp2)}
 :root{--head:72px;--dock:96px}
+.slots{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,1fr);gap:var(--sp2);padding-top:var(--sp2)}
 header{padding-left:var(--sp5);padding-right:var(--sp5)}
 .logo .crest{width:44px}
 .cl b{font-size:var(--t-m)}
