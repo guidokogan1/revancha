@@ -146,12 +146,12 @@ export class Bursts {
         transparent: true, depthWrite: false, depthFunc: T.AlwaysDepth, uniforms,
         vertexShader: 'uniform float wide, near; varying vec2 vAt; void main(){ vAt = position.xy; vec4 view = viewMatrix * vec4(modelMatrix[3].xyz, 1.0); view.xy += position.xy * wide; view.z += 0.6; gl_Position = projectionMatrix * vec4(view.xyz * near, 1.0); }',
         fragmentShader: `uniform float age, turn; uniform vec3 tint; varying vec2 vAt; void main(){
-          float d = length(vAt), way = atan(vAt.y, vAt.x) + turn, grow = 1.0 - pow(1.0 - age, 3.0), hole = smoothstep(0.5, 1.0, age);
-          float spike = abs(fract(way * 1.2732) - 0.5) * 2.0, reach = grow * mix(0.56, 0.98, spike), e = fwidth(d) + 0.01;
-          float star = (1.0 - smoothstep(reach - e, reach, d)) * smoothstep(hole * reach - e, hole * reach, d);
+          float d = length(vAt), way = atan(vAt.y, vAt.x) + turn, grow = (1.0 - pow(1.0 - min(1.0, age * 1.7), 3.0)) * (1.0 - smoothstep(0.5, 1.0, age));
+          float spike = abs(fract(way * 1.2732) - 0.5) * 2.0, odd = step(0.5, fract(way * 0.6366)), reach = grow * mix(0.4, mix(0.98, 0.72, odd), pow(spike, 1.5)), e = fwidth(d) + 0.01;
+          float star = 1.0 - smoothstep(reach - e, reach, d);
           if (star < 0.02) discard;
-          float core = 1.0 - smoothstep(reach * 0.62 - e, reach * 0.62, d);
-          gl_FragColor = vec4(mix(tint, vec3(1.0), core), star);
+          float core = 1.0 - smoothstep(reach * 0.55 - e, reach * 0.55, d), rim = smoothstep(reach * 0.84 - e, reach * 0.84, d);
+          gl_FragColor = vec4(mix(mix(tint, vec3(1.0, 0.99, 0.9), core), tint * vec3(0.95, 0.5, 0.3), rim), star);
           #include <colorspace_fragment>
           }`,
       }));

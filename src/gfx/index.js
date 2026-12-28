@@ -12,6 +12,7 @@ import { PLACES } from './places.js';
 import { loaded } from './matter.js';
 import { Marks } from './marks.js';
 import { Zone, TONES } from '../../muneco/juego/zona.js';
+import { phaseOf } from './keeper.js';
 import { Cinema } from './cinema.js';
 import { shotOf, setOf, trophy, ease } from './scenes.js';
 import { Confetti, Smoke, Puffs, Shades, Bursts, Trail, veil, Motes } from './fx.js';
@@ -257,9 +258,9 @@ class Engine {
   }
 
   sightline(pov) {
-    if (pov.k == 'hold') return { eye: new T.Vector3(pov.x + 15, 4.2, pov.y + (pov.flat && pov.side ? -pov.side * 5.5 : pov.y > 32 ? -4.5 : 4.5)), at: new T.Vector3(pov.x, pov.flat ? 1.9 : 2.5, pov.y), fov: this.width > this.height ? 34 : 46, far: 15, x: pov.x };
+    if (pov.k == 'hold') return { eye: new T.Vector3(pov.x + 15, 4.2, pov.y + (pov.flat && pov.side ? -pov.side * 5.5 : pov.y > 32 ? -4.5 : 4.5)), at: new T.Vector3(pov.x, pov.flat ? 1.9 : 2.5, pov.y + (pov.flat && pov.side ? Math.sign(pov.side) * 1.7 : 0)), fov: this.width > this.height ? 34 : 50, far: 15, x: pov.x };
     const save = pov.k == 'save', far = Math.hypot(W - pov.x, 32 - pov.y), seen = [G0, G1].flatMap((side) => [save ? 2 : 0, BAR].map((height) => new T.Vector3(save ? 0 : W, height, side)));
-    const lens = new T.PerspectiveCamera(40, this.width / this.height, 0.5, 900), eye = new T.Vector3(-9.5, this.height > this.width ? 6.6 : 5.2, 34.4), at = new T.Vector3(4, 2.9, lerp(32, pov.y, 0.08));
+    const lens = new T.PerspectiveCamera(40, this.width / this.height, 0.5, 900), eye = this.height > this.width ? new T.Vector3(-15.5, 8.4, 33.4) : new T.Vector3(-9.5, 5.2, 34.4), at = new T.Vector3(4, 2.9, lerp(32, pov.y, 0.08));
     if (save) seen.push(new T.Vector3(pov.x, 0, pov.y), new T.Vector3(pov.x, 5, pov.y));
     else {
       const ahead = new T.Vector3(W - pov.x, 0, 32 - pov.y).normalize(), ball = pov.head ? new T.Vector3(...pov.head) : new T.Vector3(pov.x, 0, pov.y).addScaledVector(ahead, 1), tall = this.height > this.width, back = pov.head ? 12.5 : 11 + far * (tall ? 0.42 : 0.55), height = pov.head ? pov.head[1] + 4.6 : tall ? 8.4 + far * 0.1 : 4.2 + far * 0.04;
@@ -273,7 +274,7 @@ class Engine {
     }
     lens.position.copy(eye);
     lens.lookAt(at);
-    const room = save ? [this.height > this.width ? 0.66 : 0.78, 0.74] : [0.7, 0.9];
+    const room = save ? [this.height > this.width ? 0.9 : 0.78, 0.74] : [0.7, 0.9];
     for (let pass = 0; pass < 4; pass++) {
       lens.updateProjectionMatrix();
       lens.updateMatrixWorld();
@@ -391,7 +392,7 @@ class Engine {
   frameChoice(match, goal) {
     if (this.choice && this.choice.of === match.fit && this.choice.size === this.size) return this.choice.goal;
     const points = match.sights(match.ctrl);
-    const half = Math.tan(((goal.fov || FOV) * Math.PI) / 360), pad = { left: 40, right: 40, top: 74, bottom: 88 }, wide = (half * this.width) / this.height;
+    const half = Math.tan(((goal.fov || FOV) * Math.PI) / 360), upright = this.height > this.width, pad = upright ? { left: 44, right: 44, top: 90, bottom: 118 } : { left: 56, right: 56, top: this.height < 500 ? 62 : 92, bottom: this.height < 500 ? 62 : 104 }, wide = (half * this.width) / this.height;
     const c = Math.cos(goal.yaw), s = Math.sin(goal.yaw), from = match.ctrl || match.ball, behind = Math.max(0, ...points.map(([x, y]) => (x - from.x) * s + (y - from.y) * c));
     const tilt = clamp(goal.tilt + (behind - 11) * 0.02, goal.tilt, HIGH + 0.12), up = Math.sin(tilt), flat = Math.cos(tilt);
     const ahead = new T.Vector3(-s * flat, -up, -c * flat), right = new T.Vector3(c, 0, -s), above = new T.Vector3(-s * up, flat, -c * up), spots = points.map(([x, y, height]) => new T.Vector3(x, height, y));
@@ -400,7 +401,8 @@ class Engine {
       return { need: (most + least) / (more + less), at: (far) => (most - more * far + less * far - least) / 2 };
     };
     const across = fit(right, wide * (1 - (2 * pad.right) / this.width), wide * (1 - (2 * pad.left) / this.width)), down = fit(above, half * (1 - (2 * pad.top) / this.height), half * (1 - (2 * pad.bottom) / this.height));
-    const nearest = Math.min(...spots.map((spot) => spot.dot(ahead))), back = Math.max(across.need, down.need, 20 - nearest);
+    const nearest = Math.min(...spots.map((spot) => spot.dot(ahead))), need = Math.max(across.need, down.need, 20 - nearest), back = Math.max(need, Math.min(this.wasBack || 0, need * 1.1));
+    this.wasBack = back;
     const eye = right.multiplyScalar(across.at(back)).addScaledVector(above, down.at(back)).addScaledVector(ahead, -back), dist = (eye.y - goal.y) / up;
     const next = { ...goal, tilt, dist, x: eye.x - s * flat * dist, z: eye.z - c * flat * dist };
     this.choice = { of: match.fit, size: this.size, goal: next };
@@ -452,7 +454,7 @@ class Engine {
       const act0 = person.act, close = this.spot && this.spot.k == 'aim', facing = this.spot && this.spot.k == 'save' && match.eye && match.eye.k == 'save';
       if (close && this.spot.of === person && ball.strike && !ball.owner && !match.aim && !this.spot.shot) { this.spot.shot = true; this.spot.kicked = now; }
       const crop = false, inFront = crop || this.blocksHero(person, match), inTheWay = person.gk && !inFront ? person.t === 0 && facing   : inFront || this.covers(person, match), gone = !person.gk && close && this.spot.of === person && this.spot.shot && !match.aim && this.near > 0.5 && (this.spot.gone = this.spot.gone || now - this.spot.kicked > 0.012 && this.shadesBall(actor));
-      actor.fade(gone && person.away > 0.99 ? 0 : inFront ? (match.cele > 0 || this.near > 0.5 ? 0 : 0.45) : inTheWay ? (person.gk ? (match.parry && !match.parry.pick ? 0 : !ball.owner && act0 && act0.k == 'dive' && act0.t < act0.at - 0.03 ? 0.62 : 1) : 0.4) : 1, inFront && !crop ? 1 : crop ? clock * 14 : calm || gone || this.snap || match.cele > 0 && !person.shy || close && this.spot.of === person ? 1 : clock * (person.gk ? 45 : inTheWay ? 30 : 9));
+      actor.fade(gone && person.away > 0.99 ? 0 : inFront ? (match.cele > 0 || this.near > 0.5 ? 0 : 0.45) : inTheWay ? (person.gk ? (match.parry && !match.parry.pick ? 0 : !ball.owner && act0 && act0.k == 'dive' && act0.t < act0.at ? 0 : 1) : 0.4) : 1, inFront && !crop ? 1 : crop ? clock * 14 : calm || gone || this.snap || match.cele > 0 && !person.shy || close && this.spot.of === person ? 1 : clock * (person.gk ? 45 : inTheWay ? 30 : 9));
       actor.big = match.demo ? 1 : lerp(1.18, 1, smooth(0, 0.6, this.near));
       actor.group.position.set(person.x, 0, person.y);
       person.away = gone ? Math.min(1, (person.away || 0) + clock / 0.2) : 0;
@@ -521,15 +523,15 @@ class Engine {
   }
 
   reach(match, now) {
-    const { parry } = match, on = !!parry && !parry.pick && !match.demo && this.near > 0.5;
+    const { parry } = match, diver = match.ps.find((person) => person.gk && person.t === 0), leap = diver && diver.act && diver.act.k == 'dive' && !match.ball.owner && diver.act.t < diver.act.at && match.eye && match.eye.k == 'save' ? diver.act : null, on = (!!parry && !parry.pick || !!leap) && !match.demo && this.near > 0.5;
     if (!on) { if (this.mitts) this.mitts.visible = false; return; }
     const keeper = match.ps.find((person) => person.gk && person.t === 0), actor = this.actors.get(keeper);
     if (this.mitts && this.mitts.of !== actor) { this.mitts.drop(); this.mitts = null; }
     if (!this.mitts) { this.mitts = actor.mitts(); this.mitts.of = actor; this.scene.add(this.mitts); }
-    const { y, h } = parry.hand, sway = calm || parry.moved ? 0 : Math.sin(now * 5) * 0.12, was = this.mitts.visible && this.mitts.last ? this.mitts.last : [y, h], lean = [clamp((y - was[0]) * 1.6, -0.5, 0.5), clamp((h - was[1]) * 1.2, -0.4, 0.4)];
+    const hold = parry && !parry.pick, { y, h } = hold ? parry.hand : { y: leap.hit[2], h: leap.hit[1] }, sway = calm || !hold || parry.moved ? 0 : Math.sin(now * 5) * 0.12, was = this.mitts.visible && this.mitts.last ? this.mitts.last : [y, h], lean = [clamp((y - was[0]) * 1.6, -0.5, 0.5), clamp((h - was[1]) * 1.2, -0.4, 0.4)];
     this.mitts.visible = true;
     this.mitts.last = [lerp(was[0], y, 0.3), lerp(was[1], h, 0.3)];
-    this.mitts.hands.forEach((hand) => { hand.position.set(0.9, h + sway, y - hand.side * 0.7); hand.rotation.set(-hand.side * 0.2 + lean[0], -Math.atan2(hand.position.z - this.camera.position.z, 0.9 - this.camera.position.x), -0.12 - lean[1], 'YXZ'); });
+    this.mitts.hands.forEach((hand) => { hand.position.set(hold ? 0.9 : 1.5, h + sway, y - hand.side * 0.7); hand.rotation.set(-hand.side * 0.2 + lean[0], -Math.atan2(hand.position.z - this.camera.position.z, 0.9 - this.camera.position.x), -0.12 - lean[1], 'YXZ'); });
   }
 
   hands(actor, ahead) {
@@ -623,6 +625,12 @@ class Engine {
     if (turned > 0.0005 && clock > 0) this.ball.skin.rotateOnWorldAxis(this.spin.clone().divideScalar(turned), Math.min(turned, 0.9));
     this.seat.copy(seat);
     this.ball.position.copy(seat);
+    this.actors.forEach((actor) => {
+      const { move } = actor;
+      if (!actor.meet || !move || move.k != 'dive' || !move.save || fast || this.meet) return;
+      const phase = phaseOf(move), held = owner && holder === actor, ok = move.save.ok, weight = smooth(ok ? 0.4 : 0.55, 0.94, phase) * (held ? 1 - this.clasp : 1 - smooth(1.02, 1.5, phase));
+      if (weight > 0.01 && (held || mode == 'free')) actor.meet(seat.clone().add(this.ball.steady.position), size, weight, ok);
+    });
     if (this.clasp) holder.grip(seat.clone().add(this.ball.steady.position), size, Math.min(1, this.clasp * 3));
     const fell = hop.vz < -2 && ball.z < 0.25 && (ball.vz || 0) >= 0 && !keeper, power = clamp(-hop.vz / 13, 0, 1);
     if (fell && dt > 0) {
@@ -718,18 +726,23 @@ class Engine {
     bursts.update(dt);
     this.trail.wide = lerp(1.9, 1, this.near);
     if (match.demo || !seat || this.snap) { this.held2 = holder; this.fired = ball.shot; this.struck = ball.wood; return; }
-    const pop = (wide, tint, life) => { if (!calm) bursts.pop(seat.x, seat.y, seat.z, wide, tint, life); };
-    if (ball.shot && !this.fired) pop(lerp(3.4, 1.5, this.near), '#ffd23f', 0.32);
-    else if (was && !holder && !ball.shot) pop(1.9, '#ffffff', 0.24);
+    const spot = this.spark || seat, pop = (wide, tint, life, bits = 0) => {
+      if (calm) return;
+      bursts.pop(spot.x, spot.y, spot.z, wide, tint, life);
+      for (let i = 0; i < bits; i++) { const way = (i / bits) * 6.28 + this.puffs.seed(); this.puffs.add('chip', spot.x, spot.y, spot.z, Math.cos(way) * (3 + this.puffs.seed() * 4), 3 + this.puffs.seed() * 5, Math.sin(way) * (3 + this.puffs.seed() * 4), 0.12 + this.puffs.seed() * 0.12, 0.35 + this.puffs.seed() * 0.25, i % 2 ? '#ffffff' : tint); }
+    };
+    if (ball.shot && !this.fired) pop(lerp(2.5, 1.15, this.near), '#ffd23f', 0.24, 7);
+    else if (was && !holder && !ball.shot) pop(1.1, '#ffe9a8', 0.18);
     if (holder && holder !== was) {
       const actor = this.actors.get(holder), stolen = this.team2 != null && this.team2 !== holder.t;
       if (actor) actor.bump(stolen ? 3 : 1.8);
-      if (stolen && !holder.gk && this.near < 0.5) pop(3.6, '#ffd23f', 0.36);
+      if (stolen && !holder.gk && this.near < 0.5) pop(2.3, '#ffd23f', 0.26, 8);
     }
     if (was && !holder) { const actor = this.actors.get(was); if (actor) actor.bump(-1.6); }
-    if (ball.wood && ball.wood !== this.struck) pop(2.6, '#ffffff', 0.36);
+    if (ball.wood && ball.wood !== this.struck) pop(2, '#ffd23f', 0.28, 8);
     if (holder) this.team2 = holder.t;
     Object.assign(this, { held2: holder, fired: ball.shot, struck: ball.wood });
+    this.spark = seat.clone();
   }
 
   rival(match) {

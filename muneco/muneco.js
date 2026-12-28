@@ -26,7 +26,7 @@ export class Muneco extends Player {
   constructor(look, kit, number, keeper = false, fine = true) {
     super({ seed: 11, face: 0, beard: 0, boots: kit.boots, ...look, beard3: (look.face3 || {}).beard || 0 }, kit, number, keeper, fine);
     this.group.scale.setScalar(1.2);
-    if (fine) this.body.material.transparent = false;
+    this.body.material.transparent = false;
     this.lazy = 0;
     this.squash = { v: 0, x: 0 };
   }
@@ -48,6 +48,7 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
   }
   pose(state, dt, now) {
     super.pose(state, dt, now);
+    this.bones.foreL.position.y = this.bones.foreR.position.y = -0.66;
     this.emote(state.face);
     const s = this.squash; s.v += (-s.x * 420 - s.v * 17) * Math.min(dt, 0.03); s.x += s.v * Math.min(dt, 0.03);
     const size = 1.2 * (this.big || 1);
@@ -55,19 +56,28 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
   }
   bump(power) { this.squash.v -= power; }
   settle(face) { for (let i = 0; i < 9; i++) this.emote(face); }
+  fade(to, by) { const { material } = this.body; material.opacity += (to - material.opacity) * Math.min(1, by); if (Math.abs(to - material.opacity) < 0.02) material.opacity = to; this.body.visible = material.opacity > 0.03; this.body.castShadow = material.opacity > 0.3; }
   delight() { super.delight(); this.settle('joy'); }
-  grip(seat, radius, weight) {
+  grip(seat, radius, weight, most = 0.66) {
     const { spine } = this.bones, down = new T.Vector3(0, -1, 0), ball = spine.worldToLocal(seat.clone());
     [['L', 1], ['R', -1]].forEach(([name, side]) => {
-      const arm = this.bones[`arm${name}`], fore = this.bones[`fore${name}`], upper = 0.66, lower = 0.9, away = new T.Vector3(side * 0.86, -0.4, -0.3).normalize().multiplyScalar((radius + 0.13) / this.group.scale.x);
-      const to = ball.clone().add(away).sub(arm.position), far = Math.min(to.length(), upper + lower - 0.02), way = to.clone().normalize(), along = (upper * upper - lower * lower + far * far) / (2 * far), out = Math.sqrt(Math.max(0, upper * upper - along * along));
+      const arm = this.bones[`arm${name}`], fore = this.bones[`fore${name}`], lower = 0.9, away = new T.Vector3(side * 0.86, -0.4, -0.3).normalize().multiplyScalar((radius + 0.13) / this.group.scale.x);
+      const to = ball.clone().add(away).sub(arm.position), upper = Math.min(most, Math.max(0.66, to.length() - lower + 0.02)), far = Math.min(to.length(), upper + lower - 0.02), way = to.clone().normalize(), along = (upper * upper - lower * lower + far * far) / (2 * far), out = Math.sqrt(Math.max(0, upper * upper - along * along));
       const pole = new T.Vector3(side, -0.7, -0.35); pole.addScaledVector(way, -pole.dot(way)).normalize();
       const elbow = way.clone().multiplyScalar(along).addScaledVector(pole, out), hand = way.multiplyScalar(far).sub(elbow).normalize();
       const turn = new T.Quaternion().setFromUnitVectors(down, elbow.normalize()), bend = turn.clone().invert().multiply(new T.Quaternion().setFromUnitVectors(down, hand));
       arm.quaternion.slerp(turn, weight);
       fore.quaternion.slerp(bend, weight);
+      fore.position.y = -0.66 - (upper - 0.66) * weight;
     });
     this.group.updateMatrixWorld(true);
+  }
+  meet(ball, radius, weight, ok) {
+    const { group, bones } = this;
+    group.updateMatrixWorld(true);
+    const skull = bones.head.localToWorld(new T.Vector3(0, 0.6, 0)), gap = skull.clone().sub(ball), room = 1.02 + radius;
+    if (ok && gap.length() < room) { gap.y = Math.min(gap.y, 0.25); if (gap.lengthSq() < 0.01) gap.set(-Math.sin(this.face), 0, -Math.cos(this.face)); const push = gap.clone().setLength(room - Math.min(room, skull.distanceTo(ball))).multiplyScalar(weight * 1.1); push.y = Math.max(push.y, -0.5); group.position.add(push); group.updateMatrixWorld(true); }
+    this.grip(ball, radius, weight, ok ? 1.5 : 0.95);
   }
   glare() { this.settle('grit'); this.bones.head.rotation.x += 0.08; }
   emote(face) {

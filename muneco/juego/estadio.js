@@ -56,12 +56,33 @@ export function goal(side) {
 
 const FAN = { skins: ['#f3c19c', '#d8925f', '#8a5434', '#eeb185', '#6b3f28'], hair: ['#3a2418', '#231a2e', '#7a4420', '#ffc93c', '#c9412e'] };
 const fanShapes = () => {
-  const limb = (s) => tint(new T.CapsuleGeometry(0.2, 0.8, 1, 5).rotateZ(-0.4 * s).translate(0.8 * s, 1.75, 0), '#ffffff');
-  return { body: mergeGeometries([tint(new T.CapsuleGeometry(0.62, 0.8, 2, 8).translate(0, 0.95, 0), '#ffffff'), limb(1), limb(-1)]), head: tint(new T.SphereGeometry(0.66, 9, 7).translate(0, 2.35, 0), '#ffffff'), hair: tint(new T.SphereGeometry(0.72, 8, 4, 0, 6.3, 0, 1.5).rotateX(-0.45).translate(0, 2.42, -0.05), '#ffffff'), eyes: mergeGeometries([0.23, -0.23].map((x) => tint(new T.CircleGeometry(0.11, 6).scale(1, 1.4, 1).translate(x, 2.36, 0.68), '#1a1224'))) };
+  const armed = (shape, side) => { shape.setAttribute('arm', new T.BufferAttribute(new Float32Array(shape.attributes.position.count).fill(side), 1)); return shape; };
+  const part = (shape, hex = '#ffffff', side = 0) => armed(tint(shape, hex), side);
+  const sleeve = (s) => part(new T.CapsuleGeometry(0.21, 0.42, 1, 6).translate(0.62 * s, 1.92, 0), '#ffffff', s), hand = (s) => part(new T.CapsuleGeometry(0.17, 0.42, 1, 6).translate(0.62 * s, 2.5, 0), '#ffffff', s);
+  const disc = (r, tall, x, y, z, hex) => part(new T.CircleGeometry(r, 10).scale(1, tall, 1).translate(x, y, z), hex);
+  return {
+    body: mergeGeometries([part(new T.CapsuleGeometry(0.6, 0.5, 2, 9).scale(1, 1, 0.86).translate(0, 1.3, 0)), sleeve(1), sleeve(-1)]),
+    pants: mergeGeometries([0.27, -0.27].map((x) => part(new T.CylinderGeometry(0.24, 0.2, 0.85, 7).translate(x, 0.42, 0)))),
+    head: mergeGeometries([part(new T.SphereGeometry(0.68, 12, 9).translate(0, 2.42, 0)), hand(1), hand(-1), part(new T.SphereGeometry(0.13, 6, 5).translate(0, 2.3, 0.68))]),
+    hair: part(new T.SphereGeometry(0.74, 11, 5, 0, 6.3, 0, 1.5).rotateX(-0.45).translate(0, 2.5, -0.05)),
+    eyes: mergeGeometries([0.25, -0.25].flatMap((x) => [disc(0.17, 1.25, x, 2.5, 0.68, '#ffffff'), disc(0.09, 1.3, x * 0.9, 2.49, 0.7, '#241a38')]).concat([part(new T.CircleGeometry(0.2, 9, Math.PI, Math.PI).translate(0, 2.16, 0.66), '#7a1f2c')])),
+  };
 };
+const PANTS = ['#2b2550', '#3f5fb8', '#5a4634', '#3a3a48', '#d8d2c4'];
 function crowd(seats, shapes, uniforms, hues, random) {
-  const group = new T.Group(), made = seats.map(([x, y, z, turn]) => ({ m: new T.Matrix4().makeRotationY(turn + (random() - 0.5) * 0.4).setPosition(x, y, z), body: hues[(random() * hues.length) | 0], head: FAN.skins[(random() * 5) | 0], hair: FAN.hair[(random() * 5) | 0], eyes: '#1a1224' }));
-  const hop = () => { const material = paint(0.75); material.onBeforeCompile = (shader) => { Object.assign(shader.uniforms, uniforms); shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float time, hype;').replace('#include <begin_vertex>', 'vec3 transformed = position; float seed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9, 78.2))) * 43758.5), beat = abs(sin(time * (3.0 + seed * 1.5) + seed * 6.28)); transformed.y += beat * (0.12 + hype * 1.3); transformed.x += sin(time * 2.2 + seed * 6.28) * 0.07 * position.y;'); }; material.customProgramCacheKey = () => 'hinchas'; return material; };
+  const group = new T.Group(), made = seats.map(([x, y, z, turn]) => ({ m: new T.Matrix4().makeRotationY(turn + (random() - 0.5) * 0.7).scale(new T.Vector3(1, 0.86 + random() * 0.24, 1)).setPosition(x, y, z), body: hues[(random() * hues.length) | 0], pants: PANTS[(random() * 5) | 0], head: FAN.skins[(random() * 5) | 0], hair: FAN.hair[(random() * 5) | 0], eyes: '#ffffff' }));
+  const hop = () => {
+    const material = paint(0.75);
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float time, hype; attribute float arm;').replace('#include <begin_vertex>', `vec3 transformed = position; vec3 seat = instanceMatrix[3].xyz; float seed = fract(sin(dot(seat.xz, vec2(12.9, 78.2))) * 43758.5), kind = fract(seed * 7.3), beat = abs(sin(time * (3.0 + seed * 1.5) + seed * 6.28));
+        if (arm != 0.0) { float up = kind < 0.4 ? 0.35 : kind < 0.7 ? 1.7 + 0.5 * beat : 2.75, turn = mix(up, 0.25 + 0.35 * beat, clamp(hype * 1.4, 0.0, 1.0)) * -arm; vec2 joint = vec2(0.56 * arm, 1.62), way = transformed.xy - joint; float c = cos(turn), n = sin(turn); transformed.xy = joint + vec2(way.x * c - way.y * n, way.x * n + way.y * c); if (kind >= 0.4 && kind < 0.7) transformed.z += max(0.0, length(way) - 0.2) * 0.8; }
+        transformed.y += beat * (0.03 + hype * 1.3) * (kind < 0.7 ? 1.0 : 0.4); transformed.x += sin(time * 2.2 + seed * 6.28) * 0.06 * position.y;
+        if (distance(seat, cameraPosition) < 15.0) transformed *= 0.0;`);
+    };
+    material.customProgramCacheKey = () => 'hinchas2';
+    return material;
+  };
   const material = hop(), c = new T.Color();
   Object.entries(shapes).forEach(([name, shape]) => { const mesh = new T.InstancedMesh(shape, material, made.length); made.forEach((one, i) => { mesh.setMatrixAt(i, one.m); mesh.setColorAt(i, c.set(one[name])); }); mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 3; group.add(mesh); });
   return group;

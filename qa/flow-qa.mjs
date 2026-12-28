@@ -223,8 +223,8 @@ check('friend mode ends on copying the challenge', end.includes('Copiar el desaf
 await tab.click('#back');
 await tab.evaluate(() => location.hash = 'jugar');
 await go('#optBtn');
-await tab.click('#oSnd button[data-v="0"]');
-await tab.click('#oSpd button[data-v="0.8"]');
+await tab.click('#oSnd');
+await tab.click('#oSpd');
 await tab.reload();
 await tab.waitForTimeout(400);
 const opt = await tab.evaluate(() => window.__t.S.opt);
@@ -267,8 +267,8 @@ check('the squad is a chalkboard with the eleven', (await tab.$$('#pitch .tk')).
 check('every starter shows a condition arrow', (await tab.$$('#pitch .tk .cnd')).length === 5);
 await tab.evaluate(() => { window.__t.S.youth.push({ n: 'Pibe Prueba', pos: 'DEL', num: 30, age: 17, spd: 90, pas: 90, sho: 90, def: 90, o: 90 }); location.hash = 'mercado'; location.hash = 'plantel' });
 await tab.waitForTimeout(200);
-await tab.click('#tBench [data-p]:last-child');
-await tab.click('#tBench [data-p]:last-child');
+await tab.click('#tBench [data-p]:last-of-type');
+await tab.click('#tBench [data-p]:last-of-type');
 await tab.click('#fSwap');
 await tab.waitForTimeout(150);
 check('a bench player goes into the eleven from his card', (await tab.evaluate(() => window.__t.S.squad.findIndex(p => p.n === 'Pibe Prueba'))) === 4);
