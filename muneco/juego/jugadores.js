@@ -23,7 +23,7 @@ const loud = (hex) => { const c = new T.Color(hex), hsl = {}; c.getHSL(hsl); ret
 
 const wear = (look, kit) => {
   const { seed } = look, shape = HEADS[(seed >>> 5) % HEADS.length], pale = SKINS.indexOf(look.skin) < 4, beard = [0, 0, 1, 0, 2, 0, 3, 0, 0][(seed >>> 8) % 9], [boots, sole] = BOOTS[(seed >>> 11) % BOOTS.length];
-  const face3 = { ...EYES[(seed >>> 2) % EYES.length], freckles: pale && seed % 4 == 1 ? 1 : 0, beard, mane: dark(look.hair, 0.9), blush: pale ? '#ff5a4a2e' : '#ff4a3a1f' };
+  const face3 = { ...EYES[(seed >>> 2) % EYES.length], freckles: pale && seed % 4 == 1 ? 1 : 0, beard, stubble: beard == 0 && seed % 3 == 0 ? 1 : 0, blush: pale ? 0.95 : 0.6 };
   const shirt = loud(kit.shirt), accent = kit.stripe ? loud(kit.stripe) : dark(shirt, 0.72), edge = accent.toLowerCase() == shirt.toLowerCase() ? (light(shirt) ? '#2b2550' : '#ffffff') : accent;
   return [
     { ...look, shape, face3, brow: dark(look.hair, 0.72), boots },

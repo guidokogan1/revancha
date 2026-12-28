@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { Player } from '../src/gfx/players.js';
-import { REGION, MOODS, LOOKS, faceSheet, browsOf } from './figura.js';
+import { REGION, MOODS, LOOKS, faceSheet, browsOf, lidsOf, kindOf } from './figura.js';
 
 const shirts = new Map();
 function print(kit, number) {
@@ -24,7 +24,7 @@ function print(kit, number) {
 
 export class Muneco extends Player {
   constructor(look, kit, number, keeper = false, fine = true) {
-    super({ seed: 11, face: 0, beard: 0, boots: kit.boots, ...look }, kit, number, keeper, fine);
+    super({ seed: 11, face: 0, beard: 0, boots: kit.boots, ...look, beard3: (look.face3 || {}).beard || 0 }, kit, number, keeper, fine);
     this.group.scale.setScalar(1.2);
     if (fine) this.body.material.transparent = false;
     this.lazy = 0;
@@ -35,7 +35,16 @@ export class Muneco extends Player {
     Object.entries({ skin: look.skin, hair: look.hair, shirt: kit.shirt, trim: kit.trim, shorts: kit.shorts, hem: kit.hem || kit.trim, socks: kit.socks, boots: look.boots || kit.boots, sole: kit.sole || '#ffffff', laces: '#ffffff', glove: '#ffffff', band: kit.band || '#ffffff', eye: look.brow || look.hair }).forEach(([name, hex]) => set(name, hex));
     tones.uSleeve.value.set(kit.sleeve || kit.shirt);
     tones.uKit.value = print(kit, number);
-    tones.uFace.value = faceSheet({ ...look.face3, lidTone: '#' + new T.Color(look.skin).multiplyScalar(0.8).getHexString() });
+const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, freckles = 0, blush = 0.8, stubble = 0, mouth, skew } = look.face3 || {}, skin = new T.Color(look.skin);
+    tones.uFace.value = faceSheet({ mouth, skew, skin: look.skin });
+    tones.uIris.value.set(iris);
+    tones.uEyes.value.set(wide / 47, tall / 56, (gap - 62) * 0.004);
+    tones.uFace3.value.set(blush, freckles, stubble);
+    tones.uAccent.value.set(kit.sole || '#ffffff');
+    tones.uShort.value = kindOf(look.style);
+    tones.uTone.value[REGION.lid].copy(skin).multiply(new T.Color(0.95, 0.84, 0.82));
+    tones.uTone.value[REGION.gum].set(lash ? '#120a12' : '#22141a');
+    this.droop = lid;
   }
   pose(state, dt, now) {
     super.pose(state, dt, now);
@@ -51,6 +60,8 @@ export class Muneco extends Player {
   emote(face) {
     const { tones } = this.body.material, m = Object.fromEntries(MOODS.map((name, i) => [name, tones.uMood.value[i]])), pick = face || (m.laugh > 0.25 || m.smile > 0.8 ? 'joy' : m.shout > 0.3 ? 'shout' : m.grit > 0.12 || m.angry > 0.3 ? 'grit' : m.awe > 0.3 ? 'awe' : m.frown > 0.3 || m.sad > 0.4 ? 'sad' : m.grin > 0.12 ? 'smile' : 'calm');
     const [spin, lift] = browsOf(pick), brow = tones.uBrow.value; brow.x += (spin - brow.x) * 0.35; brow.y += (lift - brow.y) * 0.35;
-    tones.uLook.value = LOOKS.indexOf(m.blink > 0.55 && pick != 'joy' ? 'blink' : pick);
+    const blink = m.blink > 0.55 && pick != 'joy', [top, low, slant, arch] = lidsOf(blink ? 'blink' : pick), lid = tones.uLid.value, ease = 0.45, drop = blink || pick == 'joy' || pick == 'awe' ? 0 : this.droop * 1.3;
+    lid.x += (top - drop - lid.x) * ease; lid.y += (low - lid.y) * ease; lid.z += (slant - lid.z) * ease; lid.w += (arch - lid.w) * ease;
+    tones.uLook.value = LOOKS.indexOf(pick);
   }
 }
