@@ -45,6 +45,9 @@ export class Muneco extends Player {
     this.group.scale.set(size * (1 - s.x * 0.5), size * (1 + s.x), size * (1 - s.x * 0.5));
   }
   bump(power) { this.squash.v -= power; }
+  settle(face) { for (let i = 0; i < 9; i++) this.emote(face); }
+  delight() { super.delight(); this.settle('joy'); }
+  glare() { this.settle('grit'); this.bones.head.rotation.x += 0.08; }
   emote(face) {
     const { tones } = this.body.material, m = Object.fromEntries(MOODS.map((name, i) => [name, tones.uMood.value[i]])), pick = face || (m.laugh > 0.25 || m.smile > 0.8 ? 'joy' : m.shout > 0.3 ? 'shout' : m.grit > 0.12 || m.angry > 0.3 ? 'grit' : m.awe > 0.3 ? 'awe' : m.frown > 0.3 || m.sad > 0.4 ? 'sad' : m.grin > 0.12 ? 'smile' : 'calm');
     const [spin, lift] = browsOf(pick), brow = tones.uBrow.value; brow.x += (spin - brow.x) * 0.35; brow.y += (lift - brow.y) * 0.35;

@@ -112,8 +112,8 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
     return [seen(97, 32), seen(80, 16), seen(80, 48)];
   }, size);
   check(`${name}: choosing shows the way ahead and both sides`, views.every(Boolean), views.join(' '));
-  const left = (await tab.evaluate(() => { const { M } = __t, y = M.at(M.ctrl.x, M.ctrl.y)[1] + 60; return M.lens.ground(12, y).x; }));
-  const side = await tab.evaluate(() => { const { M } = __t, [x, y] = M.at(M.ctrl.x, M.ctrl.y), turn = document.querySelector('#match').classList.contains('rot') || M.cv.getBoundingClientRect().height > M.cv.getBoundingClientRect().width; return [[x - 40, y + 60], [12, y + 60]].map(([a, b]) => (turn ? [innerWidth - b, a] : [a, b])); });
+  const left = (await tab.evaluate(() => { const { M } = __t, [x, y] = M.at(M.ctrl.x, M.ctrl.y), h = M.cv.clientHeight; return (h > M.cv.clientWidth ? M.lens.ground(x + 60, h - 12) : M.lens.ground(12, y + 60)).x; }));
+  const side = await tab.evaluate(() => { const { M } = __t, [x, y] = M.at(M.ctrl.x, M.ctrl.y), h = M.cv.clientHeight; return h > M.cv.clientWidth ? [[x + 60, y + 40], [x + 60, h - 12]] : [[x - 40, y + 60], [12, y + 60]]; });
   await down(side[0]);
   await slide(side[1]);
   await tab.waitForFunction(() => { const { M } = __t; return M.peek.x < -14 || M.press && Math.hypot(M.press.x - M.ctrl.x, M.press.y - M.ctrl.y) > 49; }, null, { timeout: 12000 }).catch(() => {});

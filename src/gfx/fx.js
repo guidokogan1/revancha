@@ -211,12 +211,13 @@ export class Trail {
     for (let i = 0; i < TAIL; i++) fade[i * 2] = fade[i * 2 + 1] = 1 - i / (TAIL - 1);
     for (let i = 0; i < TAIL - 1; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     geometry.setAttribute('fade', new T.Float32BufferAttribute(fade, 1));
+    geometry.setAttribute('edge', new T.Float32BufferAttribute(fade.map((_, i) => (i % 2 ? 1 : -1)), 1));
     geometry.setIndex(index);
     this.uniforms = { tint: { value: new T.Color('#fff') }, alpha: { value: 0 } };
     this.mesh = new T.Mesh(geometry, new T.ShaderMaterial({
       transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: this.uniforms,
-      vertexShader: 'attribute float fade; varying float vFade; void main(){ vFade = fade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 tint; uniform float alpha; varying float vFade; void main(){ gl_FragColor = vec4(mix(tint, vec3(1.0), smoothstep(0.35, 0.95, vFade)), alpha * vFade * vFade * 0.62);
+      vertexShader: 'attribute float fade, edge; varying float vFade, vEdge; void main(){ vFade = fade; vEdge = edge; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 tint; uniform float alpha; varying float vFade, vEdge; void main(){ float across = abs(vEdge), core = 1.0 - smoothstep(0.3, 0.55, across); gl_FragColor = vec4(mix(tint, vec3(1.0), core), alpha * smoothstep(0.0, 0.5, vFade) * (1.0 - smoothstep(0.82, 1.0, across)) * mix(0.72, 0.95, core));
         #include <colorspace_fragment>
         }`,
     }));

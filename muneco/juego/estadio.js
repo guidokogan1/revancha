@@ -87,7 +87,7 @@ const block = (list, x, z, w, h, d, wall, night, random) => {
 const lamp = (list, x, z, h) => { list.push(brick(1.1, h, 1.1, '#ffffff', x, h / 2, z, 0.25), brick(9, 5, 1.6, '#2b2550', x, h + 1.5, z, 0.5)); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) list.push(brick(2.1, 1.7, 0.5, '#fff6c8', x + (i - 1) * 2.7, h + 0.5 + j * 2.1, z + 0.9, 0.2)); };
 
 export function stadium(st, grass, fans, kit, quality) {
-  const { id } = st, place = PLACES[id], random = seeded(id.length * 977 + 13), root = new T.Group(), near = new T.Group(), night = place.stars > 0.3, field = floor(id, grass), pick = (list) => list[(random() * list.length) | 0];
+  const { id } = st, place = PLACES[id], random = seeded(id.length * 977 + 13), root = new T.Group(), near = new T.Group(), night = place.stars > 0.3, field = floor(id, grass, true, st.name.toUpperCase()), pick = (list) => list[(random() * list.length) | 0];
   const stands = [], front = [], far = [], close = [], scenery = [], uniforms = { time: { value: 0 }, hype: { value: 0 }, clear: { value: 0 } }, c1 = kit.c1, c2 = kit.c2, seat = [c1, pale(c1) ? '#2b2550' : '#ffffff'];
   root.add(sky(place), field, near);
   const stand = (cx, cz, wide, turn, rows, tones, { rise = 2, deep = 3, list = stands, spots = far, start = 1.6, wall = '#7a5cff' } = {}) => {
@@ -104,6 +104,14 @@ export function stadium(st, grass, fans, kit, quality) {
   };
   const roof = (x, z, w, d, y, hex) => { stands.push(brick(w, 1.2, d, hex, x, y, z, 0.4), brick(w, 1.2, 1.4, '#ffffff', x, y - 0.5, z + d / 2, 0.3)); for (let a = -w / 2 + 3; a <= w / 2 - 2; a += (w - 6) / 4) stands.push(brick(0.8, y, 0.8, '#ffffff', x + a, y / 2, z - d / 2 + 1, 0.2)); };
   const boards = (z, texts) => texts.forEach((text, i) => { const wide = 96 / texts.length, x = 2 + (i + 0.5) * wide, on = i % 2 == 0, bg = on ? c1 : '#ffffff', board = sign(text, bg, pale(bg) ? '#2b2550' : '#ffffff', wide - 1, 2.1); stands.push(brick(wide - 0.4, 2.7, 0.8, bg, x, 1.35, z, 0.3)); board.position.set(x, 1.4, z + 0.42); root.add(board); });
+  const far1 = (rows, tones, look, title) => {
+    const top = stand(114, 32, 104, -Math.PI / 2, rows, tones, look), panel = sign(title, '#2b2550', '#ffd23f', 40, 8), x = 114 + rows * 3 + 1.4;
+    stands.push(brick(1.6, 11, 43, '#ffffff', x + 1.1, top + 5, 32, 0.5), brick(1, 5, 1.4, '#ffffff', x + 1.1, top - 1, 16, 0.2), brick(1, 5, 1.4, '#ffffff', x + 1.1, top - 1, 48, 0.2));
+    panel.position.set(x + 0.2, top + 5, 32);
+    panel.rotation.y = -Math.PI / 2;
+    root.add(panel);
+    ['REVANCHA FC', 'SODA IRIS', '', 'FERRETERÍA TITO', 'REVANCHA FC'].forEach((text, i) => { const bg = i == 2 ? '#2b2550' : i % 2 ? '#ffffff' : c1, board = sign(text, bg, pale(bg) ? '#2b2550' : '#ffffff', 19, 2.3), z = -8 + i * 20; stands.push(brick(0.8, 2.9, 19.6, bg, 112.6, 1.45, z, 0.3)); board.position.set(112.15, 1.5, z); board.rotation.y = -Math.PI / 2; root.add(board); });
+  };
   const row = (n, from, to, z, make) => { for (let i = 0; i < n; i++) make(lerp(from, to, n > 1 ? i / (n - 1) : 0.5) + (random() - 0.5) * 3, z + (random() - 0.5) * 3, i); };
   const WALLS = ['#fff1da', '#ffd98a', '#ff9f8a', '#9fd8ff', '#ffffff', '#b8e6b0'], ROOFS = ['#ff6a4c', '#3f8cff', '#7a5cff', '#2fae8a'];
 
@@ -113,15 +121,16 @@ export function stadium(st, grass, fans, kit, quality) {
     [[-42, 2, 1.57], [-44, 26, 1.57], [-42, 52, 1.57], [142, 4, -1.57], [144, 30, -1.57], [142, 56, -1.57]].forEach(([x, z, turn], i) => house(scenery, x, z, WALLS[(i + 2) % 6], ROOFS[i % 4], 1.3, turn));
     for (let i = 0; i < 25; i++) { const x = -10 + i * 5, tall = i % 7 == 3 ? 0 : 2.6; if (tall) stands.push(brick(4.9, tall, 1.3, ['#e8765a', '#f0906a'][i % 2], x, tall / 2, -11, 0.2)); }
     [['ACÁ NACIÓ TODO', 14, 26], ['EL BARRIO NO SE RINDE', 82, 32]].forEach(([text, x, w]) => { stands.push(brick(w + 1, 4.6, 1.6, '#ffffff', x, 2.3, -11.2, 0.35)); const mural = sign(text, x < 50 ? c1 : '#3f8cff', '#ffffff', w, 3.6); mural.position.set(x, 2.3, -10.36); root.add(mural); });
-    [[-16, 6], [-17, 58], [117, 10], [116, 60], [48, -17], [-14, 34]].forEach(([x, z], i) => tree(scenery, x, z, 1.25 + (i % 3) * 0.2, TREES[i % 4]));
-    [[-9, 16], [-9, 19.4], [109, 46], [109.5, 49.6]].forEach(([x, z], i) => stands.push(brick(3, 3, 3, '#f0a040', x, 1.5, z, 0.25, i * 0.2), brick(3.2, 0.5, 3.2, '#b8642c', x, 2.7, z, 0.15, i * 0.2)));
+    [[-16, 6], [-17, 58], [48, -17], [92, -18]].forEach(([x, z], i) => tree(scenery, x, z, 1.25 + (i % 3) * 0.2, TREES[i % 4]));
+    [[-9, 8], [-9, 11.4]].forEach(([x, z], i) => stands.push(brick(3, 3, 3, '#f0a040', x, 1.5, z, 0.25, i * 0.2), brick(3.2, 0.5, 3.2, '#b8642c', x, 2.7, z, 0.15, i * 0.2)));
     for (let i = 0; i < 44; i++) far.push([3 + random() * 94, 0, -6.4 - random() * 2, 0]);
-    for (let i = 0; i < 18; i++) far.push([i % 2 ? 107 + random() * 4 : -7 - random() * 4, 0, 6 + random() * 52, i % 2 ? -1.57 : 1.57]);
+    far1(4, ['#e2b27a', '#d19a5c'], { rise: 1.7, wall: '#b8642c' }, 'EL POTRERO');
+    for (let i = 0; i < 18; i++) far.push([-7 - random() * 4, 0, 6 + random() * 52, 1.57]);
     for (let i = 0; i < 20; i++) close.push([4 + random() * 92, 0, 70 + random() * 3, Math.PI]);
   }
   if (id == 'barrio') {
     const top = stand(50, -9, 74, 0, 4, [seat[0], seat[1]]); roof(50, -17, 78, 13, top + 7, c1);
-    stand(112, 32, 44, -Math.PI / 2, 3, ['#ffc93c', '#ffffff']); stand(-12, 32, 44, Math.PI / 2, 3, ['#ffc93c', '#ffffff']);
+    far1(6, seat, { rise: 1.9, wall: '#ffc93c' }, 'LA CANCHITA'); stand(-12, 32, 44, Math.PI / 2, 3, ['#ffc93c', '#ffffff']);
     stand(50, 73, 60, Math.PI, 3, seat, { list: front, spots: close });
     boards(-6.4, ['LA CANCHITA', 'BUFFET', 'VAMOS CARAJO', 'PANADERÍA SOL']);
     row(9, -48, 148, -44, (x, z, i) => block(scenery, x, z, 16 + random() * 5, 20 + (i * 7) % 4 * 7, 13, WALLS[i % 6], night, random));
@@ -130,7 +139,7 @@ export function stadium(st, grass, fans, kit, quality) {
   }
   if (id == 'municipal' || id == 'caja') {
     const big = id == 'caja', rows = big ? 9 : 6, side = big ? 8 : 4, tones = big ? [c1, c1, seat[1]] : ['#ff9f6a', '#ffffff', '#ff9f6a'], wall = big ? '#ffc93c' : '#7a5cff';
-    const top = stand(50, -9, 104, 0, rows, tones, { rise: big ? 2.6 : 2, wall }); stand(-12, 32, 66, Math.PI / 2, side, tones, { rise: big ? 2.6 : 2, wall }); stand(112, 32, 66, -Math.PI / 2, side, tones, { rise: big ? 2.6 : 2, wall }); stand(50, 73, 100, Math.PI, big ? 6 : 4, tones, { list: front, spots: close, wall });
+    const top = stand(50, -9, 104, 0, rows, tones, { rise: big ? 2.6 : 2, wall }); stand(-12, 32, 66, Math.PI / 2, side, tones, { rise: big ? 2.6 : 2, wall }); far1(big ? 10 : 8, tones, { rise: big ? 2.5 : 2.1, wall }, big ? 'LA CAJA' : 'MUNICIPAL'); stand(50, 73, 100, Math.PI, big ? 6 : 4, tones, { list: front, spots: close, wall });
     boards(-6.4, big ? ['PUERTO NUEVO', 'LA CAJA', 'SODA IRIS', 'REVANCHA FC'] : ['MUNICIPAL', 'SODA IRIS', 'FERRETERÍA TITO', 'RADIO 9']);
     if (big) { roof(50, -30, 112, 14, top + 8, '#3f8cff'); row(12, -56, 156, -52, (x, z, i) => { for (let k = 0; k < 1 + (i % 3); k++) scenery.push(brick(15, 6, 7, ['#ff6a4c', '#3f8cff', '#2fc477', '#ffc93c', '#7a5cff'][(i + k) % 5], x, 3 + k * 6.1, z, 0.35)); }); }
     else { roof(50, -21, 60, 16, top + 7, c1); row(11, -50, 150, -48, (x, z, i) => (i % 3 == 2 ? tree(scenery, x, z, 2.2, pick(TREES)) : block(scenery, x, z, 15, 15 + (i % 4) * 7, 12, WALLS[i % 6], true, random))); }
@@ -138,8 +147,8 @@ export function stadium(st, grass, fans, kit, quality) {
   }
   if (id == 'tambor' || id == 'coloso') {
     const giant = id == 'coloso', rows = giant ? 11 : 8, tones = giant ? [c1, c1, '#ffc93c'] : ['#2fc4b2', '#ffffff', '#2fc4b2'], wall = giant ? '#ffc93c' : '#ff7a5a', look = { rise: giant ? 2.9 : 2.5, wall };
-    const top = stand(50, -9, 86, 0, rows, tones, look); stand(-13, 32, 46, Math.PI / 2, rows, tones, look); stand(113, 32, 46, -Math.PI / 2, rows, tones, look); stand(50, 73, 86, Math.PI, rows - 3, tones, { ...look, list: front, spots: close });
-    [[-2.5, -1.5, 0.785], [102.5, -1.5, -0.785]].forEach(([x, z, turn]) => stand(x - Math.sin(turn) * 7, z - Math.cos(turn) * 7, 23, turn, rows, tones, look));
+    const top = stand(50, -9, 86, 0, rows, tones, look); stand(-13, 32, 46, Math.PI / 2, rows, tones, look); far1(rows + 1, tones, look, giant ? 'EL COLOSO' : 'EL TAMBOR'); stand(50, 73, 86, Math.PI, rows - 3, tones, { ...look, list: front, spots: close });
+    [[-2.5, -1.5, 0.785]].forEach(([x, z, turn]) => stand(x - Math.sin(turn) * 7, z - Math.cos(turn) * 7, 23, turn, rows, tones, look));
     boards(-6.4, giant ? ['EL COLOSO', 'LA FINAL', 'REVANCHA FC', 'EL COLOSO'] : ['EL TAMBOR', 'RADIO 9', 'SODA IRIS', 'EL TAMBOR']);
     const screen = sign(giant ? 'EL COLOSO' : 'EL TAMBOR', '#2b2550', '#ffd23f', 34, 9); stands.push(brick(37, 12, 2, '#ffffff', 50, top + 8, -10 - rows * 3, 0.5)); screen.position.set(50, top + 8, -8.9 - rows * 3); root.add(screen);
     if (!giant) [[-40, -40], [140, -44]].forEach(([x, z]) => { for (let k = 0; k < 7; k++) scenery.push(tint(new T.CylinderGeometry(5.4 - k * 0.3, 5.6 - k * 0.3, 7, 14).translate(x, 3.5 + k * 7, z), k % 2 ? '#ffffff' : '#ff7a5a')); });

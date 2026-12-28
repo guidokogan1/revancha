@@ -336,7 +336,7 @@ check('starting from zero asks twice, wipes the save and shows the welcome again
 const { devices } = createRequire(import.meta.url)('playwright');
 const phone = await browser.newContext({ ...devices['iPhone 13'] });
 const ptab = await phone.newPage();
-ptab.on('pageerror', e => errors.push('phone: ' + e.message));
+ptab.on('pageerror', e => errors.push('phone: ' + e.stack.slice(0, 500)));
 await covStart(ptab);
 await ptab.goto('file://' + page);
 await ptab.waitForTimeout(500);
@@ -348,19 +348,19 @@ const jug = await ptab.evaluate(() => { const box = document.querySelector('#mcv
 check('key plays are the default on a phone and hide the stick', jug.cls.includes('jug') && jug.joy === 'none' && jug.key, JSON.stringify(jug));
 const coach = await ptab.evaluate(() => { const el = document.querySelector('#coach'); const was = el.className; el.className = 'coach on'; el.innerHTML = '<span>x</span>'; const text = getComputedStyle(el.querySelector('span')).color; const back = getComputedStyle(el).backgroundColor; el.className = was; el.innerHTML = ''; return { text, back }; });
 check('the tutorial text is light on its dark box', coach.text === 'rgb(255, 255, 255)' && coach.back !== 'rgba(0, 0, 0, 0)', JSON.stringify(coach));
-check('a match on an upright phone is drawn sideways and fills the screen', jug.cls.includes('rot') && jug.w > jug.h && jug.fills, JSON.stringify(jug));
+check('a match on an upright phone is played upright and fills the screen', jug.cls.includes('tall') && jug.h > jug.w && jug.fills, JSON.stringify(jug));
 const drag = await ptab.evaluate(() => {
   const M = window.__t.M; while (M.pause > 0) M.step(1 / 60); for (let i = 0; i < 300 && !M.deciding; i++) M.step(1 / 60);
   for (let i = 0; i < 80; i++) M.draw();
   Element.prototype.setPointerCapture = () => {};
   const p = M.ctrl, [X, Y] = M.at(p.x, p.y);
   const cv = document.querySelector('#mcv');
-  const fire = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { pointerId: 3, clientX: innerWidth - y, clientY: x, bubbles: true, cancelable: true }));
+  const fire = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { pointerId: 3, clientX: x, clientY: y, bubbles: true, cancelable: true }));
   const from = p.x;
-  fire('pointerdown', X, Y); fire('pointermove', X + 60, Y); fire('pointermove', X + 120, Y); const plan = M.drawnPass(), mate = M.press && M.press.mate; fire('pointerup', X + 120, Y);
+  fire('pointerdown', X, Y); fire('pointermove', X, Y - 60); fire('pointermove', X, Y - 120); const plan = M.drawnPass(), mate = M.press && M.press.mate; fire('pointerup', X, Y - 120);
   return { forward: plan ? plan.to.x - from : mate ? mate.x - from : null, drift: plan ? Math.abs(plan.to.y - p.y) : mate ? 0 : null };
 });
-check('a drag down the upright phone passes towards the rival goal', drag.forward > 4 && drag.drift < 1.5, JSON.stringify(drag));
+check('a drag up the upright phone passes towards the rival goal', drag.forward > 4 && drag.drift < 1.5, JSON.stringify(drag));
 await covStop(ptab);
 await phone.close();
 check('no page errors', errors.length === 0, errors.join(' | '));

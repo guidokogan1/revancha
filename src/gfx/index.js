@@ -202,7 +202,7 @@ class Engine {
       goal = { x: lerp(hero ? hero.x : match.ball.x, side > 0 ? 96 : 4, 0.35), z: lerp(hero ? hero.y : 32, 32, 0.3), y: 3.4, dist: 54, tilt: 0.24, yaw: -side * turn };
     } else {
       const wanted = this.height / (2 * Math.tan((FOV * Math.PI) / 360) * plan.s), chain = near && match.mode == 'atk' && !match.ball.shot && this.chosen, dist = wanted;
-      const low = { tilt: chain ? lerp(HIGH, this.risen, 0.6) : HIGH, yaw: portrait ? -1.32 : -0.62, fov: portrait ? 42 : 34 }, far0 = portrait ? 40 : 45;
+      const rest = portrait ? 0.68 : HIGH, low = { tilt: chain ? lerp(rest, this.risen, 0.6) : rest, yaw: portrait ? -1.5 : -0.62, fov: portrait ? 50 : 34 }, far0 = portrait ? 46 : 45;
       const thumbs = !match.key && touch ? 5 : 0, back = !match.key && match.ball.x < 40 ? (touch ? -14 : -9) : match.ball.last == 1 && match.ball.x < 62 ? -9 : 0;
       goal = { x: plan.x + (back || thumbs) + (near ? 5 : 0), z: plan.y - 3 + thumbs * 0.7, y: near ? 2.4 : 1, dist: chain ? clamp(this.chosen * 0.92, far0 * 0.86, far0 * 1.3) : near ? far0 : dist * 0.72, ...low };
     }
@@ -257,21 +257,21 @@ class Engine {
   sightline(pov) {
     if (pov.k == 'hold') return { eye: new T.Vector3(pov.x + 15, 4.2, pov.y + (pov.flat && pov.side ? -pov.side * 5.5 : pov.y > 32 ? -4.5 : 4.5)), at: new T.Vector3(pov.x, pov.flat ? 1.9 : 2.5, pov.y), fov: this.width > this.height ? 34 : 46, far: 15, x: pov.x };
     const save = pov.k == 'save', far = Math.hypot(W - pov.x, 32 - pov.y), seen = [G0, G1].flatMap((side) => [save ? 2 : 0, BAR].map((height) => new T.Vector3(save ? 0 : W, height, side)));
-    const lens = new T.PerspectiveCamera(40, this.width / this.height, 0.5, 900), eye = new T.Vector3(-9.5, 5.2, 34.4), at = new T.Vector3(4, 2.9, lerp(32, pov.y, 0.08));
+    const lens = new T.PerspectiveCamera(40, this.width / this.height, 0.5, 900), eye = new T.Vector3(-9.5, this.height > this.width ? 6.6 : 5.2, 34.4), at = new T.Vector3(4, 2.9, lerp(32, pov.y, 0.08));
     if (save) seen.push(new T.Vector3(pov.x, 0, pov.y), new T.Vector3(pov.x, 5, pov.y));
     else {
-      const ahead = new T.Vector3(W - pov.x, 0, 32 - pov.y).normalize(), ball = pov.head ? new T.Vector3(...pov.head) : new T.Vector3(pov.x, 0, pov.y).addScaledVector(ahead, 1), back = pov.head ? 12.5 : 11 + far * 0.55, height = pov.head ? pov.head[1] + 4.6 : 4.2 + far * 0.04;
-      eye.copy(ball).addScaledVector(ahead, -back).addScaledVector(new T.Vector3(-ahead.z, 0, ahead.x), pov.head ? -4.6 : 1.2 + back * 0.12 + clamp((17 - far) * 0.3, 0, 2.4)).setY(height);
+      const ahead = new T.Vector3(W - pov.x, 0, 32 - pov.y).normalize(), ball = pov.head ? new T.Vector3(...pov.head) : new T.Vector3(pov.x, 0, pov.y).addScaledVector(ahead, 1), tall = this.height > this.width, back = pov.head ? 12.5 : 11 + far * (tall ? 0.42 : 0.55), height = pov.head ? pov.head[1] + 4.6 : tall ? 8.4 + far * 0.1 : 4.2 + far * 0.04;
+      eye.copy(ball).addScaledVector(ahead, -back).addScaledVector(new T.Vector3(-ahead.z, 0, ahead.x), pov.head ? -4.6 : tall ? 0.3 + back * 0.03 : 1.2 + back * 0.12 + clamp((17 - far) * 0.3, 0, 2.4)).setY(height);
       eye.z = clamp(eye.z, 1.6, 62.4);
       const low = Math.min(Math.atan2(ball.y - height, back), Math.atan2(-height, far + back)), high = Math.atan2(BAR - height, far + back);
       const toward = new T.Vector3(lerp(ball.x, W, 0.66) - eye.x, 0, lerp(ball.z, 32, 0.66) - eye.z).normalize();
-      at.copy(eye).addScaledVector(toward, far + back).setY(height + Math.tan(lerp(low, high, pov.head ? 0.36 : 0.5)) * (far + back));
+      at.copy(eye).addScaledVector(toward, far + back).setY(height + Math.tan(lerp(low, high, pov.head ? 0.36 : tall ? 0.42 : 0.5)) * (far + back));
       seen.push(ball);
       if (pov.head) seen.push(ball.clone().addScaledVector(ahead, -1.5).add(new T.Vector3(0, -1.9, 0)));
     }
     lens.position.copy(eye);
     lens.lookAt(at);
-    const room = save ? [0.78, 0.74] : [0.7, 0.9];
+    const room = save ? [this.height > this.width ? 0.66 : 0.78, 0.74] : [0.7, 0.9];
     for (let pass = 0; pass < 4; pass++) {
       lens.updateProjectionMatrix();
       lens.updateMatrixWorld();
@@ -997,6 +997,7 @@ class Engine {
     actor.pose({ speed: 0, phase: 0, stance: 'arms', top: 1, look: 0, gaze: 0 }, 0, look.seed % 7);
     if (options.full) actor.pose({ speed: 0, phase: 0, cheer: options.cheer }, 0, 0.26);
     if (options.joy) actor.delight();
+    if (options.glare) actor.glare();
     if (options.act) options.act(actor);
     scene.add(sun, fill, actor.group);
     const camera = new T.PerspectiveCamera(22, width / height, 0.1, 50), head = actor.crown(), [eye, far] = options.full ? [2.45, 14] : [head.y + 0.45, (options.near || 3.1) * 2.55], middle = options.full ? 0 : head.x;
