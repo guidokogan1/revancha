@@ -253,8 +253,8 @@ class Engine {
       const key = `${pov.k}${pov.head ? 'h' : ''}${pov.x.toFixed(1)},${pov.y.toFixed(1)},${this.size}`;
       if (!this.spot || this.spot.key !== key) this.spot = { key, k: pov.k, of: pov.p || (pov.k == 'save' ? match.ps.filter((one) => one.t && !one.gk && !one.out).sort((a, b) => Math.hypot(a.x - pov.x, a.y - pov.y) - Math.hypot(b.x - pov.x, b.y - pov.y))[0] : null), head: !!pov.head, ...this.sightline(pov) };
     }
-    if (pov && pov.k == 'aim' && !calm && this.near < 1) {
-      const swing = pov.head ? 18 : 10.5, pull = (1 - this.near) * swing * swing - (this.rush || 0) * 2 * swing;
+    if (pov && pov.k != 'hold' && !calm && this.near < 1) {
+      const swing = pov.head ? 18 : pov.k == 'save' ? 12 : 10.5, pull = (1 - this.near) * swing * swing - (this.rush || 0) * 2 * swing;
       this.rush = (this.rush || 0) + pull * Math.min(dt, 1 / 30);
       this.near = Math.min(1, this.near + this.rush * Math.min(dt, 1 / 30));
     } else { this.rush = 0; this.near = lerp(this.near, pov ? 1 : 0, step); }
@@ -528,12 +528,13 @@ class Engine {
       const act0 = person.act, close = this.spot && this.spot.k == 'aim', facing = this.spot && this.spot.k == 'save' && match.eye && match.eye.k == 'save';
       if (close && this.spot.of === person && ball.strike && !ball.owner && !match.aim && !this.spot.shot) { this.spot.shot = true; this.spot.kicked = now; }
       const crop = false, inFront = crop || this.blocksHero(person, match), inTheWay = person.gk && !inFront ? person.t === 0 && facing   : inFront || this.covers(person, match), gone = !person.gk && close && this.spot.of === person && this.spot.shot && !match.aim && this.near > 0.5 && this.leaves(person, match, now);
-      actor.fade(gone ? (this.spot.gone ? 0 : 0.42) : inFront ? (match.cele > 0 || this.near > 0.5 ? 0 : 0.45) : inTheWay ? (person.gk ? (match.parry && !match.parry.pick ? 0 : !ball.owner && act0 && act0.k == 'dive' && act0.t < act0.at ? 0 : 1) : 0.4) : 1, inFront && !crop ? 1 : crop ? clock * 14 : gone ? clock * 45 : calm || this.snap || match.cele > 0 && !person.shy || close && this.spot.of === person && !this.spot.shot ? 1 : close && this.spot.of === person ? clock * 14 : clock * (person.gk ? 45 : inTheWay ? 30 : 9));
+      actor.fade(gone ? (this.spot.gone ? 0 : 0.42) : inFront ? (match.cele > 0 || this.near > 0.5 ? 0 : 0.45) : inTheWay ? (person.gk ? (match.parry && !(act0 && act0.k == 'dive' && act0.t > act0.at * 0.42) ? 0.4 : 1) : 0.4) : 1, inFront && !crop ? 1 : crop ? clock * 14 : gone ? clock * 45 : calm || this.snap || match.cele > 0 && !person.shy || close && this.spot.of === person && !this.spot.shot ? 1 : close && this.spot.of === person ? clock * 14 : clock * (person.gk ? 45 : inTheWay ? 30 : 9));
       actor.big = match.demo ? 1 : lerp(1.18, this.spot && this.spot.k == 'save' && !person.gk ? (this.height > this.width ? 1.5 : 1.2) : 1, smooth(0, 0.6, this.near));
       actor.group.position.set(person.x, 0, person.y);
       if (close && this.spot.head && this.spot.of === person) this.behind(actor, person, match, clock);
       const { act } = person, aiming = frozen && person === match.ctrl && !!match.aim, poised = frozen && !!match.aim && !!person.gk && person.t !== match.ctrl.t;
-      if (frozen && !aiming && !poised && !this.reset && actor.posed) { actor.posed = true; return; }
+      const rests = !!match.still && !match.demo && !aiming && !poised && !act && !actor.move && !(person.stun > 0), pace = rests ? (frozen ? 0 : match.slow) : 1;
+      if (frozen && !aiming && !poised && !rests && !this.reset && actor.posed) { actor.posed = true; return; }
       if (aiming) actor.turn(W - person.x, match.aim.y - person.y, clock);
       else if (poised || person.gk && !act && ball.owner !== person && this.alarm(match, person)) actor.turn(ball.x - person.x, ball.y - person.y, clock);
       else if (act && act.k == 'slide') actor.turn(act.dx, act.dy, dt * 3);
@@ -542,15 +543,15 @@ class Engine {
       else if (person.wind && !person.gk && person.set != 'throw') actor.turn(person.wind.a[0], person.wind.a[1], dt * 1.6);
       else if (match.cele > 0 && person.t === match.celeTeam && Math.hypot(person.vx || 0, person.vy || 0) < 1.5) actor.turn(this.camera.position.x - person.x, this.camera.position.z - person.y, dt * 0.6);
       else actor.turn(person.fx, person.fy, actor.move && actor.move.k == 'kick' ? dt * 0.35 : dt);
-      const vx = person.vx || 0, vy = person.vy || 0, dx = ball.x - person.x, dy = ball.y - person.y, near = Math.hypot(dx, dy);
+      const vx = (person.vx || 0) * pace, vy = (person.vy || 0) * pace, dx = ball.x - person.x, dy = ball.y - person.y, near = Math.hypot(dx, dy);
       const wanted = Math.atan2(dx, dy) - actor.face, gaze = near < 1.6 ? 0 : clamp(Math.atan2(Math.sin(wanted), Math.cos(wanted)), -1.25, 1.25);
       const party = match.cele > 0 && !person.ref;
       actor.pose({
-        speed: Math.hypot(vx, vy), real: frozen ? 0 : clock, velocity: { x: vx, y: vy }, act: person.act, stun: person.stun, ballZ: ball.z,
+        speed: Math.hypot(vx, vy), real: frozen && !rests ? 0 : clock, velocity: { x: vx, y: vy }, act: person.act, stun: person.stun, ballZ: ball.z,
         gaze: party && person.t === match.celeTeam || Math.abs(wanted) > 9 ? 0 : gaze, nod: near < 1.6 && ball.owner === person ? 0.28 : 0, alert: person.ref ? 0.1 : clamp(1.25 - near / 34, 0.15, 1),
         cheer: party && person.t === match.celeTeam && !(match.party < 0.4 && person === match.hero), lead: person === match.hero, arm: party && person.arm && match.hero && Math.hypot(person.x - match.hero.x, person.y - match.hero.y) < 3 ? -person.arm : 0, held: party && person === match.hero && match.ps.some((mate) => mate.arm && mate.t === person.t), mood: party && person.t === match.celeTeam ? 'joy' : party && person.t !== match.celeTeam ? 'sad' : '',
         hold: person.set == 'throw', carry: person.gk && ball.owner === person, crouch: false, charge: aiming && !match.aim.head ? this.wound(match, clock) : null, brace: person.gk && !party ? this.alarm(match, person) : 0, cock: null, punt: !!person.gk, ballAt: this.seat && { x: this.seat.x, y: this.seat.y, z: this.seat.z, r: ROUND * this.ball.steady.scale.x }, ...this.jumpFor(match, person),
-      }, aiming || poised ? clock : dt, now);
+      }, aiming || poised || rests ? clock : dt, now);
       actor.posed = true;
     });
     this.reset = false;
@@ -596,15 +597,15 @@ class Engine {
   }
 
   reach(match, now) {
-    const { parry } = match, diver = match.ps.find((person) => person.gk && person.t === 0), leap = diver && diver.act && diver.act.k == 'dive' && !match.ball.owner && diver.act.t < diver.act.at && match.eye && match.eye.k == 'save' ? diver.act : null, on = (!!parry && !parry.pick || !!leap) && !match.demo && this.near > 0.5;
+    const { parry } = match, diver = match.ps.find((person) => person.gk && person.t === 0), waits = !!parry && !(diver && diver.act && diver.act.k == 'dive'), on = waits && !match.demo && this.near > 0.5;
     if (!on) { if (this.mitts) this.mitts.visible = false; return; }
     const keeper = match.ps.find((person) => person.gk && person.t === 0), actor = this.actors.get(keeper);
     if (this.mitts && this.mitts.of !== actor) { this.mitts.drop(); this.mitts = null; }
     if (!this.mitts) { this.mitts = actor.mitts(); this.mitts.of = actor; this.scene.add(this.mitts); }
-    const hold = parry && !parry.pick, { y, h } = hold ? parry.hand : { y: leap.hit[2], h: leap.hit[1] }, sway = calm || !hold || parry.moved ? 0 : Math.sin(now * 5) * 0.12, was = this.mitts.visible && this.mitts.last ? this.mitts.last : [y, h], lean = [clamp((y - was[0]) * 1.6, -0.5, 0.5), clamp((h - was[1]) * 1.2, -0.4, 0.4)];
+    const { y, h } = parry.pick || parry.hand, sway = calm || parry.moved ? 0 : Math.sin(now * 5) * 0.12, was = this.mitts.visible && this.mitts.last ? this.mitts.last : [y, h], lean = [clamp((y - was[0]) * 1.6, -0.5, 0.5), clamp((h - was[1]) * 1.2, -0.4, 0.4)];
     this.mitts.visible = true;
     this.mitts.last = [lerp(was[0], y, 0.3), lerp(was[1], h, 0.3)];
-    this.mitts.hands.forEach((hand) => { hand.position.set(hold ? 0.9 : 1.5, h + sway, y - hand.side * 0.7); hand.rotation.set(-hand.side * 0.2 + lean[0], -Math.atan2(hand.position.z - this.camera.position.z, 0.9 - this.camera.position.x), -0.12 - lean[1], 'YXZ'); });
+    this.mitts.hands.forEach((hand) => { hand.position.set(0.9, h + sway, y - hand.side * 0.7); hand.rotation.set(-hand.side * 0.2 + lean[0], -Math.atan2(hand.position.z - this.camera.position.z, 0.9 - this.camera.position.x), -0.12 - lean[1], 'YXZ'); });
   }
 
   hands(actor, ahead) {

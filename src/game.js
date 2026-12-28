@@ -634,7 +634,7 @@ const LOOSE={base:.06,pow:.5,skill:.45,near:.14};
 const REACH={tap:18,drag:20,guard:60};
 const THRU={least:4,most:50,rush:1.12,over:13,top:4.2};
 const GUARD={see:36,behind:10,from:40,after:.35,wait:5,shown:.35,feint:.8,feintFrom:4,rush:1.6,often:.26};
-const SAVE={line:.9,wait:1.8,least:1.2,rush:.09,clear:.72,good:1.45,held:.6,shy:.18,reach:15};
+const SAVE={line:.9,wait:1.8,least:1.2,rush:.09,clear:.72,good:1.45,held:.6,shy:.18,reach:15,leap:.55,part:16};
 const INK={ride:.8,least:18,slow:.45,fast:4.4,v:[31,49],over:.45,flat:.055,bend:.9,most:5.5};
 const FURY={pass:.13,win:.2,save:.34,shot:.12,calm:.35,least:.3,hold:.72,speed:1.2,beat:2.3,sure:.45};
 const SPECIAL={fire:{name:'Cañonazo'},wind:{name:'Huracán'},bolt:{name:'Relámpago'}};
@@ -789,7 +789,7 @@ keyStep(dt){
   if(this.outcome>0)this.outcome-=this.cele>0?1:dt;else if(this.beat>0&&this.cele<=0)this.beat-=dt;
   const target=this.bye!=null?.35:this.outcome>0&&this.cele<=0&&!(this.ball.gone!=null)&&!(this.ball.owner&&this.ball.owner.wind)?.45:this.eye&&this.eye.k=='hold'&&this.cele<=0?.8:this.ball.gone!=null&&this.cele<=0?1.3:this.cele>0||this.pause>0&&this.mode!='fast'?1:this.beat>0?.5:this.parry?this.parryTempo():this.ball.owner&&this.ball.owner.wind&&this.ball.owner.wind.tee?this.ball.owner.wind.t>FLY.ease?.95:this.slowed:shot?this.ball.strike?this.slowed:speed.shot:this.ps.some(p=>p.gk&&p.act&&p.act.at)?1:(this.ctrl&&this.ctrl.run||this.dribbler&&this.dribbler.run||{}).cut?.92:speed[this.mode];
   this.tempo=lerp(this.tempo,target,1-Math.exp(-dt*(target<this.tempo?14:this.ball.gone!=null||this.cele>0?12:4)));
-  if(this.parry){const a=this.parry,I=this.inp;a.real+=dt;if(a.want&&!a.pick){const dy=a.want.y-a.hand.y,dh=a.want.h-a.hand.h,k=Math.min(1,SAVE.reach*dt/(hyp(dy,dh)||1));a.hand={y:a.hand.y+dy*k,h:a.hand.h+dh*k};if(a.go&&k==1)this.parryPick()}if(!a.pick&&(I.x||I.y)){a.moved=a.keys=true;a.want=null;a.hand={y:clamp(a.hand.y+I.x*dt*13,G0,G1),h:clamp(a.hand.h-I.y*dt*9,.7,MOUTH.h)}}if(!a.pick&&a.real>=a.wait-DIVE.lead*.9&&a.moved)this.parryPick()}
+  if(this.parry){const a=this.parry,I=this.inp;if(!this.lens||this.seated>.8||a.pick)a.real+=dt;if(a.want&&!a.pick){const dy=a.want.y-a.hand.y,dh=a.want.h-a.hand.h,k=Math.min(1,SAVE.reach*dt/(hyp(dy,dh)||1));a.hand={y:a.hand.y+dy*k,h:a.hand.h+dh*k};if(a.go&&k==1)this.parryPick()}if(!a.pick&&(I.x||I.y)){a.moved=a.keys=true;a.want=null;a.hand={y:clamp(a.hand.y+I.x*dt*13,G0,G1),h:clamp(a.hand.h-I.y*dt*9,.7,MOUTH.h)}}if(!a.pick&&a.real>=a.wait-DIVE.lead*.9&&a.moved)this.parryPick()}
   this.watchEye(dt);this.watchSpecial(dt);
   let left=dt*this.tempo;if(this.stuck>0){this.stuck-=dt;left*=.08}
   while(left>1e-4&&!this.still&&!this.over){const h=Math.min(left,1/60);this.tick(h);left-=h;if(!this.over)this.watch(h)}
@@ -800,7 +800,7 @@ watchEye(dt){
   if(live)return;
   if(e.k=='save'&&b.owner&&b.owner.gk&&!b.owner.t){e.held=(e.held||0)+dt;if(e.held<.06)return;this.eye={k:'hold',side:b.owner.act&&b.owner.act.dy||0,flat:!!b.owner.act&&Math.abs(b.owner.act.hit[2]-b.owner.act.y1)>1.3,x:b.owner.x,y:b.owner.act&&b.owner.act.y1!=null?b.owner.act.y1:b.owner.y};this.cut=true;return}
   if(this.drill&&this.drill.done&&this.cele<=0)return;
-  if(this.outcome>0)return;e.over=(e.over||0)+dt;if(e.over>(e.k=='save'?1:!this.drill&&b.owner&&!b.owner.gk?.12:!this.drill&&(b.gone!=null||b.last==1&&!b.owner)?.6:1.1))this.eye=null;
+  if(this.outcome>0)return;e.over=(e.over||0)+dt;if(e.over>(e.k=='save'?1:!this.drill&&b.owner&&!b.owner.gk?.12:!this.drill&&(b.gone!=null||b.last==1&&!b.owner)?.6:1.1)){this.eye=null;if(e.k=='hold'&&this.cv.clientHeight>this.cv.clientWidth)this.cut=true}
 },
 pov(){return this.deciding?this.aim?{k:'aim',p:this.ctrl,x:(this.aim.tee||this.ctrl).x,y:(this.aim.tee||this.ctrl).y,head:this.aim.head&&[this.ball.x,tall(this.ball.z),this.ball.y]}:null:this.eye},
 watch(h){
@@ -866,7 +866,8 @@ cutPast(h,p,run){
   c.q.stun=Math.max(c.q.stun,.8);run.x=c.to.x;run.y=c.to.y;run.cut=null;run.t=0;run.max=hyp(run.x-p.x,run.y-p.y)/3.5+1.5;
 },
 watchDefence(h,o){
-  if(o&&o.t==1&&o.wind&&o.wind.a[3]&&o.x<52&&!this.eye){this.eye={k:'save',x:o.x-1,y:o.y};this.cut=true;this.openLane(o)}
+  if(o&&o.t==1&&o.wind&&o.wind.a[3]&&o.x<52&&!this.eye){this.eye={k:'save',x:o.x-1,y:o.y};this.lens||(this.cut=true)}
+  if(this.eye&&this.eye.k=='save'&&o&&o.t==1&&o.wind)this.openLane(o,h*SAVE.part);
   this.watchShot(o);this.watchHunt(h);
   if(this.dribbler&&this.dribbler!==o)this.dribble(null);
   if(!o)return;
@@ -922,12 +923,12 @@ watchShot(o){
   const to=this.onFrame();if(!to){this.eye=null;return}
   const lvl=this.o.away.lvl||0,side=Math.random()<.5?-1:1;
   this.kept=true;this.parry={y:to.y,h:tall(to.z),x0:b.x,y0:b.y,flight:to.t,pick:null,real:0,wait:Math.max(SAVE.least,(SAVE.wait-lvl*SAVE.rush)*clamp(to.t/.75,.72,1.1)),off:[side*(2+Math.random()*2),(Math.random()-.3)*1.6],hand:{y:32,h:2.4},moved:false};
-  if(!this.eye||this.eye.k!='save'){this.eye={k:'save',x:b.x,y:b.y};this.cut=true}this.eye.over=0;this.hush();this.tellT=0;this.o.onTell&&this.o.onTell('');this.tempo=this.parryTempo();
+  if(!this.eye||this.eye.k!='save'){this.eye={k:'save',x:b.x,y:b.y};this.lens||(this.cut=true)}this.eye.over=0;this.hush();this.tellT=0;this.o.onTell&&this.o.onTell('');this.tempo=this.parryTempo();
   this.o.onPlay&&this.o.onPlay('parry',this);
 },
-openLane(from){
+openLane(from,most){
   const dx=2-from.x,dy=32-from.y,d=hyp(dx,dy)||1,nx=-dy/d,ny=dx/d;
-  this.team(0).forEach(q=>{if(q.gk||q.out)return;const along=((q.x-from.x)*dx+(q.y-from.y)*dy)/d,off=(q.x-from.x)*nx+(q.y-from.y)*ny,room=4.2;if(along<-2||Math.abs(off)>room)return;const push=(off<0?-1:1)*room-off;q.x=clamp(q.x+nx*push,3,W-3);q.y=clamp(q.y+ny*push,3,H-3)});
+  this.team(0).forEach(q=>{if(q.gk||q.out)return;const along=((q.x-from.x)*dx+(q.y-from.y)*dy)/d,off=(q.x-from.x)*nx+(q.y-from.y)*ny,room=4.2;if(along<-2||Math.abs(off)>room)return;const push=clamp((off<0?-1:1)*room-off,-most,most);q.x=clamp(q.x+nx*push,3,W-3);q.y=clamp(q.y+ny*push,3,H-3)});
 },
 roomFor(gk,far=5.5){this.ps.forEach(q=>{if(q===gk||q.out)return;const dx=q.x-gk.x,dy=q.y-gk.y,d=hyp(dx,dy)||1;if(d<far){q.x=clamp(gk.x+Math.max(Math.abs(dx)/d,.5)*(gk.t?-1:1)*far,3,W-3);q.y=clamp(gk.y+dy/d*far,3,H-3)}})},
 onFrame(){
@@ -938,7 +939,7 @@ onFrame(){
   }
   return to;
 },
-parryTempo(){const a=this.parry,left=Math.max(.02,(this.ball.x-2.6)/Math.max(1,-this.ball.vx));return clamp(left/Math.max(.12,a.wait-a.real),a.pick?.12:.05,.7)},
+parryTempo(){const a=this.parry,left=Math.max(.02,(this.ball.x-2.6)/Math.max(1,-this.ball.vx)),rest=a.pick?Math.min(a.wait-a.at,SAVE.leap)-(a.real-a.at):a.wait-a.real;return clamp(left/Math.max(.12,rest),a.pick?.2:.05,a.pick?.85:.7)},
 parryRing(){const a=this.parry,k=clamp(a.real/(a.wait*Math.min(.9,SAVE.clear+(this.o.away.lvl||0)*.025)),0,1),u=1-k*k*(3-2*k),edge=Math.max(.6,lerp(SAVE.good*.62,3.4,u)-.9);return{y:clamp(a.y+a.off[0]*u,G0+edge,G1-edge),h:clamp(a.h+a.off[1]*u,.8,MOUTH.h-.5),r:lerp(SAVE.good*.62,3.4,u)}},
 parryHand(at,y){
   const a=this.parry,q=this.lens&&at?this.lens.mouth(at.x,at.y,SAVE.line):null;
