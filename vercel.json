@@ -3,5 +3,10 @@
   "outputDirectory": "dist",
   "installCommand": "npm ci",
   "framework": null,
-  "cleanUrls": true
+  "cleanUrls": true,
+  "git": {
+    "deploymentEnabled": {
+      "estilos": false
+    }
+  }
 }
