@@ -1,0 +1,5 @@
+import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
+const { chromium } = createRequire(process.env.NODE_PATH + '/x.js')('playwright'), out = process.argv[2], b = await chromium.launch();
+for (const [n, v, size] of [['bichos', '', { width: 1600, height: 900 }], ['bichos-menu', '&v=menu', { width: 720, height: 1280 }]]) { const p = await b.newPage({ viewport: size }), go = async (k) => { await p.goto(`file://${import.meta.dirname}/refes.html?m=bichos${v}&capa=${k}`); await p.waitForFunction('window.READY'); }; await go('plato'); writeFileSync(`${out}/${n}-plato.png`, Buffer.from((await p.evaluate(() => document.querySelector('#fondo').toDataURL())).split(',')[1], 'base64')); await go('solo'); const l = await p.evaluate(() => window.BUGS); l.forEach((q, i) => writeFileSync(`${out}/${n}-p${i}.png`, Buffer.from(q.url.split(',')[1], 'base64'))); writeFileSync(`${out}/${n}.json`, JSON.stringify(l.map(({ url, ...q }) => q))); console.log(n, l.length); }
+await b.close();

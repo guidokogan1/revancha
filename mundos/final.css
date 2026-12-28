@@ -1,0 +1,14 @@
+#art img{position:absolute;inset:auto;max-width:none}#art .sombra{position:absolute;border-radius:50%;background:#0a2a1866;filter:blur(5px)}
+[data-m=anime] .duel{height:150px;width:560px;top:92px;outline:0;border:0;border-bottom:8px solid var(--k)}
+[data-m=anime] .duel.l{left:0;clip-path:polygon(0 0,100% 0,91% 100%,0 100%)}[data-m=anime] .duel.r{right:0;clip-path:polygon(0 0,100% 0,100% 100%,9% 100%)}
+[data-m=anime] .duel img{width:100%;left:0;top:-76px}
+[data-m=anime] .duel div{background:linear-gradient(0deg,#0a0716e6,#0a071600);padding:40px 70px 12px 28px;font-size:31px}[data-m=anime] .duel.r div{padding:40px 28px 12px 70px}
+html[data-m=anime][data-v=menu] body{background:#050816}html[data-m=anime][data-v=menu] #art{clip-path:none}
+html[data-m=anime][data-v=menu] #art::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#050816 14%,#05081600 46%)}
+html[data-m=anime][data-v=menu] .go{top:900px}html[data-m=anime][data-v=menu] .rank{top:520px}html[data-m=anime][data-v=menu] .plate{top:760px}
+html[data-m=anime][data-v=menu] .rows button{background:#16235c}
+html[data-m=clash][data-v=menu] .packs{top:975px}
+[data-m=anime] .duel{width:520px}[data-m=anime] .duel.l{left:auto;right:0;top:92px;clip-path:polygon(9% 0,100% 0,100% 100%,0 100%)}[data-m=anime] .duel.r{top:254px;clip-path:polygon(9% 0,100% 0,100% 100%,0 100%)}
+[data-m=anime] .duel.l div{padding:40px 28px 12px 70px}
+html[data-m=anime][data-v=menu] #art::after{background:linear-gradient(0deg,#050816 14%,#05081600 46%,#05081600 86%,#050816 100%)}
+[data-m=brawl] .pass{right:98px;bottom:262px}

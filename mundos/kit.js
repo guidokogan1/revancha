@@ -61,7 +61,7 @@ export function frame(material, r = 0.07, sides = 16) {
   return group;
 }
 export function stage({ sky = '#ffffff', fog, sun = '#ffffff', power = 3, from = [5, 9, 6], fill = 0.6, eye = [0.9, 1.9, 8.6], at = [0.1, 1.05, -2], fov = 38, expose = 1, tone = T.ACESFilmicToneMapping, soft = 5, reach = 13, size = [WIDE, TALL], clear }) {
-  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: !!clear });
+  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
   renderer.setPixelRatio(1);
   renderer.setSize(...size);
   renderer.shadowMap.enabled = true;
