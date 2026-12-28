@@ -27,7 +27,7 @@ const framed = (wide, tall, band) => {
 export class Marks {
   constructor() {
     this.scene = new T.Scene();
-    this.pools = { ring: [], arrow: [] };
+    this.pools = { base: [], ring: [], arrow: [] };
     this.used = {};
     this.mouth = new T.Mesh(framed(G1 - G0, BAR, 0.8), new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, side: T.DoubleSide, depthWrite: false }));
     this.mouth.rotation.y = Math.PI / 2;
@@ -49,7 +49,7 @@ export class Marks {
     }
     const mesh = pool[at];
     mesh.visible = true;
-    mesh.material.depthTest = !this.over;
+    mesh.material.depthTest = !this.over || kind == 'base';
     mesh.renderOrder = this.over && kind == 'arrow' ? 3 + this.used[kind] : 0;
     mesh.layers.set(this.over && kind == 'arrow' ? 2 : 0);
     return mesh;
@@ -67,6 +67,21 @@ export class Marks {
     mesh.scale.setScalar(r);
     mesh.material.uniforms.tint.value.set(color);
     mesh.material.uniforms.thick.value = wide / r;
+    mesh.material.uniforms.alpha.value = alpha;
+  }
+
+  base(x, z, r, color, alpha = 1) {
+    const mesh = this.take('base', () => flat(new T.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { tint: { value: new T.Color() }, alpha: { value: 1 } },
+      vertexShader: 'varying vec2 vAt; void main(){ vAt = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec2 vAt; uniform vec3 tint; uniform float alpha; void main(){ float d = length(vAt), e = fwidth(d), a = 1.0 - smoothstep(1.0 - e, 1.0, d); if (a < 0.01) discard; float edge = smoothstep(0.8 - e, 0.8, d); gl_FragColor = vec4(tint, a * alpha * mix(0.42, 1.0, edge));
+        #include <colorspace_fragment>
+        }`,
+    }), new T.PlaneGeometry(2.1, 2.1)));
+    mesh.position.set(x, 0.05, z);
+    mesh.scale.setScalar(r);
+    mesh.renderOrder = -1;
+    mesh.material.uniforms.tint.value.set(color);
     mesh.material.uniforms.alpha.value = alpha;
   }
 

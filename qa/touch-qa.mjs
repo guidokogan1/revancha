@@ -145,14 +145,14 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   check(`${name}: one tap passes`, await until(() => __t.M.ball.target === __t.M.mateWas || __t.M.ball.owner === __t.M.mateWas));
   const spot3 = await tab.evaluate(() => {
     const { M } = __t, o = M.team(1).find((q) => q.r === 'DEL');
-    M.resume(); M.startPlay('def'); M.pause = 0; M.cele = 0; M.ball.inGoal = -1;
+    M.resume(); M.startPlay('def'); M.save = null; M.pause = 0; M.cele = 0; M.ball.inGoal = -1;
     M.ps.forEach((q) => { if (!q.gk) q.x = 60; });
     Object.assign(M.ball, { owner: null, x: 22, y: 32, z: 0.1, vx: -40, vy: 0, vz: 2, last: 1, shot: true, gone: null, target: null, lock: o, lockT: 0.3 });
     M.step(1 / 60); M.frames = 1; M.draw(); M.stepWas = M.step; M.step = () => {};
     return true;
   });
   await until(() => __t.gfx().near === 1 && __t.M.parry);
-  await tab.waitForTimeout(400);
+  await tab.waitForTimeout(60);
   const disc = await tab.evaluate(() => { const { M } = __t, ring = M.parryRing(), [x, y] = M.lens.P(__t.SAVE.line, 36, ring.h); return document.querySelector('#match').classList.contains('rot') ? [innerWidth - y, x] : [x, y]; });
   await press(disc);
   await tab.waitForTimeout(200);

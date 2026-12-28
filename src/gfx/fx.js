@@ -100,7 +100,7 @@ export class Puffs {
     this.mesh = new T.Mesh(geometry, new T.ShaderMaterial({
       transparent: true, depthWrite: false,
       vertexShader: 'attribute vec4 aSpot, aLook; attribute vec3 aTone; varying vec2 vUv; varying vec4 vLook; varying vec3 vTone; void main(){ vUv = position.xy * 2.0; vLook = aLook; vTone = aTone; vec4 view = viewMatrix * vec4(aSpot.xyz, 1.0); float c = cos(aLook.y), s = sin(aLook.y); view.xy += mat2(c, -s, s, c) * position.xy * aSpot.w * vec2(1.0, aLook.z > 0.5 ? 0.55 : 1.0); view.z += aLook.z > 0.5 ? 0.0 : 0.3; gl_Position = projectionMatrix * view; }',
-      fragmentShader: `varying vec2 vUv; varying vec4 vLook; varying vec3 vTone; void main(){ float d = length(vUv + (vLook.z > 0.5 ? 0.0 : 0.16) * vec2(sin(vUv.y * 5.0 + vLook.w), cos(vUv.x * 6.0 + vLook.w))); float a = vLook.z > 0.5 ? step(d, 0.95) : smoothstep(1.0, 0.1, d) * 0.62; gl_FragColor = vec4(vTone * (0.86 + 0.26 * vUv.y), a * vLook.x);
+      fragmentShader: `varying vec2 vUv; varying vec4 vLook; varying vec3 vTone; void main(){ float d = length(vUv + (vLook.z > 0.5 ? 0.0 : 0.16) * vec2(sin(vUv.y * 5.0 + vLook.w), cos(vUv.x * 6.0 + vLook.w))); float a = vLook.z > 0.5 ? step(d, 0.95) : (1.0 - smoothstep(0.86, 0.96, d)) * 0.9; gl_FragColor = vec4(vTone * (0.86 + 0.26 * vUv.y), a * vLook.x);
         #include <colorspace_fragment>
         }`,
     }));
@@ -126,14 +126,57 @@ export class Puffs {
       if (solid && bit.y <= 0.05) { bit.vx *= 0.6; bit.vz *= 0.6; bit.vy = 0; } else if (solid) bit.turn += dt * 11;
       bit.vx *= drag; bit.vz *= drag; if (!solid) bit.vy *= drag;
       const age = 1 - bit.left / bit.life;
-      this.spot.setXYZW(used, bit.x, bit.y, bit.z, solid ? bit.size : bit.size * (0.7 + age * 1.8));
-      this.look.setXYZW(used, solid ? Math.min(1, bit.left * 5) : Math.sin(Math.min(1, age * 4 + 0.15) * 1.57) * (1 - age) ** 1.2, bit.turn, bit.kind, bit.turn);
+      this.spot.setXYZW(used, bit.x, bit.y, bit.z, solid ? bit.size : bit.size * 2.1 * Math.sin(Math.PI * Math.min(1, 0.12 + age * 0.88) ** 0.55));
+      this.look.setXYZW(used, solid ? Math.min(1, bit.left * 5) : 1, bit.turn, bit.kind, bit.turn);
       this.color.set(bit.tone).toArray(this.tone.array, used * 3);
       used++;
     });
     this.mesh.geometry.instanceCount = used;
     this.mesh.visible = used > 0;
     [this.spot, this.look, this.tone].forEach((attribute) => { attribute.needsUpdate = true; });
+  }
+}
+
+export class Bursts {
+  constructor(count = 8) {
+    this.group = new T.Group();
+    this.list = Array.from({ length: count }, () => {
+      const uniforms = { age: { value: 1 }, tint: { value: new T.Color() }, turn: { value: 0 }, wide: { value: 1 } };
+      const mesh = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
+        transparent: true, depthWrite: false, depthTest: false, uniforms,
+        vertexShader: 'uniform float wide; varying vec2 vAt; void main(){ vAt = position.xy; vec4 view = viewMatrix * vec4(modelMatrix[3].xyz, 1.0); view.xy += position.xy * wide; view.z += 0.6; gl_Position = projectionMatrix * view; }',
+        fragmentShader: `uniform float age, turn; uniform vec3 tint; varying vec2 vAt; void main(){
+          float d = length(vAt), way = atan(vAt.y, vAt.x) + turn, grow = 1.0 - pow(1.0 - age, 3.0), hole = smoothstep(0.5, 1.0, age);
+          float spike = abs(fract(way * 1.2732) - 0.5) * 2.0, reach = grow * mix(0.56, 0.98, spike), e = fwidth(d) + 0.01;
+          float star = (1.0 - smoothstep(reach - e, reach, d)) * smoothstep(hole * reach - e, hole * reach, d);
+          if (star < 0.02) discard;
+          float core = 1.0 - smoothstep(reach * 0.62 - e, reach * 0.62, d);
+          gl_FragColor = vec4(mix(tint, vec3(1.0), core), star);
+          #include <colorspace_fragment>
+          }`,
+      }));
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 6;
+      this.group.add(mesh);
+      return { mesh, uniforms, life: 0.3 };
+    });
+    this.next = 0;
+  }
+
+  pop(x, y, z, wide, tint, life = 0.3) {
+    const burst = this.list[this.next++ % this.list.length];
+    burst.mesh.position.set(x, y, z);
+    burst.uniforms.wide.value = wide;
+    burst.uniforms.tint.value.set(tint);
+    burst.uniforms.turn.value = this.next * 2.1;
+    burst.uniforms.age.value = 0.12;
+    burst.life = life;
+    burst.mesh.visible = true;
+  }
+
+  update(dt) {
+    this.list.forEach(({ mesh, uniforms, life }) => { if (!mesh.visible) return; uniforms.age.value += dt / life; mesh.visible = uniforms.age.value < 1; });
   }
 }
 
@@ -197,7 +240,7 @@ export class Trail {
     for (let i = 0; i < TAIL; i++) {
       const here = this.points[Math.min(i, this.points.length - 1)], next = this.points[Math.min(i + 1, this.points.length - 1)], before = this.points[Math.max(0, Math.min(i, this.points.length - 1) - 1)];
       this.along.subVectors(before, next);
-      this.side.subVectors(camera.position, here).cross(this.along).normalize().multiplyScalar(0.34 * (1 - i / TAIL));
+      this.side.subVectors(camera.position, here).cross(this.along).normalize().multiplyScalar(0.34 * (this.wide || 1) * (1 - i / TAIL));
       array.set([here.x + this.side.x, here.y + this.side.y, here.z + this.side.z, here.x - this.side.x, here.y - this.side.y, here.z - this.side.z], i * 6);
     }
     this.mesh.geometry.attributes.position.needsUpdate = true;

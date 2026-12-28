@@ -41,7 +41,8 @@ export class Muneco extends Player {
     super.pose(state, dt, now);
     this.emote(state.face);
     const s = this.squash; s.v += (-s.x * 420 - s.v * 17) * Math.min(dt, 0.03); s.x += s.v * Math.min(dt, 0.03);
-    this.group.scale.set(1.2 * (1 - s.x * 0.5), 1.2 * (1 + s.x), 1.2 * (1 - s.x * 0.5));
+    const size = 1.2 * (this.big || 1);
+    this.group.scale.set(size * (1 - s.x * 0.5), size * (1 + s.x), size * (1 - s.x * 0.5));
   }
   bump(power) { this.squash.v -= power; }
   emote(face) {

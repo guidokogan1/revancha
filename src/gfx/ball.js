@@ -7,8 +7,8 @@ const FIVES = [[0, 1, PHI], [0, 1, -PHI], [1, PHI, 0], [-1, PHI, 0], [PHI, 0, 1]
 const SIXES = [[1, 1, 1], [1, 1, -1], [1, -1, 1], [-1, 1, 1], [0, PHI, 1 / PHI], [0, PHI, -1 / PHI], [1 / PHI, 0, PHI], [-1 / PHI, 0, PHI], [PHI, 1 / PHI, 0], [-PHI, 1 / PHI, 0]].map((p) => new T.Vector3(...p).normalize());
 
 export const BALLS = {
-  trapo: { name: 'La gastada', style: 2, tones: ['#c4bba6', '#2f2c2b', '#2f2c2b'], rough: 0.86, seam: 1.6 },
-  cuero: { name: 'La de cuero', style: 1, tones: ['#a8622c', '#8a4a1e', '#e0b070'], rough: 0.62, seam: 1.3 },
+  trapo: { name: 'La gastada', style: 2, tones: ['#fffaf0', '#2b2550', '#2b2550'], rough: 0.86, seam: 1.6 },
+  cuero: { name: 'La de cuero', style: 1, tones: ['#ffffff', '#ff8f2e', '#2b2550'], rough: 0.62, seam: 1.3 },
   clasica: { name: 'La clásica', style: 2, tones: ['#f6f4ec', '#17161d', '#17161d'], rough: 0.42, seam: 1 },
   tanguera: { name: 'La tanguera', style: 3, tones: ['#f7f5ee', '#17161d', '#2f7bd0'], rough: 0.36, seam: 0.7 },
   copera: { name: 'La copera', style: 4, tones: ['#fbfaf6', '#e23a2e', '#ffc531'], rough: 0.3, seam: 0.6 },
@@ -104,7 +104,7 @@ export function makeBall() {
   ball.skin = skin;
   ball.squash = squash;
   ball.steady = steady;
-  ball.plain = (far) => { steady.scale.setScalar(far ? 1.3 : 1); steady.position.y = far ? 0.1 : 0; skin.material.uniforms.uFill.value = far ? 0.34 : 0.04; };
+  ball.plain = (far) => { steady.scale.setScalar(far || 1.15); steady.position.y = ROUND * ((far || 1.15) - 1); skin.material.uniforms.uFill.value = far ? 0.34 : 0.04; };
   ball.wear = (kind, dirt = 0) => {
     if (ball.kind === kind) return;
     const { style, tones, rough, seam } = BALLS[kind] || BALLS.clasica, { uniforms } = skin.material;

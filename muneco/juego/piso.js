@@ -49,14 +49,15 @@ const lay = (shape, material, list) => {
 const SIDE = 4, X0 = -12, X1 = 112, Z0 = -8, Z1 = 72, BIG = 8;
 export function floor(id, grass, wide = true) {
   const place = PLACES[id], random = seeded(id.length * 91 + 5), group = new T.Group(), near = [], far = [], dirt = [], soil = new Uint8ClampedArray(118 * 82 * 4), tone = new T.Color(), bald = place.bald * (1.25 - grass);
-  const worn = (x, z) => { const mouth = Math.min(Math.hypot((x - 3) * 1.1, (z - 32) * 0.55), Math.hypot((x - 97) * 1.1, (z - 32) * 0.55), Math.hypot(x - 50, z - 32) * 1.3); return random() < bald * (mouth < 9 ? 2.6 : 0.62); };
+  const patches = [[2, 32, 0.62], [98, 32, 0.62], ...(place.bald > 0.2 ? [[50, 32, 1], [24, 10, 1.2], [72, 54, 1.1], [30, 58, 1.4], [80, 8, 1.4]] : [])];
+  const worn = (x, z) => patches.some(([px, pz, tight]) => Math.hypot(x - px, (z - pz) * (px < 3 || px > 97 ? 0.62 : 1)) * tight < 3.4 + bald * 11 + (random() - 0.5) * 2.4) && bald > 0.02;
   for (let x = X0; x < X1; x += SIDE) for (let z = Z0; z < Z1; z += SIDE) {
-    const odd = ((x + z) / SIDE) & 1, out = x < -4 || x >= 104 || z < -4 || z >= 68, hex = worn(x + 2, z + 2) ? place.bare[odd] : out && wide ? place.street[odd] : place.tiles[odd];
+    const odd = Math.floor((x - X0) / (SIDE * 2)) & 1, out = x < -4 || x >= 104 || z < -4 || z >= 68, hex = worn(x + 2, z + 2) ? place.bare[odd] : out && wide ? place.street[odd] : place.tiles[odd];
     near.push([x + 2, -1, z + 2, hex]);
     tone.set(hex).convertLinearToSRGB();
     for (let a = 0; a < SIDE; a++) for (let b = 0; b < SIDE; b++) { const i = x + a + 9, j = z + b + 9; if (i >= 0 && i < 118 && j >= 0 && j < 82) soil.set([tone.r * 255, tone.g * 255, tone.b * 255, 255], (j * 118 + i) * 4); }
   }
-  const field = lay(softBox(SIDE - 0.05, 2, SIDE - 0.05, 0.16), tile(true), near);
+  const field = lay(softBox(SIDE - 0.02, 2, SIDE - 0.02, 0.07), tile(true), near);
   group.add(field);
   if (wide) {
     const A0 = -68, A1 = 168, B0 = -64, B1 = 120, step = BIG;
