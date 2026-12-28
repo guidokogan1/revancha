@@ -65,7 +65,7 @@ const fanShapes = () => {
     pants: mergeGeometries([0.27, -0.27].map((x) => part(new T.CylinderGeometry(0.24, 0.2, 0.85, 7).translate(x, 0.42, 0)))),
     head: mergeGeometries([part(new T.SphereGeometry(0.68, 12, 9).translate(0, 2.42, 0)), hand(1), hand(-1), part(new T.SphereGeometry(0.13, 6, 5).translate(0, 2.3, 0.68))]),
     hair: part(new T.SphereGeometry(0.74, 11, 5, 0, 6.3, 0, 1.5).rotateX(-0.45).translate(0, 2.5, -0.05)),
-    eyes: mergeGeometries([0.25, -0.25].flatMap((x) => [disc(0.17, 1.25, x, 2.5, 0.71, '#ffffff'), disc(0.09, 1.3, x * 0.9, 2.49, 0.78, '#241a38')]).concat([part(new T.CircleGeometry(0.2, 9, Math.PI, Math.PI).translate(0, 2.16, 0.66), '#7a1f2c')])),
+    eyes: mergeGeometries([0.25, -0.25].flatMap((x) => [disc(0.17, 1.25, x, 2.5, 0.71, '#ffffff'), disc(0.125, 1.3, x * 0.92, 2.49, 0.78, '#241a38')]).concat([part(new T.CircleGeometry(0.2, 9, Math.PI, Math.PI).translate(0, 2.16, 0.66), '#7a1f2c')])),
   };
 };
 const PANTS = ['#2b2550', '#3f5fb8', '#5a4634', '#3a3a48', '#d8d2c4'];

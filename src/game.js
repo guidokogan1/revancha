@@ -1603,7 +1603,7 @@ $('#mkPos').innerHTML=[['','Todos'],['ARQ','ARQ'],['DEF','DEF'],['MED','MED'],['
 $('#mkPos').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{mkF=b.dataset.f;sfx('ui');renderMkt()});
 $('#mkT').innerHTML=`<tbody>${list.map(({p,i})=>{const t=swapTarget(p),up=t>=0&&p.o>S.squad[t].o;return`<tr class="${i==mkSel?'on':''}"><td><button class="who" data-i="${i}" aria-pressed="${i==mkSel}">${face(p)}<span><b>${esc(p.n)}</b><small>${POSN[p.pos]}, ${p.age} años</small></span></button></td><td>${ovTag(p.o)}</td><td class="pr${S.money<PRICE(p)?' far':''}">${fmt(PRICE(p))}${up?'<small class="up">Te mejora</small>':''}</td></tr>`}).join('')}</tbody>`;
 $('#mkT').querySelectorAll('tr').forEach(r=>r.onclick=()=>{const b=r.querySelector('[data-i]');mkSel=+b.dataset.i;sfx('tick');renderMkt();$('#mkMsg').textContent='';const again=$(`#mkT [data-i="${mkSel}"]`);again&&again.focus()});
-$('#mkMsg').textContent=list.length?'Lista nueva cada 3 fechas.':'No queda nadie en esta posición. Cada tres fechas hay lista nueva.';mkHero(m)}
+$('#mkMsg').classList.toggle('fine',!!list.length);$('#mkMsg').textContent=list.length?`${list.length} ${list.length==1?'jugador':'jugadores'}. Lista nueva cada 3 fechas.`:'No queda nadie en esta posición. Cada tres fechas hay lista nueva.';mkHero(m)}
 function mkHero(m){const el=$('#mkHero'),p=m.list[mkSel];if(!p){el.innerHTML='';return}
 const t=swapTarget(p),his=t>=0?S.squad[t]:null,pr=PRICE(p),short=S.money<pr,full=S.youth.length>=8;
 el.innerHTML=`<div class="hero"><h2>${esc(p.n)}</h2><p>${POSN[p.pos]}, ${p.age} años</p>${ovTag(p.o)}${his&&p.o!=his.o?`<b class="gain ${p.o>his.o?'up':'dn'}">${p.o>his.o?'+':''}${p.o-his.o}</b>`:''}</div><div class="panel hstat">${statBars(p,his)}${his?`<p class="note">Contra ${esc(lastN(his.n))}, tu ${POSN[p.pos].toLowerCase()} de ${his.o}. Sueldo ${fmt(wageOf(p))}.</p>`:''}<button class="b1" id="mkBuy" ${short||full?'disabled':''}>${ic('sign')}<b>${full?'Banco lleno':short?'Te faltan '+fmt(pr-S.money):'Fichar · '+fmt(pr)}</b></button></div>`;
@@ -1642,7 +1642,7 @@ $('#tacS').innerHTML=['31','22','13'].map(k=>[k,FORMS[k]]).map(([k,f])=>`<button
 $('#tacS').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(S.tac==b.dataset.t)return;S.tac=b.dataset.t;sqSel=null;save();sfx('ui');renderSquad();renderHome();backdrop()});
 $('#tXI').innerHTML=S.squad.map((p,i)=>pRow(atSlot(p,i),'s'+i)).join('');
 $('#bnCount').textContent=S.youth.length?S.youth.length+' de 8':'';
-$('#tBench').innerHTML=S.youth.map((p,j)=>pRow(p,'y'+j)).join('')+`<div class="slots">${S.youth.length<8?`<button class="slot" id="scoutBtn"><i>+</i><b>Juvenil</b><small>${fmt(scoutCost())}</small></button>`:''}<a class="slot" href="#mercado">${ic('tag')}<b>Mercado</b></a>${`<span class="slot" aria-hidden="true">${ic('seat')}</span>`.repeat(Math.max(0,1-S.youth.length))}</div>`;
+$('#tBench').innerHTML=S.youth.map((p,j)=>pRow(p,'y'+j)).join('')+`<div class="slots">${S.youth.length<8?`<button class="slot" id="scoutBtn"><i>+</i><b>Juvenil</b><small>${fmt(scoutCost())}</small></button>`:''}<a class="slot" href="#mercado">${ic('tag')}<b>Mercado</b></a>${`<span class="slot">${ic('seat')}<b>Libre</b></span>`.repeat(Math.max(0,1-S.youth.length))}</div>`;
 document.querySelectorAll(SQT).forEach(b=>{b.onclick=e=>{e.stopPropagation();if(performance.now()-sqNoClick<350)return;sqTap(b.dataset.p)};b.onpointerdown=e=>{if(e.button>0)return;if(e.pointerType!='mouse'&&!b.closest('#pitch'))return;sqDrag={k:b.dataset.p,x:e.clientX,y:e.clientY,el:b,on:false,pid:e.pointerId}}});
 $('#squad2').classList.toggle('lst',sqList);$('#sqView').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',(b.dataset.v=='l')==sqList);b.onclick=()=>{sqList=b.dataset.v=='l';sfx('tick');renderSquad()}})}
 let sqList=false;
@@ -1840,7 +1840,7 @@ function drillBar(m){
 }
 let cutT=0;
 function stageCut(m){clearTimeout(cutT);const el=$('#cutin'),p=m.ctrl,s=m.special;el.className=`cutin ${s.k}`;el.innerHTML=`<div class="slash"><i></i>${p.st&&p.st.n?face(p.st,m.T[0]).replace('class="cport face"','class="cport rage" data-vs="home"'):''}<b>${SPECIAL[s.k].name}</b></div>`}
-function runCut(){sfx('cut');const el=$('#cutin');el.classList.add('on');clearTimeout(cutT);cutT=setTimeout(()=>{el.className='cutin';el.innerHTML=''},RM?450:700)}
+function runCut(){sfx('cut');const el=$('#cutin');el.classList.add('on');clearTimeout(cutT);cutT=setTimeout(()=>{el.className='cutin';el.innerHTML=''},RM?450:580)}
 function playCue(k){
   if(k=='feint'){if(S.opt.vib&&touchDev()&&navigator.vibrate)navigator.vibrate(16);tellText('');return}
   if(k=='wipe'){wipe();return}

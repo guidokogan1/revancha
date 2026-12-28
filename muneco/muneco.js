@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { Player } from '../src/gfx/players.js';
+import { phaseOf } from '../src/gfx/keeper.js';
 import { REGION, MOODS, LOOKS, faceSheet, browsOf, lidsOf, kindOf } from './figura.js';
 
 const shirts = new Map();
@@ -28,6 +29,7 @@ export class Muneco extends Player {
     this.group.scale.setScalar(1.2);
     this.body.material.transparent = false;
     this.lazy = 0;
+    this.sunk = 0;
     this.squash = { v: 0, x: 0 };
   }
   dress(look, kit, number) {
@@ -57,6 +59,20 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
   bump(power) { this.squash.v -= power; }
   settle(face) { for (let i = 0; i < 9; i++) this.emote(face); }
   fade(to, by) { const { material } = this.body; material.opacity += (to - material.opacity) * Math.min(1, by); if (Math.abs(to - material.opacity) < 0.02) material.opacity = to; const clear = material.opacity < 0.98; if (material.transparent !== clear) { material.transparent = clear; material.needsUpdate = true; } this.body.visible = material.opacity > 0.03; this.shell.visible = this.body.visible && clear; this.body.renderOrder = clear ? 2 : 0; this.body.castShadow = material.opacity > 0.3; }
+  lowest() {
+    const { count } = this.body.geometry.attributes.position, step = Math.max(1, Math.floor(count / 420)), at = new T.Vector3();
+    let low = 9;
+    this.group.updateMatrixWorld(true);
+    for (let i = 0; i < count; i += step) low = Math.min(low, this.body.getVertexPosition(i, at).applyMatrix4(this.body.matrixWorld).y);
+    return low;
+  }
+  ground(step) {
+    const { move } = this, phase = move && move.k == 'dive' && move.save ? phaseOf(move) : 0, part = Math.min(1, Math.max(0, (phase - 1.45) / 0.45)) * Math.min(1, Math.max(0, (5 - phase) / 0.3));
+    if (!part) { this.sunk = 0; return; }
+    const low = Math.min(1.4, Math.max(-0.4, this.lowest())) * part;
+    this.sunk += (low - this.sunk) * (step ? 1 - Math.exp(-step * 26) : 1);
+    this.tilt.position.y -= this.sunk / this.group.scale.y;
+  }
   delight() { super.delight(); this.settle('joy'); }
   grip(seat, radius, weight, most = 0.66) {
     const { spine } = this.bones, down = new T.Vector3(0, -1, 0), ball = spine.worldToLocal(seat.clone());
