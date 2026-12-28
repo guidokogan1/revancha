@@ -11,6 +11,7 @@ import { dropFacades } from './town.js';
 import { PLACES } from './places.js';
 import { loaded } from './matter.js';
 import { Marks } from './marks.js';
+import { Zone, TONES } from '../../muneco/juego/zona.js';
 import { Cinema } from './cinema.js';
 import { shotOf, setOf, trophy, ease } from './scenes.js';
 import { Confetti, Smoke, Puffs, Shades, Bursts, Trail, veil, Motes } from './fx.js';
@@ -81,6 +82,7 @@ class Engine {
     this.hear = () => {};
     this.trail = new Trail();
     this.veil = veil();
+    this.zone = new Zone();
     this.scene.add(this.ball, this.confetti.mesh, this.smoke.mesh, this.puffs.mesh, this.bursts.group, this.shades.mesh, this.trail.mesh, this.trophy);
     this.view = { x: 50, z: 32, dist: 90, tilt: 0.8, yaw: 0, y: 1 };
     this.clock = performance.now();
@@ -532,14 +534,14 @@ class Engine {
 
   hands(actor, ahead) {
     const [left, right] = ['foreL', 'foreR'].map((name) => actor.bones[name].localToWorld(new T.Vector3(0, -0.9, 0.02))), [a, b] = ['foreL', 'foreR'].map((name) => actor.bones[name].getWorldPosition(new T.Vector3()));
-    const middle = left.clone().add(right).multiplyScalar(0.5), way = middle.clone().sub(a.add(b).multiplyScalar(0.5)).normalize(), apart = left.distanceTo(right) / 2, need = 0.63;
-    return middle.addScaledVector(way, apart < need ? Math.sqrt(need * need - apart * apart) * ahead : 0);
+    const middle = left.clone().add(right).multiplyScalar(0.5), way = middle.clone().sub(a.add(b).multiplyScalar(0.5)).normalize(), apart = left.distanceTo(right) / 2, need = ROUND * this.ball.steady.scale.x + 0.14;
+    return middle.addScaledVector(way, apart < need ? Math.sqrt(need * need - apart * apart) * ahead : 0).setY(middle.y - this.ball.steady.position.y);
   }
 
-  forehead(actor) { actor.group.updateMatrixWorld(true); return actor.bones.head.localToWorld(new T.Vector3(0, 0.5, 1)); }
+  forehead(actor) { actor.group.updateMatrixWorld(true); return actor.bones.head.localToWorld(new T.Vector3(0, 0.82, 0.86 + ROUND * this.ball.steady.scale.x * 0.82)).sub(this.ball.steady.position); }
 
   apart(seat, actor, name, height, reach) {
-    const core = actor.bones[name].localToWorld(new T.Vector3(0, height, 0)), gap = seat.clone().sub(core), far = gap.length();
+    const core = actor.bones[name].localToWorld(new T.Vector3(0, height, 0)).sub(this.ball.steady.position), gap = seat.clone().sub(core), far = gap.length();
     if (far >= reach) return;
     gap.addScaledVector(new T.Vector3(Math.sin(actor.face), 0, Math.cos(actor.face)), (reach - far) * 0.8);
     seat.copy(core).addScaledVector(gap.normalize(), reach);
@@ -580,7 +582,7 @@ class Engine {
     if (mode == 'feet' && placedToShoot) seat.setY(ROUND); else if (mode == 'feet') seat.copy(this.dribble(owner, holder, dt, size)); else this.lane.of = null;
     if (mode == 'keeper' || mode == 'throw') seat.copy(this.hands(holder, 1));
     const fast = match.key && match.mode == 'fast', headed = !fast && match.ps.find((p) => p.act && p.act.k == 'head' && p.act !== this.headed), punt = !fast && this.mode == 'keeper' && mode == 'free' && ball.lock && ball.lock.gk;
-    if (headed) { this.headed = headed.act; this.meet = { actor: this.actors.get(headed), t: 0 }; this.meet.span = clamp(this.seat.distanceTo(this.forehead(this.meet.actor)) / 20, 0.07, 0.15); }
+    if (headed) { this.headed = headed.act; this.meet = { actor: this.actors.get(headed), t: 0 }; this.nodder = { actor: this.meet.actor, left: 0.4 }; this.meet.span = clamp(this.seat.distanceTo(this.forehead(this.meet.actor)) / 20, 0.07, 0.15); }
     else if (punt) this.meet = { actor: this.actors.get(ball.lock), t: 0, span: 0.15, foot: true };
     const event = mode !== this.mode || owner !== this.held;
     if (event && !this.meet) this.drift.copy(this.seat).sub(seat);
@@ -600,16 +602,17 @@ class Engine {
       if (meet.t >= meet.span && far < 0.75 || meet.t > meet.span + 0.1 || owner) this.meet = null;
     }
     seat.add(this.drift);
-    if (mode == 'keeper') { if (this.drift.length() > 0.05) this.apart(seat, holder, 'spine', 0.6, 0.98); this.apart(seat, holder, 'head', 0.28, 0.6 + size); }
+    if (this.nodder && (this.nodder.left -= clock) > 0 && mode == 'free') this.apart(seat, this.nodder.actor, 'head', 0.6, 0.94 + size); else this.nodder = null;
+    if (mode == 'keeper') { if (this.drift.length() > 0.05) this.apart(seat, holder, 'spine', 0.6, 0.98); this.apart(seat, holder, 'head', 0.6, 0.92 + size); }
     const round = seat.clone();
-    if (mode == 'free') this.actors.forEach((actor) => { if (actor.move && actor.move.k == 'head') this.apart(round, actor, 'head', 0.28, 0.56 + size); });
+    if (mode == 'free') this.actors.forEach((actor) => { if (actor.move && actor.move.k == 'head') this.apart(round, actor, 'head', 0.6, 0.9 + size); });
     this.push.lerp(round.sub(seat), 1 - Math.exp(-clock * 26));
     seat.add(this.push);
     seat.y = Math.max(seat.y, ROUND);
     const most = Math.max(1.4 * Math.hypot(speed, (ball.vz || 0) * LIFT), 44) * clock * 1.1 + 0.06, leap = seat.distanceTo(this.seat);
     if ((mode == 'feet' || mode == 'free') && !event && !placed && clock > 0 && leap > most && leap < 3) seat.lerpVectors(this.seat, seat, most / leap);
     this.clasp = mode == 'keeper' && !fast ? Math.min(1, (this.clasp || 0) + clock * 3.2) : 0;
-    if (this.clasp) seat.lerp(holder.bones.spine.localToWorld(new T.Vector3(0, 0.66, 1.04)), this.clasp * this.clasp * (3 - 2 * this.clasp)).setY(Math.max(seat.y, ROUND));
+    if (this.clasp) seat.lerp(holder.bones.spine.localToWorld(new T.Vector3(0, 0.34, 0.42 + size / 1.2)).sub(this.ball.steady.position), this.clasp * this.clasp * (3 - 2 * this.clasp)).setY(Math.max(seat.y, ROUND));
     const step = seat.clone().sub(this.seat), along = Math.hypot(step.x, step.z);
     if (along > 0.0005 && along < 6 && clock > 0) {
       if (seat.y < ROUND + 0.25) this.spin.set(step.z, 0, -step.x).multiplyScalar(1 / size); else if (mode == 'keeper' || mode == 'throw') this.spin.set(0, 0, 0);
@@ -620,7 +623,7 @@ class Engine {
     if (turned > 0.0005 && clock > 0) this.ball.skin.rotateOnWorldAxis(this.spin.clone().divideScalar(turned), Math.min(turned, 0.9));
     this.seat.copy(seat);
     this.ball.position.copy(seat);
-    if (this.clasp) holder.grip(seat, size, Math.min(1, this.clasp * 3));
+    if (this.clasp) holder.grip(seat.clone().add(this.ball.steady.position), size, Math.min(1, this.clasp * 3));
     const fell = hop.vz < -2 && ball.z < 0.25 && (ball.vz || 0) >= 0 && !keeper, power = clamp(-hop.vz / 13, 0, 1);
     if (fell && dt > 0) {
       const { chip, dust } = this.tone(ball.x, ball.y);
@@ -691,6 +694,22 @@ class Engine {
     this.place.movers.forEach((lane) => lane.drive && lane.drive(dt));
     if (this.place.flock) { this.place.flock.uniforms.time.value = calm ? 0 : now; if (!calm) this.place.pecking.live(dt, now % 5000); }
     this.blades.move(this.view.x, this.view.z + 4, now);
+  }
+
+  special(match, dt) {
+    const { special: now, ball } = match, { zoned } = this.cinema;
+    if (!zoned) return;
+    if (match.demo || this.fresh && !now) this.zone.shown = null;
+    const on = this.zone.follow(match.demo ? null : now, dt, match.still, calm), { sun } = this.lights, seat = this.seat || this.ball.position;
+    this.dusk = lerp(this.dusk || 0, on && !this.zone.crack ? 1 : 0, 1 - Math.exp(-dt * 7));
+    if (on && !this.heart) this.heart = new T.Vector3(seat.x, 0, seat.z);
+    if (!on) this.heart = null;
+    if (on && now && now.t != null && !this.launched) { this.launched = true; this.flash = calm ? 0 : 0.45; this.bursts.pop(seat.x, seat.y, seat.z, 2.1, TONES[now.k].hot, 0.45, true); }
+    if (!on) this.launched = false;
+    if (on && this.dusk > 0.02) this.trail.mesh.visible = false;
+    if (!sun.plain) sun.plain = sun.intensity;
+    sun.intensity = sun.plain * (1 - this.dusk * 0.25);
+    this.zone.feed(zoned, { camera: this.camera, seat: this.ball.position, ball: this.ball.position, heart: this.heart || seat, flying: ball.shot && !ball.owner, dt });
   }
 
   hits(match, dt) {
@@ -794,6 +813,7 @@ class Engine {
     this.light();
     this.shade();
     this.soil.update(paused);
+    this.special(match, paused);
     this.draw(match);
     this.pace(time);
     return this.lensOf();
@@ -843,7 +863,7 @@ class Engine {
       actor.group.position.set(x, 0, z);
       actor.face = face;
       actor.group.rotation.y = face;
-      actor.pose({ speed: 0, stance: pose == 'party' ? null : stance, cheer: pose == 'party' ? 1 : 0, lead: 0, play, top: 1 / 1.2, gaze: 0, watch: stance == 'juggle' ? clamp((play.at[1] - 1.9) * 0.16, -0.3, 0.12) : null }, dt, now);
+      actor.pose({ speed: 0, stance: pose == 'party' ? null : stance, cheer: pose == 'party' ? 1 : 0, lead: 0, play, top: 0.7, gaze: 0, watch: stance == 'juggle' ? clamp((play.at[1] - 1.9) * 0.16, -0.3, 0.12) : null }, dt, now);
       if (stance == 'boot' && !this.ball.visible) { this.ball.visible = true; this.ball.position.set(x + Math.sin(face) * 1.0 - Math.cos(face) * 0.36, ROUND, z + Math.cos(face) * 1.0 + Math.sin(face) * 0.36); }
       if (stance == 'juggle') {
         const [px, py, pz] = play.at, c = Math.cos(face), n = Math.sin(face);

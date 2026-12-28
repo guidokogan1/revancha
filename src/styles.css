@@ -12,6 +12,7 @@
 --tx:Fredoka,system-ui,sans-serif;--th:Lilita,"Arial Black",sans-serif;--rim:4px solid var(--ink);
 --r0:5px;--r1:9px;--r2:14px;--r3:20px;--r4:26px;--pill:999px;
 --glint:#ffffff40;--glint-hi:#ffffff99;--under:#00000026;
+--fire1:#ff7a14;--fire2:#8e0f0a;--fire3:#ffe27a;--wind1:#12b8a8;--wind2:#073a5e;--wind3:#eafff6;--bolt1:#8a3ff0;--bolt2:#25107a;--bolt3:#fff36b;
 --stamina:#c6ee3c;--k1:#ff8a1f;--k2:#f0447a;--k3:#12a99b;--k4:#2f8cff;--k5:#8a5cff;
 --t-vs:clamp(76px,24cqmin,150px);--t-tally:clamp(48px,14cqmin,88px);--t-say:clamp(22px,7cqw,34px);--t-band:clamp(34px,11cqw,60px);--t-gol:clamp(56px,18cqw,96px);
 --sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:24px;--sp6:32px;
@@ -438,6 +439,28 @@ body:has(#onb.on) :is(header,main,.tiles){visibility:hidden}
 .board .leg{position:absolute;left:0;right:0;top:100%;height:9px;background:var(--ink);border:2px solid var(--ink)}
 .board .leg::before{content:"";position:absolute;inset:0;width:var(--e);background:var(--stamina);transition:width .4s var(--ease)}
 .board .away .leg::before{left:auto}
+.board .fury{position:absolute;left:15px;right:0;top:calc(100% + 11px);height:13px;background:var(--ink);border:2px solid var(--ink)}
+.board .fury::before{content:"";position:absolute;inset:0;width:var(--f);background:var(--k1);transition:width .4s var(--ease)}
+.board .fury u{position:absolute;left:-15px;top:-7px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--k1);transform:skewX(9deg)}
+.board .fury u svg{width:16px;height:16px}
+.board .fury.full::before{background:var(--go);animation:beat .5s steps(2) infinite}
+.board .fury.full u{background:var(--go);color:var(--ink);animation:tally .9s var(--pop)}
+@keyframes beat{50%{background:var(--white)}}
+.cutin{--c1:var(--fire1);--c2:var(--fire2);--c3:var(--fire3);position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden;visibility:hidden}
+.cutin.wind{--c1:var(--wind1);--c2:var(--wind2);--c3:var(--wind3)}
+.cutin.bolt{--c1:var(--bolt1);--c2:var(--bolt2);--c3:var(--bolt3)}
+.cutin.on{visibility:visible}
+.slash{position:absolute;left:-12%;right:-12%;top:34%;height:clamp(150px,27cqh,280px);background:var(--c1);border-block:7px solid var(--white);transform:rotate(-7deg);overflow:hidden;box-shadow:0 0 0 7px var(--ink)}
+.slash>i{position:absolute;inset:0 -40%;background:repeating-linear-gradient(100deg,transparent 0 34px,var(--c2) 34px 52px,transparent 52px 70px,var(--c3) 70px 74px)}
+.slash .rage{position:absolute;left:10%;top:50%;max-width:none;max-height:none;width:clamp(220px,min(58cqw,64cqh),470px);height:clamp(220px,min(58cqw,64cqh),470px);transform:translateY(-47%) rotate(7deg)}
+.slash b{position:absolute;right:14%;bottom:8%;font:400 var(--t-band)/1 var(--th);color:var(--white);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;white-space:nowrap}
+.cutin.on .slash{animation:slash .86s cubic-bezier(.2,.9,.2,1) both}
+.cutin.on .slash>i{animation:rushing .28s linear infinite}
+.cutin.on .rage{animation:lunge .86s cubic-bezier(.1,.8,.2,1) both}
+.cutin.on b{animation:slam .3s var(--pop) .1s both}
+@keyframes slash{0%{clip-path:inset(50% 0)}14%,82%{clip-path:inset(-12px 0)}100%{clip-path:inset(50% 0)}}
+@keyframes rushing{to{transform:translateX(-71px)}}
+@keyframes lunge{0%{transform:translate(38%,-47%) rotate(7deg) scale(1.25)}30%{transform:translate(0,-47%) rotate(7deg)}100%{transform:translate(-5%,-47%) rotate(7deg) scale(1.05)}}
 .board .sc{position:relative;display:flex;height:41px;background:var(--ink);color:var(--white);font-size:var(--t-l);transform:skewX(-9deg)}
 .board .sc b{display:grid;place-items:center;width:38px;height:100%;transform:skewX(9deg)}
 .board .sc b+b{box-shadow:-2px 0 0 -1px var(--ink3)}

@@ -43,7 +43,7 @@ const seen = await tab.evaluate((matches) => {
       E.act(M, people, STEP, clock);
       const at = E.ball.position.clone(), size = 0.36 * E.ball.steady.scale.x, actor = (p) => E.actors.get(p);
       at.y += E.ball.steady.position.y;
-      const feet = (p) => { const a = actor(p); a.group.updateMatrixWorld(true); return ['footL', 'footR'].map((name) => gapTo(at, spot(a.bones[name], 0, -0.07, -0.08), spot(a.bones[name], 0, -0.1, 0.26), 0.14, size)); };
+      const feet = (p) => { const a = actor(p); a.group.updateMatrixWorld(true); return ['footL', 'footR'].map((name) => gapTo(at, spot(a.bones[name], 0, -0.07, -0.08), spot(a.bones[name], 0, -0.1, 0.26), 0.18, size)); };
       const restart = spotted && Math.hypot(ball.x - spotted[0], ball.y - spotted[1]) > 4.6;
       spotted = [ball.x, ball.y];
       if (last && !restart) {
@@ -72,7 +72,7 @@ const seen = await tab.evaluate((matches) => {
       wind = p && p.wind ? { p, how: p.wind.how, set: p.set, gap: Math.min(...feet(p)), hands: hands(p) } : null;
       if (p && p.gk && p.hold > 0.35 && !p.act) out.hold.push(+hands(p).toFixed(2));
       M.ps.forEach((q) => { if (q.act && q.act.k == 'head' && q.act !== q.seenHead) { q.seenHead = q.act; nods.push({ q, left: 10, near: 9 }); } });
-      nods.forEach((nod) => { const a = actor(nod.q); a.group.updateMatrixWorld(true); nod.near = Math.min(nod.near, at.distanceTo(spot(a.bones.head, 0, 0.28, 0)) - size - 0.56); if (!--nod.left) out.heads.push(+nod.near.toFixed(2)); });
+      nods.forEach((nod) => { const a = actor(nod.q); a.group.updateMatrixWorld(true); nod.near = Math.min(nod.near, at.distanceTo(spot(a.bones.head, 0, 0.6, 0.06)) - size - 0.96); if (!--nod.left) out.heads.push(+nod.near.toFixed(2)); });
       nods = nods.filter(({ left }) => left > 0);
       owner = p;
     }

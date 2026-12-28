@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cone, blob, melt, slice, carve } from '../mundos/sculpt.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), hold = (v, a, b) => Math.min(b, Math.max(a, v)), soft = (a, b, v) => { const t = hold((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const dig = (f, g, k) => { const one = (x, y, z) => { const d = f(x, y, z), e = -g(x, y, z), h = Math.max(k - Math.abs(d - e), 0) / k; return Math.max(d, e) + h * h * k * 0.25; }; one.box = f.box; return one; };
@@ -285,13 +286,18 @@ export function figureMaterial(shared) {
   return material;
 }
 export const glove = (_, side) => kept(`glove${side}`, () => {
-  const mitt = [blob(V(0, 0, 0), V(0.34, 0.32, 0.2)), cone(V(0, -0.24, 0), V(0, -0.46, 0), 0.2, 0.23)];
-  [-0.24, -0.08, 0.08, 0.24].forEach((x, i) => mitt.push(cone(V(x, 0.2, 0), V(x * 1.25, i % 3 ? 0.56 : 0.48, 0.03), 0.115, 0.11)));
-  mitt.push(cone(V(side * 0.24, -0.08, 0), V(side * 0.5, 0.14, 0.05), 0.13, 0.115));
-  const out = carve(melt(0.045, ...mitt), 0.04), { position } = out.attributes, cuff = new T.Color('#ff4b4b'), white = new T.Color('#ffffff'), tones = [];
-  for (let n = 0; n < position.count; n++) (position.getY(n) < -0.27 ? cuff : white).toArray(tones, n * 3);
-  out.setAttribute('color', new T.Float32BufferAttribute(tones, 3));
-  return out.rotateY(-Math.PI / 2);
+  const fingers = [[-0.235, 0.47, -0.13], [-0.08, 0.6, -0.04], [0.08, 0.61, 0.04], [0.235, 0.5, 0.13]].map(([x, y, lean]) => [V(x * 0.92, 0.16, 0), V(x + lean, y, -0.02), x, lean]), thumb = [V(side * 0.2, -0.1, 0), V(side * 0.42, 0.06, -0.02), V(side * 0.5, 0.24, -0.05)];
+  const hand = melt(0.035, blob(V(0, -0.02, 0), V(0.345, 0.3, 0.17)), blob(V(side * 0.14, -0.14, -0.04), V(0.2, 0.17, 0.16)), ...fingers.map(([from, to]) => cone(from, to, 0.112, 0.1)), cone(thumb[0], thumb[1], 0.13, 0.115), cone(thumb[1], thumb[2], 0.115, 0.1));
+  const pads = fingers.map(([from, to]) => { const mid = from.clone().lerp(to, 0.62); return blob(mid.setZ(0.062), V(0.074, 0.15, 0.068), new T.Matrix4().makeRotationZ(-Math.atan2(to.x - from.x, to.y - from.y))); });
+  const plate = slice(slice(blob(V(0, -0.02, 0.075), V(0.285, 0.25, 0.135)), V(0, 0.12, 0), V(0, 1, 0), 0.06), V(0, -0.2, 0), V(0, -1, 0), 0.05), nail = blob(V(side * 0.44, 0.13, 0.055), V(0.07, 0.12, 0.066), new T.Matrix4().makeRotationZ(-side * 0.42));
+  const strap = slice(slice(blob(V(0, -0.3, 0), V(0.285, 0.36, 0.225)), V(0, -0.24, 0), V(0, 1, 0), 0.04), V(0, -0.37, 0), V(0, -1, 0), 0.04), tab = blob(V(-side * 0.1, -0.305, 0.215), V(0.1, 0.052, 0.035)), cuff = slice(cone(V(0, -0.36, 0), V(0, -0.7, 0), 0.2, 0.275), V(0, -0.56, 0), V(0, -1, 0), 0.06);
+  const parts = [[hand, '#ffffff', 0.036], ...pads.map((pad) => [pad, '#ff4a3d', 0.03]), [plate, '#ff4a3d', 0.034], [nail, '#ff4a3d', 0.03], [strap, '#2b2550', 0.034], [tab, '#ffd23f', 0.024], [cuff, '#ffffff', 0.036]].map(([shape, tint, step]) => {
+    const out = carve(shape, step), tone = new T.Color(tint), tones = [];
+    for (let n = 0; n < out.attributes.position.count; n++) tone.toArray(tones, n * 3);
+    out.setAttribute('color', new T.Float32BufferAttribute(tones, 3));
+    return out;
+  });
+  return mergeGeometries(parts).rotateY(-Math.PI / 2);
 }).clone();
 export const kindOf = (style) => KIND[style] || 0;
 export const skin = { ready: true };

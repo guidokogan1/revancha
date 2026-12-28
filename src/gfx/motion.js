@@ -238,7 +238,7 @@ const RISE = track([
   [1, { hipY: -0.12, hipsx: 0.08, spinex: 0.15, headx: -0.2, armLx: 0, armLz: 0.2, foreLx: -0.6, armRx: 0, armRz: -0.2, foreRx: -0.6, legLx: -0.4, shinLx: 0.55, footLx: -0.2, legRx: 0, shinRx: 0.4, footRx: -0.35 }],
 ]);
 const THROW = track([
-  [-1, { armLx: -2.7, armLz: 0.2, foreLx: -1.1, foreLz: -0.36, armRx: -2.7, armRz: -0.2, foreRx: -1.1, foreRz: 0.36, spinex: -0.1, hipsx: -0.05, headx: 0, hipY: -0.08, hipZ: 0 }],
+  [-1, { armLx: -2.7, armLz: 0.2, foreLx: -1.1, foreLz: -0.56, armRx: -2.7, armRz: -0.2, foreRx: -1.1, foreRz: 0.36, spinex: -0.1, hipsx: -0.05, headx: 0, hipY: -0.08, hipZ: 0 }],
   [-0.4, { armLx: -3, foreLx: -1.6, foreLz: -0.36, armRx: -3, foreRx: -1.6, foreRz: 0.36, spinex: -0.36, hipsx: -0.12, headx: 0.05, hipY: -0.16, hipZ: -0.08 }],
   [0, { armLx: -2.45, foreLx: -0.45, foreLz: -0.36, armRx: -2.45, foreRx: -0.45, foreRz: 0.36, spinex: 0.12, hipsx: 0.05, hipY: -0.08, hipZ: 0.08 }],
   [0.6, { armLx: -1.35, foreLx: -0.15, foreLz: -0.36, armRx: -1.35, foreRx: -0.15, foreRz: 0.36, spinex: 0.5, hipsx: 0.12, headx: -0.35, hipY: -0.12, hipZ: 0.12 }],
@@ -373,7 +373,7 @@ function mirror(out) {
   ['rootR', 'hipX', 'hipsy', 'hipsz', 'spiney', 'spinez', 'heady', 'headz'].forEach((key) => { out[key] = -out[key]; });
 }
 
-const HUG = { armLx: -0.48, armLy: 0, armLz: 0.04, foreLx: -1.42, foreLz: -0.42, armRx: -0.48, armRy: 0, armRz: -0.04, foreRx: -1.42, foreRz: 0.42 };
+const HUG = { armLx: -0.34, armLy: 0, armLz: 0.04, foreLx: -1.2, foreLz: -0.62, armRx: -0.34, armRy: 0, armRz: -0.04, foreRx: -1.2, foreRz: 0.62 };
 export function compose(state) {
   const idle = standing(state.carry || state.hold ? { ...state, keeper: false, alert: 0.12, mood: null } : state), out = blank(), { move } = state;
   if (move && move.k == 'fall') FALL(move.t, out);
@@ -402,7 +402,7 @@ export function compose(state) {
     saving(out, move, !!state.carry);
   } else {
     locomotion(out, state.carry ? { ...state, keeper: false } : state, idle);
-    if (state.hold) Object.assign(out, { armLx: -2.7, armLy: 0, armLz: 0.2, foreLx: -1.1, foreLz: -0.36, armRx: -2.7, armRy: 0, armRz: -0.2, foreRx: -1.1, foreRz: 0.36, spinex: -0.05 });
+    if (state.hold) Object.assign(out, { armLx: -2.7, armLy: 0, armLz: 0.2, foreLx: -1.1, foreLz: -0.56, armRx: -2.7, armRy: 0, armRz: -0.2, foreRx: -1.1, foreRz: 0.56, spinex: -0.05 });
     else if (state.carry) Object.assign(out, HUG);
   }
   if (!move && !state.stance) {

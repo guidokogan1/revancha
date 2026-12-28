@@ -53,7 +53,7 @@ async function walk(size) {
       for (let t = 0; t <= ms; t += 16) { window.__fake += 16; if (Math.random() < 0.08) continue; const u = Math.min(1, t / ms), k = u * u * u * (10 - 15 * u + 6 * u * u), w = bow * Math.sin(Math.PI * k), nx = -(end[1] - s0[1]) / len, ny = (end[0] - s0[0]) / len; send('pointermove', [s0[0] + (end[0] - s0[0]) * k + nx * w + Math.sin(t / 17 + phase) * hand.shake, s0[1] + (end[1] - s0[1]) * k + ny * w + Math.cos(t / 19 + phase) * hand.shake]); }
       send('pointermove', end); if (Math.random() < 0.5) window.__fake += Math.random() * 90;
       const ink = M.press && M.press.path ? M.inkShot(M.press.path) : null; send('pointerup', end);
-      const out = { ink: !!ink, goalWide: +goalWide.toFixed(2), blind, seen, bend: ink ? +ink.bend.toFixed(1) : 0, pow: ink ? +ink.pow.toFixed(2) : 0 };
+      const out = { ink: !!ink, power: !!M.special, goalWide: +goalWide.toFixed(2), blind, seen, bend: ink ? +ink.bend.toFixed(1) : 0, pow: ink ? +ink.pow.toFixed(2) : 0 };
       if (!ink) return { ...out, path: M.press, aim: JSON.stringify(M.aim), at: [s0, end], ball: a, target: e };
       let hit = 0, frames = 0, hidBall = 0, hidKeeper = 0, off = 0, jump = 0, last = null, wait = 0, land = null, prior = M.ball.x;
       for (let i = 0; i < 190; i++) {
@@ -86,7 +86,7 @@ const met = shots.filter((row) => row.near != null), checks = [
   ['a ball on target never leaves the frame', sum('off') == 0, sum('off')],
   ['the ball never jumps on screen', shots.every((row) => row.jump < 0.09), Math.max(...shots.map((row) => row.jump))],
   ['the ball lands near where the stroke ended, and a hard shot less exactly', met.every((row) => row.near < 0.6 + row.pow), Math.max(...met.map((row) => row.near))],
-  ['the boot meets the ball within 0.7 s', shots.every((row) => row.wait <= 700), Math.max(...shots.map((row) => row.wait))],
+  ['the boot meets the ball within 0.7 s, or 1.2 s with the cut of a special shot', shots.every((row) => row.wait <= (row.power ? 1200 : 700)), `${Math.max(0, ...shots.filter((row) => !row.power).map((row) => row.wait))} and ${Math.max(0, ...shots.filter((row) => row.power).map((row) => row.wait))}`],
   ['a straight stroke with a natural thumb arc stays almost straight', shots.filter((row) => ['careful', 'normal', 'flick'].includes(row.who)).every((row) => Math.abs(row.bend) < 1.6), Math.max(...shots.filter((row) => ['careful', 'normal', 'flick'].includes(row.who)).map((row) => Math.abs(row.bend)))],
   ['people who aim at the corners score between 30% and 75%', share(sum('goal'), shots.length) >= 0.3 && share(sum('goal'), shots.length) <= 0.75, `${Math.round(share(sum('goal'), shots.length) * 100)}%`],
   ['no page errors', !errors.length, errors[0] || 0],

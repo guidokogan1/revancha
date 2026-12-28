@@ -41,3 +41,28 @@ Guido sent [@luccacerf's tennis game](https://x.com/luccacerf/status/21373278136
 | A ball trail with a white core | `Trail` in `fx.js` |
 
 Still missing against it: a special shot that changes the whole stadium, screen changes with their own object (its tennis ball and grass wipe), hand made character sculpts, cloth and hair with more detail, illustrated cards, and the inner screens (squad, market, league) at the level of the home.
+
+## The special shot ("Tiro especial")
+
+Reference: the "zone" worlds of ZooSlam (`taste/refs/luccacerf-zooslam.md` in the router). The piece taken is the
+structure: the pitch turns dark, the lines go neon, a world opens behind the goal, a cut-in shows the face, and
+the world breaks like glass.
+
+- **No extra button.** The flame bar under the home score fills with passes, steals, saves and shots (`FURY` in
+  `src/game.js`). When it is full, the next shot is special. The drawing gesture is the same. About one or two a match.
+- **The kicker chooses the world.** `traitOf`: best at shooting, *Cañonazo* (fire); at speed, *Relámpago*
+  (bolt); at passing, *Huracán* (wind). Names in `SPECIAL`, colours in `TONES` (`muneco/juego/zona.js`) and in the
+  `--fire/--wind/--bolt` tokens.
+- **How it is drawn.** One pass at the end of the frame (`ZONE`), which reads the depth of the scene and repaints the
+  floor, the lines, the goal and everything behind it. No meshes. It opens as a wave from the ball, and `zbreak` cuts
+  it into shards on the goal, the save or the miss.
+- **What it changes in play.** 20% faster, less scatter, and the keeper reaches 2.3 less. A shot at the keeper can
+  still be saved.
+- Leaving the aim keeps the bar full. With reduced motion there is no wave, no shards and a shorter cut.
+- To try it: Entrenar, Tiro, last situation ("Tiro especial").
+
+## Contact with the ball (toy body)
+
+The ball is drawn bigger from above and lifted so it does not sink, so anything that touches it has to use its real
+centre: `ball.position + steady.position`. `grip` in `muneco/muneco.js` closes the arms with the toy's own lengths.
+`qa/ball-qa.mjs` measures against the toy's skull and boot.

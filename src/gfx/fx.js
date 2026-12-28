@@ -141,10 +141,10 @@ export class Bursts {
   constructor(count = 8) {
     this.group = new T.Group();
     this.list = Array.from({ length: count }, () => {
-      const uniforms = { age: { value: 1 }, tint: { value: new T.Color() }, turn: { value: 0 }, wide: { value: 1 } };
+      const uniforms = { age: { value: 1 }, tint: { value: new T.Color() }, turn: { value: 0 }, wide: { value: 1 }, near: { value: 1 } };
       const mesh = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-        transparent: true, depthWrite: false, depthTest: false, uniforms,
-        vertexShader: 'uniform float wide; varying vec2 vAt; void main(){ vAt = position.xy; vec4 view = viewMatrix * vec4(modelMatrix[3].xyz, 1.0); view.xy += position.xy * wide; view.z += 0.6; gl_Position = projectionMatrix * view; }',
+        transparent: true, depthWrite: false, depthFunc: T.AlwaysDepth, uniforms,
+        vertexShader: 'uniform float wide, near; varying vec2 vAt; void main(){ vAt = position.xy; vec4 view = viewMatrix * vec4(modelMatrix[3].xyz, 1.0); view.xy += position.xy * wide; view.z += 0.6; gl_Position = projectionMatrix * vec4(view.xyz * near, 1.0); }',
         fragmentShader: `uniform float age, turn; uniform vec3 tint; varying vec2 vAt; void main(){
           float d = length(vAt), way = atan(vAt.y, vAt.x) + turn, grow = 1.0 - pow(1.0 - age, 3.0), hole = smoothstep(0.5, 1.0, age);
           float spike = abs(fract(way * 1.2732) - 0.5) * 2.0, reach = grow * mix(0.56, 0.98, spike), e = fwidth(d) + 0.01;
@@ -164,10 +164,12 @@ export class Bursts {
     this.next = 0;
   }
 
-  pop(x, y, z, wide, tint, life = 0.3) {
+  pop(x, y, z, wide, tint, life = 0.3, solid = false) {
     const burst = this.list[this.next++ % this.list.length];
     burst.mesh.position.set(x, y, z);
     burst.uniforms.wide.value = wide;
+    burst.uniforms.near.value = solid ? 0.5 : 1;
+    burst.mesh.material.depthWrite = solid;
     burst.uniforms.tint.value.set(tint);
     burst.uniforms.turn.value = this.next * 2.1;
     burst.uniforms.age.value = 0.12;

@@ -56,6 +56,19 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
   bump(power) { this.squash.v -= power; }
   settle(face) { for (let i = 0; i < 9; i++) this.emote(face); }
   delight() { super.delight(); this.settle('joy'); }
+  grip(seat, radius, weight) {
+    const { spine } = this.bones, down = new T.Vector3(0, -1, 0), ball = spine.worldToLocal(seat.clone());
+    [['L', 1], ['R', -1]].forEach(([name, side]) => {
+      const arm = this.bones[`arm${name}`], fore = this.bones[`fore${name}`], upper = 0.66, lower = 0.9, away = new T.Vector3(side * 0.86, -0.4, -0.3).normalize().multiplyScalar((radius + 0.13) / this.group.scale.x);
+      const to = ball.clone().add(away).sub(arm.position), far = Math.min(to.length(), upper + lower - 0.02), way = to.clone().normalize(), along = (upper * upper - lower * lower + far * far) / (2 * far), out = Math.sqrt(Math.max(0, upper * upper - along * along));
+      const pole = new T.Vector3(side, -0.7, -0.35); pole.addScaledVector(way, -pole.dot(way)).normalize();
+      const elbow = way.clone().multiplyScalar(along).addScaledVector(pole, out), hand = way.multiplyScalar(far).sub(elbow).normalize();
+      const turn = new T.Quaternion().setFromUnitVectors(down, elbow.normalize()), bend = turn.clone().invert().multiply(new T.Quaternion().setFromUnitVectors(down, hand));
+      arm.quaternion.slerp(turn, weight);
+      fore.quaternion.slerp(bend, weight);
+    });
+    this.group.updateMatrixWorld(true);
+  }
   glare() { this.settle('grit'); this.bones.head.rotation.x += 0.08; }
   emote(face) {
     const { tones } = this.body.material, m = Object.fromEntries(MOODS.map((name, i) => [name, tones.uMood.value[i]])), pick = face || (m.laugh > 0.25 || m.smile > 0.8 ? 'joy' : m.shout > 0.3 ? 'shout' : m.grit > 0.12 || m.angry > 0.3 ? 'grit' : m.awe > 0.3 ? 'awe' : m.frown > 0.3 || m.sad > 0.4 ? 'sad' : m.grin > 0.12 ? 'smile' : 'calm');

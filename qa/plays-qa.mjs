@@ -50,7 +50,8 @@ const report = await tab.evaluate(({ matches }) => {
     match.o.onSay = settle; match.o.onGoal = settle;
     match.playShotAt = (y, z, pow) => { shots++; open = { at: real }; match.playShot(y, z, { pow, bend: 0 }); };
     let shots = 0, decisions = 0, real = 0, longest = 0, still = 0, stuck = 0, rivalShots = 0;
-    let lines = 0, picks = 0, guards = 0, reads = 0;
+    match.o.onPlay = (what) => { if (what == 'power') specials++; };
+    let specials = 0, lines = 0, picks = 0, guards = 0, reads = 0;
     match.o.onTell = (text) => { if (text) lines++; };
     const shoot = match.shoot.bind(match);
     match.shoot = (p, ...rest) => { if (p.t === 1 && !p.wind) rivalShots++; shoot(p, ...rest); };
@@ -67,7 +68,7 @@ const report = await tab.evaluate(({ matches }) => {
       still = match.time === time && !match.deciding && match.pause <= 0 && match.cele <= 0 ? still + frame : 0;
       if (still > 6) { stuck++; break; }
     }
-    return { gf: match.score[0], ga: match.score[1], atk: match.plays.atk, def: match.plays.def, shots, rivalShots, decisions, real, longest, stuck, lines, silent, picks, guards, reads, all: decisions + picks + guards };
+    return { gf: match.score[0], ga: match.score[1], atk: match.plays.atk, def: match.plays.def, shots, rivalShots, decisions, real, longest, stuck, lines, silent, picks, guards, reads, specials, all: decisions + picks + guards };
   };
 
   const average = (list, key) => list.reduce((sum, item) => sum + item[key], 0) / list.length;
@@ -99,7 +100,7 @@ const report = await tab.evaluate(({ matches }) => {
     return goals / 500;
   };
   const strikes = { lowMiddle: strike(32, 0.3), highMiddle: strike(32, 1.7), lowCorner: strike(27.2, 0.5), highCorner: strike(27.2, 1.6), edge: strike(26.1, 2.4) };
-  return { strikes, sensible: summarise('sensible', 0, 3), random: summarise('random', 0, 3), harder: summarise('sensible', 2), challenges };
+  return { strikes, sensible: summarise('sensible', 0, 3), random: summarise('random', 0, 3), harder: summarise('sensible', 2, 3), challenges };
 }, { matches });
 await browser.close();
 
@@ -117,6 +118,7 @@ check('a firm shot to the corner goes in from 16 m and one down the middle is sa
 check('a stronger rival leaves you a smaller margin', report.harder.gf - report.harder.ga < s.gf - s.ga, `${(report.harder.gf - report.harder.ga).toFixed(2)} vs ${(s.gf - s.ga).toFixed(2)} goals of difference`);
 check('the rival attacks enough to defend and to save', s.guards >= 1 && s.picks >= 0.75 && report.harder.ga >= 0.15, `${s.guards} to mark, ${s.picks} to save, ${report.harder.ga} goals against from a stronger one`);
 check('every shot ends with its result on screen', s.silent + r.silent === 0, `${s.silent} silent of ${s.shots}, random ${r.silent} of ${r.shots}`);
+check('a match gives one to three special shots', between(s.specials, 0.8, 3), `${s.specials}`);
 check('no match gets stuck', s.stuck + r.stuck + report.harder.stuck === 0 && report.challenges.every((c) => !c.stuck), JSON.stringify(report.challenges.map((c) => c.stuck)));
 check('every challenge can be scored in', report.challenges.every((c) => c.scored > 1), report.challenges.map((c) => `${c.id} ${c.scored}/60`).join(', '));
 check('the simulated stretches are told', between(s.lines, 3, 12), `${s.lines} lines per match`);
