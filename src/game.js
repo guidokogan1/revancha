@@ -459,7 +459,7 @@ for(let t=0;t<2;t++){const m=ment[t],bu=U(t,b.x),has=atk==t&&(b.owner?b.owner.t=
 let dl,ml,fl;if(has){dl=clamp(bu-28+m*11,12,60);ml=clamp(bu-8+m*9,24,78);fl=clamp(bu+14+m*6,38,92)}else{dl=clamp(bu-20+m*11,8,50);ml=clamp(dl+13+m*3,20,62);fl=clamp(ml+15+m*3,28,74)}
 const wide=has?1.3:.72,shift=has?.15:.4;
 shape[t]={has,dl,ml,fl,pos:i=>{const s=this.fs[t].slots[i],r=this.fs[t].pos[i];const u=r=='DEL'?fl:r=='MED'?ml:dl;const lane=s[1]-32;return{x:X(t,u),y:clamp(32+lane*wide+(b.y-32)*shift,3,61)}}}}
-const roles=new Map(),raid=this.raiders();
+const roles=new Map(),raid=this.raiders(),presser=p=>roles.get(p)=='chase'&&!this.ps.some(q=>q!==p&&q.t==p.t&&roles.get(q)=='chase'&&hyp(q.x-b.x,q.y-b.y)<hyp(p.x-b.x,p.y-b.y));
 for(let t=0;t<2;t++){const mine=this.team(t).filter(p=>!p.gk&&(this.key||p!==this.ctrl));
 if(b.owner&&b.owner.t==t){const o=b.owner;const near=mine.filter(p=>p!==o).sort((p,q)=>hyp(p.x-o.x,p.y-o.y)-hyp(q.x-o.x,q.y-o.y));if(near[0])roles.set(near[0],'support1');if(near[1])roles.set(near[1],'support2');const run=mine.find(p=>p.r=='DEL'&&p!==o)||mine.find(p=>p.r=='MED'&&p!==o);if(run&&!roles.has(run))roles.set(run,'run');continue}
 if(!b.owner&&b.target&&b.target.t==t){roles.set(b.target,'chase');continue}
@@ -494,7 +494,7 @@ max=b.shot?24:14;if(hyp(b.x-lx,b.y-32)<13&&!b.owner&&!b.shot){tx=b.x;ty=b.y}
 if(b.owner&&b.owner.t!=p.t&&hyp(b.owner.x-ownX,b.owner.y-32)<14){tx=lerp(lx,b.owner.x,.35);ty=lerp(32,b.owner.y,.4)}}
 else if(!b.owner&&b.target===p&&hyp(b.vx,b.vy)>3){const at=this.chase(p);tx=at.x;ty=at.y;if(p.rush>0)max*=THRU.rush;if(at.t){const l=hyp(tx-p.x,ty-p.y)||1;if(l>max*(at.t-.08)*.88){tx+=(tx-p.x)/l*3;ty+=(ty-p.y)/l*3}else if(at.t<.5&&l>.4){tx+=(tx-p.x)/l*2;ty+=(ty-p.y)/l*2;max=Math.min(max,Math.max(7,l/at.t))}else max=1.6}}
 else if(p.meetT>0&&b.owner&&b.owner.wind&&b.target===p){tx=p.meet.x;ty=p.meet.y;if(p.rush>0)max*=THRU.rush;else if(p.line)max*=.3}
-else if(p.go>0&&this.key&&this.mode=='atk'){tx=clamp(p.x+dir*13,3,93);ty=lerp(p.y,32+(p.y<32?-9:9),.25);max*=1.18}
+else if(p.go>0&&this.key&&this.mode=='atk'){tx=clamp(p.x+dir*13,3,93);ty=lerp(p.y,32+(p.y<32?-9:9),.25);max*=1.18;const o=b.owner;if(o&&o!==p&&hyp(p.x-o.x,p.y-o.y)<STAND.air)ty=clamp(p.y+(Math.sign(p.y-o.y)||(p.y<32?1:-1))*9,4,60)}
 else if(raid.has(p)){tx=raid.get(p).x;ty=raid.get(p).y;max*=1.2}
 else{const r=roles.get(p);
 if(r=='chase'&&this.key&&this.mode=='def'&&p.t==0&&b.owner){const o=b.owner,gx=ownX-o.x,gy=32-o.y,l=hyp(gx,gy)||1,k=Math.min(3.3,l*.5);tx=o.x+gx/l*k+o.vx*.2;ty=o.y+gy/l*k+o.vy*.2}
@@ -505,7 +505,8 @@ else if((r=='support1'||r=='support2')&&b.owner){const o=b.owner;const side=Math
 else if(r=='run'){const od=this.team(1-p.t).filter(q=>!q.gk&&q.r=='DEF');const line=od.length?(p.t?Math.max(...od.map(q=>q.x)):Math.min(...od.map(q=>q.x))):50;const depth=p.t?Math.min(line,b.x+dir*20):Math.max(line,b.x+dir*20);p.runIn=(p.runIn||0)+dt;const burst=Math.sin(p.runIn*1.3)>.2?3:-2;tx=clamp(depth+dir*burst,4,96);ty=clamp(lerp(p.sy,32,.5)+Math.sin(p.runIn*.9)*8,8,56)}
 else{const base=sh.pos(p.i);tx=base.x;ty=base.y;
 if(!sh.has&&p.r!='DEL'){const os=opp(p.t);const[o,od]=this.nearest(os,base.x,base.y);if(o&&o!==b.owner&&od<(p.r=='DEF'?11:8)){tx=lerp(o.x,ownX,.14);ty=lerp(o.y,32,.12)}}}
-const air=this.key&&!p.t&&b.owner&&!b.owner.t&&!this.demo;if(air&&p!==b.owner&&hyp(p.x-b.owner.x,p.y-b.owner.y)<7)max*=1.35;this.team(p.t).forEach(q=>{if(q===p||q.gk)return;const room=air?q===b.owner?10:8:6,dx=tx-q.x,dy=ty-q.y,d=hyp(dx,dy);if(d<room&&d>0){const k=(room-d)*(air?.85:.6);tx+=dx/d*k;ty+=dy/d*k}});if(air&&p!==b.owner){const dx=p.x-b.owner.x,dy=p.y-b.owner.y,d=hyp(dx,dy)||1;if(d<5){tx=p.x+dx/d*7;ty=p.y+(dy/d||.5)*7}}
+const air=this.key&&!p.t&&b.owner&&!b.owner.t&&!this.demo;if(air&&p!==b.owner&&hyp(p.x-b.owner.x,p.y-b.owner.y)<7)max*=1.35;this.team(p.t).forEach(q=>{if(q===p||q.gk)return;const room=air?q===b.owner?10:8:6,dx=tx-q.x,dy=ty-q.y,d=hyp(dx,dy);if(d<room&&d>0){const k=(room-d)*(air?.85:.6);tx+=dx/d*k;ty+=dy/d*k}});if(air&&p!==b.owner){const dx=p.x-b.owner.x,dy=p.y-b.owner.y,d=hyp(dx,dy)||1;if(d<STAND.air){tx=p.x+dx/d*7;ty=p.y+(dy/d||.5)*7}}
+if(this.key&&!this.demo&&b.owner&&!b.owner.gk&&!b.owner.set&&b.owner.t!=p.t&&!presser(p)){const o=b.owner,dx=tx-o.x,dy=ty-o.y,d=hyp(dx,dy)||1,px=p.x-o.x,py=p.y-o.y,far=hyp(px,py)||1;if(far<STAND.air){tx=p.x+px/far*7;ty=p.y+(py/far||.5)*7}else if(d<STAND.air){tx=o.x+dx/d*STAND.air;ty=o.y+dy/d*STAND.air}}
 tx=clamp(tx,2,98);ty=clamp(ty,2,62)}
 if(p.dash>0){const a=Math.atan2(b.y-p.y,b.x-p.x);tx=p.x+Math.cos(a)*5;ty=p.y+Math.sin(a)*5;max*=1.45}
 const dx=tx-p.x,dy=ty-p.y,d=hyp(dx,dy);const sp=d<.25?0:max*clamp(d/3.2,this.key&&!p.t&&b.target===p&&!b.owner?.7:.15,1)*(p.wind?.45:1);p.dvx=d?dx/d*sp:0;p.dvy=d?dy/d*sp:0})}
@@ -628,7 +629,7 @@ const PLAY={speed:{fast:4.8,atk:1.18,def:1.28,shot:.62},clock:.63,gap:14,calm:1.
 const MOUTH={y:[G0+.55,G1-.55],z:[.08,2.8],h:6.4,lift:1.9};
 const RUNUP={time:.27,back:2.2,side:3,plant:.95,foot:.3};
 const GLOVES={rank:.11,arms:1.95,ready:.18,read:.035,pace:8.4,skill:.05,most:4,tip:.8};
-const NEAR=.42,OUTCOME=.75,STAND={rival:4.2,mate:4.6,pace:15,shade:10,clear:3.5};
+const NEAR=.42,OUTCOME=.75,STAND={rival:4.2,mate:4.6,pace:15,shade:10,clear:3.5,air:6.2};
 const FLY={bow:.5,rise:.85,show:[.92,.6],ease:0};
 const LOOSE={base:.06,pow:.5,skill:.45,near:.14};
 const REACH={tap:18,drag:20,guard:60};

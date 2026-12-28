@@ -200,8 +200,8 @@ class Engine {
       goal = { x: 50, z: portrait ? 24 : 26, y: portrait ? 4 : 5, dist: portrait ? 150 : 112, tilt: portrait ? 0.44 : 0.36, yaw: sway };
     } else if (match.cele > 0 && match.hero && match.scene && match.party > 0.95) {
       const { hero } = match;
-      const crowd = match.ps.filter((one) => one.t === hero.t && !one.gk && !one.out && Math.hypot(one.x - hero.x, one.y - hero.y) < 7).map((one) => one.x), mid = portrait ? (Math.min(...crowd, hero.x) + Math.max(...crowd, hero.x)) / 2 : hero.x;
-      goal = { x: mid, z: hero.y - 0.6, y: portrait ? 2.2 : 3.6, dist: portrait ? clamp((Math.max(...crowd, hero.x) - Math.min(...crowd, hero.x) + 3.4) * 3.5, 34, 52) : 33, tilt: 0.2, yaw: calm ? 0 : (hero.x > 50 ? -1 : 1) * clamp(0.34 - (match.party - 0.95) * 0.09, 0, 0.34) };
+      const crowd = match.ps.filter((one) => one.t === hero.t && !one.gk && !one.out && Math.hypot(one.x - hero.x, one.y - hero.y) < 10).map((one) => one.x), low = Math.min(...crowd, hero.x), high = Math.max(...crowd, hero.x), across = 2 * Math.tan((FOV * Math.PI) / 360) * (this.width / this.height) * 0.94;
+      goal = { x: portrait ? (low + high) / 2 : hero.x, z: hero.y - 0.6, y: portrait ? 2.2 : 3.6, dist: portrait ? clamp((high - low + 3.4) / across + 1, 34, 78) : 33, tilt: 0.2, yaw: calm ? 0 : (hero.x > 50 ? -1 : 1) * clamp(0.34 - (match.party - 0.95) * 0.09, 0, 0.34) };
     } else if (match.cele > 0) {
       const side = match.ball.x > 50 ? 1 : -1, turn = calm ? 0.35 : 0.2 + (match.party || 0) * 0.16;
       const hero = match.hero || match.ps.find((p) => p === match.ball.lock) || match.ps.find((p) => p.t === match.celeTeam && !p.gk);
@@ -216,7 +216,7 @@ class Engine {
       goal = { ...rest, x: x + match.peek.x, z: z + match.peek.y };
     } else if (!match.demo && match.cele <= 0) this.keepIn(goal, [match.ball.target, match.ball.owner || match.ball].filter(Boolean));
     if (match.cut) { match.cut = false; this.fresh = true; this.reset = !!match.drill && !match.drill.done && !match.ball.shot; this.confetti.uniforms.age.value = 99; }
-    const ease = this.fresh || calm && match.cele <= 0 ? 1 : 1 - Math.exp(-dt * (match.cele > 0 ? 2.6 : match.still ? 9 : 6));
+    const ease = this.fresh || calm && match.cele <= 0 ? 1 : 1 - Math.exp(-dt * (match.cele > 0 ? (match.party > 0.95 ? 4 : 2.6) : match.still ? 9 : 6));
     if (match.key && !match.demo && match.cele <= 0) this.glide(view, goal, this.fresh || calm ? 0 : dt, match.press && match.press.moved ? 0.12 : 0.42);
     else { this.speed = {}; ['x', 'z', 'y', 'dist', 'tilt', 'yaw', 'fov'].forEach((key) => { view[key] = lerp(view[key] ?? FOV, goal[key] ?? FOV, ease); }); }
     if (!match.still && !match.demo && match.cele <= 0 && !this.near) this.keepIn(view, [match.ball], 0.86);
@@ -411,7 +411,7 @@ class Engine {
   hides(person, match) {
     const { spot } = this, { hero } = match, party = match.cele > 0 && !match.demo && !!hero && !!match.scene && match.party > 0.95 && this.near < 0.5;
     if (person === match.ctrl && (match.ball.owner === person || match.deciding) && !match.aim && !(match.cele > 0)) return false;
-    if (party && !person.gk && person !== hero && Math.hypot(person.x - this.camera.position.x, person.y - this.camera.position.z) < 13) return true;
+    if (party && !person.gk && person !== hero && Math.hypot(person.x - this.camera.position.x, person.y - this.camera.position.z) < Math.max(13, this.height > this.width ? Math.hypot(hero.x - this.camera.position.x, hero.y - this.camera.position.z) - 5 : 0)) return true;
     if (party && person.ref) return true;
     if (party && !person.gk && person.t !== match.celeTeam && (Math.hypot(person.x - hero.x, person.y - hero.y) < 8 || this.behindHero(person, hero))) return true;
     if (party && person !== hero && !(person.gk && person.t !== match.celeTeam)) {

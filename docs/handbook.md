@@ -355,3 +355,6 @@ The camera travels down behind the goal, it does not jump, and the countdown sta
 
 **R53. Shipping is checked on the live page.**
 It is shipped when the live file is identical to `dist/index.html`, not when the push succeeds. The free Vercel plan has a daily deployment limit shared by every personal project; past it the commit status on GitHub says "Deployment rate limited" and production keeps the old version without any other sign (28/12). That is why only `main` deploys (`git.deploymentEnabled` in `vercel.json`): the working branch used to spend a second deployment on every push.
+
+**R54. One presses, the rest give air.**
+Only the nearest rival goes for the ball; everyone else, mate or rival, stays about 6 m from whoever has it (`STAND.air`). Two bodies on the carrier hide the ball and turn a duel into a pile. Measured over 30 simulated matches: two rivals on the carrier went from 12% to 6% of our attack, a mate on top of him from 12% to 5%. Corners stay crowded on purpose. On an upright phone the celebration frames the whole row of huggers, and nobody crosses in front of the lens. *Why:* Guido, 28/12, asked to resolve both. *Check:* `node qa/plays-qa.mjs`, `node qa/watch.mjs match_1 --size=tall`.
