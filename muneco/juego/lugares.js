@@ -1,0 +1,9 @@
+const day = { stars: 0, rim: '#fff0cc', edge: 0, damp: 0, air: 0.72 }, evening = { stars: 1, rim: '#bcd0ff', edge: 0, damp: 0, air: 0.62 };
+export const PLACES = {
+  potrero: { ...day, sky: ['#3fa9f0', '#d9f1f7', '#fff3cf'], fog: '#bfe3f2', sun: ['#ffe6bd', 2.5, [0.5, 0.78, 0.6]], tiles: ['#7ab648', '#6eaa40'], bare: ['#d9a062', '#cf9455'], street: ['#e2b27a', '#d8a76d'], soil: ['#a2623a', '#8c5130', '#77432a'], dust: '#f0cf9c', ball: 'trapo', bald: 0.3 },
+  barrio: { ...day, sky: ['#3a9ff0', '#cfeefb', '#ffffff'], fog: '#b8e0f5', sun: ['#fff0d2', 2.5, [0.45, 0.85, 0.55]], tiles: ['#62b444', '#57a83c'], bare: ['#c99258', '#bf874e'], street: ['#c9cfdd', '#bcc3d4'], soil: ['#9b6a4a', '#84563a', '#6d452e'], dust: '#e3c796', ball: 'cuero', bald: 0.14 },
+  municipal: { ...day, sky: ['#6a5be0', '#ffb27a', '#ffe0a0'], fog: '#f2b196', sun: ['#ffcf9a', 2.7, [0.62, 0.6, 0.5]], rim: '#ffc79a', tiles: ['#5fae48', '#54a23f'], bare: ['#b98552', '#ae7a49'], street: ['#d9b8c9', '#cdaabd'], soil: ['#8f5a50', '#784840', '#613833'], dust: '#e8c79a', ball: 'clasica', bald: 0.05 },
+  caja: { ...evening, sky: ['#141a4a', '#4b58b8', '#8fa0f0'], fog: '#3c4796', sun: ['#f2f1ff', 2.5, [-0.4, 1, 0.5]], tiles: ['#4fae52', '#45a248'], bare: ['#a57f55', '#a57f55'], street: ['#5563b0', '#4b58a2'], soil: ['#4a4488', '#3e3874', '#322d60'], dust: '#cfe0a0', ball: 'tanguera', bald: 0 },
+  tambor: { ...evening, sky: ['#0c2f4a', '#2b8f9c', '#8fe0d2'], fog: '#256f80', sun: ['#f2ffff', 2.5, [0.4, 1, 0.5]], tiles: ['#48ad5e', '#3fa154'], bare: ['#a57f55', '#a57f55'], street: ['#3f97a6', '#378b9a'], soil: ['#2c6a80', '#245a6e', '#1c4a5c'], dust: '#cfe0a0', ball: 'copera', bald: 0 },
+  coloso: { ...evening, sky: ['#2a1250', '#a03f86', '#ff9a7a'], fog: '#7a3478', sun: ['#fff4ea', 2.6, [-0.4, 1, 0.55]], tiles: ['#52b04a', '#48a441'], bare: ['#a57f55', '#a57f55'], street: ['#8a4a90', '#7d4184'], soil: ['#5c3174', '#4c2862', '#3c1f50'], dust: '#cfe0a0', ball: 'dorada', bald: 0 },
+};

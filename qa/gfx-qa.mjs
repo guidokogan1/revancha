@@ -150,9 +150,9 @@ const light = async () => {
   }
   const spill = await tab.evaluate(() => {
     const engine = __t.gfx(), { M } = __t; let cone;
-    engine.scene.traverse((one) => { if (!cone && one.material && one.material.uniforms && one.material.uniforms.tone && one.geometry.type === 'CylinderGeometry') cone = one; });
+    engine.scene.traverse((one) => { if (!cone && one.isMesh && one.material.type === 'ShaderMaterial' && one.material.side !== 0 && one.visible) cone = one; }); window.pierced = cone && cone.geometry.type;
     const mine = cone.material, bad = mine.clone();
-    bad.uniforms.zero = { value: 0 }; bad.uniforms.on = { value: 0 };
+    bad.uniforms.zero = { value: 0 }; bad.uniforms.on = { value: 0 }; Object.assign(bad, { depthTest: false, transparent: true });
     bad.fragmentShader = 'uniform float zero, on; void main(){ if (on < 0.5 || fract(gl_FragCoord.x / 60.0) > 0.03) discard; gl_FragColor = vec4(vec3(zero / zero), 1.0); }';
     cone.material = bad;
     const now = performance.now.bind(performance), still = now(); performance.now = () => still; M.frames = 0;

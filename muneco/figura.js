@@ -2,7 +2,14 @@ import * as T from 'three';
 import { cone, blob, melt, slice, carve, mix } from '../mundos/sculpt.js';
 import { HAIR as ROWS_OF_HAIR } from '../mundos/gente.js';
 
-const HAIR = { ...ROWS_OF_HAIR, pony: [[[0.15, 0.95, 0.35], [-0.66, 0.62, 0.5], 0.36, 0.16], [[0.2, 0.95, 0.35], [0.74, 0.6, 0.46], 0.34, 0.14], [[0, 0.8, -0.4], [0, 1.1, -0.95], 0.42, 0.26], [[0, 1.12, -1.0], [0.1, 0.95, -1.6], 0.27, 0.42], [[0.1, 0.95, -1.6], [0.2, -0.15, -1.95], 0.42, 0.07]] };
+const HAIR = { ...ROWS_OF_HAIR, buzz: [[[0, 0.62, -0.1], [0, 0.6, -0.2], 0.4]],
+  afro: [[[0, 0.72, -0.2], [0, 0.72, -0.25], 0.86], [[0.55, 0.62, 0.05], [0.58, 0.5, -0.2], 0.56], [[-0.55, 0.62, 0.05], [-0.58, 0.5, -0.2], 0.56], [[0, 0.25, -0.75], [0, 0, -0.75], 0.55]],
+  mullet: [[[-0.45, 0.78, 0.4], [0.35, 1.02, 0.55], 0.4, 0.3], [[0.3, 0.85, 0.35], [0.8, 0.72, 0.5], 0.36, 0.16], [[0, 0.5, -0.6], [0, -0.55, -1.0], 0.62, 0.34], [[0.3, 0, -0.8], [0.42, -0.95, -1.08], 0.32, 0.06], [[-0.3, 0, -0.8], [-0.42, -0.95, -1.08], 0.32, 0.06], [[0, 0, -0.85], [0, -1.1, -1.15], 0.34, 0.06]],
+  crest: [[[0, 0.75, 0.62], [0, 1.28, 0.86], 0.3, 0.1], [[0, 0.88, 0.3], [0, 1.6, 0.42], 0.32, 0.1], [[0, 0.9, -0.05], [0, 1.68, -0.08], 0.33, 0.1], [[0, 0.8, -0.42], [0, 1.5, -0.62], 0.33, 0.1], [[0, 0.5, -0.75], [0, 0.95, -1.15], 0.3, 0.08]],
+  slick: [[[-0.4, 0.72, 0.55], [-0.3, 1.0, -0.4], 0.32, 0.36], [[0, 0.8, 0.62], [0, 1.08, -0.4], 0.34, 0.4], [[0.4, 0.72, 0.55], [0.3, 1.0, -0.4], 0.32, 0.36], [[0, 0.8, -0.5], [0, 0.0, -1.05], 0.5, 0.2]],
+  bun: [[[-0.35, 0.72, 0.5], [0, 0.95, -0.5], 0.3, 0.34], [[0.35, 0.72, 0.5], [0, 0.95, -0.5], 0.3, 0.34], [[0, 1.12, -0.72], [0, 1.18, -0.78], 0.38]],
+  long: [[[-0.3, 0.78, 0.55], [-0.98, 0.2, 0.45], 0.36, 0.2], [[0.2, 0.8, 0.55], [0.98, 0.2, 0.45], 0.38, 0.2], [[-0.92, 0.3, -0.05], [-1.0, -0.75, -0.2], 0.3, 0.12], [[0.92, 0.3, -0.05], [1.0, -0.75, -0.2], 0.3, 0.12], [[0, 0.4, -0.6], [0, -0.85, -0.95], 0.66, 0.3], [[0.45, 0.2, -0.65], [0.6, -0.9, -0.75], 0.45, 0.14], [[-0.45, 0.2, -0.65], [-0.6, -0.9, -0.75], 0.45, 0.14]],
+  pony: [[[0.15, 0.95, 0.35], [-0.66, 0.62, 0.5], 0.36, 0.16], [[0.2, 0.95, 0.35], [0.74, 0.6, 0.46], 0.34, 0.14], [[0, 0.8, -0.4], [0, 1.1, -0.95], 0.42, 0.26], [[0, 1.12, -1.0], [0.1, 0.95, -1.6], 0.27, 0.42], [[0.1, 0.95, -1.6], [0.2, -0.15, -1.95], 0.42, 0.07]] };
 const V = (x, y, z) => new T.Vector3(x, y, z), hold = (v, a, b) => Math.min(b, Math.max(a, v)), soft = (a, b, v) => { const t = hold((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const J = { hip: 2.07, out: 0.21, thigh: 0.94, shin: 0.93, spine: 2.23, side: 0.45, top: 3.23, upper: 0.66, fore: 0.9, neck: 3.56 }, SKULL = 0.8, HEAD = V(0, J.neck + 0.6, 0.06);
 export const BONES = [
@@ -25,7 +32,7 @@ export function bind(bones) {
 }
 
 const on = (from, way, far) => from.clone().addScaledVector(way, far);
-function pieces(look, keeper) {
+function torso(look, keeper) {
   const list = [], put = (region, shape, weigh, step = 0.045, extra) => list.push({ region, shape, weigh, step: step * (step < 0.034 ? 1.2 : 1.42), extra });
   const two = (a, b, k) => [[id[a], 1 - k], [id[b], k]], sides = [['L', 1], ['R', -1]];
   const trunk = melt(0.16, blob(V(0, 2.95, 0.02), V(0.52, 0.44, 0.37)), blob(V(0, 2.42, 0.02), V(0.43, 0.5, 0.345)), cone(V(-0.3, 3.18, 0), V(0.3, 3.18, 0), 0.2));
@@ -56,6 +63,10 @@ function pieces(look, keeper) {
     [0.17, 0.26, 0.35].forEach((z, i) => put(REGION.laces, cone(V(x0 + s * 0.03 - 0.075, 0.318 - i * 0.012, z), V(x0 + s * 0.03 + 0.075, 0.318 - i * 0.012, z), 0.021), () => [[id[`foot${n}`], 1]], 0.022));
   });
   list.trunk = trunk;
+  return list;
+}
+function skullOf(look) {
+  const list = [], put = (region, shape, weigh, step = 0.045, extra) => list.push({ region, shape, weigh, step: step * (step < 0.034 ? 1.2 : 1.42), extra });
   const top = () => [[id.head, 1]], at = (f) => { const one = (x, y, z) => f((x - HEAD.x) / SKULL, (y - HEAD.y) / SKULL, (z - HEAD.z) / SKULL) * SKULL; one.box = f.box.map((v, i) => v * SKULL + HEAD.getComponent(i % 3)); return one; };
   const { jaw = 0.7, chin = 0.56, nose = [0.13, 0.11, 0.13], thick = 0.085, long = 0.24 } = look.shape || {};
   const skull = melt(0.3, blob(V(0, 0.12, -0.05), V(0.93, 0.9, 0.93)), blob(V(0, -0.36, 0.1), V(jaw + 0.06, chin - 0.04, 0.76)), cone(V(-jaw * 0.42, -0.62, 0.3), V(jaw * 0.42, -0.62, 0.3), 0.27)), brows = [-1, 1].map((s) => cone(V(s * 0.17, 0.4, 0.85), V(s * (0.21 + long), 0.43, 0.76), thick * 1.1, thick * 0.68));
@@ -67,49 +78,65 @@ function pieces(look, keeper) {
   return list;
 }
 
-const stock = new Map();
-export function bodyGeometry(look, keeper) {
-  const key = [look.style, look.band, keeper, JSON.stringify(look.shape || 0)].join();
-  if (stock.has(key)) return stock.get(key);
-  const list = pieces(look, keeper), trunkAt = list.trunk, whole = melt(0.001, ...list.map((one) => one.shape)), position = [], normal = [], aux = [], bone = [], weight = [], index = [];
+const stock = new Map(), LODS = [1, 2.1];
+const kept = (key, make) => { if (!stock.has(key)) stock.set(key, make()); return stock.get(key); };
+const carved = (list, around, coarse) => {
+  const whole = melt(0.001, ...around), out = { position: [], normal: [], aux: [], bone: [], weight: [], index: [] };
   list.forEach(({ region, shape, weigh, step, extra }) => {
-    const mesh = carve(shape, step), p = mesh.attributes.position, n = mesh.attributes.normal, start = position.length / 3;
+    if (coarse > 1 && region == REGION.laces) return;
+    const mesh = carve(shape, region == REGION.eye && coarse > 1 ? step * 1.5 : step * coarse), p = mesh.attributes.position, n = mesh.attributes.normal, start = out.position.length / 3;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = n.getX(i), b = n.getY(i), c = n.getZ(i);
-      position.push(x, y, z); normal.push(a, b, c);
+      out.position.push(x, y, z); out.normal.push(a, b, c);
       const shade = [0.1, 0.22].reduce((sum, far) => sum + hold(whole(x + a * far, y + b * far, z + c * far) / far, 0, 1), 0) / 2;
-      aux.push(region, shade, extra == 'face' || extra == 'right' ? 1 : extra == 'left' ? -1 : extra == 'cloth' ? trunkAt(x, y, z) : 0);
+      out.aux.push(region, shade, extra == 'face' || extra == 'right' ? 1 : extra == 'left' ? -1 : extra == 'cloth' ? list.trunk(x, y, z) : 0);
       const pairs = weigh(x, y, z).filter(([, w]) => w > 0.001), sum = pairs.reduce((all, [, w]) => all + w, 0) || 1;
-      for (let k = 0; k < 4; k++) { bone.push(pairs[k] ? pairs[k][0] : 0); weight.push(pairs[k] ? pairs[k][1] / sum : 0); }
+      for (let k = 0; k < 4; k++) { out.bone.push(pairs[k] ? pairs[k][0] : 0); out.weight.push(pairs[k] ? pairs[k][1] / sum : 0); }
     }
-    for (let i = 0; i < mesh.index.count; i++) index.push(start + mesh.index.getX(i));
+    for (let i = 0; i < mesh.index.count; i++) out.index.push(start + mesh.index.getX(i));
     mesh.dispose();
   });
-  const shape = new T.BufferGeometry();
-  shape.setAttribute('position', new T.Float32BufferAttribute(position, 3));
-  shape.setAttribute('normal', new T.Float32BufferAttribute(normal, 3));
-  shape.setAttribute('aux', new T.Float32BufferAttribute(aux, 3));
-  shape.setAttribute('skinIndex', new T.Uint8BufferAttribute(bone, 4));
-  shape.setAttribute('skinWeight', new T.Float32BufferAttribute(weight, 4));
-  shape.setIndex(index);
-  shape.userData.parts = { full: [0, index.length], mid: [0, index.length], low: [0, index.length] };
-  stock.set(key, shape);
-  return shape;
+  return out;
+};
+const NECK = blob(V(0, 4.1, 0.03), V(0.72, 0.68, 0.72)), CHEST = cone(V(-0.35, 3.1, 0), V(0.35, 3.1, 0), 0.32);
+const chunks = (key, make, near) => kept(key, () => { const list = make(); return LODS.map((coarse) => carved(list, [...list.map((one) => one.shape), near], coarse)); });
+const headKey = (look) => ['head', look.style, look.band, JSON.stringify(look.shape || 0)].join();
+export const headOf = (look) => chunks(headKey(look), () => skullOf(look), CHEST);
+export const trunkOf = (look, keeper) => chunks(['trunk', !!look.band, !!keeper].join(), () => torso(look, keeper), NECK);
+export function bodyGeometry(look, keeper) {
+  return kept([headKey(look), !!keeper].join(), () => {
+    const body = trunkOf(look, keeper), head = headOf(look), all = { position: [], normal: [], aux: [], bone: [], weight: [] }, index = [], ranges = [], join = (to, from) => { for (let i = 0; i < from.length; i++) to.push(from[i]); };
+    LODS.forEach((_, k) => {
+      const from = index.length;
+      [body[k], head[k]].forEach((part) => { const start = all.position.length / 3; Object.keys(all).forEach((name) => join(all[name], part[name])); part.index.forEach((i) => index.push(start + i)); });
+      ranges.push([from, index.length - from]);
+    });
+    const shape = new T.BufferGeometry();
+    [['position', 3], ['normal', 3], ['aux', 3]].forEach(([name, size]) => shape.setAttribute(name, new T.Float32BufferAttribute(all[name], size)));
+    shape.setAttribute('skinIndex', new T.Uint8BufferAttribute(all.bone, 4));
+    shape.setAttribute('skinWeight', new T.Float32BufferAttribute(all.weight, 4));
+    shape.setIndex(index);
+    shape.userData.parts = { full: ranges[0], mid: ranges[1], low: ranges[1] };
+    return shape;
+  });
 }
 
-const CELL = 448, ROWS = 2, COLS = 4, sheets = new Map();
+const CELL = 384, ROWS = 2, COLS = 4, sheets = new Map();
 export const LOOKS = ['calm', 'grit', 'shout', 'joy', 'smile', 'sad', 'blink', 'awe'];
 const BROWS = { calm: [0.02, 0], grit: [-0.5, -0.085], shout: [-0.3, 0.01], joy: [0.2, 0.09], smile: [-0.1, 0.03], sad: [0.42, 0.02], blink: [0, -0.02], awe: [0.22, 0.13] };
 export const browsOf = (name) => BROWS[name];
 export function faceSheet(shape = {}) {
   const key = JSON.stringify(shape);
   if (sheets.has(key)) return sheets.get(key);
-  const { iris = '#7a4a22', wide = 47, tall = 56, lid = 0.1, tilt = 0, gap = 62, lash = 0, freckles = 0, mouth = 1, skew = 1, blush = '#ff5a4a2e', line = '#2a1626' } = shape;
+  const { iris = '#7a4a22', wide = 47, tall = 56, lid = 0.1, tilt = 0, gap = 62, lash = 0, freckles = 0, mouth = 1, skew = 1, blush = '#ff5a4a2e', line = '#2a1626', beard = 0, mane = '#3a2018' } = shape;
   const canvas = document.createElement('canvas'), c = canvas.getContext('2d'); canvas.width = CELL * COLS; canvas.height = CELL * ROWS;
   const path = (draw) => { c.beginPath(); draw(); }, white = '#fffdf7', dark = '#5c1524', Y = 250;
   LOOKS.forEach((mood, i) => {
     c.save(); c.translate((i % COLS) * CELL, Math.floor(i / COLS) * CELL); c.scale(CELL / 512, CELL / 512); c.beginPath(); c.rect(0, 0, 512, 512); c.clip(); c.lineCap = c.lineJoin = 'round';
     c.fillStyle = blush; [128, 384].forEach((x) => { path(() => c.ellipse(x, 322, 36, 22, 0, 0, 7)); c.fill(); });
+    if (beard == 2) { c.fillStyle = mane; path(() => { c.moveTo(60, 270); c.quadraticCurveTo(120, 350, 170, 352); c.quadraticCurveTo(256, 318, 342, 352); c.quadraticCurveTo(392, 350, 452, 270); c.lineTo(470, 512); c.lineTo(42, 512); c.closePath(); }); c.fill(); c.fillStyle = shape.lidTone || '#c77f50'; path(() => c.ellipse(258, 398, 62, 40, 0, 0, 7)); c.fill(); }
+    if (beard == 3) { c.fillStyle = mane; path(() => c.ellipse(256, 458, 38, 34, 0, 0, 7)); c.fill(); }
+    if (beard == 1) { c.fillStyle = mane; path(() => { c.moveTo(256, 350); c.quadraticCurveTo(330, 334, 352, 384); c.quadraticCurveTo(300, 372, 256, 374); c.quadraticCurveTo(212, 372, 160, 384); c.quadraticCurveTo(182, 334, 256, 350); }); c.fill(); }
     if (freckles) { c.fillStyle = '#b4582c9a'; [-1, 1].forEach((s) => [[104, 304], [126, 314], [112, 326]].forEach(([x, y]) => { path(() => c.arc(256 + s * x, y, 5.5, 0, 7)); c.fill(); })); }
     const shut = { calm: lid, grit: lid + 0.2, shout: lid * 0.4, joy: 0, smile: lid + 0.05, sad: lid + 0.16, blink: 0, awe: -0.08 }[mood], slant = { grit: 0.32, shout: 0.12, sad: -0.3, smile: 0.08 }[mood] || 0;
     [-1, 1].forEach((s) => {
@@ -181,4 +208,13 @@ export function figureMaterial(shared) {
   material.customProgramCacheKey = () => 'muneco';
   return material;
 }
-export const glove = () => new T.BufferGeometry();
+export const glove = (_, side) => kept(`glove${side}`, () => {
+  const mitt = [blob(V(0, 0, 0), V(0.34, 0.32, 0.2)), cone(V(0, -0.24, 0), V(0, -0.46, 0), 0.2, 0.23)];
+  [-0.24, -0.08, 0.08, 0.24].forEach((x, i) => mitt.push(cone(V(x, 0.2, 0), V(x * 1.25, i % 3 ? 0.56 : 0.48, 0.03), 0.115, 0.11)));
+  mitt.push(cone(V(side * 0.24, -0.08, 0), V(side * 0.5, 0.14, 0.05), 0.13, 0.115));
+  const out = carve(melt(0.045, ...mitt), 0.04), { position } = out.attributes, cuff = new T.Color('#ff4b4b'), white = new T.Color('#ffffff'), tones = [];
+  for (let n = 0; n < position.count; n++) (position.getY(n) < -0.27 ? cuff : white).toArray(tones, n * 3);
+  out.setAttribute('color', new T.Float32BufferAttribute(tones, 3));
+  return out.rotateY(-Math.PI / 2);
+}).clone();
+export const skin = { ready: true };

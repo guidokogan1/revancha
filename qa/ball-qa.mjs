@@ -47,12 +47,12 @@ const seen = await tab.evaluate((matches) => {
       const restart = spotted && Math.hypot(ball.x - spotted[0], ball.y - spotted[1]) > 4.6;
       spotted = [ball.x, ball.y];
       if (last && !restart) {
-        const moved = at.distanceTo(last.at), fair = Math.max(1.4 * Math.max(last.speed, Math.hypot(ball.vx, ball.vy, ball.vz * 1.65)), 44) * STEP * 1.1;
+        const moved = at.distanceTo(last.at), fair = Math.max(1.4 * Math.max(last.speed, Math.hypot(ball.vx, ball.vy, ball.vz * 1.9)), 44) * STEP * 1.1;
         const held = ball.owner && (ball.owner.gk || ball.owner.set == 'throw') && owner === ball.owner;
         if (moved > fair + 0.1 && M.pause <= 0 && !last.pause && !held) out.jumps.push([+(moved - fair).toFixed(2), owner === ball.owner ? 'same' : ball.owner ? (ball.owner.gk ? 'keeper' : 'receive') : 'release']);
       }
       out.low = Math.min(out.low, E.ball.position.y - 0.36 * E.ball.squash.scale.y);
-      last = { at, speed: Math.hypot(ball.vx, ball.vy, ball.vz * 1.65), pause: M.pause > 0 };
+      last = { at, speed: Math.hypot(ball.vx, ball.vy, ball.vz * 1.9), pause: M.pause > 0 };
       const p = ball.owner;
       if (p && !p.gk && !p.set && !p.wind && !actor(p).move && actor(p).speed > 2.5) {
         const lead = Math.hypot(at.x - actor(p).group.position.x, at.z - actor(p).group.position.z);

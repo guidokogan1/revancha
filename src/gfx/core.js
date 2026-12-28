@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { dress, kindOf, KIND } from './matter.js';
 
-export const W = 100, H = 64, G0 = 25.5, G1 = 38.5, LIFT = 1.65, BAR = 5.6, ROUND = 0.36;
+export const W = 100, H = 64, G0 = 25.5, G1 = 38.5, LIFT = 1.9, BAR = 6.4, ROUND = 0.36;
 export { KIND };
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;

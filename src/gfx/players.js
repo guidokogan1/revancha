@@ -422,8 +422,13 @@ export class Player {
     this.bones.head.rotation.x -= 0.1;
   }
 
+  mittSkin() {
+    const tone = this.body.material.tones.uTone.value[REGION.glove];
+    return new T.MeshStandardMaterial({ color: tone, roughness: 1, envMapIntensity: 0.3, emissive: tone, emissiveIntensity: 0.62, side: T.DoubleSide });
+  }
+
   mitts() {
-    const group = new T.Group(), skin = new T.MeshStandardMaterial({ color: this.body.material.tones.uTone.value[REGION.glove], roughness: 1, envMapIntensity: 0.3, emissive: this.body.material.tones.uTone.value[REGION.glove], emissiveIntensity: 0.62, side: T.DoubleSide });
+    const group = new T.Group(), skin = this.mittSkin();
     group.hands = [1, -1].map((side) => { const hand = new T.Mesh(glove(this.body.geometry, side), skin); hand.side = side; hand.scale.setScalar(1.9); hand.castShadow = false; group.add(hand); return hand; });
     group.drop = () => { group.removeFromParent(); group.hands.forEach((hand) => hand.geometry.dispose()); skin.dispose(); };
     return group;

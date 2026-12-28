@@ -556,7 +556,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       const asks = c.deciding && c.aim && c.aim.head;
       for (let k = 0; k < 30; k++) c.step(1 / 60);
       if (asks) {
-        const from = c.ballAt(), to = c.mouthAt(27.4, 3.1);
+        const from = c.ballAt(), to = c.mouthAt(27.4, 0.5 + 1.58 * 1.9);
         for (let k = 0; k <= 8; k++) { const at = { x: from[0] + (to[0] - from[0]) * k / 8, y: from[1] + (to[1] - from[1]) * k / 8, t: 1000 + k * 25 }; if (k) c.keyMove(0, 0, true, 3, at); else c.keyDown(0, 0, 4, at); }
         const drawn = c.press && c.inkShot(c.press.path); c.keyUp();
         if (!drawn || Math.abs(drawn.y - 27.4) > 0.2 || Math.abs(drawn.z - 1.58) > 0.2) continue;

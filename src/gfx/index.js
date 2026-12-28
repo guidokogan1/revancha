@@ -15,7 +15,7 @@ import { Cinema } from './cinema.js';
 import { shotOf, setOf, trophy, ease } from './scenes.js';
 import { Confetti, Smoke, Puffs, Shades, Trail, veil, Motes } from './fx.js';
 
-const FOV = 26, GOLD = '#ffd23f', riskTone = (risk, clean = GOLD) => (risk > 0.6 ? '#ff6b5e' : risk > 0.3 ? '#ff9a2e' : clean);
+const FOV = 26, HIGH = 0.8, GOLD = '#ffd23f', riskTone = (risk, clean = GOLD) => (risk > 0.6 ? '#ff6b5e' : risk > 0.3 ? '#ff9a2e' : clean);
 const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
 const touch = matchMedia('(pointer: coarse)').matches;
 
@@ -66,7 +66,7 @@ class Engine {
     this.confetti = new Confetti(touch ? 700 : 1300);
     this.smoke = new Smoke();
     this.motes = new Motes(touch ? 90 : 170);
-    this.scene.add(this.motes.mesh);
+    this.motes.mesh.visible = false;
     this.puffs = new Puffs();
     this.shades = new Shades();
     this.soil = new Ground(this.renderer, !touch);
@@ -147,6 +147,7 @@ class Engine {
     damp.value = this.place.place.damp ?? 0.35;
     heaven.uShade.value = this.place.night ? 0.1 : 0.46;
     heaven.uPool.value = this.place.night ? 0.5 : 0;
+    this.smoke.mesh.visible = false;
     this.scene.add(this.place.root, this.lights);
     this.placeKey = key;
     this.shadowAt = null;
@@ -200,9 +201,9 @@ class Engine {
       goal = { x: lerp(hero ? hero.x : match.ball.x, side > 0 ? 96 : 4, 0.35), z: lerp(hero ? hero.y : 32, 32, 0.3), y: 3.4, dist: 54, tilt: 0.24, yaw: -side * turn };
     } else {
       const wanted = this.height / (2 * Math.tan((FOV * Math.PI) / 360) * plan.s), chain = near && match.mode == 'atk' && !match.ball.shot && this.chosen, dist = wanted;
-      const low = near ? { tilt: chain ? lerp(0.3, this.risen, 0.6) : 0.3, yaw: -0.98, fov: 40 } : { tilt: 0.46, yaw: -0.5, fov: 34 };
+      const low = { tilt: chain ? lerp(HIGH, this.risen, 0.6) : HIGH, yaw: portrait ? -1.32 : -0.62, fov: portrait ? 42 : 34 }, far0 = portrait ? 46 : 52;
       const thumbs = !match.key && touch ? 5 : 0, back = !match.key && match.ball.x < 40 ? (touch ? -14 : -9) : match.ball.last == 1 && match.ball.x < 62 ? -9 : 0;
-      goal = { x: plan.x + (back || thumbs) + (near ? 5 : 0), z: plan.y - 3 + thumbs * 0.7, y: near ? 2.4 : 1, dist: chain ? clamp(this.chosen * 0.85, 34, 50) : near ? 34 : dist * 0.62, ...low };
+      goal = { x: plan.x + (back || thumbs) + (near ? 5 : 0), z: plan.y - 3 + thumbs * 0.7, y: near ? 2.4 : 1, dist: chain ? clamp(this.chosen * 0.92, far0 * 0.86, far0 * 1.3) : near ? far0 : dist * 0.72, ...low };
     }
     if (match.still && !match.demo && match.ctrl) {
       const { x, z, ...rest } = this.frameChoice(match, goal);
@@ -268,7 +269,7 @@ class Engine {
     }
     lens.position.copy(eye);
     lens.lookAt(at);
-    const room = save ? [0.78, 0.74] : [0.66, 0.84];
+    const room = save ? [0.78, 0.74] : [0.7, 0.92];
     for (let pass = 0; pass < 4; pass++) {
       lens.updateProjectionMatrix();
       lens.updateMatrixWorld();
@@ -388,7 +389,7 @@ class Engine {
     const points = match.sights(match.ctrl);
     const half = Math.tan(((goal.fov || FOV) * Math.PI) / 360), pad = { left: 40, right: 40, top: 74, bottom: 88 }, wide = (half * this.width) / this.height;
     const c = Math.cos(goal.yaw), s = Math.sin(goal.yaw), from = match.ctrl || match.ball, behind = Math.max(0, ...points.map(([x, y]) => (x - from.x) * s + (y - from.y) * c));
-    const tilt = clamp(goal.tilt + (behind - 11) * 0.02, goal.tilt, 0.58), up = Math.sin(tilt), flat = Math.cos(tilt);
+    const tilt = clamp(goal.tilt + (behind - 11) * 0.02, goal.tilt, HIGH + 0.12), up = Math.sin(tilt), flat = Math.cos(tilt);
     const ahead = new T.Vector3(-s * flat, -up, -c * flat), right = new T.Vector3(c, 0, -s), above = new T.Vector3(-s * up, flat, -c * up), spots = points.map(([x, y, height]) => new T.Vector3(x, height, y));
     const fit = (axis, more, less) => {
       const most = Math.max(...spots.map((spot) => spot.dot(axis) - more * spot.dot(ahead))), least = Math.max(...spots.map((spot) => -spot.dot(axis) - less * spot.dot(ahead)));
@@ -523,7 +524,7 @@ class Engine {
     const { y, h } = parry.hand, sway = calm || parry.moved ? 0 : Math.sin(now * 5) * 0.12, was = this.mitts.visible && this.mitts.last ? this.mitts.last : [y, h], lean = [clamp((y - was[0]) * 1.6, -0.5, 0.5), clamp((h - was[1]) * 1.2, -0.4, 0.4)];
     this.mitts.visible = true;
     this.mitts.last = [lerp(was[0], y, 0.3), lerp(was[1], h, 0.3)];
-    this.mitts.hands.forEach((hand) => { hand.position.set(0.9, h + sway, y - hand.side * 0.62); hand.rotation.set(-hand.side * 0.2 + lean[0], -Math.atan2(hand.position.z - this.camera.position.z, 0.9 - this.camera.position.x), -0.12 - lean[1], 'YXZ'); });
+    this.mitts.hands.forEach((hand) => { hand.position.set(0.9, h + sway, y - hand.side * 0.7); hand.rotation.set(-hand.side * 0.2 + lean[0], -Math.atan2(hand.position.z - this.camera.position.z, 0.9 - this.camera.position.x), -0.12 - lean[1], 'YXZ'); });
   }
 
   hands(actor, ahead) {
@@ -963,8 +964,8 @@ class Engine {
     if (options.joy) actor.delight();
     if (options.act) options.act(actor);
     scene.add(sun, fill, actor.group);
-    const camera = new T.PerspectiveCamera(22, width / height, 0.1, 50), head = actor.crown(), [eye, far] = options.full ? [2.45, 14] : [head.y + 0.2, options.near || 3.1], middle = options.full ? 0 : head.x;
-    camera.position.set(middle, eye + 0.25, far);
+    const camera = new T.PerspectiveCamera(22, width / height, 0.1, 50), head = actor.crown(), [eye, far] = options.full ? [2.45, 14] : [head.y + 0.45, (options.near || 3.1) * 2.55], middle = options.full ? 0 : head.x;
+    camera.position.set(middle, eye + 0.4, far);
     camera.lookAt(middle, eye, 0);
     const warm = rim.value.getHexString(), dim = glow.value;
     glow.value = 0.2;

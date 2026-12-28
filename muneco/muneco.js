@@ -9,6 +9,10 @@ function print(kit, number) {
   const canvas = document.createElement('canvas'), c = canvas.getContext('2d'); canvas.width = 1024; canvas.height = 512;
   [0, 512].forEach((x0, back) => {
     c.save(); c.translate(x0, 0); c.beginPath(); c.rect(0, 0, 512, 512); c.clip(); c.fillStyle = kit.shirt; c.fillRect(0, 0, 512, 512); c.fillStyle = kit.stripe;
+    if (kit.design == 'stripes') [-1, 0, 1].forEach((i) => c.fillRect(256 + i * 172 - 43, 0, 86, 512));
+    if (kit.design == 'hoops') [40, 212, 384].forEach((y) => c.fillRect(0, y, 512, 86));
+    if (kit.design == 'half') c.fillRect(back ? 0 : 256, 0, 256, 512);
+    if (kit.design == 'sash') { c.save(); c.translate(256, 256); c.rotate(back ? -0.75 : 0.75); c.fillRect(-60, -500, 120, 1000); c.restore(); }
     if (kit.design == 'bars') for (let i = -1; i < 3; i++) c.fillRect(256 - 44 + (i - 0.5) * 176 + 88 - 44 + 44, 0, 88, 512);
     if (kit.design == 'hoop') c.fillRect(0, 190, 512, 128);
     if (back) { c.font = '260px Lilita'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 44; c.strokeStyle = kit.shirt; c.strokeText(number, 256, 345); c.fillStyle = kit.ink; c.fillText(number, 256, 345); }
@@ -19,10 +23,10 @@ function print(kit, number) {
 }
 
 export class Muneco extends Player {
-  constructor(look, kit, number, keeper = false) {
-    super({ seed: 11, face: 0, beard: 0, boots: kit.boots, ...look }, kit, number, keeper, true);
+  constructor(look, kit, number, keeper = false, fine = true) {
+    super({ seed: 11, face: 0, beard: 0, boots: kit.boots, ...look }, kit, number, keeper, fine);
     this.group.scale.setScalar(1.2);
-    this.body.material.transparent = false;
+    if (fine) this.body.material.transparent = false;
     this.lazy = 0;
     this.squash = { v: 0, x: 0 };
   }

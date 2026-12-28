@@ -74,7 +74,7 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
     }
     await tab.waitForTimeout(250);
   };
-  const planned = () => tab.evaluate(() => { const { M } = __t, shot = M.inkShot(M.press.path); return shot && { y: shot.y, h: 0.5 + shot.z * 1.65, pow: shot.pow, bend: shot.bend }; });
+  const planned = () => tab.evaluate(() => { const { M } = __t, shot = M.inkShot(M.press.path); return shot && { y: shot.y, h: 0.5 + shot.z * 1.9, pow: shot.pow, bend: shot.bend }; });
   const swift = {};
   for (const [label, y, h, bow, rest] of [['low left', 27.2, 1, 0, 140], ['high right', 36.8, 3.6, 0.12, 12]]) {
     await tab.evaluate(() => { __t.M.playWas = __t.M.playWas || __t.M.playShot; __t.M.playShot = () => {}; });

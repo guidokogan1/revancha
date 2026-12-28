@@ -347,7 +347,7 @@ await snapOf(ptab, 390, 664, true);
 const jug = await ptab.evaluate(() => { const box = document.querySelector('#mcv').getBoundingClientRect(); return { cls: document.querySelector('#match').className, joy: getComputedStyle(document.querySelector('#joy')).display, key: window.__t.M.key, w: document.querySelector('#mcv').clientWidth, h: document.querySelector('#mcv').clientHeight, fills: Math.round(box.width) === innerWidth && Math.round(box.height) === innerHeight }; });
 check('key plays are the default on a phone and hide the stick', jug.cls.includes('jug') && jug.joy === 'none' && jug.key, JSON.stringify(jug));
 const coach = await ptab.evaluate(() => { const el = document.querySelector('#coach'); const was = el.className; el.className = 'coach on'; el.innerHTML = '<span>x</span>'; const text = getComputedStyle(el.querySelector('span')).color; const back = getComputedStyle(el).backgroundColor; el.className = was; el.innerHTML = ''; return { text, back }; });
-check('the tutorial text is light on its dark box', coach.text === 'rgb(247, 243, 234)' && coach.back !== 'rgba(0, 0, 0, 0)', JSON.stringify(coach));
+check('the tutorial text is light on its dark box', coach.text === 'rgb(255, 255, 255)' && coach.back !== 'rgba(0, 0, 0, 0)', JSON.stringify(coach));
 check('a match on an upright phone is drawn sideways and fills the screen', jug.cls.includes('rot') && jug.w > jug.h && jug.fills, JSON.stringify(jug));
 const drag = await ptab.evaluate(() => {
   const M = window.__t.M; while (M.pause > 0) M.step(1 / 60); for (let i = 0; i < 300 && !M.deciding; i++) M.step(1 / 60);
