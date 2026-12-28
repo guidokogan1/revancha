@@ -535,7 +535,7 @@ const go=to-p.y,side=Math.sign(go)||sg,far=Math.abs(go),near=far<=(ok?DIVE.step:
 p.act={k:'dive',t:0,at,d:at+(ok?1.2:1.45),mv:1,dx:0,dy:side,ok,y0:p.y,y1:near?to:to-side*clamp(far,DIVE.step,DIVE.reach),hit:[cx,tall(up),to],past:[cx,tall(z),y],face:p.t?-Math.PI/2:Math.PI/2};p.vx=0}
 physics(dt,cele){const b=this.ball,bow=b.owner?0:this.bendAt(b.x);this.move(dt,cele);if(bow&&!b.shot&&!b.owner)b.y+=bow}
 move(dt,cele){const b=this.ball;
-this.ps.forEach(p=>{if(p.act){p.act.t+=dt;if(p.act.t>=p.act.d||p.act.at&&!b.shot&&p.act.t<p.act.at*.6)p.act=null}if(p.wind){p.wind.t-=dt;if(b.owner!==p)p.wind=null;else if(p.wind.t<=0){const {a,how,to,aim,g}=p.wind,tg=b.target;if(to){const v=hyp(a[0],a[1]),err=(Math.random()-.5)*2*((1-p.st.pas/100)*.08+(p.t==1?this.err*.7:0)),w=Math.atan2(to.y-b.y,to.x-b.x)+err;a[0]=Math.cos(w)*v;a[1]=Math.sin(w)*v}if(aim)[a[0],a[1],a[2]]=this.launch(aim,aim.v);p.wind=null;this.kick(p,a[0],a[1],a[2],a[3],true,how);b.strike=aim||null;b.grav=aim?aim.g:g||0;b.target=tg;if(aim&&!aim.head){p.rest=.9;const d=hyp(a[0],a[1])||1;p.vx=a[0]/d*7;p.vy=a[1]/d*7}}}});
+this.ps.forEach(p=>{if(p.act){p.act.t+=dt;if(p.act.t>=p.act.d||p.act.at&&!b.shot&&p.act.t<p.act.at*.6)p.act=null}if(p.wind){p.wind.t-=dt;if(b.owner!==p)p.wind=null;else if(p.wind.t<=0){const {a,how,to,aim,g}=p.wind,tg=b.target;if(to){const v=hyp(a[0],a[1]),err=(Math.random()-.5)*2*((1-p.st.pas/100)*.08+(p.t==1?this.err*.7:0)),w=Math.atan2(to.y-b.y,to.x-b.x)+err;a[0]=Math.cos(w)*v;a[1]=Math.sin(w)*v}if(aim&&tg==null&&p.wind.tee)this.tempo=this.slowed;if(aim)[a[0],a[1],a[2]]=this.launch(aim,aim.v);p.wind=null;this.kick(p,a[0],a[1],a[2],a[3],true,how);b.strike=aim||null;b.grav=aim?aim.g:g||0;b.target=tg;if(aim&&!aim.head){p.rest=.9;const d=hyp(a[0],a[1])||1;p.vx=a[0]/d*7;p.vy=a[1]/d*7}}}});
 this.ps.forEach(p=>{if(p.out)return;const A=p.act;if(A&&A.mv){const k=A.k=='slide'?clamp(1-A.t/.4,0,1):clamp(1-A.t/.3,0,1);if(A.at){const u=clamp(A.t/A.at,0,1),to=lerp(A.y0,A.y1,u*u*(3-2*u));p.vx=0;p.vy=u<1?clamp((to-p.y)/dt,-32,32):p.vy*Math.pow(.001,dt);if(u>=1&&A.t-dt<A.at)p.vy=clamp((A.y1-p.y)/dt,-32,32)}else{const v=(A.k=='slide'?13:A.dv||10)*k;p.vx=A.dx*v;p.vy=A.dy*v}if(A.k=='slide'&&k>.2&&Math.random()<.35)this.puff(p.x,p.y,1)}
 else if(p.wind&&p.wind.tee){const {tee,from,w,t}=p.wind,u=clamp(1-t/w,0,1),k=u*(2-u*.75)/1.25,tx=tee.x-tee.fx*RUNUP.plant+tee.fy*RUNUP.foot,ty=tee.y-tee.fy*RUNUP.plant-tee.fx*RUNUP.foot;p.vx=clamp((lerp(from[0],tx,k)-p.x)/dt,-14,14);p.vy=clamp((lerp(from[1],ty,k)-p.y)/dt,-14,14)}
 else if(p.set&&b.owner===p){p.vx*=.5;p.vy*=.5}
@@ -629,7 +629,7 @@ const MOUTH={y:[G0+.55,G1-.55],z:[.08,2.8],h:6.4,lift:1.9};
 const RUNUP={time:.27,back:2.2,side:3,plant:.95,foot:.3};
 const GLOVES={rank:.11,arms:1.95,ready:.18,read:.035,pace:8.4,skill:.05,most:4,tip:.8};
 const NEAR=.42,OUTCOME=.75,STAND={rival:4.2,mate:4.6,pace:15,shade:10,clear:3.5};
-const FLY={bow:.5,rise:.85,show:[.95,.64],ease:.07};
+const FLY={bow:.5,rise:.85,show:[.92,.6],ease:0};
 const LOOSE={base:.06,pow:.5,skill:.45,near:.14};
 const REACH={tap:18,drag:20,guard:60};
 const THRU={least:4,most:50,rush:1.12,over:13,top:4.2};
@@ -1066,16 +1066,20 @@ inkBend(path,to){
   }
   return bow;
 },
+towardGoal(a,z){
+  const [gx,gy]=this.mouthAt(32,2.5),dx=z.x-a.x,dy=z.y-a.y,ux=gx-a.x,uy=gy-a.y;
+  return a.y-z.y>=Math.max(8,hyp(dx,dy)*.2)||a.y-z.y>-4&&(dx*ux+dy*uy)/((hyp(dx,dy)||1)*(hyp(ux,uy)||1))>.8;
+},
 inkEnd(a,z){
-  const head=this.aim&&this.aim.head;let spot=null;
+  const head=this.aim&&this.aim.head;let spot=null,low=null;
   if(head){const q=this.mouthRaw(z.x,z.y);if(q&&q.h>-1.5)spot={y:q.y,h:Math.max(q.h,.55)}}
   else{
   const q=this.mouthRaw(z.x,z.y),[bx,by]=this.ballAt();if(hyp(z.x-bx,z.y-by)<INK.least)return null;if(q&&q.y>G0-1.2&&q.y<G1+1.2&&q.h>-1&&q.h<MOUTH.h+1)spot={y:q.y,h:Math.max(q.h,.55)};
-  else if(a.y-z.y<Math.max(8,hyp(z.x-a.x,z.y-a.y)*.2))return null;
+  else if(!this.towardGoal(a,z))return null;
   else
-  for(let k=1;k<16;k*=1.04){const q=this.mouthRaw(a.x+(z.x-a.x)*k,a.y+(z.y-a.y)*k);if(q&&q.h>.55){spot=q;break}if(q&&q.h>-.2&&k==1){spot={y:q.y,h:.55};break}}
+  for(let k=1;k<16;k*=1.04){const q=this.mouthRaw(a.x+(z.x-a.x)*k,a.y+(z.y-a.y)*k);if(q&&q.y>G0&&q.y<G1&&q.h>-1.6)low={y:q.y,h:.55};if(q&&q.h>.55){spot=low&&(q.y<G0||q.y>G1)?low:q;break}if(q&&q.h>-.2&&k==1){spot={y:q.y,h:.55};break}}
   }
-  if(!spot)return null;
+  spot=spot||low;if(!spot)return null;
   const [y0,y1]=MOUTH.y,top=MOUTH.h-.5,out=spot.y<y0?spot.y-y0:spot.y>y1?spot.y-y1:0;
   const y=Math.abs(out)<=INK.over?clamp(spot.y,y0+.15,y1-.15):clamp(spot.y,G0-9,G1+9),h=spot.h>top&&spot.h<=MOUTH.h+INK.over?top:Math.min(spot.h,9);
   return{y,z:Math.max(MOUTH.z[0],(h-.5)/MOUTH.lift)};
@@ -1100,7 +1104,7 @@ playShot(y,z,{pow=.5,bend,met}={}){
   const p=this.ctrl,{head,tee}=this.aim,curl=head?0:bend??this.curlOf(p,y),gk=this.team(1).find(q=>q.gk),at=tee||p;
   const aim={y,z:Math.max(.06,z),power:!head&&this.special?this.special.k:null,v:this.shotSpeed(p,pow)*(!head&&this.special?FURY.speed:1),x:at.x,far:hyp(W-at.x,32-at.y),gk:gk?gk.y:32,head,pow,bend:curl};
   this.sight=this.aim.keys?{...this.aim,t:RUNUP.time+.15}:null;this.owed=true;this.said=0;this.shotT=0;this.fired=this.playT;this.mark(p,W,y,'shot');this.resume();p.fx=1;p.fy=0;
-  this.eye={k:'aim',p,x:at.x,y:at.y,head:head&&[this.ball.x,tall(this.ball.z),this.ball.y],sent:true};const [vx,vy,vz,time]=this.launch(aim,aim.v);this.slowed=clamp(time/(lerp(...FLY.show,pow)*clamp(aim.far/20,.75,1.2)),.3,.95);if(head)this.tempo=this.slowed;this.curl=curl;this.shotPow=pow;this.shotFar=aim.far;this.shake=RM?0:.05+pow*.15+(aim.power?.2:0);
+  this.eye={k:'aim',p,x:at.x,y:at.y,head:head&&[this.ball.x,tall(this.ball.z),this.ball.y],sent:true};const [vx,vy,vz,time]=this.launch(aim,aim.v);this.slowed=clamp(time/(lerp(...FLY.show,pow)*clamp(aim.far/20,.75,1.6)),.3,.95);if(head)this.tempo=this.slowed;this.curl=curl;this.shotPow=pow;this.shotFar=aim.far;this.shake=RM?0:.05+pow*.15+(aim.power?.2:0);
   this.kick(p,vx,vy,vz,true,head);this.ball.target=null;if(p.wind){p.wind.aim=aim;if(tee){p.wind.tee=tee;p.wind.from=[p.x,p.y];p.wind.t=p.wind.w=RUNUP.time;p.act.w=RUNUP.time;p.act.tee={x:tee.x,y:tee.y};p.act.d=RUNUP.time+.3}}
   if(aim.power){this.fury=0;this.special.t=0;this.stuck=RM?.3:FURY.hold;this.o.onPlay&&this.o.onPlay('power',this)}
   else if(!head)this.heat(FURY.shot);
@@ -1323,7 +1327,7 @@ drawAim(ctx,cw,ch){
   if(a.keys){this.drawSight(ctx,cw,ch);return}
   if(s&&s.path){
     const pow=this.inkPow(s.path),to=this.inkEnd(s.path[0],s.path[s.path.length-1]);
-    if(to&&hyp(s.path[s.path.length-1].x-s.path[0].x,s.path[s.path.length-1].y-s.path[0].y)>=INK.least){const inside=to.y>G0&&to.y<G1&&tall(to.z)<MOUTH.h,[x,y]=this.mouthAt(to.y,tall(to.z));for(const [w,c] of[[6,'#1b1220'],[3,inside?'#ffffff':'#ff6b5e']]){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,15,0,7);ctx.stroke()}}
+    if(to&&hyp(s.path[s.path.length-1].x-s.path[0].x,s.path[s.path.length-1].y-s.path[0].y)>=INK.least){const inside=to.y>G0&&to.y<G1&&tall(to.z)<MOUTH.h,[x,y]=this.mouthAt(to.y,tall(to.z)),z=s.path[s.path.length-1],drawn=hyp(z.x-s.path[0].x,z.y-s.path[0].y),left=hyp(x-z.x,y-z.y);ctx.globalAlpha=clamp((drawn/(drawn+left||1)-.5)/.25,0,1);for(const [w,c] of[[6,'#1b1220'],[3,inside?'#ffffff':'#ff6b5e']]){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,15,0,7);ctx.stroke()}ctx.globalAlpha=1}
     this.stroke(ctx,s.path,pow);return;
   }
   if(this.lens&&this.seated<.88)return;
@@ -1885,7 +1889,7 @@ function playCue(k){
   if(k=='power'){runCut();sfx('power');if(S.opt.vib&&touch&&navigator.vibrate)navigator.vibrate([60,30,90])}
   if(k=='far')cue(M.ctrl&&M.ctrl.x>=PLAY.aimFrom?'Muy de costado, buscá el pase':'Desde acá no llegás al arco','def');
   if(k=='set')cue('Pelota parada: elegí a quién pasarla','atk');
-  if(k=='aim'){if(S.opt.vib&&touch&&navigator.vibrate)navigator.vibrate(12);const say=()=>{if(M.aim)M.aim.hint=true;cue(touch?'Dibujá: rápido es fuerte, curvo tiene comba':'Dibujá el tiro con el mouse, o <kbd>Flechas</kbd> y <kbd>X</kbd> (mantenida, más fuerte)','atk')};if(M.aim)M.aim.hint=false;if(!!tut||!knows('ink')){say()}else{tellText('');later(6000,()=>M.aim&&!M.aim.head&&!M.aim.keys,say)}}
+  if(k=='aim'){if(S.opt.vib&&touch&&navigator.vibrate)navigator.vibrate(12);const say=()=>{if(M.aim)M.aim.hint=true;cue(touch?'Dibujá: rápido es fuerte, curvo tiene comba':'Dibujá el tiro con el mouse, o <kbd>Flechas</kbd> y <kbd>X</kbd> (mantenida, más fuerte)','atk')};if(M.aim)M.aim.hint=false;if(!!tut||!knows('ink')){say()}else{tellText('');if(!knows('ink',3))later(6000,()=>M.aim&&!M.aim.head&&!M.aim.keys,say)}}
   if(k=='head'){if(S.opt.vib&&touch&&navigator.vibrate)navigator.vibrate(24);if(M.aim)M.aim.hint=!knows('head',2);if(knows('head',2))tellText('');else cue(touch?'¡De cabeza! Dibujala hacia el arco':'¡De cabeza! Dibujala, o <kbd>Flechas</kbd> y <kbd>X</kbd> (mantenida, más fuerte)','atk')}
   if(k=='decide'){
     if(S.opt.vib&&touch&&navigator.vibrate)navigator.vibrate(8);

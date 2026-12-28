@@ -335,6 +335,9 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 **R50. The play never freezes into statues.**
 When it is time to choose, the match glides to a crawl (`GLIDE`) instead of stopping dead, and the ball carrier brakes on his spot. A feint does not slow time. A pass is a touch, not a lunge; a runner stays upright. After the finger lifts, the kick starts at once. *Why:* Guido, 28/12: "todavia estan un poco raras las interacciones de como pasarsela a alguien, de como correr, de como corre, de como la pasa, de como se le pega". *Check:* `qa/run-qa.mjs`, `qa/motion-qa.mjs`, `play-qa`.
 
+**R51. A shot is one unbroken gesture.**
+The camera travels to the shooter's view, it does not jump. The target ring shows only once the stroke points somewhere. The run-up plays at full speed, time slows exactly at the touch (never before, or the kick feels late; never after, or the ball changes speed in the air), and the kicker finishes the swing in the picture: the camera picks the side where he will not stand in the ball's way, and he turns see-through only while he does. Nobody else walks past the lens. *Why:* Guido, 28/12: "todavia estan un poco raras las interacciones [...] de como se le pega". *Check:* `qa/human-qa.mjs` (normal shots, one special in six), `qa/flight-qa.mjs`.
+
 **R46. Nobody hides the play.**
 Whoever covers the ball, its carrier, a pass option or the arrow turns into one pale ghost, whole, until he stops covering it. When the body belongs to the carrier, the ball itself shows through with its own drawing.
 Mates more than 12 m behind are not offered, so the camera never moves away to fit them. The referee runs on the far side.

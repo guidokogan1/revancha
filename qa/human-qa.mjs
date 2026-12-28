@@ -31,7 +31,7 @@ async function walk(size) {
   const names = Object.keys(PEOPLE);
   for (let n = 0; n < tries; n++) {
     const who = names[n % names.length], spot = SPOTS[(n * 5 + (size == 'tall' ? 2 : 0)) % SPOTS.length];
-    rows.push({ size, who, ...await tab.evaluate(async ({ who, spot, hand }) => {
+    rows.push({ size, who, ...await tab.evaluate(async ({ who, spot, hand, n }) => {
       const { M, W, G0, G1, MOUTH, tall } = __t, cv = document.querySelector('#mcv'), gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.75;
       window.__on = 1; window.__fake ||= 1e5;
       if (!M.__s) { M.__s = M.step.bind(M); M.__d = M.draw.bind(M); M.step = () => {}; M.draw = () => {}; }
@@ -41,7 +41,7 @@ async function walk(size) {
       M.ps.forEach((q) => { q.act = q.wind = q.set = null; q.stun = 0; q.rest = 0; });
       Object.assign(p, { x, y, vx: 0, vy: 0, fx: 1, fy: 0 }); Object.assign(M.ball, { owner: p, x: x + 1, y, z: 0, vx: 0, vy: 0, vz: 0 }); Object.assign(keeper, { x: 98.2, y: 32 + (y - 32) * 0.3 });
       M.team(1).filter((q) => !q.gk).forEach((q, i) => Object.assign(q, { x: x + [5, 3, -5, -9][i % 4], y: y + [6, -7, 4, -5][i % 4] })); M.team(0).filter((q) => !q.gk && q !== p).forEach((q, i) => Object.assign(q, { x: x - 8, y: 12 + i * 18 }));
-      M.decide(p); M.startAim(); for (let i = 0; i < 16; i++) go(50);
+      M.special = null; M.fury = n % 6 == 5 ? 1 : 0; M.decide(p); M.startAim(); for (let i = 0; i < 16; i++) go(50);
       const body = () => { const actor = __t.gfx().actors.get(p); if (actor && (!actor.group.visible || actor.body.material.opacity < 0.6)) return null; const seat = actor ? { x: actor.group.position.x, y: actor.group.position.z } : p, f = M.lens.P(seat.x, seat.y, 0), h = M.lens.P(seat.x, seat.y, 4.4), r = Math.abs(f[1] - h[1]) * 0.1; return { x0: Math.min(f[0], h[0]) - r, x1: Math.max(f[0], h[0]) + r, y0: h[1], y1: f[1] }; };
       const front = (x0, y0) => (x0 - p.x) * (W - p.x) + (y0 - p.y) * (32 - p.y) > 0, covered = (at) => { const b = body(); return !!b && at[0] > b.x0 && at[0] < b.x1 && at[1] > b.y0 && at[1] < b.y1; };
       const cw = cv.clientWidth, ch = cv.clientHeight, inside = (at) => at[0] > 4 && at[0] < cw - 4 && at[1] > 4 && at[1] < ch - 4;
@@ -66,7 +66,7 @@ async function walk(size) {
       }
       if (land) { out.near = +Math.hypot(land.y - ink.y, land.h - tall(ink.z)).toFixed(2); out.meant = +Math.hypot(land.y - want.y, land.h - want.h).toFixed(2); }
       return { ...out, goal: M.score[0], wait: Math.round(wait * 16), frames, hidBall, hidKeeper, off, jump: +jump.toFixed(3) };
-    }, { who, spot, hand: PEOPLE[who] }) });
+    }, { who, spot, hand: PEOPLE[who], n }) });
   }
 }
 const sizes = Object.keys(SIZES).filter((size) => !only || size == only);
