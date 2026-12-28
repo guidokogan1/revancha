@@ -1,0 +1,11 @@
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+const here = (name) => new URL(name, import.meta.url), read = (name) => readFileSync(here(name), 'utf8');
+const looks = { dive: -1, slide: -1, hands: { 'm-vuela': [0.21, 0.53], 'm-salta': [0.93, 0.06] } };
+const files = Object.fromEntries(readdirSync(here('arte')).filter((name) => name.endsWith('.webp')).sort().map((name) => [name.slice(0, -5), `data:image/webp;base64,${readFileSync(here(`arte/${name}`)).toString('base64')}`]));
+writeFileSync(here('arte.js'), `window.ARTE=${JSON.stringify({ files, looks })};\n`);
+let page = read('index.html');
+page = page.replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, name) => `<style>${read(name)}</style>`);
+page = page.replace(/<script src="([^"]+)"><\/script>/g, (_, name) => `<script>${read(name).replaceAll('</script', '<\\/script')}</script>`);
+mkdirSync(here('../dist'), { recursive: true });
+writeFileSync(here('../dist/anime.html'), page);
+console.log(Math.round(page.length / 1024), 'KB');
