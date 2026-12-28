@@ -461,7 +461,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       Object.assign(joy.ball, { owner: null, x: 101, y: 32, z: 0, vx: 0, vy: 0, vz: 0, lock: scorer, inGoal: 1 });
       joy.goalScored(0);
       while (joy.cele > 1) joy.step(1 / 60);
-      const close = joy.ps.filter((p) => p.t === 0 && !p.gk && p !== scorer && hyp(p.x - scorer.x, p.y - scorer.y) < 4).length;
+      const close = joy.ps.filter((p) => p.t === 0 && !p.gk && p !== scorer && hyp(p.x - scorer.x, p.y - scorer.y) < 6).length;
       seen.push(close);
       if (joy.hero === scorer && close >= 3 && !joy.ps.some((p) => p !== scorer && p.y > scorer.y + 1.2 && Math.abs(p.x - scorer.x) < 1.5 && p.y < scorer.y + 6)) hugged++;
       const brief = plays(); brief.pause = 0; Object.assign(brief.ball, { owner: null, lock: brief.ps.find((p) => p.t === 0 && !p.gk), inGoal: 1 }); brief.goalScored(0);

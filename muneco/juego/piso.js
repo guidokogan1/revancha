@@ -4,6 +4,8 @@ import { PLACES } from './lugares.js';
 
 const waves = Array.from({ length: 4 }, () => new T.Vector4(0, 0, -99, 0)), clock = { value: 0 };
 let turn = 0;
+const plain = { value: 0 };
+export const quiet = (on) => { plain.value = on ? 1 : 0; };
 export const ripple = (x, z, power) => { if (!calm) waves[turn++ % 4].set(x, z, clock.value, power); };
 export const beat = (now) => { clock.value = now; };
 const share = { uWave: { value: waves }, uNow: clock };
@@ -21,7 +23,7 @@ const painted = (word) => canvasTexture(1024, 176, (c, wide, tall) => {
 
 const tile = (lined, word = '', worn = [], bare = '#c99258') => {
   const spots = Array.from({ length: 8 }, (_, i) => new T.Vector4(...(worn[i] || [0, 0, 0, 1])));
-  const letters = { uWord: { value: lined && word ? painted(word) : null }, uWorn: { value: spots }, uBare: { value: new T.Color(bare) } };
+  const letters = { uWord: { value: lined && word ? painted(word) : null }, uWorn: { value: spots }, uBare: { value: new T.Color(bare) }, uPlain: plain };
   const material = new T.MeshStandardMaterial({ roughness: 0.88 });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, share, letters);
@@ -29,7 +31,7 @@ const tile = (lined, word = '', worn = [], bare = '#c99258') => {
       float swell(vec2 p){ float y = 0.0; for (int i = 0; i < 4; i++) { float d = distance(p, uWave[i].xy), s = (uNow - uWave[i].z) * 40.0 - d; if (s > 0.0) y += uWave[i].w * exp(-s * 0.1 - d * 0.05) * sin(s * 0.34); } return y; }`)
       .replace('#include <begin_vertex>', 'vec3 transformed = position; vSpot = (instanceMatrix * vec4(position, 1.0)).xyz; transformed.y += swell((instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz);');
     if (!lined) return;
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vSpot; uniform sampler2D uWord; uniform vec4 uWorn[8]; uniform vec3 uBare;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vSpot; uniform sampler2D uWord; uniform float uPlain; uniform vec4 uWorn[8]; uniform vec3 uBare;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
       float cloud(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
       float boxAt(vec2 p, vec2 at, vec2 size){ vec2 q = abs(p - at) - size; return abs(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)); }
@@ -54,7 +56,7 @@ const tile = (lined, word = '', worn = [], bare = '#c99258') => {
         mud = smoothstep(0.1, 0.2, mud + (cloud(vSpot.xz * 0.7) - 0.5) * 0.34 + (cloud(vSpot.xz * 2.6) - 0.5) * 0.16 - 0.04);
         diffuseColor.rgb = mix(diffuseColor.rgb, uBare * (0.86 + 0.2 * patchy + 0.12 * blade * (1.0 - smoothstep(0.05, 0.3, soft))), mud);
         vec2 sheet = vec2((vSpot.z - 10.0) / 44.0, vSpot.x > 50.0 ? (vSpot.x - 104.4) / 7.0 : (vSpot.x + 11.4) / 7.0);
-        float ink = ${word ? 'step(0.0, sheet.x) * step(sheet.x, 1.0) * step(0.0, sheet.y) * step(sheet.y, 1.0) * texture2D(uWord, clamp(sheet, 0.0, 1.0)).a' : '0.0'};
+        float ink = ${word ? 'step(0.0, sheet.x) * step(sheet.x, 1.0) * step(0.0, sheet.y) * step(sheet.y, 1.0) * texture2D(uWord, clamp(sheet, 0.0, 1.0)).a * (1.0 - uPlain)' : '0.0'};
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 1.0, 0.88), ink * 0.34 * (0.8 + 0.4 * blade));
         diffuseColor.rgb = mix(diffuseColor.rgb * 0.62, mix(diffuseColor.rgb * (1.0 + 0.2 * tuft), vec3(0.95, 1.0, 0.9), chalk), top);`);
   };
@@ -119,7 +121,7 @@ export const pitch = (id, grass) => floor(id, grass, false);
 export class Ground {
   constructor() { this.stamp = null; }
   wipe() {}
-  print(x, z, wide) { if (wide > 0.8) ripple(x, z, Math.min(0.22, (wide - 0.7) * 0.3)); }
+  print(x, z, wide) { if (wide > 0.8) ripple(x, z, Math.min(0.06, (wide - 0.7) * 0.1)); }
   update() {}
 }
 

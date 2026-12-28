@@ -68,7 +68,7 @@ export const ZONE = `uniform float zone, crack, era, kind, surge, wave, trailOn;
     vec2 k = vec2(ratio, 1.0); float glow = 0.0, hard = 0.0;
     for (int i = 0; i < ${TRAIL - 1}; i++) {
       vec4 a = path[i], b = path[i + 1]; if (a.z < 0.0 || b.z < 0.0) break;
-      vec2 v = (b.xy - a.xy) * k, w = (uv - a.xy) * k; float t = clamp(dot(w, v) / max(dot(v, v), 1e-7), 0.0, 1.0), u = (float(i) + t) / ${TRAIL - 1}.0, size = mix(a.z, b.z, t) * (1.0 - u * 0.82);
+      vec2 v = (b.xy - a.xy) * k, w = (uv - a.xy) * k; float t = clamp(dot(w, v) / max(dot(v, v), 1e-7), 0.0, 1.0), u = mix(a.w, b.w, t), size = mix(a.z, b.z, t) * (1.0 - u * 0.82);
       vec2 n = w - v * t; float d = length(n) + (zn(vec2(u * 16.0 - era * 14.0, sign(n.x * v.y - n.y * v.x) * 3.0 + kind * 5.0)) - 0.5) * size * (0.35 + u * 1.5);
       hard = max(hard, 1.0 - smoothstep(size * 0.72, size * 0.86, d)); glow = max(glow, (1.0 - u) * exp(-max(d, 0.0) / (size * 1.1)));
       glow = max(glow, (1.0 - smoothstep(size * 0.34, size * 0.46, d)) * 1.9 * (1.0 - u * 0.5));
@@ -121,12 +121,13 @@ export class Zone {
     if (flying && (!this.points.length || this.points[0].distanceTo(ball) > 0.8)) this.points.unshift(ball.clone());
     this.points.length = Math.min(this.points.length, 40);
     const list = [seat, ...this.points], up = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), a = new T.Vector3(), b = new T.Vector3();
+    const steps = Math.max(1, Math.min(u.path.value.length - 1, Math.floor((list.length + 1) / 2) - 1));
     u.path.value.forEach((slot, i) => {
       const point = list[Math.min(list.length - 1, i * 2)];
       if (!point || i && i * 2 >= list.length + 1) { slot.set(0, 0, -1, 0); return; }
       a.copy(point).project(camera); b.copy(point).addScaledVector(up, 1.15).project(camera);
       if (a.z > 1) { slot.set(0, 0, -1, 0); return; }
-      slot.set(a.x / 2 + 0.5, a.y / 2 + 0.5, Math.hypot(b.x - a.x, b.y - a.y) / 2, 0);
+      slot.set(a.x / 2 + 0.5, a.y / 2 + 0.5, Math.hypot(b.x - a.x, b.y - a.y) / 2, Math.min(1, i / steps));
     });
   }
 }

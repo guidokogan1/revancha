@@ -100,7 +100,7 @@ const report = await tab.evaluate(({ matches }) => {
     return goals / 500;
   };
   const strikes = { lowMiddle: strike(32, 0.3), highMiddle: strike(32, 1.7), lowCorner: strike(27.2, 0.5), highCorner: strike(27.2, 1.6), edge: strike(26.1, 2.4) };
-  return { strikes, sensible: summarise('sensible', 0, 3), random: summarise('random', 0, 3), harder: summarise('sensible', 2, 3), challenges };
+  return { strikes, sensible: summarise('sensible', 0, 3), random: summarise('random', 0, 3), harder: summarise('sensible', 2, 6), challenges };
 }, { matches });
 await browser.close();
 

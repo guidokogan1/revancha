@@ -6,7 +6,7 @@ import { Player } from './players.js';
 import { juggle, strideOf } from './motion.js';
 import { makeBall, ballHeight, BALLS } from './ball.js';
 import { stadium, sky } from './stadium.js';
-import { pitch, Ground, turfBlades } from './pitch.js';
+import { pitch, Ground, turfBlades, quiet } from './pitch.js';
 import { dropFacades } from './town.js';
 import { PLACES } from './places.js';
 import { loaded } from './matter.js';
@@ -198,7 +198,7 @@ class Engine {
       goal = { x: 50, z: portrait ? 24 : 26, y: portrait ? 4 : 5, dist: portrait ? 150 : 112, tilt: portrait ? 0.44 : 0.36, yaw: sway };
     } else if (match.cele > 0 && match.hero && match.scene && match.party > 0.95) {
       const { hero } = match;
-      goal = { x: hero.x, z: hero.y - 0.6, y: 2.2, dist: 27, tilt: 0.2, yaw: calm ? 0 : (hero.x > 50 ? -1 : 1) * clamp(0.34 - (match.party - 0.95) * 0.09, 0, 0.34) };
+      goal = { x: hero.x, z: hero.y - 0.6, y: 2.2, dist: portrait ? 34 : 27, tilt: 0.2, yaw: calm ? 0 : (hero.x > 50 ? -1 : 1) * clamp(0.34 - (match.party - 0.95) * 0.09, 0, 0.34) };
     } else if (match.cele > 0) {
       const side = match.ball.x > 50 ? 1 : -1, turn = calm ? 0.35 : 0.2 + (match.party || 0) * 0.16;
       const hero = match.hero || match.ps.find((p) => p === match.ball.lock) || match.ps.find((p) => p.t === match.celeTeam && !p.gk);
@@ -224,6 +224,7 @@ class Engine {
     this.fresh = false;
     const own = this.place.goals[0], inside = this.near > 0.5 && !!this.spot && this.spot.k == 'save' || !!match.still && !match.demo && !match.aim && (match.guard ? match.guard.o.x : match.ctrl ? match.ctrl.x : 50) < 26;
     own.net.visible = !inside;
+    if (quiet) quiet(this.near > 0.5 && !!this.spot && this.spot.k == 'save');
     if (this.place.rear) this.place.rear.visible = this.camera.position.x > -5;
     if (inside && !own.ghost) { own.ghost = own.solid.clone(); Object.assign(own.ghost, { transparent: true, opacity: 0.34, depthWrite: false }); }
     own.frame.material = inside ? own.ghost : own.solid;
@@ -243,7 +244,7 @@ class Engine {
   }
 
   look(match, dt) {
-    const pov = match.key && !match.demo ? match.pov() : null, step = calm ? 1 : 1 - Math.exp(-dt * (pov ? pov.k == 'save' ? 14 : 12 : 6));
+    const pov = match.key && !match.demo ? match.pov() : null, step = calm ? 1 : 1 - Math.exp(-dt * (pov ? pov.k == 'save' ? 14 : 16 : 6));
     const cut = this.fresh || match.cut;
     if (cut) this.spot = null;
     if (cut || !this.near) this.near = cut && pov ? 1 : 0;
@@ -264,8 +265,8 @@ class Engine {
     const lens = new T.PerspectiveCamera(40, this.width / this.height, 0.5, 900), eye = this.height > this.width ? new T.Vector3(-20.5, 10.4, 33.2) : new T.Vector3(-9.5, 5.2, 34.4), at = new T.Vector3(4, this.height > this.width ? 4.4 : 2.9, lerp(32, pov.y, 0.08));
     if (save) seen.push(new T.Vector3(pov.x, 0, pov.y), new T.Vector3(pov.x, 5, pov.y));
     else {
-      const ahead = new T.Vector3(W + (pov.head ? 0 : 9) - pov.x, 0, 32 - pov.y).normalize(), ball = pov.head ? new T.Vector3(...pov.head) : new T.Vector3(pov.x, 0, pov.y).addScaledVector(ahead, 1), tall = this.height > this.width, tight = pov.head ? 0 : clamp((Math.abs(pov.y - 32) / Math.max(W - pov.x, 1) - 0.5) / 0.9, 0, 1), back = pov.head ? 12.5 : 11 + far * (tall ? 0.42 : 0.55), height = pov.head ? pov.head[1] + 4.6 : tall ? 8.4 + far * 0.1 : 4.2 + far * 0.04 + tight * 1.8;
-      eye.copy(ball).addScaledVector(ahead, -back).addScaledVector(new T.Vector3(-ahead.z, 0, ahead.x), pov.head ? -4.6 : tall ? 0.3 + back * 0.03 : 1.2 + back * 0.12 + clamp((17 - far) * 0.3, 0, 2.4) + tight * 3).setY(height);
+      const ahead = new T.Vector3(W + (pov.head ? 0 : 9) - pov.x, 0, 32 - pov.y).normalize(), ball = pov.head ? new T.Vector3(...pov.head) : new T.Vector3(pov.x, 0, pov.y).addScaledVector(ahead, 1), tall = this.height > this.width, tight = pov.head ? 0 : clamp((Math.abs(pov.y - 32) / Math.max(W - pov.x, 1) - 0.5) / 0.9, 0, 1), back = pov.head ? 12.5 : (tall ? 11 : 12) + far * (tall ? 0.42 : 0.56) + tight * (tall ? 2 : 5), height = pov.head ? pov.head[1] + 4.6 : tall ? 8.4 + far * 0.1 : 4.2 + far * 0.04 + tight * 0.6;
+      eye.copy(ball).addScaledVector(ahead, -back).addScaledVector(new T.Vector3(-ahead.z, 0, ahead.x), pov.head ? -4.6 : tall ? 0.3 + back * 0.03 : (tight > 0.2 && pov.y > 32 ? -1.6 : 1) * (1.2 + back * 0.12 + clamp((17 - far) * 0.3, 0, 2.4) + tight * 4.6)).setY(height);
       eye.z = clamp(eye.z, 1.6, 62.4);
       const low = Math.min(Math.atan2(ball.y - height, back), Math.atan2(-height, far + back)), high = Math.atan2(BAR - height, far + back);
       const toward = new T.Vector3(lerp(ball.x, W, 0.66) - eye.x, 0, lerp(ball.z, 32, 0.66) - eye.z).normalize();
@@ -275,7 +276,7 @@ class Engine {
     }
     lens.position.copy(eye);
     lens.lookAt(at);
-    const room = save ? [this.height > this.width ? 0.9 : 0.78, 0.74] : [0.72, 0.87];
+    const room = save ? [this.height > this.width ? 0.9 : 0.78, 0.74] : [0.72, this.height > this.width ? 0.87 : lerp(0.83, 0.89, clamp((far - 18) / 14, 0, 1))];
     for (let pass = 0; pass < 4; pass++) {
       lens.updateProjectionMatrix();
       lens.updateMatrixWorld();
@@ -344,7 +345,7 @@ class Engine {
   }
 
   overBall(person, match) {
-    const { ball } = match, [x, y] = this.project(ball.x, ball.y, this.seat ? this.seat.y : 1), { left, right, top, bottom } = this.outline(person), slim = (left - right) * 0.12;
+    const { ball } = match, [x, y] = this.project(ball.x, ball.y, this.seat ? this.seat.y : 1), { left, right, top, bottom } = this.outline(person), slim = (left - right) * 0.15;
     return ball.shot && x > left + slim && x < right - slim && y > top && y < bottom;
   }
 
@@ -448,8 +449,7 @@ class Engine {
   }
 
   act(match, people, clock, now) {
-    const toward = new T.Vector3(); this.camera.getWorldDirection(toward); const flat = Math.hypot(toward.x, toward.z) || 1;
-    match.viewDir = this.near < 0.1 ? { x: -toward.x / flat, y: -toward.z / flat } : null;
+    match.viewFrom = this.near < 0.1 ? { x: this.camera.position.x, y: this.camera.position.z } : null;
     const { ball } = match, frozen = !!match.still && !match.demo, dt = frozen ? 0 : clock * (match.key && !match.demo && !(match.cele > 0) ? clamp(match.tempo, 0.15, 1.3) : 1);
     people.forEach((person) => {
       const actor = this.actors.get(person);
@@ -460,9 +460,9 @@ class Engine {
       if (close && this.spot.of === person && ball.strike && !ball.owner && !match.aim && !this.spot.shot) { this.spot.shot = true; this.spot.kicked = now; }
       const crop = false, inFront = crop || this.blocksHero(person, match), inTheWay = person.gk && !inFront ? person.t === 0 && facing   : inFront || this.covers(person, match), gone = !person.gk && close && this.spot.of === person && this.spot.shot && !match.aim && this.near > 0.5 && (this.spot.gone = this.spot.gone || now - this.spot.kicked > 0.012 && (this.shadesBall(actor) || this.overBall(person, match)));
       actor.fade(gone && person.away > 0.99 ? 0 : inFront ? (match.cele > 0 || this.near > 0.5 ? 0 : 0.45) : inTheWay ? (person.gk ? (match.parry && !match.parry.pick ? 0 : !ball.owner && act0 && act0.k == 'dive' && act0.t < act0.at ? 0 : 1) : 0.4) : 1, inFront && !crop ? 1 : crop ? clock * 14 : calm || gone || this.snap || match.cele > 0 && !person.shy || close && this.spot.of === person ? 1 : clock * (person.gk ? 45 : inTheWay ? 30 : 9));
-      actor.big = match.demo ? 1 : lerp(1.18, 1, smooth(0, 0.6, this.near));
+      actor.big = match.demo ? 1 : lerp(1.18, this.spot && this.spot.k == 'save' && !person.gk ? (this.height > this.width ? 1.5 : 1.2) : 1, smooth(0, 0.6, this.near));
       actor.group.position.set(person.x, 0, person.y);
-      person.away = gone ? Math.min(1, (person.away || 0) + clock / 0.05) : 0;
+      person.away = gone ? Math.min(1, (person.away || 0) + clock / 0.018) : 0;
       if (close && this.spot.head && this.spot.of === person) this.behind(actor, person, match, clock);
       const { act } = person, aiming = frozen && person === match.ctrl && !!match.aim, poised = frozen && !!match.aim && !!person.gk && person.t !== match.ctrl.t;
       if (frozen && !aiming && !poised && !this.reset && actor.posed) { actor.posed = true; return; }
@@ -607,6 +607,11 @@ class Engine {
       const left = spot.clone().sub(this.seat), far = left.length(), way = this.seat.clone().add(left.setLength(Math.min(far, Math.max(far * clock / Math.max(meet.span - meet.t, 0.016), 14 * clock), 42 * clock)));
       this.drift.copy(way).sub(seat);
       if (meet.t >= meet.span && far < 0.75 || meet.t > meet.span + 0.1 || owner) this.meet = null;
+    }
+    this.show = lerp(this.show || 0, mode == 'feet' && !placedToShoot && match.still && !match.demo && (match.deciding || match.guard) ? 1 : 0, 1 - Math.exp(-clock * 9));
+    if (mode == 'feet' && this.show > 0.01) {
+      const { x, z } = holder.group.position, dx = this.camera.position.x - x, dz = this.camera.position.z - z, far = Math.hypot(dx, dz) || 1, hand = (seat.x - x) * -dz + (seat.z - z) * dx < 0 ? -1 : 1;
+      seat.lerp(new T.Vector3(x + (dx * 0.75 - hand * dz * 1.35) / far, ROUND, z + (dz * 0.75 + hand * dx * 1.35) / far), this.show);
     }
     seat.add(this.drift);
     if (this.nodder && (this.nodder.left -= clock) > 0 && mode == 'free') this.apart(seat, this.nodder.actor, 'head', 0.6, 0.94 + size); else this.nodder = null;
