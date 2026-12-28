@@ -17,6 +17,7 @@ import { Cinema } from './cinema.js';
 import { shotOf, setOf, trophy, ease } from './scenes.js';
 import { Confetti, Smoke, Puffs, Shades, Bursts, Trail, veil, Motes } from './fx.js';
 
+const BOARD = { tall: { across: 34, tilt: 0.98, fov: 30, lead: 13 }, wide: { high: 33, tilt: 0.92, fov: 26, lead: 9 } };
 const FOV = 26, HIGH = 0.8, GOLD = '#ffd23f', riskTone = (risk, clean = GOLD) => (risk > 0.6 ? '#ff6b5e' : risk > 0.3 ? '#ff9a2e' : clean);
 const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -205,20 +206,18 @@ class Engine {
       const hero = match.hero || match.ps.find((p) => p === match.ball.lock) || match.ps.find((p) => p.t === match.celeTeam && !p.gk);
       goal = { x: lerp(hero ? hero.x : match.ball.x, side > 0 ? 96 : 4, 0.35), z: lerp(hero ? hero.y : 32, 32, 0.3), y: 3.4, dist: 54, tilt: 0.24, yaw: -side * turn };
     } else {
-      const wanted = this.height / (2 * Math.tan((FOV * Math.PI) / 360) * plan.s), chain = near && match.mode == 'atk' && !match.ball.shot && this.chosen, dist = wanted;
-      const rest = portrait ? 0.68 : HIGH, low = { tilt: chain ? lerp(rest, this.risen, 0.6) : rest, yaw: portrait ? -1.5 : -0.62, fov: portrait ? 50 : 34 }, far0 = portrait ? 46 : 45;
+      const wanted = this.height / (2 * Math.tan((FOV * Math.PI) / 360) * plan.s), dist = wanted, low = { tilt: HIGH, yaw: portrait ? -1.5 : -0.62, fov: portrait ? 50 : 34 };
       const thumbs = !match.key && touch ? 5 : 0, back = !match.key && match.ball.x < 40 ? (touch ? -14 : -9) : match.ball.last == 1 && match.ball.x < 62 ? -9 : 0;
-      goal = { x: plan.x + (back || thumbs) + (near ? 5 : 0) + (portrait && match.key && match.mode != 'def' ? 7 : 0), z: plan.y - 3 + thumbs * 0.7, y: near ? 2.4 : 1, dist: chain ? clamp(this.chosen * 0.92, far0 * 0.86, far0 * 1.3) : near ? far0 : dist * 0.72, ...low };
+      goal = match.key ? this.board(match) : { x: plan.x + (back || thumbs), z: plan.y - 3 + thumbs * 0.7, y: 1, dist: dist * 0.72, ...low };
     }
     if (match.still && !match.demo && match.ctrl) {
       const { x, z, ...rest } = this.frameChoice(match, goal);
-      this.chosen = rest.dist;
-      this.risen = rest.tilt;
       goal = { ...rest, x: x + match.peek.x, z: z + match.peek.y };
     } else if (!match.demo && match.cele <= 0) this.keepIn(goal, [match.ball.target, match.ball.owner || match.ball].filter(Boolean));
     if (match.cut) { match.cut = false; this.fresh = true; this.reset = !!match.drill && !match.drill.done && !match.ball.shot; this.confetti.uniforms.age.value = 99; }
     const ease = this.fresh || calm && match.cele <= 0 ? 1 : 1 - Math.exp(-dt * (match.cele > 0 ? 2.6 : match.still ? 9 : 6));
-    ['x', 'z', 'y', 'dist', 'tilt', 'yaw', 'fov'].forEach((key) => { view[key] = lerp(view[key] ?? FOV, goal[key] ?? FOV, ease); });
+    if (match.key && !match.demo && match.cele <= 0) this.glide(view, goal, this.fresh || calm ? 0 : dt, match.press && match.press.moved ? 0.12 : 0.42);
+    else { this.speed = {}; ['x', 'z', 'y', 'dist', 'tilt', 'yaw', 'fov'].forEach((key) => { view[key] = lerp(view[key] ?? FOV, goal[key] ?? FOV, ease); }); }
     if (!match.still && !match.demo && match.cele <= 0 && !this.near) this.keepIn(view, [match.ball], 0.86);
     this.look(match, dt);
     this.snap = this.fresh;
@@ -420,22 +419,37 @@ class Engine {
     return person === spot.of && (!spot.head || spot.run > 0.2) && (spot.head ? this.camera.position.x > person.x - 12 : Math.hypot(person.x - this.camera.position.x, person.y - this.camera.position.z) < 6) || person !== spot.of && !person.gk && (spot.head || person.x < Math.max(spot.x + spot.far * 0.42, this.camera.position.x + (spot.run ? 8 : 3)));
   }
 
+  board(match) {
+    const upright = this.height > this.width, { ball } = match, at = ball.owner || ball, ours = (ball.owner ? ball.owner.t : ball.last) === 0, { across, high, tilt, fov, lead } = upright ? BOARD.tall : BOARD.wide;
+    const dist = (upright ? (across * this.height) / this.width : high) / (2 * Math.tan((fov * Math.PI) / 360)), side = upright ? across / 2 : high / 2;
+    return { x: clamp(at.x + (ours ? lead : -lead * 0.6), ...(upright ? [24, 80] : [26, 78])), z: clamp(at.y, side - 6, H + 6 - side), y: 1, dist, tilt, yaw: upright ? -Math.PI / 2 : 0, fov };
+  }
+
+  glide(view, goal, dt, lag) {
+    const speed = this.speed || (this.speed = {});
+    ['x', 'z', 'y', 'dist', 'tilt', 'yaw', 'fov'].forEach((key) => {
+      const to = goal[key] ?? FOV, from = view[key] ?? to;
+      if (!dt) { view[key] = to; speed[key] = 0; return; }
+      const pull = 2 / (key == 'x' || key == 'z' ? lag : 0.6), step = pull * dt, fade = 1 / (1 + step + 0.48 * step * step + 0.235 * step ** 3), gap = from - to, push = ((speed[key] || 0) + pull * gap) * dt;
+      speed[key] = ((speed[key] || 0) - pull * push) * fade;
+      view[key] = to + (gap + push) * fade;
+    });
+  }
+
   frameChoice(match, goal) {
     if (this.choice && this.choice.of === match.fit && this.choice.size === this.size) return this.choice.goal;
-    const points = match.sights(match.ctrl);
-    const half = Math.tan(((goal.fov || FOV) * Math.PI) / 360), upright = this.height > this.width, pad = upright ? { left: 44, right: 44, top: 90, bottom: 118 } : { left: 56, right: 56, top: this.height < 500 ? 62 : 92, bottom: this.height < 500 ? 62 : 104 }, wide = (half * this.width) / this.height;
-    const c = Math.cos(goal.yaw), s = Math.sin(goal.yaw), from = match.ctrl || match.ball, behind = Math.max(0, ...points.map(([x, y]) => (x - from.x) * s + (y - from.y) * c));
-    const tilt = clamp(goal.tilt + (behind - 11) * 0.02, goal.tilt, HIGH + 0.12), up = Math.sin(tilt), flat = Math.cos(tilt);
-    const ahead = new T.Vector3(-s * flat, -up, -c * flat), right = new T.Vector3(c, 0, -s), above = new T.Vector3(-s * up, flat, -c * up), spots = points.map(([x, y, height]) => new T.Vector3(x, height, y));
+    const upright = this.height > this.width, half = Math.tan((goal.fov * Math.PI) / 360), wide = (half * this.width) / this.height, short = this.height < 500;
+    const pad = upright ? { left: 24, right: 24, top: 84, bottom: 104 } : { left: 48, right: 48, top: short ? 54 : 84, bottom: short ? 48 : 96 };
+    const c = Math.cos(goal.yaw), s = Math.sin(goal.yaw), up = Math.sin(goal.tilt), flat = Math.cos(goal.tilt);
+    const ahead = new T.Vector3(-s * flat, -up, -c * flat), right = new T.Vector3(c, 0, -s), above = new T.Vector3(-s * up, flat, -c * up), spots = match.sights(match.ctrl).map(([x, y, height]) => new T.Vector3(x, height, y));
+    const home = new T.Vector3(goal.x, goal.y, goal.z).addScaledVector(ahead, -goal.dist), nearest = Math.min(...spots.map((spot) => spot.dot(ahead)));
     const fit = (axis, more, less) => {
       const most = Math.max(...spots.map((spot) => spot.dot(axis) - more * spot.dot(ahead))), least = Math.max(...spots.map((spot) => -spot.dot(axis) - less * spot.dot(ahead)));
-      return { need: (most + least) / (more + less), at: (far) => (most - more * far + less * far - least) / 2 };
+      return { need: (most + least) / (more + less), at: (far) => clamp(home.dot(axis), most - more * far, less * far - least) };
     };
     const across = fit(right, wide * (1 - (2 * pad.right) / this.width), wide * (1 - (2 * pad.left) / this.width)), down = fit(above, half * (1 - (2 * pad.top) / this.height), half * (1 - (2 * pad.bottom) / this.height));
-    const nearest = Math.min(...spots.map((spot) => spot.dot(ahead))), need = Math.max(across.need, down.need, 20 - nearest), back = Math.max(need, Math.min(this.wasBack || 0, need * 1.1));
-    this.wasBack = back;
-    const eye = right.multiplyScalar(across.at(back)).addScaledVector(above, down.at(back)).addScaledVector(ahead, -back), dist = (eye.y - goal.y) / up;
-    const next = { ...goal, tilt, dist, x: eye.x - s * flat * dist, z: eye.z - c * flat * dist };
+    const back = Math.max(-home.dot(ahead), across.need, down.need, 20 - nearest), eye = right.clone().multiplyScalar(across.at(back)).addScaledVector(above, down.at(back)).addScaledVector(ahead, -back), dist = (eye.y - goal.y) / up;
+    const next = { ...goal, dist, x: eye.x - s * flat * dist, z: eye.z - c * flat * dist };
     this.choice = { of: match.fit, size: this.size, goal: next };
     return next;
   }
@@ -865,8 +879,9 @@ class Engine {
     this.place.near.visible = false;
     this.trophy.visible = false;
     this.place.crowds.forEach((crowd) => { crowd.uniforms.clear.value = 0; });
-    this.scene.fog.near = 46;
-    this.scene.fog.far = 460;
+    const back = Math.max(0, this.view.dist - 60) * (1 - this.near);
+    this.scene.fog.near = 46 + back;
+    this.scene.fog.far = 460 + back;
     this.aimCamera(match, plan, dt);
     this.place.near.visible = this.near > 0.9 && this.camera.position.z < 60;
     this.lights.halo.position.copy(this.lights.halo.behind);

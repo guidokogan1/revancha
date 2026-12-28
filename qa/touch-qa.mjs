@@ -125,7 +125,7 @@ await Promise.all(SIZES.map(async ([name, width, height, touch]) => {
   await tab.waitForTimeout(1200);
   await press(await at(90, 45));
   await until(() => __t.M.ctrl.run && __t.M.ctrl.run.t > 0.3);
-  await press([width / 2, height / 2]);
+  await press(await tab.evaluate(() => { const { M } = __t, { x, y } = M.ctrl; return [x, y]; }).then(([x, y]) => at(x, y)));
   await until(() => __t.M.deciding);
   now = await state();
   check(`${name}: a tap while running brakes`, now.deciding && now.x < 88, JSON.stringify(now));

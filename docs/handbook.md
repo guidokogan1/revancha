@@ -22,6 +22,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 | `node qa/flow-qa.mjs` | The whole game flow: onboarding, practice, league, cups, events, squad, market, stadium, inbox, wipe |
 | `node qa/play-qa.mjs` | The match engine: 11 metrics and the scenarios of the match and the key plays |
 | `node qa/touch-qa.mjs` | Key plays with real taps and clicks at 3 sizes: holding the goal fills the power, leaving it cancels, letting go shoots, one tap passes, runs that reach the spot, braking, page errors |
+| `node qa/run-qa.mjs` | Long runs and the camera, over whole matches at 2 sizes: how many runs get to the tapped spot, how much the camera zooms, turns and jerks, how much pitch is in the picture |
 | `node qa/human-qa.mjs` | Shots drawn by five kinds of human thumb: what each stroke becomes, what covers the ball, the size of the goal, where the ball lands, how many go in. `TRIES=14` for a full run |
 | `node qa/drill-qa.mjs` | The 20 practice situations played with human gestures: passes, through passes, saves and defence. `ROUNDS=5` for a full run |
 | `node qa/rate-qa.mjs` | The camera, a slide, a turn and the ball give the same result at 30, 60 and 120 fps. |
@@ -191,7 +192,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 **R24. The ball is run after, not carried.**
 - **What:** in open grass the runner pushes the ball ahead and catches it, a touch every second stride. Near a rival the ball stays close, a touch on every stride.
 - **Why:** a ball at a fixed distance looks glued to the foot.
-- **Also:** the runner beats his man alone, once per run, more often if he is quicker. If he cannot, the match stops and asks.
+- **Also:** the runner beats each man he meets alone, more often if he is quicker. If he cannot, he keeps running and can lose the ball: a run ends where the finger tapped, not halfway. While he runs, a tap on the grass turns him, a tap on a mate passes, a tap on him stops him. *Why:* Guido: "toco para correr hasta un largo tramo y se corta en el medio".
 - **Status:** a proposal, 25/12.
 - **Check:** `ball-qa` (pushed ahead in open grass, kept close near a rival) and `play-qa` (`runnerBeatsHisMan`).
 
@@ -326,10 +327,10 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Check:** tile text goes through `fitClub`, so it always reaches 4.5:1; `screens-qa`.
 
 **R45. The match is seen from above, the shot from behind.**
-- **What:** in play the camera is high enough to see every option and the space between them (tilt 0.68 upright, `HIGH` on its side). To shoot and to save it drops behind the kicker or the keeper. It never jumps when the player has to decide.
+- **What:** in play the camera is high enough to see every option and the space between them (`BOARD`: at least 34 m across upright, 33 m deep on its side). The angle never changes between running and choosing: the camera only slides, and pulls back just enough when an option would be left out. To shoot and to save it drops behind the kicker or the keeper. It never jumps when the player has to decide.
 - **Celebration:** everybody in the hug fits in the picture, on a narrow phone too.
-- **Why:** Guido, 28/12, missing it in the first toy play: "se fue lo del simulado y la vista desde arriba"; before that: "cuando te toca decidir qué hacer, te mueve la cámara".
-- **Check:** `node qa/gfx-qa.mjs framing`, `qa/watch.mjs`, `touch-qa`.
+- **Why:** Guido, 28/12, missing it in the first toy play: "se fue lo del simulado y la vista desde arriba"; before that: "cuando te toca decidir qué hacer, te mueve la cámara"; on the live game: "se mueve medio rara la camara, no me deja ver medio mas plano".
+- **Check:** `qa/run-qa.mjs`, `node qa/gfx-qa.mjs framing`, `qa/watch.mjs`, `touch-qa`.
 
 **R46. Nobody hides the play.**
 Whoever covers the ball, its carrier, a pass option or the arrow turns into one pale ghost, whole, until he stops covering it. When the body belongs to the carrier, the ball itself shows through with its own drawing.

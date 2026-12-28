@@ -622,7 +622,8 @@ toWorld(dx,dy){return this.por?{x:-dy,y:dx}:{x:dx,y:dy}}
 }
 
 const riskTone=(risk,clean='#ffd23f')=>risk>.6?'#ff6b5e':risk>.3?'#ff9a2e':clean;
-const PLAY={speed:{fast:4.8,atk:1.18,def:1.28,shot:.62},clock:.63,gap:16.5,calm:1.3,atkFrom:63,relief:12,room:8,steps:3,closeTo:28,patience:4,stretch:2.4,hurry:1.7,defFrom:63,maxRun:44,aimFrom:62,see:36,side:17,behind:14,offers:3,apart:.42,sliver:.26,far:12,touch:.3,due:28};
+const RUN={odds:.86,tire:.1,least:.45,most:.94,halt:3};
+const PLAY={speed:{fast:4.8,atk:1.18,def:1.28,shot:.62},clock:.63,gap:16.5,calm:1.3,atkFrom:63,relief:12,room:8,steps:3,closeTo:28,patience:4,stretch:2.4,hurry:1.7,defFrom:63,maxRun:96,aimFrom:62,see:36,side:17,behind:14,offers:3,apart:.42,sliver:.26,far:12,touch:.3,due:28};
 const MOUTH={y:[G0+.55,G1-.55],z:[.08,2.8],h:6.4,lift:1.9};
 const RUNUP={time:.33,back:2.2,side:3,plant:.95,foot:.3};
 const GLOVES={rank:.11,arms:1.95,ready:.18,read:.035,pace:8.4,skill:.05,most:4,tip:.8};
@@ -836,11 +837,10 @@ watchAttack(h,o){
   if(!o.run){o.fresh=false;this.decide(o);return}
   const run=o.run;run.t+=h;
   if(run.cut){this.cutPast(h,o,run);return}
-  run.held=hyp(o.vx,o.vy)<1.4&&run.t>.4?(run.held||0)+h:0;if(run.held>.35){this.decide(o);return}
+  run.held=hyp(o.vx,o.vy)<1.4&&run.t>.4?(run.held||0)+h:0;if(run.held>.7){this.decide(o);return}
   const [rival,gap]=this.nearest(this.team(1).filter(q=>!q.gk&&q.stun<=0),o.x,o.y),ahead=rival&&(rival.x-o.x)*(run.x-o.x)+(rival.y-o.y)*(run.y-o.y)>0;
-  if(!rival||gap>6.2)run.free=true;
-  else if(run.free&&!run.tried&&ahead){run.tried=true;if(Math.random()<clamp(.62+(o.st.spd-rival.st.def)/160,.35,.85)){this.feint(o,rival,run);return}}
-  else if(gap<4&&run.free&&run.t>.7){this.decide(o);return}
+  const met=run.met||(run.met=[]);
+  if(rival&&gap<6.2&&ahead&&!met.includes(rival)){met.push(rival);if(Math.random()<clamp(RUN.odds-(met.length-1)*RUN.tire+(o.st.spd-rival.st.def)/160,RUN.least,RUN.most)){this.feint(o,rival,run);return}}
   if(hyp(run.x-o.x,run.y-o.y)<.9||run.t>run.max)this.decide(o);
 },
 feint(p,q,run){
@@ -1009,6 +1009,15 @@ playRun(x,y){
   p.run={x:to.x,y:to.y,t:0,max:hyp(to.x-p.x,to.y-p.y)/3.5+2.5};
   this.o.onRun&&this.o.onRun();this.o.onPlay&&this.o.onPlay('run',this);return true;
 },
+steer(x,y,reach,at){
+  const p=this.ctrl;if(!p||!p.run||this.ball.owner!==p)return false;
+  if(this.overGoal(x,y,0,at)){this.decide(p);return this.startAim()}
+  const mate=this.pointAt(x,y,reach,at);if(mate){this.playPass(mate);return true}
+  if(hyp(x-p.x,y-p.y)<RUN.halt)return this.brake();
+  const to=this.runEnd(x,y);this.mark(p,to.x,to.y,'run');this.trail.t=99;
+  Object.assign(p.run,{x:to.x,y:to.y,t:.2,held:0,max:hyp(to.x-p.x,to.y-p.y)/3.5+2.5});if(p.run.cut)p.run.cut.to=to;
+  this.o.onPlay&&this.o.onPlay('run',this);return true;
+},
 brake(){const p=this.ctrl;if(!p||!p.run||this.ball.owner!==p||p.run.t<.2)return false;this.decide(p);return true},
 overGoal(x,y,room=0,at){
   if(this.ctrl.set)return false;
@@ -1118,7 +1127,7 @@ keyDown(x,y,reach=4,at){
   if(this.parry&&!this.deciding){if(!this.parry.pick){this.parry.held=true;this.parry.go=false;this.parryHand(at,y)}return}
   if(this.guard){const q=this.guardAt(x,y,reach+2,at);if(q)this.guardPick(q);return}
   if(this.aim){if(this.aim.t>.25&&at&&!this.aim.nod)this.press={from:'ink',path:[{x:at.x,y:at.y,t:at.t??performance.now()}]};return}
-  if(!this.deciding){this.brake();return}
+  if(!this.deciding){this.steer(x,y,reach,at);return}
   const goal=this.overGoal(x,y,0,at),mate=goal?null:this.pointAt(x,y,reach,at);
   this.press={x,y,at,moved:false,mate,first:mate,from:goal?'goal':mate?'mate':'grass',t:0};this.sel=mate;
 },

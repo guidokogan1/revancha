@@ -350,7 +350,7 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       for (let k = 0; k < 60 && !m.deciding; k++) m.step(1 / 60);
       return f;
     };
-    let windup = 0, corner = 0, throwIn = 0, header = 0, slide = 0, dive = 0, through = 0, tapPass = 0, keeperPick = 0, keeperRight = 0, unhurried = 0, nods = 0, hugged = 0, feints = 0, counters = 0, received = 0, posts = 0, tipped = 0, bent = 0, skipped = 0, frozen = 0, cancelled = 0, dragAim = 0, dragRun = 0, tapShot = 0, heldFire = 0, fullRun = 0, braked = 0;
+    let windup = 0, corner = 0, throwIn = 0, header = 0, slide = 0, dive = 0, through = 0, tapPass = 0, keeperPick = 0, keeperRight = 0, unhurried = 0, nods = 0, hugged = 0, feints = 0, counters = 0, received = 0, posts = 0, tipped = 0, bent = 0, skipped = 0, frozen = 0, cancelled = 0, dragAim = 0, dragRun = 0, turned = 0, tapShot = 0, heldFire = 0, fullRun = 0, braked = 0;
     for (let i = 0; i < 20; i++) {
       match = make(); settle(match); match.human(1 / 60);
       const kicker = match.ctrl; match.inp.passPress = 1; match.step(1 / 60);
@@ -436,8 +436,14 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
       if (far.deciding && far.ctrl === back && hyp(back.x - 66, back.y - 20) < 1.5) fullRun++;
 
       const st = plays(); const stopper = holdBall(st, 40, 32);
-      st.keyDown(70, 32); st.keyUp(4); wait(st, 50); st.keyDown(50, 50);
+      st.keyDown(70, 32); st.keyUp(4); wait(st, 50); st.keyDown(stopper.x, stopper.y);
       if (st.deciding && st.ctrl === stopper && stopper.x < 60) braked++;
+
+      const sw = plays(); const swerver = holdBall(sw, 40, 32);
+      sw.keyDown(70, 32); sw.keyUp(4); wait(sw, 20); sw.ps.forEach((p) => { if (p !== swerver) Object.assign(p, { x: 8, y: 6, vx: 0, vy: 0 }); }); sw.keyDown(58, 48);
+      const going = !sw.deciding && swerver.run;
+      for (let k = 0; k < 600 && !sw.deciding; k++) { sw.ps.forEach((p) => { if (p !== swerver && p.t === 1) Object.assign(p, { x: 8, y: 6 }); }); sw.step(1 / 60); }
+      if (going && sw.ctrl === swerver && hyp(swerver.x - 58, swerver.y - 48) < 1.5) turned++;
 
       const h = plays(); const own = holdBall(h, 60, 32);
       const mate = h.ps.find((p) => p.t === 0 && !p.gk && p !== own); mate.x = 66; mate.y = 26;
@@ -523,7 +529,8 @@ const results = await tab.evaluate(({ matchesPerCase }) => {
     out.theBallGoesToTheChosenPoint = { ok: tapShot === 20, detail: `${tapShot}/20 rounds put five shots, low and high to both posts and one to the middle, on the chosen point` };
     out.onlyADrawnStrokeShoots = { ok: dragAim === 20, detail: `${dragAim}/20 times a short stroke or one drawn backwards did not shoot, and the back button left the aim` };
     out.runReachesThePoint = { ok: fullRun === 20, detail: `${fullRun}/20 runs of 38 m ended on the chosen spot with a rival alongside` };
-    out.tapStopsTheRun = { ok: braked === 20, detail: `${braked}/20 taps during a run stopped it to decide` };
+    out.tapStopsTheRun = { ok: braked === 20, detail: `${braked}/20 taps on the runner stopped him to decide` };
+    out.tapTurnsTheRun = { ok: turned === 20, detail: `${turned}/20 taps on the grass during a run sent him there without stopping` };
     out.oneTapPasses = { ok: tapPass >= 16, detail: `${tapPass}/20 taps passed to the teammate, and a press that slid back to the carrier did nothing` };
     out.dragSendsItIntoSpace = { ok: dragRun >= 12, detail: `${dragRun}/20 drags sent the ball to where the finger was lifted and a teammate ran onto it` };
     out.shortDragCancels = { ok: cancelled === 20, detail: `${cancelled}/20 drags brought back to the player did nothing` };
