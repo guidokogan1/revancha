@@ -17,7 +17,7 @@ import { Cinema } from './cinema.js';
 import { shotOf, setOf, trophy, ease } from './scenes.js';
 import { Confetti, Smoke, Puffs, Shades, Bursts, Trail, veil, Motes } from './fx.js';
 
-const BOARD = { tall: { across: 34, tilt: 0.98, fov: 30, lead: 13 }, wide: { high: 33, tilt: 0.92, fov: 26, lead: 9 } };
+const BOARD = { tall: { across: 43, tilt: 0.98, fov: 30, lead: 10, span: [38, 64] }, wide: { high: 43, tilt: 0.92, fov: 26, lead: 7, span: [36, 66] } };
 const FOV = 26, HIGH = 0.8, GOLD = '#ffd23f', riskTone = (risk, clean = GOLD) => (risk > 0.6 ? '#ff6b5e' : risk > 0.3 ? '#ff9a2e' : clean);
 const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -420,9 +420,9 @@ class Engine {
   }
 
   board(match) {
-    const upright = this.height > this.width, { ball } = match, at = ball.owner || ball, ours = (ball.owner ? ball.owner.t : ball.last) === 0, { across, high, tilt, fov, lead } = upright ? BOARD.tall : BOARD.wide;
+    const upright = this.height > this.width, { ball } = match, at = ball.owner || ball, ours = (ball.owner ? ball.owner.t : ball.last) === 0, { across, high, tilt, fov, lead, span } = upright ? BOARD.tall : BOARD.wide;
     const dist = (upright ? (across * this.height) / this.width : high) / (2 * Math.tan((fov * Math.PI) / 360)), side = upright ? across / 2 : high / 2;
-    return { x: clamp(at.x + (ours ? lead : -lead * 0.6), ...(upright ? [24, 80] : [26, 78])), z: clamp(at.y, side - 6, H + 6 - side), y: 1, dist, tilt, yaw: upright ? -Math.PI / 2 : 0, fov };
+    return { x: clamp(at.x + (ours ? lead : -lead * 0.6), ...span), z: clamp(at.y, side - 6, H + 6 - side), y: 1, dist, tilt, yaw: upright ? -Math.PI / 2 : 0, fov };
   }
 
   glide(view, goal, dt, lag) {
@@ -491,7 +491,7 @@ class Engine {
 
   act(match, people, clock, now) {
     match.viewFrom = this.near < 0.1 ? { x: this.camera.position.x, y: this.camera.position.z } : null;
-    const { ball } = match, frozen = !!match.still && !match.demo, dt = frozen ? 0 : clock * (match.key && !match.demo && !(match.cele > 0) ? clamp(match.tempo, 0.15, 1.3) : 1);
+    const { ball } = match, frozen = !!match.still && !match.demo && !(match.deciding && match.slow > 0), dt = frozen ? 0 : match.deciding ? clock * match.slow : clock * (match.key && !match.demo && !(match.cele > 0) ? clamp(match.tempo, 0.15, 1.3) : 1);
     people.forEach((person) => {
       const actor = this.actors.get(person);
       if (this.reset) actor.stand();

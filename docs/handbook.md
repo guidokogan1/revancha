@@ -177,7 +177,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 **R22. A match does not tire.**
 - **What:** 12 to 28 choices per match counting attack, defence and saves, about five per attack, in two and a half minutes at most. One gesture per action: tap a mate to pass, drag to pass into space, tap the grass to run, tap the goal and draw to shoot. No reflex alarms during a run.
 - **Why:** Guido: "se sigue sintiendo muy complejo como que juego un partido y termino agotado".
-- **Also:** at most three mates are marked. Help text goes away after eight choices, except with the keyboard, where a letter cannot be guessed and one option is always lit. A new mechanic has to replace one, not join them: the drawn pass took the place of the drawn run, and the circle took the place of the three buttons.
+- **Also:** at most three mates are marked. Help is a lesson, not furniture: one short tip at a time, only for a move the player has never made, and it never comes back once he made it, on the keyboard too (saved at once, not at the end of the match). *Why:* Guido, 28/12: "la guia de de como pegarle todo el tiempo presente es medio gede". A new mechanic has to replace one, not join them: the drawn pass took the place of the drawn run, and the circle took the place of the three buttons.
 - **Both ways:** after two attacks in a row the next play is a rival attack.
 - **Status:** the problem is Guido's, 24/12; the numbers are a proposal.
 - **Check:** `plays-qa` (choices, length, goals for and against).
@@ -327,10 +327,13 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Check:** tile text goes through `fitClub`, so it always reaches 4.5:1; `screens-qa`.
 
 **R45. The match is seen from above, the shot from behind.**
-- **What:** in play the camera is high enough to see every option and the space between them (`BOARD`: at least 34 m across upright, 33 m deep on its side). The angle never changes between running and choosing: the camera only slides, and pulls back just enough when an option would be left out. To shoot and to save it drops behind the kicker or the keeper. It never jumps when the player has to decide.
+- **What:** in play the camera is high enough to see every option and the space between them (`BOARD`: at least 43 m across upright, 43 m deep on its side). The angle never changes between running and choosing: the camera only slides, and pulls back just enough when an option would be left out. To shoot and to save it drops behind the kicker or the keeper. It never jumps when the player has to decide.
 - **Celebration:** everybody in the hug fits in the picture, on a narrow phone too.
-- **Why:** Guido, 28/12, missing it in the first toy play: "se fue lo del simulado y la vista desde arriba"; before that: "cuando te toca decidir qué hacer, te mueve la cámara"; on the live game: "se mueve medio rara la camara, no me deja ver medio mas plano".
+- **Why:** Guido, 28/12, missing it in the first toy play: "se fue lo del simulado y la vista desde arriba"; before that: "cuando te toca decidir qué hacer, te mueve la cámara"; on the live game: "se mueve medio rara la camara, no me deja ver medio mas plano"; and then: "Siento que tiene demasiado zoom".
 - **Check:** `qa/run-qa.mjs`, `node qa/gfx-qa.mjs framing`, `qa/watch.mjs`, `touch-qa`.
+
+**R50. The play never freezes into statues.**
+When it is time to choose, the match glides to a crawl (`GLIDE`) instead of stopping dead, and the ball carrier brakes on his spot. A feint does not slow time. A pass is a touch, not a lunge; a runner stays upright. After the finger lifts, the kick starts at once. *Why:* Guido, 28/12: "todavia estan un poco raras las interacciones de como pasarsela a alguien, de como correr, de como corre, de como la pasa, de como se le pega". *Check:* `qa/run-qa.mjs`, `qa/motion-qa.mjs`, `play-qa`.
 
 **R46. Nobody hides the play.**
 Whoever covers the ball, its carrier, a pass option or the arrow turns into one pale ghost, whole, until he stops covering it. When the body belongs to the carrier, the ball itself shows through with its own drawing.

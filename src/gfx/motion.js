@@ -59,14 +59,14 @@ export function solveLeg(out, side, target, pitch, bend = 0) {
 const knots = (list) => (speed) => curve(list, speed);
 export const GAIT = {
   duty: knots([[0, 0.64], [2, 0.6], [3.4, 0.5], [5.5, 0.42], [9, 0.34], [13, 0.27], [20, 0.22]]),
-  stride: knots([[0, 1.2], [2, 2.05], [3.4, 2.55], [5.5, 3.4], [9, 4.75], [13, 6.1], [20, 8]]),
+  stride: knots([[0, 1.2], [2, 2.05], [3.4, 2.55], [5.5, 3.4], [9, 4.4], [13, 5.4], [20, 7.4]]),
   lift: knots([[0, 0.08], [2, 0.12], [3.4, 0.24], [5.5, 0.4], [9, 0.58], [13, 0.68], [20, 0.72]]),
   run: knots([[1.6, 0], [3.8, 0.78], [6, 1]]),
-  lean: knots([[0, 0.02], [2, 0.05], [5.5, 0.1], [9, 0.21], [13, 0.34], [20, 0.4]]),
+  lean: knots([[0, 0.02], [2, 0.05], [5.5, 0.1], [9, 0.17], [13, 0.27], [20, 0.33]]),
   arm: knots([[0, 0.16], [2, 0.38], [3.4, 0.36], [5.5, 0.46], [9, 0.82], [13, 1.12], [20, 1.2]]),
   elbow: knots([[0, 0.22], [2, 0.36], [3.6, 1.2], [5.5, 1.42], [9, 1.5], [13, 1.62]]),
   twist: knots([[0, 0.04], [2, 0.16], [5.5, 0.24], [9, 0.38], [13, 0.46]]),
-  drop: knots([[0, -0.045], [2, -0.07], [5.5, -0.13], [9, -0.17], [13, -0.2], [20, -0.22]]),
+  drop: knots([[0, -0.045], [2, -0.07], [5.5, -0.13], [9, -0.13], [13, -0.14], [20, -0.16]]),
   bob: knots([[0, 0], [2, -0.03], [3.4, 0.05], [5.5, 0.085], [9, 0.1], [13, 0.08]]),
 };
 export const strideOf = GAIT.stride;
@@ -201,7 +201,7 @@ const REST = new Quaternion(), ease = (pose, other, k) => { const eased = mix(po
 export function strikeAt(move) {
   const { t, w, how, left, after = 0 } = move, [clip, hit] = KICKS[how], rate = clamp((hit - 4) / (w * 30), 1, 1.8), frame = t < w ? Math.max(0, hit - (w - t) * 30 * rate) : hit + after * 30;
   const pose = sample(clip, frame, left), met = sample(clip, hit, left), start = sample(clip, Math.max(0, hit - w * 30 * rate), left), [x, y, z] = ballSpot(clip, hit);
-  const gentle = how == 'tap' || how == 'poke' ? 0.38 : how == 'pass' || how == 'lob' ? 0.22 * (1 - smooth(0.2, 0.7, move.power)) : 0, soft = clip == 'strike' ? 0.7 * (1 - smooth(0.2, 0.85, move.power)) : 0;
+  const gentle = how == 'tap' || how == 'poke' ? 0.58 : how == 'pass' || how == 'lob' ? 0.44 * (1 - smooth(0.2, 0.7, move.power)) : 0, soft = clip == 'strike' ? 0.7 * (1 - smooth(0.2, 0.85, move.power)) : 0;
   if (gentle) ease(pose, sample(clip, 2, left), gentle);
   if (soft) ease(pose, sample('pass', frame + 1, left), soft);
   pose.turns[1].slerp(REST, 0.28);

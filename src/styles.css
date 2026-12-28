@@ -696,10 +696,7 @@ body:has(#end.on) :is(#hud,#pauseBtn,#tac){visibility:hidden}
 .tall .res{top:auto;bottom:calc(84px + var(--sb))}
 .tall .note2{top:26cqh;rotate:-3deg;padding:0 var(--sp4);font-size:var(--t-say);text-wrap:balance}
 .tall .tell:not(.moves){white-space:normal;width:max-content;max-width:calc(100% - 28px)}
-.tall .tell.moves{width:calc(100% - 24px);padding:var(--sp2);border-radius:var(--r3)}
-.tall .tell.moves>span{width:100%;gap:0;justify-content:space-around}
 .mv b{display:block}
-.tall .tell.moves .mv{flex:1;flex-direction:column;gap:5px;white-space:normal;text-align:center;line-height:1.15;max-width:92px}
 .tall.training .tell.up,.tall .tell.up{left:50%;top:calc(66px + var(--st));max-width:calc(100% - 28px)}
 .tall .drill{right:auto}
 .tall .board .nm{display:none}

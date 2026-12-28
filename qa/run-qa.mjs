@@ -61,7 +61,7 @@ const walk = async ([width, height]) => {
       }
     }
     return { runs, cam };
-  }, +(process.env.N || 6));
+  }, +(process.env.N || 14));
   await tab.close();
   const { runs, cam } = report, at = (list, q) => [...list].sort((a, b) => a - b)[Math.floor(list.length * q)] || 0, n = (v) => +v.toFixed(2), mean = (list) => list.reduce((a, b) => a + b, 0) / (list.length || 1);
   const how = (k) => runs.filter((run) => run.how == k).length / (runs.length || 1);
@@ -73,9 +73,9 @@ await browser.close();
 let failed = false;
 const check = (label, ok, detail) => { failed ||= !ok; console.log(`- ${ok ? 'pass' : 'FAIL'} · ${label} (${detail})`); };
 seen.forEach(([name, report]) => {
-  check(`${name}: a long run gets where the finger tapped`, report.there >= 0.85 && report.part >= 0.93, `${report.runs} runs, ${report.there} arrived, ${report.part} of the way on average`);
+  check(`${name}: a long run gets where the finger tapped`, report.there >= 0.85 && report.part >= 0.93, `${report.runs} runs, ${report.there} arrived, ${report.part} of the way on average, ${report.stopped} stopped, ${report.robbed} robbed, ${report.loose} loose`);
   check(`${name}: the camera keeps one angle and does not pump`, report.swing[1] < 0.02 && report.zoom[1] < 0.5, `turn ${report.swing[1]}, zoom ${report.zoom[1]} a second`);
   check(`${name}: the camera moves without jerks`, report.jerk < 8, `${report.jerk} m/s in one frame`);
-  check(`${name}: the picture is at least 30 m across and the ball never leaves it`, report.wide[0] >= 30 && report.lost < 0.01, `${report.wide.join(' ')} m, lost ${report.lost}`);
+  check(`${name}: the picture is at least 40 m across and the ball never leaves it`, report.wide[0] >= 40 && report.lost < 0.01, `${report.wide.join(' ')} m, lost ${report.lost}`);
 });
 if (failed) process.exitCode = 1;
