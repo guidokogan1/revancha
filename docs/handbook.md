@@ -352,3 +352,6 @@ The goal you see is the goal you tap, and there is no shot when it is seen as a 
 
 **R52. A save is seen whole, and whoever waits stands on both feet.**
 The camera travels down behind the goal, it does not jump, and the countdown starts once it has arrived. The keeper is in the picture from the shot to the ground: see-through while the player chooses, so he never hides the ball, and solid as he takes off. The dive starts when the finger lifts, without a dead wait. While the match crawls (`GLIDE`) or waits for a choice, bodies brake to a natural stance and keep breathing; nobody hangs with one foot in the air. *Why:* Guido, 28/12: "Ambas" (the save and the passes); before: "es muy trucho como las ataja". The old save hid the keeper, showed two loose gloves and brought him back already on the ground. *Check:* `node qa/drill-qa.mjs`, `node qa/motion-qa.mjs`, `node qa/plays-qa.mjs 60`, and the frames one by one.
+
+**R53. Shipping is checked on the live page.**
+Push `main` on its own, then the working branch: with both in one push Vercel built only the branch and production stayed on the old version (28/12). It is shipped when the live file is identical to `dist/index.html`, not when the push succeeds.
