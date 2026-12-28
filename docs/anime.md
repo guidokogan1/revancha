@@ -1,4 +1,6 @@
-# Anime look (one play, waiting for Guido's verdict)
+# Anime look (one play, rejected by Guido 2026-12-28)
+
+Verdict: *"Está bastante random todo eh, muy trucho, son pngs flotando, se siente rarísimo"*. Replaced by `docs/muneco.md`.
 
 Guido chose the anime style on 2026-12-28: *"Probemos el de anime a ver qué tal"*. This is one complete play, separate from the game. `main` and the live game are untouched.
 

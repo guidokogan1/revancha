@@ -1,0 +1,15 @@
+export const sound = {
+  on: true, hub: null,
+  wake() { if (!this.hub) { const Kind = window.AudioContext || window.webkitAudioContext; if (!Kind) return; this.hub = new Kind(); this.air = this.hub.createBuffer(1, this.hub.sampleRate * 2, this.hub.sampleRate); const data = this.air.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1; } if (this.hub.state == 'suspended') this.hub.resume(); },
+  gain(level, attack, length) { const node = this.hub.createGain(), t = this.hub.currentTime; node.gain.setValueAtTime(0.0001, t); node.gain.exponentialRampToValueAtTime(level, t + attack); node.gain.exponentialRampToValueAtTime(0.0001, t + length); node.connect(this.hub.destination); return node; },
+  wind(from, to, level, attack, length, q = 0.8) { if (!this.on || !this.hub) return; const source = this.hub.createBufferSource(), filter = this.hub.createBiquadFilter(), t = this.hub.currentTime; source.buffer = this.air; source.loop = true; filter.type = 'bandpass'; filter.Q.value = q; filter.frequency.setValueAtTime(from, t); filter.frequency.exponentialRampToValueAtTime(to, t + length); source.connect(filter).connect(this.gain(level, attack, length)); source.start(); source.stop(t + length); },
+  tone(from, to, level, length, type = 'sine') { if (!this.on || !this.hub) return; const wave = this.hub.createOscillator(), t = this.hub.currentTime; wave.type = type; wave.frequency.setValueAtTime(from, t); wave.frequency.exponentialRampToValueAtTime(to, t + length); wave.connect(this.gain(level, 0.005, length)); wave.start(); wave.stop(t + length); },
+  pop() { this.tone(420, 980, 0.12, 0.09); },
+  thud() { this.tone(120, 42, 0.45, 0.2); this.wind(900, 200, 0.12, 0.004, 0.14); },
+  cut() { this.wind(500, 3200, 0.22, 0.02, 0.28); },
+  step() { this.tone(110, 50, 0.16, 0.09); },
+  hit() { this.tone(170, 38, 0.7, 0.32); this.wind(2400, 300, 0.5, 0.004, 0.2); },
+  zap() { this.tone(1900, 160, 0.06, 0.3, 'sawtooth'); this.wind(5200, 1200, 0.16, 0.01, 0.4, 3); },
+  post() { this.tone(860, 820, 0.3, 0.7, 'triangle'); this.tone(1720, 1650, 0.12, 0.5); },
+  crowd(level, length) { this.wind(520, 880, level, 0.25, length, 0.5); this.wind(1100, 1500, level * 0.5, 0.3, length, 0.7); },
+};

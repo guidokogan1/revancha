@@ -1,0 +1,48 @@
+import * as T from 'three';
+import { Player } from '../src/gfx/players.js';
+import { REGION, MOODS, LOOKS, faceSheet, browsOf } from './figura.js';
+
+const shirts = new Map();
+function print(kit, number) {
+  const key = JSON.stringify([kit, number]);
+  if (shirts.has(key)) return shirts.get(key);
+  const canvas = document.createElement('canvas'), c = canvas.getContext('2d'); canvas.width = 1024; canvas.height = 512;
+  [0, 512].forEach((x0, back) => {
+    c.save(); c.translate(x0, 0); c.beginPath(); c.rect(0, 0, 512, 512); c.clip(); c.fillStyle = kit.shirt; c.fillRect(0, 0, 512, 512); c.fillStyle = kit.stripe;
+    if (kit.design == 'bars') for (let i = -1; i < 3; i++) c.fillRect(256 - 44 + (i - 0.5) * 176 + 88 - 44 + 44, 0, 88, 512);
+    if (kit.design == 'hoop') c.fillRect(0, 190, 512, 128);
+    if (back) { c.font = '260px Lilita'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 44; c.strokeStyle = kit.shirt; c.strokeText(number, 256, 345); c.fillStyle = kit.ink; c.fillText(number, 256, 345); }
+    c.restore();
+  });
+  const map = new T.CanvasTexture(canvas); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; shirts.set(key, map);
+  return map;
+}
+
+export class Muneco extends Player {
+  constructor(look, kit, number, keeper = false) {
+    super({ seed: 11, face: 0, beard: 0, boots: kit.boots, ...look }, kit, number, keeper, true);
+    this.group.scale.setScalar(1.2);
+    this.body.material.transparent = false;
+    this.lazy = 0;
+    this.squash = { v: 0, x: 0 };
+  }
+  dress(look, kit, number) {
+    const { tones } = this.body.material, set = (name, hex) => tones.uTone.value[REGION[name]].set(hex);
+    Object.entries({ skin: look.skin, hair: look.hair, shirt: kit.shirt, trim: kit.trim, shorts: kit.shorts, hem: kit.hem || kit.trim, socks: kit.socks, boots: look.boots || kit.boots, sole: kit.sole || '#ffffff', laces: '#ffffff', glove: '#ffffff', band: kit.band || '#ffffff', eye: look.brow || look.hair }).forEach(([name, hex]) => set(name, hex));
+    tones.uSleeve.value.set(kit.sleeve || kit.shirt);
+    tones.uKit.value = print(kit, number);
+    tones.uFace.value = faceSheet({ ...look.face3, lidTone: '#' + new T.Color(look.skin).multiplyScalar(0.8).getHexString() });
+  }
+  pose(state, dt, now) {
+    super.pose(state, dt, now);
+    this.emote(state.face);
+    const s = this.squash; s.v += (-s.x * 420 - s.v * 17) * Math.min(dt, 0.03); s.x += s.v * Math.min(dt, 0.03);
+    this.group.scale.set(1.2 * (1 - s.x * 0.5), 1.2 * (1 + s.x), 1.2 * (1 - s.x * 0.5));
+  }
+  bump(power) { this.squash.v -= power; }
+  emote(face) {
+    const { tones } = this.body.material, m = Object.fromEntries(MOODS.map((name, i) => [name, tones.uMood.value[i]])), pick = face || (m.laugh > 0.25 || m.smile > 0.8 ? 'joy' : m.shout > 0.3 ? 'shout' : m.grit > 0.12 || m.angry > 0.3 ? 'grit' : m.awe > 0.3 ? 'awe' : m.frown > 0.3 || m.sad > 0.4 ? 'sad' : m.grin > 0.12 ? 'smile' : 'calm');
+    const [spin, lift] = browsOf(pick), brow = tones.uBrow.value; brow.x += (spin - brow.x) * 0.35; brow.y += (lift - brow.y) * 0.35;
+    tones.uLook.value = LOOKS.indexOf(m.blink > 0.55 && pick != 'joy' ? 'blink' : pick);
+  }
+}

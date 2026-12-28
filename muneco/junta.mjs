@@ -1,0 +1,10 @@
+import { build } from 'esbuild';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+const here = (n) => new URL(n, import.meta.url), path = (n) => here(n).pathname, read = (n) => readFileSync(here(n), 'utf8');
+const icons = new Function(`${read('../src/icons.js')}; return ICONS;`)(), used = ['play', 'run', 'pass', 'shot', 'again', 'tap', 'soundOn', 'soundOff'];
+writeFileSync(here('iconos.js'), `export const ICONS = ${JSON.stringify(Object.fromEntries(used.map((n) => [n, icons[n]])))};\n`);
+const swap = { name: 'swap', setup(b) { b.onResolve({ filter: /\/figure\.js$/ }, () => ({ path: path('figura.js') })); b.onResolve({ filter: /\/matter\.js$/ }, () => ({ path: path('nada.js') })); } };
+await build({ entryPoints: [path('jugada.js')], bundle: true, minify: true, target: 'es2021', format: 'iife', outfile: path('jugada.out.js'), plugins: [swap], logLevel: 'error', legalComments: 'none' });
+let page = read('index.html');
+page = page.replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, n) => `<style>${read(n)}</style>`).replace(/<script src="([^"]+)"><\/script>/g, (_, n) => `<script>${read(n).replaceAll('</script', '<\\/script')}</script>`);
+mkdirSync(here('../dist'), { recursive: true }); writeFileSync(here('../dist/muneco.html'), page); console.log(Math.round(page.length / 1024), 'KB');

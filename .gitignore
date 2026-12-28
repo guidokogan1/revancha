@@ -4,3 +4,5 @@ qa/node_modules
 __pycache__/
 mundos/out*.js
 anime/arte.js
+muneco/*.out.js
+muneco/iconos.js
