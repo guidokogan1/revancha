@@ -860,7 +860,7 @@ class Engine {
       const actor = this.actors.get(person.key), spot = set.spots[i];
       if (!actor || !spot) return;
       const [x, z, face, pose] = spot, stance = calm && pose == 'juggle' ? 'boot' : pose;
-      actor.group.position.set(x, 0, z);
+      actor.group.position.set(window.innerHeight > window.innerWidth ? spot[4] ?? x : x, 0, z);
       actor.face = face;
       actor.group.rotation.y = face;
       actor.pose({ speed: 0, stance: pose == 'party' ? null : stance, cheer: pose == 'party' ? 1 : 0, lead: 0, play, top: 0.7, gaze: 0, watch: stance == 'juggle' ? clamp((play.at[1] - 1.9) * 0.16, -0.3, 0.12) : null }, dt, now);
