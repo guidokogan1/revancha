@@ -676,3 +676,14 @@ Guido sent a tweet and asked for its quality: *"esa calidad realista"*. The adap
 - **Ball:** the rag ball of the potrero is now a worn stitched one (`La gastada`).
 - **Night stadiums:** neutral concrete and floodlight instead of blue, teal and purple.
 - **Life:** pigeons that burst away on a shot, a light pulse of the camera during play.
+
+## The toy look (28/12/2026)
+
+Guido rejected the real footage look (*"hay que cambiar toda la estética del juego"*), then ten options, then five plays built on one reference each, anime included. The mix of Brawl Stars and Wonderbox stayed: *"me gusta por donde va"*, *"va bien pero hay que mejorar mucho más"*. ZooSlam set the bar.
+
+- **World and people:** rebuilt as toys in `muneco/`, on the same engine, rules and motion capture.
+- **Phone upright:** the match is no longer turned sideways.
+- **Special shot:** a flame bar fills with good play; the next shot opens its own world.
+- **Sound:** synthetic effects replaced with recordings.
+- **Rivals:** they attack more, and our side no longer defends by itself as much.
+- **Seventeen jury rounds.** The last ones: the ball seen through bodies, labels clear of heads, sleeves that stay joined, short flicks that count, straight strokes that go straight.

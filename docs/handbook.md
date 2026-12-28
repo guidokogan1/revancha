@@ -296,7 +296,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 **R40. Every shot is lit like a film.**
 - **What:** something in front, the action sharp, the background soft. While you aim, everything up to the net is sharp and only what is behind the goal blurs; nothing you must read is ever blurred. The sun is a warm key with a coloured rim, clouds pass over the grass by day and the floodlights fall off to the corners at night. Fans have faces, and hair and shirts arrive late: they lag, overshoot and settle.
 - **Never:** depth of field in the save view. The translucent keeper would leave a sharp hole in a blurred background.
-- **Why:** Guido, 26/12: "hacer que sea más pro el estilo Pixar y Disney, quiero que tenga esa calidad de animación y e ilustracion". Since 27/12 the style itself is realistic (R48); the lighting rules here stay.
+- **Why:** Guido, 26/12: "hacer que sea más pro el estilo Pixar y Disney, quiero que tenga esa calidad de animación y e ilustracion". Since 28/12 the style itself is a toy (R48); the lighting rules here stay.
 - **Status:** the request is Guido's; the solutions are a proposal.
 - **Check:** `gfx-qa` (no broken pixels in the six stadiums), `rate-qa` (the same at 30, 60 and 120 fps), `motion-qa`, and the jury of R38 with an art director. A change that costs more than 15% per frame on the phone size needs a reason.
 
@@ -313,11 +313,11 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Check:** `play-qa` (met on the run above 5 m/s), `human-qa` (ball covered under 4% of frames, measured where the body is drawn), and the jury.
 
 **R43. The people look like people, and nobody deforms them.**
-- **What:** players are Blender's realistic male body (CC0) at its own proportions, in a kit simulated as cloth, with the relief of the sculpt baked into `src/gfx/bodies.js`. Faces differ by mild changes only (`FACES` in `tools/figure/shape.py`). Expressions are the poses of Snow's animators, carried over to the real face.
-- **Never:** a big head, big eyes, a smooth plastic skin, a mouth stretched by hand, or a permanent smile.
-- **Why:** Guido, 27/12: "son re truchos, super deformes", then "todo tiene que sentirse más realista, menos plastilina".
-- **Status:** the direction is Guido's; these faces are a proposal until he confirms them.
-- **Check:** `node qa/figures.mjs <new folder> faces`, `close` and `bodies`. `bodies.js` is regenerated with `tools/figure/build.sh`, never edited by hand.
+- **What:** players are adults sculpted as toys: big head, short body, thick limbs, large boots (`muneco/figura.js`). They differ by jaw, nose, brows, eyes, mouth, hair and beard. Eleven moods follow the play.
+- **Never:** a neck or a sleeve that opens when an arm goes up, an outline by reflex, a permanent smile, two identical faces in one team.
+- **Why:** Guido, 27/12: "son re truchos, super deformes"; 28/12: "Bastante bien en cómo diseñan caras los de esos juegos, que se sientan como esos diseños".
+- **Status:** he likes the direction ("me gusta por donde va"); each face is a proposal.
+- **Check:** `node muneco/hoja.mjs <prefix> cara gestos` (character sheets) and the end screens of `screens-qa`, where arms are up.
 
 **R44. The scoreboard is a broadcast.**
 - **What:** each side is a slanted tile in its club colour with the second colour as a stripe, the two scores sit on ink between them, and the clock is a separate small tile. The figure that changes drops in when somebody scores.
@@ -325,18 +325,20 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Status:** a proposal.
 - **Check:** tile text goes through `fitClub`, so it always reaches 4.5:1; `screens-qa`.
 
-**R45. The camera stands on the pitch.**
-- **What:** in a match the camera is low, behind the play and to one side, and looks at the rival goal, in attack and in defence. Goal, stands and sky are always in the picture. It rises only when a mate far behind has to fit.
-- **Also:** anybody cut by the lower edge who is not an option fades away.
-- **Why:** Guido, 27/12: "quería un cambio total de gráficos y parece solo un ajuste menor". From above, players were 35 px tall and no work on them could be seen.
-- **Check:** `node qa/gfx-qa.mjs framing` (every option of 720 random choices is in the picture), `qa/watch.mjs` on `match_1`, `match_3` and `match_4`, plus `touch-qa`.
+**R45. The match is seen from above, the shot from behind.**
+- **What:** in play the camera is high enough to see every option and the space between them (tilt 0.68 upright, `HIGH` on its side). To shoot and to save it drops behind the kicker or the keeper. It never jumps when the player has to decide.
+- **Celebration:** everybody in the hug fits in the picture, on a narrow phone too.
+- **Why:** Guido, 28/12, missing it in the first toy play: "se fue lo del simulado y la vista desde arriba"; before that: "cuando te toca decidir qué hacer, te mueve la cámara".
+- **Check:** `node qa/gfx-qa.mjs framing`, `qa/watch.mjs`, `touch-qa`.
 
 **R46. Nobody hides the play.**
-Whoever covers the ball, its carrier, a pass option or the arrow turns into one pale ghost, whole, until he stops covering it.
+Whoever covers the ball, its carrier, a pass option or the arrow turns into one pale ghost, whole, until he stops covering it. When the body belongs to the carrier, the ball itself shows through with its own drawing.
 Mates more than 12 m behind are not offered, so the camera never moves away to fit them. The referee runs on the far side.
 The goal you see is the goal you tap, and there is no shot when it is seen as a sliver.
 *Why:* the round 9 jury could not see the carrier, the options or the corner it was aiming at. *Checked by:* `noShotWithoutAnAngle`, `theGoalYouSeeIsTheOneYouTap`, `nobodyFarBehindIsOffered` in `qa/play-qa.mjs`, `framing` in `qa/gfx-qa.mjs`.
 
 **R47. Bodies move like recorded people.** A kick, a pass or a dive starts from a motion capture clip, never from poses made by hand. Code may place, mix and time a clip; it may not stretch a limb or slide a body. The boot meets the ball, the gloves meet the ball, and after the touch the body moves in real time. Judge it from the side, frame by frame (`qa/motion-qa.mjs`).
 
-**R48. Real footage, not a toy.** The reference is `docs/look.md`. Every surface has a scanned or baked relief and its own roughness; colours are the ones paint and grass have, never pure. The crowd is made of people. The camera has a light pulse during play and is perfectly still while the player decides or aims. *Why:* Guido, 27/12: "hoy se ve muy primer prompt [...] esa calidad realista". *Check:* `node qa/stills.mjs <folder>` at full size, and fix first whatever looks flat, plastic or like a toy.
+**R48. A toy, finished.** The reference is `docs/look.md`. Every object is rounded, painted and lit; none is a flat picture. A frame passes when it could be a screenshot in a store: nothing cut by the edge, no label on a head, no empty slab, no seam. The camera is perfectly still while the player decides or aims. *Why:* Guido, 28/12: "Quiero eso, un juego AAA". *Check:* `qa/watch.mjs` at full size, then the jury of R38 until all are happy.
+
+**R49. Every stroke counts, and a straight one goes straight.** A stroke of 18 px is already a shot. The natural arc of a thumb gives no curl; past that, curl grows from zero, never in a jump. *Why:* Guido: "Fíjate que siempre se sienta bien pegarle". `human-qa` found short flicks ignored and a small arc turned into four metres of curl. *Check:* `node qa/human-qa.mjs`.
