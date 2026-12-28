@@ -714,6 +714,7 @@ class Engine {
 
   hits(match, dt) {
     const { bursts, seat } = this, { ball } = match, holder = ball.owner, was = this.held2;
+    bursts.group.visible = true;
     bursts.update(dt);
     this.trail.wide = lerp(1.9, 1, this.near);
     if (match.demo || !seat || this.snap) { this.held2 = holder; this.fired = ball.shot; this.struck = ball.wood; return; }
@@ -842,6 +843,7 @@ class Engine {
       });
       if (travelled && before && placed === this.placeKey && !calm) this.travel = { from: { ...this.view }, at: time }; else if (placed !== this.placeKey) this.travel = null;
       this.world3 = { key: scene.key, kind: scene.kind, since: time };
+      if (set.burst && travelled && !calm) this.confetti.burst(set.wide[0][0], set.wide[0][1] - 3, scene.teams[0].c1, scene.teams[0].c2);
     }
     this.marks.begin(false);
     this.marks.end();
@@ -859,11 +861,11 @@ class Engine {
     scene.cast.forEach((person, i) => {
       const actor = this.actors.get(person.key), spot = set.spots[i];
       if (!actor || !spot) return;
-      const [x, z, face, pose] = spot, stance = calm && pose == 'juggle' ? 'boot' : pose;
+      const [x, z, face, pose] = spot, sad = pose == 'sad', stance = sad ? null : calm && pose == 'juggle' ? 'boot' : pose;
       actor.group.position.set(window.innerHeight > window.innerWidth ? spot[4] ?? x : x, 0, z);
       actor.face = face;
       actor.group.rotation.y = face;
-      actor.pose({ speed: 0, stance: pose == 'party' ? null : stance, cheer: pose == 'party' ? 1 : 0, lead: 0, play, top: 0.7, gaze: 0, watch: stance == 'juggle' ? clamp((play.at[1] - 1.9) * 0.16, -0.3, 0.12) : null }, dt, now);
+      actor.pose({ speed: 0, mood: sad ? 'sad' : null, stance: pose == 'party' ? null : stance, cheer: pose == 'party' ? 1 : 0, lead: 0, play, top: 0.7, gaze: 0, watch: stance == 'juggle' ? clamp((play.at[1] - 1.9) * 0.16, -0.3, 0.12) : null }, dt, now);
       if (stance == 'boot' && !this.ball.visible) { this.ball.visible = true; this.ball.position.set(x + Math.sin(face) * 1.0 - Math.cos(face) * 0.36, ROUND, z + Math.cos(face) * 1.0 + Math.sin(face) * 0.36); }
       if (stance == 'juggle') {
         const [px, py, pz] = play.at, c = Math.cos(face), n = Math.sin(face);
@@ -874,6 +876,7 @@ class Engine {
     });
     this.trophy.visible = !!set.prop;
     if (set.prop) { this.trophy.position.set(set.prop[0], 0, set.prop[1]); this.trophy.rotation.y = calm ? 0.4 : Math.sin(now * 0.3) * 0.3; }
+    this.bursts.group.visible = false;
     this.trail.mesh.visible = false;
     this.puffs.update(dt);
     this.confetti.update(dt);

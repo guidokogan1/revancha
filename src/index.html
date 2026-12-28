@@ -18,7 +18,7 @@
 <div class="view" data-v="menu">
 <div class="menu">
 <p class="title" role="heading" aria-level="1">Revancha</p>
-<div class="mlist2" role="navigation" aria-label="Menú principal">
+<div class="mlist2 tiled" role="navigation" aria-label="Menú principal">
 <a class="b1 go" href="#jugar"><i data-ic="play"></i><span><b id="mCar">Seguir la carrera</b><small id="mCarS"></small></span></a>
 <button class="rb" data-mode="quick"><i class="disc" data-ic="ball"></i><b>Rápido</b></button>
 <button class="rb" data-mode="ch"><i class="disc" data-ic="target"></i><b>Desafíos</b><em class="bdg" id="mCh"></em></button>
@@ -140,12 +140,13 @@
 <div id="pOpts"></div>
 <div class="acts"><button class="rb" id="quit"><i class="disc" data-ic="exit"></i><b>Salir</b></button><button class="b1" id="resume"><i data-ic="play"></i><b>Seguir</b></button></div>
 </div></div>
-<div class="end" id="end"><div class="box" id="endbox"></div></div>
+<div class="end" id="end"><div class="verdict" id="verdict"></div><div class="box" id="endbox"></div></div>
 </div>
 
 <script src="lpc.js"></script>
 <script src="icons.js"></script>
 <script src="game.js"></script>
+<div class="sweep" id="sweep" aria-hidden="true"></div>
 <div class="cere" id="cere" role="dialog" aria-modal="true" aria-labelledby="cereT"><canvas id="cereFx" aria-hidden="true"></canvas><div class="cbox"><div class="cart" id="cereArt" aria-hidden="true"></div><h2 id="cereT"></h2><div class="cstep" id="cereStep"></div><p class="cprize" id="cereP"><span>Premio</span><b id="cereN"></b></p><button class="b1" id="cereGo">Seguir</button></div></div>
 </body>
 </html>

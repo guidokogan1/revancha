@@ -1,6 +1,6 @@
 # Screens QA
 
-Sizes 320×640, 390×844, 844×390, 1440×900; 20.5 states each.
+Sizes 844×390; 19 states each.
 
 | Check | Count |
 |---|---|
@@ -8,41 +8,29 @@ Sizes 320×640, 390×844, 844×390, 1440×900; 20.5 states each.
 | small | 0 |
 | wrapped | 0 |
 | clipped | 0 |
-| contrast | 20 |
+| contrast | 0 |
 | overlap | 0 |
-| scroll | 0 |
+| scroll | 5 |
 
 ## Detail
 
-### 320 · menu
+### 844 · jugar
 
-- contrast: b «Rápido» 2.4
-- contrast: b «Desafíos» 3.6
-- contrast: b «Entrenar» 2.9
-- contrast: b «Amigo» 3.3
-- contrast: b «Ajustes» 4.2
+- scroll: div.view «Liga del BarrioFecha 1 d» 282/297
 
-### 390 · menu
+### 844 · plantel
 
-- contrast: b «Rápido» 2.4
-- contrast: b «Desafíos» 3.6
-- contrast: b «Entrenar» 2.9
-- contrast: b «Amigo» 3.3
-- contrast: b «Ajustes» 4.2
+- scroll: div.view «CanchaLista 3-1Defensiva» 282/296
 
-### 844 · menu
+### 844 · mercado
 
-- contrast: b «Rápido» 2.4
-- contrast: b «Desafíos» 3.6
-- contrast: b «Entrenar» 2.9
-- contrast: b «Amigo» 3.3
-- contrast: b «Ajustes» 4.2
+- scroll: div.view «Bruno VeraArquero, 27 añ» 282/300
 
-### 1440 · menu
+### 844 · estadios
 
-- contrast: b «Rápido» 2.4
-- contrast: b «Desafíos» 3.6
-- contrast: b «Entrenar» 2.9
-- contrast: b «Amigo» 3.3
-- contrast: b «Ajustes» 4.2
+- scroll: div.view «El PotreroTu canchaClub » 282/296
+
+### 844 · evento
+
+- scroll: div.view «Liga del BarrioFecha 1 d» 282/297
 
