@@ -2,7 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { W, H, G0, G1, BAR, softBox, seeded, clamp, lerp, calm, canvasTexture } from '../../src/gfx/core.js';
 import { PLACES } from './lugares.js';
-import { floor, beat, ripple } from './piso.js';
+import { floor, beat } from './piso.js';
 
 const tint = (shape, hex) => { const c = new T.Color(hex), n = shape.attributes.position.count, list = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(list, i * 3); shape.setAttribute('color', new T.BufferAttribute(list, 3)); shape.deleteAttribute('uv'); return shape.index ? shape.toNonIndexed() : shape; };
 const brick = (w, h, d, hex, x, y, z, soft = 0.25, turnY = 0) => tint(softBox(w, h, d, soft).rotateY(turnY).translate(x, y, z), hex);
@@ -195,6 +195,6 @@ export function stadium(st, grass, fans, kit, quality) {
   settle(far, root); settle(close, near); settle(hind, rear);
   const goals = [goal(0), goal(1)];
   root.add(...goals);
-  const wind = (now) => { beat(now); if (calm) return; isles.forEach((mesh) => { mesh.position.y = mesh.userData.y + Math.sin(now * 0.5 + mesh.userData.i * 1.7) * 1.6; }); clouds.forEach((mesh, i) => { mesh.position.x = mesh.userData.x + Math.sin(now * 0.05 + i) * 16; }); goals.forEach(({ wave }, i) => { if (wave.power.value > 2.3 && !goals[i].shook) { goals[i].shook = true; ripple(i ? W : 0, 32, 0.8); } else if (wave.power.value < 1) goals[i].shook = false; }); };
+  const wind = (now) => { beat(now); if (calm) return; isles.forEach((mesh) => { mesh.position.y = mesh.userData.y + Math.sin(now * 0.5 + mesh.userData.i * 1.7) * 1.6; }); clouds.forEach((mesh, i) => { mesh.position.x = mesh.userData.x + Math.sin(now * 0.05 + i) * 16; }); goals.forEach(({ wave }, i) => { if (wave.power.value > 2.3 && !goals[i].shook) { goals[i].shook = true; } else if (wave.power.value < 1) goals[i].shook = false; }); };
   return { root, near, rear, crowds, flags: [], goals, place, night, field, movers: [], flock: null, pecking: null, trees: { wind, visible: true } };
 }

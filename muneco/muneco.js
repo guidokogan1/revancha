@@ -56,7 +56,7 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
   }
   bump(power) { this.squash.v -= power; }
   settle(face) { for (let i = 0; i < 9; i++) this.emote(face); }
-  fade(to, by) { const { material } = this.body; material.opacity += (to - material.opacity) * Math.min(1, by); if (Math.abs(to - material.opacity) < 0.02) material.opacity = to; this.body.visible = material.opacity > 0.03; this.body.castShadow = material.opacity > 0.3; }
+  fade(to, by) { const { material } = this.body; material.opacity += (to - material.opacity) * Math.min(1, by); if (Math.abs(to - material.opacity) < 0.02) material.opacity = to; const clear = material.opacity < 0.98; if (material.transparent !== clear) { material.transparent = clear; material.needsUpdate = true; } this.body.visible = material.opacity > 0.03; this.shell.visible = this.body.visible && clear; this.body.renderOrder = clear ? 2 : 0; this.body.castShadow = material.opacity > 0.3; }
   delight() { super.delight(); this.settle('joy'); }
   grip(seat, radius, weight, most = 0.66) {
     const { spine } = this.bones, down = new T.Vector3(0, -1, 0), ball = spine.worldToLocal(seat.clone());

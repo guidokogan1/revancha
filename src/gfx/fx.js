@@ -83,6 +83,7 @@ export class Smoke {
   }
 }
 
+const WHITE = new T.Color('#ffffff');
 const KINDS = { dust: 0, clod: 1, chip: 2 };
 export class Puffs {
   constructor(count = 220) {
@@ -100,7 +101,7 @@ export class Puffs {
     this.mesh = new T.Mesh(geometry, new T.ShaderMaterial({
       transparent: true, depthWrite: false,
       vertexShader: 'attribute vec4 aSpot, aLook; attribute vec3 aTone; varying vec2 vUv; varying vec4 vLook; varying vec3 vTone; void main(){ vUv = position.xy * 2.0; vLook = aLook; vTone = aTone; vec4 view = viewMatrix * vec4(aSpot.xyz, 1.0); float c = cos(aLook.y), s = sin(aLook.y); view.xy += mat2(c, -s, s, c) * position.xy * aSpot.w * vec2(1.0, aLook.z > 0.5 ? 0.55 : 1.0); view.z += aLook.z > 0.5 ? 0.0 : 0.3; gl_Position = projectionMatrix * view; }',
-      fragmentShader: `varying vec2 vUv; varying vec4 vLook; varying vec3 vTone; void main(){ float d = length(vUv + (vLook.z > 0.5 ? 0.0 : 0.16) * vec2(sin(vUv.y * 5.0 + vLook.w), cos(vUv.x * 6.0 + vLook.w))); float a = vLook.z > 0.5 ? step(d, 0.95) : (1.0 - smoothstep(0.86, 0.96, d)) * 0.9; gl_FragColor = vec4(vTone * (0.86 + 0.26 * vUv.y), a * vLook.x);
+      fragmentShader: `varying vec2 vUv; varying vec4 vLook; varying vec3 vTone; void main(){ float d = length(vUv + (vLook.z > 0.5 ? 0.0 : 0.16) * vec2(sin(vUv.y * 5.0 + vLook.w), cos(vUv.x * 6.0 + vLook.w))); float a = vLook.z > 0.5 ? step(d, 0.95) : (1.0 - smoothstep(0.25, 0.95, d)) * 0.7; gl_FragColor = vec4(vTone * (0.86 + 0.26 * vUv.y), a * vLook.x);
         #include <colorspace_fragment>
         }`,
     }));
@@ -126,9 +127,9 @@ export class Puffs {
       if (solid && bit.y <= 0.05) { bit.vx *= 0.6; bit.vz *= 0.6; bit.vy = 0; } else if (solid) bit.turn += dt * 11;
       bit.vx *= drag; bit.vz *= drag; if (!solid) bit.vy *= drag;
       const age = 1 - bit.left / bit.life;
-      this.spot.setXYZW(used, bit.x, bit.y, bit.z, solid ? bit.size : bit.size * 2.1 * Math.sin(Math.PI * Math.min(1, 0.12 + age * 0.88) ** 0.55));
-      this.look.setXYZW(used, solid ? Math.min(1, bit.left * 5) : 1, bit.turn, bit.kind, bit.turn);
-      this.color.set(bit.tone).toArray(this.tone.array, used * 3);
+      this.spot.setXYZW(used, bit.x, bit.y, bit.z, solid ? bit.size : bit.size * (1.1 + 1.5 * Math.sqrt(age)));
+      this.look.setXYZW(used, solid ? Math.min(1, bit.left * 5) : (1 - age) ** 1.4, bit.turn, bit.kind, bit.turn);
+      this.color.set(bit.tone); if (!solid) this.color.lerp(WHITE, 0.5); this.color.toArray(this.tone.array, used * 3);
       used++;
     });
     this.mesh.geometry.instanceCount = used;

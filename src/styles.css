@@ -170,8 +170,8 @@ body[data-view=menu] main{inset:var(--top) var(--rgt) var(--bot) var(--lft)}
 .tiles{position:fixed;z-index:4;left:calc(10px + var(--lft));right:calc(10px + var(--rgt));bottom:calc(10px + var(--bot));height:64px;padding:0 var(--sp3);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;border-radius:var(--pill);background:var(--ink);color:var(--white);}
 .tiles a{position:relative;display:grid;place-items:center;height:64px;min-width:44px}
 .tiles .disc{--face:var(--ink2);box-shadow:none;transition:transform .3s var(--pop),background-color .15s,color .15s}
-.tiles b{position:absolute;bottom:6px;font:700 var(--t-xs)/1 var(--tx);opacity:0;transform:translateY(6px);transition:opacity .15s,transform .3s var(--pop)}
-.tiles a[aria-current] b{opacity:1;transform:none}
+.tiles b{position:absolute;bottom:6px;font:700 var(--t-xs)/1 var(--tx)}
+.tiles .disc{transform:translateY(-8px)}
 .tiles a[aria-current] .disc{--face:var(--go);--type:var(--ink);transform:translateY(-14px);box-shadow:0 0 0 4px var(--ink)}
 .tiles .mid .disc{--d:60px;--face:var(--club);--type:var(--club-ink);transform:translateY(-14px);box-shadow:0 0 0 5px var(--ink),inset 0 3px 0 var(--glint)}
 .tiles .mid[aria-current] .disc{--face:var(--go);--type:var(--ink);transform:translateY(-18px)}
@@ -269,13 +269,13 @@ body[data-view=menu] .tiles{visibility:hidden}
 .trail .bed{stroke:var(--edge);stroke-width:20}
 .trail .dash{stroke:var(--white);stroke-width:4;stroke-dasharray:2 12}
 .trail .walked{stroke:var(--win);stroke-width:20}
-.ladder li{position:relative;display:flex;align-items:center;gap:var(--sp3);height:54px;padding-left:var(--x);line-height:1.2}
+.ladder li{position:relative;display:flex;align-items:center;gap:var(--sp3);height:46px;padding-left:var(--x);line-height:1.2}
 .ladder .x0{--x:16px}
 .ladder .x1{--x:40px}
 .ladder .x2{--x:48px}
 .ladder .x3{--x:32px}
 .ladder .x4{--x:10px}
-.ladder .n{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--white);border:var(--rim);box-shadow:inset 0 -5px 0 var(--under);font:400 var(--t-m)/1 var(--th)}
+.ladder .n{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--white);border:var(--rim);box-shadow:inset 0 -5px 0 var(--under);font:400 var(--t-m)/1 var(--th)}
 .ladder div{flex:1;display:grid}
 .ladder div b{font:400 var(--t-b)/1.15 var(--th)}
 .ladder small{color:var(--mute);font-size:var(--t-xs)}
@@ -689,7 +689,7 @@ body:has(#end.on) :is(#hud,#pauseBtn,#tac){visibility:hidden}
 @keyframes punch{0%{transform:scale(1.9)}100%{transform:none}}
 .note2{animation:slam .3s var(--pop) both}
 .shut:not(.tall) .res{top:auto;bottom:calc(16px + var(--sb))}
-.tall .res{top:calc(96px + var(--st))}
+.tall .res{top:auto;bottom:calc(150px + var(--sb))}
 .tall .note2{top:26cqh;rotate:-3deg;padding:0 var(--sp4);font-size:var(--t-say);text-wrap:balance}
 .tall .tell:not(.moves){white-space:normal;width:max-content;max-width:calc(100% - 28px)}
 .tall .tell.moves{width:calc(100% - 24px);padding:var(--sp2);border-radius:var(--r3)}
@@ -756,8 +756,7 @@ body:has(#end.on) :is(#hud,#pauseBtn,#tac){visibility:hidden}
 :is(.panel,.box) :is(.rb:hover .disc,button.disc:hover){--face:var(--paper3)}
 .medals .won:hover .disc{--face:var(--go-hi)}
 .tiles a:not([aria-current]):not(.mid):hover .disc{--face:var(--ink3)}
-.tiles a:hover b{opacity:1;transform:none}
-.tiles a:not([aria-current]):not(.mid):hover .disc{transform:translateY(-8px)}
+.tiles a:not([aria-current]):not(.mid):hover .disc{transform:translateY(-11px)}
 .mk tr:not(.on):hover{background:color-mix(in srgb,var(--paper2) 45%,var(--paper))}
 .bchip:hover{background:var(--paper2)}
 .msg:not(.open) .mh:hover{background:color-mix(in srgb,var(--paper2) 45%,var(--paper))}
@@ -898,7 +897,12 @@ header{padding-left:var(--sp5);padding-right:var(--sp5)}
 :root{--head:52px;--dock:56px}
 .tiles{height:48px;bottom:calc(4px + var(--bot))}
 .tiles a{height:48px}
-.tiles b{display:none}
+.tiles b{position:static}
+.tiles .disc{--d:34px;transform:none}
+.tiles .tile{grid-auto-flow:column;justify-content:center;gap:var(--sp1)}
+.tiles .mid b{display:none}
+.tiles .bdg,.tiles a[aria-current] .bdg{top:-4px;left:auto;right:2px}
+.lib .facts>:nth-child(n+3){display:none}
 .tiles a[aria-current] .disc{transform:none}
 .tiles .mid .disc,.tiles .mid[aria-current] .disc{--d:52px;transform:translateY(-6px)}
 .title{font-size:var(--t-2xl)}

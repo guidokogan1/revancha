@@ -121,7 +121,7 @@ export const pitch = (id, grass) => floor(id, grass, false);
 export class Ground {
   constructor() { this.stamp = null; }
   wipe() {}
-  print(x, z, wide) { if (wide > 0.8) ripple(x, z, Math.min(0.06, (wide - 0.7) * 0.1)); }
+  print() {}
   update() {}
 }
 

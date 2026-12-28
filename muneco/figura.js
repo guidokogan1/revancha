@@ -216,8 +216,7 @@ export function figureMaterial(shared) {
         float hash3(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float cloud(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
         float relief = 0.0;`)
-      .replace('#include <color_fragment>', `if (opacity < 0.98) { ivec2 cell = ivec2(gl_FragCoord.xy) & 3; int a = cell.x ^ cell.y, rank = ((a & 1) << 3) | ((cell.y & 1) << 2) | (a & 2) | ((cell.y & 2) >> 1); if (opacity < (float(rank) + 0.5) / 16.0) discard; }
-        int region = int(vAux.x + 0.5); vec3 tone = uTone[region]; float grain = max(length(dFdx(vRest)), length(dFdy(vRest))), near = smoothstep(0.05, 0.014, grain), side = vRest.x < 0.0 ? -1.0 : 1.0;
+      .replace('#include <color_fragment>', `int region = int(vAux.x + 0.5); vec3 tone = uTone[region]; float grain = max(length(dFdx(vRest)), length(dFdy(vRest))), near = smoothstep(0.05, 0.014, grain), side = vRest.x < 0.0 ? -1.0 : 1.0;
         if (region == 2) {
           float across = clamp(0.5 + vRest.x / 1.16, 0.01, 0.99), high = clamp((vRest.y - 1.95) / 1.5, 0.01, 0.99);
           tone = mix(texture2D(uKit, vec2((1.0 - across) * 0.5 + 0.5, high)).rgb, texture2D(uKit, vec2(across * 0.5, high)).rgb, smoothstep(-0.015, 0.015, vRest.z));
