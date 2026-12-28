@@ -554,9 +554,9 @@ body:has(#match.sim) :is(header,main,.tiles){visibility:hidden}
 .slash>i{position:absolute;inset:0 -40%;background:repeating-linear-gradient(100deg,transparent 0 34px,var(--c2) 34px 52px,transparent 52px 70px,var(--c3) 70px 74px)}
 .slash .rage{position:absolute;left:10%;top:50%;max-width:none;max-height:none;width:clamp(170px,min(46cqw,46cqh),350px);height:clamp(170px,min(46cqw,46cqh),350px);transform:translateY(-47%) rotate(7deg)}
 .slash b{position:absolute;right:14%;bottom:8%;font:400 var(--t-band)/1 var(--th);color:var(--white);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;white-space:nowrap}
-.cutin.on .slash{animation:slash .86s cubic-bezier(.2,.9,.2,1) both}
+.cutin.on .slash{animation:slash .7s cubic-bezier(.2,.9,.2,1) both}
 .cutin.on .slash>i{animation:rushing .28s linear infinite}
-.cutin.on .rage{animation:lunge .86s cubic-bezier(.1,.8,.2,1) both}
+.cutin.on .rage{animation:lunge .7s cubic-bezier(.1,.8,.2,1) both}
 .cutin.on b{animation:slam .3s var(--pop) .1s both}
 @keyframes slash{0%{clip-path:inset(50% 0)}14%,82%{clip-path:inset(-12px 0)}100%{clip-path:inset(50% 0)}}
 @keyframes rushing{to{transform:translateX(-71px)}}
@@ -688,7 +688,7 @@ body:has(#end.on) :is(#hud,#pauseBtn,#tac){visibility:hidden}
 .tally .hit{color:var(--gold-on-ink);animation:punch .6s var(--pop) .3s both}
 @keyframes punch{0%{transform:scale(1.9)}100%{transform:none}}
 .note2{animation:slam .3s var(--pop) both}
-.shut:not(.tall) .res{top:auto;bottom:calc(16px + var(--sb))}
+.shut:not(.tall) .res{top:calc(12px + var(--st))}
 .tall .res{top:auto;bottom:calc(150px + var(--sb))}
 .tall .note2{top:26cqh;rotate:-3deg;padding:0 var(--sp4);font-size:var(--t-say);text-wrap:balance}
 .tall .tell:not(.moves){white-space:normal;width:max-content;max-width:calc(100% - 28px)}
@@ -814,6 +814,7 @@ header{grid-template-columns:1fr auto}
 
 @media(min-width:700px){
 :root{--head:72px;--dock:96px}
+#endbox .b1{flex:1 0 100%;order:-1}
 .slots{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,1fr);gap:var(--sp2);padding-top:var(--sp2)}
 header{padding-left:var(--sp5);padding-right:var(--sp5)}
 .logo .crest{width:44px}
@@ -902,7 +903,15 @@ header{padding-left:var(--sp5);padding-right:var(--sp5)}
 .tiles .tile{grid-auto-flow:column;justify-content:center;gap:var(--sp1)}
 .tiles .mid b{display:none}
 .tiles .bdg,.tiles a[aria-current] .bdg{top:-4px;left:auto;right:2px}
-.lib .facts>:nth-child(n+3){display:none}
+#endbox .b1{flex:1 1 auto;order:0}
+#sDesc{display:none}
+.news{align-items:stretch}
+.nspon{display:block;width:304px;overflow-y:auto}
+.spl li{grid-template-columns:64px 1fr auto;gap:var(--sp2)}
+.splogo{width:64px}
+.spl div{padding-left:var(--sp2);margin-left:calc(-1*var(--sp2))}
+.ninbox{grid-template-columns:1fr;flex:1 1 0;min-height:0}
+.nlist{display:none}
 .tiles a[aria-current] .disc{transform:none}
 .tiles .mid .disc,.tiles .mid[aria-current] .disc{--d:52px;transform:translateY(-6px)}
 .title{font-size:var(--t-2xl)}

@@ -28,9 +28,9 @@ export const ZONE = `uniform float zone, crack, era, kind, surge, wave, trailOn;
   }
   vec3 ztone(float v){ vec3 c = mix(deep, midTone, smoothstep(0.0, 0.4, v)); c = mix(c, hot, smoothstep(0.35, 0.72, v)); return mix(c, core, smoothstep(0.76, 1.0, v)); }
   vec3 zworld(vec3 way){
-    vec3 goal = vec3(118.0, 5.0, 32.0) - from; float reach = goal.x / max(way.x, 0.04); vec2 q = (vec2(way.z, way.y) * reach - goal.zy) / 13.0; float r = length(q), a = atan(q.y, q.x), v;
+    vec3 goal = vec3(118.0, 5.0, 32.0) - from; float reach = goal.x / max(way.x, 0.04); vec2 q = (vec2(way.z, way.y) * reach - goal.zy) / 13.0; float r = length(q), a = atan(q.y, q.x), b = atan(q.x, q.y), v;
     if (kind < 0.5) {
-      float rise = zf(vec2(a * 2.5, r * 1.3 - era * 1.9)) * 0.6 + zf(vec2(q.x * 1.8, q.y * 1.1 - era * 2.4)) * 0.6;
+      float rise = zf(vec2(b * 2.5, r * 1.3 - era * 1.9)) * 0.6 + zf(vec2(q.x * 1.8, q.y * 1.1 - era * 2.4)) * 0.6;
       v = rise * 0.95 - 0.3 + 0.5 * exp(-abs(r - 1.25 - rise * 0.35) * 2.4) - 0.3 * (1.0 - smoothstep(0.3, 1.0, r)) + 0.12 * smoothstep(1.2, 3.6, r) * rise;
       v = floor(v * 7.0) / 7.0 * 0.75 + v * 0.25;
     } else if (kind < 1.5) {
@@ -38,7 +38,7 @@ export const ZONE = `uniform float zone, crack, era, kind, surge, wave, trailOn;
       v = 0.14 + pow(band, 2.6) * (0.78 - 0.13 * min(r, 3.4)) + 0.34 * exp(-r * 1.6);
       v = floor(v * 7.0) / 7.0 * 0.7 + v * 0.3;
     } else {
-      float cloud = zf(q * 1.5 + vec2(era * 0.5, -era * 0.3) + zn(q * 0.9 - era * 0.4) * 1.6); v = 0.02 + 0.5 * cloud * smoothstep(0.5, 1.8, r) + 0.42 * exp(-abs(r - 1.15 - (zn(vec2(a * 4.0, floor(era * 11.0))) - 0.5) * 0.35) * 5.0); v = floor(v * 7.0) / 7.0 * 0.7 + v * 0.3;
+      float cloud = zf(q * 1.5 + vec2(era * 0.5, -era * 0.3) + zn(q * 0.9 - era * 0.4) * 1.6); v = 0.02 + 0.5 * cloud * smoothstep(0.5, 1.8, r) + 0.42 * exp(-abs(r - 1.15 - (zn(vec2(b * 4.0, floor(era * 11.0))) - 0.5) * 0.35) * 5.0); v = floor(v * 7.0) / 7.0 * 0.7 + v * 0.3;
       float beat = floor(era * 11.0);
       for (int i = 0; i < 9; i++) { float n = float(i), turn = n * 0.698 + zh(vec2(n, floor(beat / 3.0))) * 0.9, off = abs(mod(a - turn + (zn(vec2(r * 3.2 + n * 9.0, beat)) - 0.5) * 0.75 + (zn(vec2(r * 9.0, beat + n)) - 0.5) * 0.22 + 3.14159, 6.28318) - 3.14159) * r; float on = step(0.3, zh(vec2(n, beat))) * smoothstep(0.7, 1.1, r); v += on * (0.075 / (off + 0.05)) * 0.62; }
     }

@@ -101,6 +101,16 @@ export function makeBall() {
   steady.add(skin);
   squash.add(steady);
   ball.add(squash);
+  ball.ghost = new T.Group();
+  [[1.3, '#2b2550', 5], [1.04, '#ffffff', 6]].forEach(([scale, color, order]) => {
+    const mesh = new T.Mesh(skin.geometry, new T.MeshBasicMaterial({ color, transparent: true, depthWrite: false, depthFunc: T.GreaterDepth }));
+    mesh.scale.setScalar(scale);
+    mesh.position.y = ROUND * (scale - 1);
+    mesh.renderOrder = order;
+    ball.ghost.add(mesh);
+  });
+  ball.ghost.visible = false;
+  steady.add(ball.ghost);
   ball.skin = skin;
   ball.squash = squash;
   ball.steady = steady;
