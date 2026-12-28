@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { Player } from '../src/gfx/players.js';
 import { phaseOf } from '../src/gfx/keeper.js';
-import { REGION, MOODS, LOOKS, faceSheet, browsOf, lidsOf, kindOf } from './figura.js';
+import { BONES, REGION, MOODS, LOOKS, faceSheet, browsOf, lidsOf, kindOf } from './figura.js';
 
 const shirts = new Map();
 function print(kit, number) {
@@ -60,17 +60,32 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
   settle(face) { for (let i = 0; i < 9; i++) this.emote(face); }
   fade(to, by) { const { material } = this.body; material.opacity += (to - material.opacity) * Math.min(1, by); if (Math.abs(to - material.opacity) < 0.02) material.opacity = to; const clear = material.opacity < 0.98; if (material.transparent !== clear) { material.transparent = clear; material.needsUpdate = true; } this.body.visible = material.opacity > 0.03; this.shell.visible = this.body.visible && clear; this.body.renderOrder = clear ? 2 : 0; this.body.castShadow = material.opacity > 0.3; }
   lowest() {
-    const { count } = this.body.geometry.attributes.position, step = Math.max(1, Math.floor(count / 420)), at = new T.Vector3();
-    let low = 9;
+    const { position, skinIndex } = this.body.geometry.attributes, step = Math.max(1, Math.floor(position.count / 420)), at = new T.Vector3(), ends = [new T.Vector3(0, 9, 0), new T.Vector3(0, 9, 0)];
     this.group.updateMatrixWorld(true);
-    for (let i = 0; i < count; i += step) low = Math.min(low, this.body.getVertexPosition(i, at).applyMatrix4(this.body.matrixWorld).y);
-    return low;
+    for (let i = 0; i < position.count; i += step) {
+      const end = ends[+/leg|shin|foot|hips/.test(BONES[skinIndex.getX(i)][0])];
+      if (this.body.getVertexPosition(i, at).applyMatrix4(this.body.matrixWorld).y < end.y) end.copy(at);
+    }
+    return ends;
   }
-  ground(step) {
-    const { move } = this, phase = move && move.k == 'dive' && move.save ? phaseOf(move) : 0, part = Math.min(1, Math.max(0, (phase - 1.45) / 0.45)) * Math.min(1, Math.max(0, (5 - phase) / 0.3));
-    if (!part) { this.sunk = 0; return; }
-    const low = Math.min(1.4, Math.max(-0.4, this.lowest())) * part;
-    this.sunk += (low - this.sunk) * (step ? 1 - Math.exp(-step * 26) : 1);
+  ground() {}
+  wear(pose, now) {
+    const step = Math.min(0.05, Math.max(0, now - (this.then ?? now)));
+    super.wear(pose, now);
+    this.land(step);
+  }
+  land(step) {
+    const { move } = this, phase = move && move.k == 'dive' && move.save ? phaseOf(move) : 0, part = Math.min(1, Math.max(0, (phase - 1.45) / 0.45)) * Math.min(1, Math.max(0, (5 - phase) / 0.3)), ease = step ? 1 - Math.exp(-step * 26) : 1;
+    if (!part) { this.sunk = 0; this.leaned = null; return; }
+    const [top, feet] = this.lowest(), up = new T.Vector3(0, 1, 0).transformDirection(this.bones.spine.matrixWorld).y, lying = 1 - T.MathUtils.smoothstep(Math.abs(up), 0.45, 0.85);
+    const along = top.clone().sub(feet), lift = along.y, far = Math.hypot(along.x, along.z);
+    const turn = far > 0.6 ? Math.min(0.6, Math.max(-0.6, Math.atan2(lift, far))) * lying * part : 0;
+    const axis = far > 0.6 ? new T.Vector3(-along.z, 0, along.x).divideScalar(far).multiplyScalar(-turn).applyQuaternion(this.group.quaternion.clone().invert()) : new T.Vector3();
+    this.leaned = (this.leaned || new T.Vector3()).lerp(axis, ease);
+    const angle = this.leaned.length();
+    if (angle > 0.001) this.tilt.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(this.leaned.clone().divideScalar(angle), angle));
+    const low = Math.min(1.4, Math.max(-0.4, Math.min(...this.lowest().map((end) => end.y)))) * part;
+    this.sunk += (low - this.sunk) * ease;
     this.tilt.position.y -= this.sunk / this.group.scale.y;
   }
   delight() { super.delight(); this.settle('joy'); }

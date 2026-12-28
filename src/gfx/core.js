@@ -41,6 +41,15 @@ export function clay(options = {}) {
   return material;
 }
 
+export function lettered(width, height, paint) {
+  const texture = canvasTexture(width, height, paint);
+  if (!document.fonts.check('40px Lilita')) document.fonts.load('40px Lilita').then(() => {
+    paint(texture.image.getContext('2d'), width, height);
+    texture.needsUpdate = true;
+  }, () => {});
+  return texture;
+}
+
 export function canvasTexture(width, height, paint, repeat) {
   const canvas = document.createElement('canvas');
   canvas.width = width;

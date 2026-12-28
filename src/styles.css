@@ -545,7 +545,7 @@ body:has(#match.sim) :is(header,main,.tiles){visibility:hidden}
 .board .fury u{position:absolute;left:-15px;top:-7px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--k1);transform:skewX(9deg)}
 .board .fury u svg{width:16px;height:16px}
 .board .fury.full::before{background:var(--go);animation:beat .5s steps(2) infinite}
-.board .fury.full u{background:var(--go);color:var(--ink);animation:tally .9s var(--pop)}
+.board .fury.full u{background:var(--go);color:var(--ink);animation:pop .5s var(--pop)}
 @keyframes beat{50%{background:var(--white)}}
 .cutin{--c1:var(--fire1);--c2:var(--fire2);--c3:var(--fire3);position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden;visibility:hidden}
 .cutin.wind{--c1:var(--wind1);--c2:var(--wind2);--c3:var(--wind3)}
@@ -913,7 +913,7 @@ header{padding-left:var(--sp5);padding-right:var(--sp5)}
 #endbox .b1{flex:1 1 auto;order:0}
 #sDesc{display:none}
 .news{align-items:stretch}
-.nspon{display:block;width:304px;overflow-y:auto}
+.nspon{display:grid;gap:var(--sp3);align-content:start;width:304px;overflow-y:auto}
 .spl li{grid-template-columns:60px 1fr auto;gap:var(--sp2);padding-block:4px}
 .spl .b2{padding:0 var(--sp2)}
 .splogo{width:64px}

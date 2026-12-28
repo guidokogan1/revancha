@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { softBox, seeded, calm, canvasTexture } from '../../src/gfx/core.js';
+import { softBox, seeded, calm, canvasTexture, lettered } from '../../src/gfx/core.js';
 import { PLACES } from './lugares.js';
 
 const waves = Array.from({ length: 4 }, () => new T.Vector4(0, 0, -99, 0)), clock = { value: 0 };
@@ -10,7 +10,7 @@ export const ripple = (x, z, power) => { if (!calm) waves[turn++ % 4].set(x, z, 
 export const beat = (now) => { clock.value = now; };
 const share = { uWave: { value: waves }, uNow: clock };
 
-const painted = (word) => canvasTexture(1024, 176, (c, wide, tall) => {
+const painted = (word) => lettered(1024, 176, (c, wide, tall) => {
   c.clearRect(0, 0, wide, tall);
   let size = 170;
   c.font = `${size}px Lilita`;

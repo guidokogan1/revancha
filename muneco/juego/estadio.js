@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { W, H, G0, G1, BAR, softBox, seeded, clamp, lerp, calm, canvasTexture } from '../../src/gfx/core.js';
+import { W, H, G0, G1, BAR, softBox, seeded, clamp, lerp, calm, canvasTexture, lettered } from '../../src/gfx/core.js';
 import { PLACES } from './lugares.js';
 import { floor, beat } from './piso.js';
 
@@ -89,7 +89,7 @@ function crowd(seats, shapes, uniforms, hues, random) {
 }
 
 const sign = (text, bg, ink, w, h) => {
-  const map = canvasTexture(Math.round((w / h) * 128), 128, (c, wide, tall) => { c.fillStyle = bg; c.fillRect(0, 0, wide, tall); let size = 92; c.font = `${size}px Lilita`; while (c.measureText(text).width > wide * 0.88 && size > 20) c.font = `${(size -= 4)}px Lilita`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = ink; c.fillText(text, wide / 2, tall * 0.53); });
+  const map = lettered(Math.round((w / h) * 128), 128, (c, wide, tall) => { c.fillStyle = bg; c.fillRect(0, 0, wide, tall); let size = 92; c.font = `${size}px Lilita`; while (c.measureText(text).width > wide * 0.88 && size > 20) c.font = `${(size -= 4)}px Lilita`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = ink; c.fillText(text, wide / 2, tall * 0.53); });
   return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, roughness: 0.7 }));
 };
 const pale = (hex) => { const c = new T.Color(hex); return c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.4; };
@@ -153,7 +153,7 @@ export function stadium(st, grass, fans, kit, quality) {
     const top = stand(50, -9, 74, 0, 4, [seat[0], seat[1]]); roof(50, -17, 78, 13, top + 7, c1);
     far1(6, seat, { rise: 1.9, wall: '#ffc93c' }, 'LA CANCHITA'); stand(-12, 32, 44, Math.PI / 2, 3, ['#ffc93c', '#ffffff']);
     stand(50, 73, 60, Math.PI, 3, seat, { list: front, spots: close });
-    boards(-6.4, ['LA CANCHITA', 'BUFFET', 'VAMOS CARAJO', 'PANADERÍA SOL']);
+    boards(-6.4, ['LA CANCHITA', 'BUFFET', 'VAMOS BARRIO', 'PANADERÍA SOL']);
     row(9, -48, 148, -44, (x, z, i) => block(scenery, x, z, 16 + random() * 5, 20 + (i * 7) % 4 * 7, 13, WALLS[i % 6], night, random));
     [[-46, 0], [-46, 28], [-46, 58], [146, 0], [146, 28], [146, 58]].forEach(([x, z], i) => block(scenery, x, z, 15, 17 + (i % 3) * 6, 15, WALLS[(i + 3) % 6], night, random));
     [[-4, -14], [104, -14], [-26, -20], [126, -20], [-28, 70], [128, 72]].forEach(([x, z], i) => tree(scenery, x, z, 1.5, TREES[i % 4]));

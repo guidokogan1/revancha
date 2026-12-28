@@ -91,8 +91,9 @@ function skullOf(look) {
     put(REGION.eye, at(melt(0.06, cone(V(s * 0.17, 0.41, 0.86), V(s * (0.16 + long * 0.6), 0.465, 0.83), thick * 0.74, thick * 0.78), cone(V(s * (0.16 + long * 0.6), 0.465, 0.83), V(s * (0.2 + long * 1.2), 0.4, 0.73), thick * 0.78, thick * 0.26))), top, 0.026, k ? 'right' : 'left');
     [[REGION.globe, 1, 22], [REGION.lid, 1.075, 26]].forEach(([region, grow, fine]) => list.push({ region, ball: [V(s * EYE.x, EYE.y, EYE.z).multiplyScalar(SKULL).add(HEAD), V(EYE.w, EYE.h, EYE.d).multiplyScalar(SKULL * grow), fine], shape: at(blob(V(s * EYE.x, EYE.y, EYE.z), V(EYE.w, EYE.h, EYE.d))), weigh: top, extra: k ? 'right' : 'left' }));
   });
-  const line = V(0, look.band ? 0.66 : look.style == 'long' ? 0.24 : 0.41, 0.5), thin = look.style == 'buzz' || look.style == 'crest', bulk = thin ? 0.965 : 1;
-  const cap = dig(slice(slice(blob(V(0, 0.16, -0.1), V(0.925, 0.9, 0.975).multiplyScalar(bulk)), line, V(0, -0.55, 0.7).normalize(), 0.05), V(0, -0.46, 0), V(0, -1, 0), 0.1), melt(0.05, ...both.map((s) => blob(V(s * 1.0, -0.2, 0.02), V(0.3, 0.36, 0.27)))), 0.05);
+  const line = V(0, look.band && KIND[look.style] != 1 ? 0.66 : look.style == 'long' ? 0.24 : 0.41, 0.5), thin = look.style == 'buzz' || look.style == 'crest', bulk = thin ? 0.965 : 1;
+  const under = Object.assign((x, y, z) => mass(x, y, z) - 0.035, { box: mass.box.map((v, i) => v + (i < 3 ? -0.05 : 0.05)) });
+  const cap = dig(slice(slice(melt(0.03, under, blob(V(0, 0.16, -0.1), V(0.925, 0.9, 0.975).multiplyScalar(bulk))), line, V(0, -0.55, 0.7).normalize(), 0.05), V(0, -0.46, 0), V(0, -1, 0), 0.1), melt(0.05, ...both.map((s) => blob(V(s * 1.0, -0.2, 0.02), V(0.3, 0.36, 0.27)))), 0.05);
   const crowd = KIND[look.style] == 1 ? 0.09 : 0.035, tufts = HAIR[look.style]();
   put(REGION.hair, at(tufts.length ? melt(crowd, cap, ...tufts) : cap), top, 0.036);
   if (beard) {
@@ -102,7 +103,7 @@ function skullOf(look) {
     if (beard == 2) put(REGION.hair, at(melt(0.04, tash, dig(fur((x, y, z) => { const a = wrap(x, y, z), b = y + 0.3 - Math.max(0, Math.abs(x) - 0.45) * 1.1, c = 0.02 - z, k = 0.08, h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(Math.max(a, b) + h * h * k * 0.25, c); }, box), lips, 0.05))), top, 0.036);
     if (beard == 3) put(REGION.hair, at(melt(0.04, tash, blob(V(0, -0.8, 0.66), V(0.17, 0.15, 0.13)))), top, 0.03);
   }
-  if (look.band) put(REGION.band, at(slice(slice(blob(V(0, 0.16, -0.08), V(1.05, 1.02, 1.06)), V(0, 0.76, 0), V(0, 1, -0.1).normalize(), 0.05), V(0, 0.5, 0), V(0, -1, 0.1).normalize(), 0.05)), top, 0.034);
+  if (look.band && KIND[look.style] != 1) put(REGION.band, at(slice(slice(blob(V(0, 0.16, -0.08), V(1.05, 1.02, 1.06)), V(0, 0.76, 0), V(0, 1, -0.1).normalize(), 0.05), V(0, 0.5, 0), V(0, -1, 0.1).normalize(), 0.05)), top, 0.034);
   return list;
 }
 
