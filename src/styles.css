@@ -560,9 +560,10 @@ body:has(#end.on) :is(#hud,#pauseBtn,#tac){visibility:hidden}
 .tally>div{display:flex;align-items:center;gap:var(--sp3);transform:skewX(12deg)}
 .tally .crest{width:clamp(72px,20cqmin,130px);transform:none}
 .tally b{display:grid;place-items:center;width:clamp(64px,18cqmin,110px);aspect-ratio:.86;border-radius:var(--r2);background:var(--ink);color:var(--white);font:400 var(--t-tally)/1 var(--th)}
-.tally .hit{color:var(--gold-on-ink);animation:tally .8s var(--pop) .3s both}
+.tally .hit{color:var(--gold-on-ink);animation:punch .6s var(--pop) .3s both}
+@keyframes punch{0%{transform:scale(1.9)}100%{transform:none}}
 .note2{animation:slam .3s var(--pop) both}
-.tall .note2{top:calc(92px + var(--st));padding:0 var(--sp4);font-size:var(--t-say);text-wrap:balance}
+.tall .note2{top:26cqh;rotate:-3deg;padding:0 var(--sp4);font-size:var(--t-say);text-wrap:balance}
 .tall .tell:not(.moves){white-space:normal;width:max-content;max-width:calc(100% - 28px)}
 .tall .tell.moves{width:calc(100% - 24px);padding:var(--sp2);border-radius:var(--r3)}
 .tall .tell.moves>span{width:100%;gap:0;justify-content:space-around}

@@ -24,3 +24,20 @@ Guido on the toy play: "Me gusta ehh, se fue lo del simulado y la vista desde ar
 - Interface: Lilita for titles, Fredoka for text, 4 px ink outline, light top and dark bottom inside each button (Brawl Stars button, id 465); white rounded panels with an ink base and one big yellow action (Wonderbox, id 707).
 - Taps on a teammate count the whole body, head included.
 - Still on `estilos`, not on `main`. Not verified: a real phone, its frame rate, sound.
+
+## The bar: ZooSlam (2026-12-28)
+
+Guido sent [@luccacerf's tennis game](https://x.com/luccacerf/status/2137327813690601757): "para que tengas como ley de a donde quiero llegar de calidad fluidez y estilo perfecto visual", "Quiero eso, un juego AAA". It is a browser game too, so its level is the bar for every screen. Mechanics and structure only: no character, name or art of it is copied.
+
+| What it does | Where it is here now |
+|---|---|
+| The phone stays upright, the camera sits behind your player, characters are about 15% of the height | The match is no longer turned sideways: `.tall`, camera yaw -1.5, tilt 0.68, fov 50 in `aimCamera`; the shot is seen from behind the kicker |
+| The far end is full: stand, signs, name painted on the turf | `far1` in `juego/estadio.js`, `painted` and `fringe` in `juego/piso.js` |
+| Scoreboard in two slanted team bars with energy under each | `.board`, `.leg` |
+| A VS card with two big faces, a bolt and compared numbers | `curtain`, `.half .champ`, `.vstat` |
+| Home with the hero in the middle, coloured tiles at both sides, one big play button | `.mlist2` |
+| Score card between points | `.wipe.tally` |
+| The word of the play in the middle, slanted, with its reason | `.note2` |
+| A ball trail with a white core | `Trail` in `fx.js` |
+
+Still missing against it: a special shot that changes the whole stadium, screen changes with their own object (its tennis ball and grass wipe), hand made character sculpts, cloth and hair with more detail, illustrated cards, and the inner screens (squad, market, league) at the level of the home.
