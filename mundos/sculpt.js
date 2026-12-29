@@ -30,6 +30,7 @@ export function carve(f, step = 0.02, rough = false) {
   }
   const cell = new Int32Array(nx * ny * nz).fill(-1), pos = [], nor = [], index = [], e = step * 0.4;
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const o = at(i, j, k), under = grid[o] < 0, up = o + nx, back = o + nx * ny; if (grid[o + 1] < 0 == under && grid[up] < 0 == under && grid[up + 1] < 0 == under && grid[back] < 0 == under && grid[back + 1] < 0 == under && grid[back + nx] < 0 == under && grid[back + nx + 1] < 0 == under) continue;
     let sx = 0, sy = 0, sz = 0, n = 0;
     const edge = (a, b, c, d, g, h) => { const u = grid[at(i + a, j + b, k + c)], v = grid[at(i + d, j + g, k + h)]; if (u < 0 != v < 0) { const t = u / (u - v); sx += a + (d - a) * t; sy += b + (g - b) * t; sz += c + (h - c) * t; n++; } };
     for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { edge(0, a, b, 1, a, b); edge(a, 0, b, a, 1, b); edge(a, b, 0, a, b, 1); }

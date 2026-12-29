@@ -71,7 +71,7 @@ Not measured: a real phone, real frame rate, the sound by ear.
 
 ## Number 9 rebuilt from the art direction (29/12, validated)
 
-Guido sent four sheets and a guide: "Empecemos exclusivamente por el jugador número 9. [...] Una vez que validemos el resultado, vamos a extender el sistema al resto de los personajes." Only Arce, only in the clay look. He validated him the same day ("está todo perfecto"), except for how he ran. Next: the 7 and the keeper, then the rest.
+Guido sent four sheets and a guide: "Empecemos exclusivamente por el jugador número 9. [...] Una vez que validemos el resultado, vamos a extender el sistema al resto de los personajes." Only Arce, only in the clay look. He validated him the same day ("está todo perfecto"), except for how he ran. The 7 and the keeper follow below, then the rest.
 
 - **System:** `potrero/barrio.js`. The face width without ears or hair is the unit. `cuerpo()` builds the body, `GESTOS` holds the poses, `materia()` the surface. `look.cara` and `look.ropa` are the hooks to vary the others; `DIGITS` only has the 9.
 - **Face:** one rounded mass. The mouth is a groove cut in the skin, so it never floats. Eyes and brows follow the curve of the face. Each brow moves on its own.
@@ -94,3 +94,17 @@ Guido: "Corre medio pete, como medio tosco, medio lentito [...] Debería tener m
 - **Foot:** right when he comes from the left, left when he comes from the right. That keeps the ball in sight.
 - **Wind-up:** the kick clip is a recording; `load()` in `players.js` exaggerates the leg and arms on top of it.
 - **A run-up** is only for a penalty or a free kick. The rival who shoots at Vega also arrives running now (`remate`).
+
+## The 7 and the keeper (29/12)
+
+Same head, face controls and gestures as the 9; only the look entry in `potrero/gente.js` changes.
+
+- `barrio`: hair kind. `cola` (fringe, combed scalp, side locks, high ponytail that swings with the run) and `gorro` (knit beanie with a folded brim).
+- `cara`: skull width, taper, roundness, nose, brow thickness (`ceja`), mouth width (`boca`). `cuerpo`: limb and waist. `pecas`: freckles. `barba`: beard and moustache. `guantes`: gloves and long sleeves.
+- The beard opens along the live mouth curve, so every gesture reads. At a grazing angle the cut closes, otherwise the sky shows through it.
+- Gloves reach further than fists. In `vuelo`, a beaten keeper falls 2.6 short of the ball instead of 1.9. Measured: glove to ball centre 0.04 to 0.51 on saves, 1.08 or more on goals (touch is about 0.6).
+- Sheets: `node hoja.mjs OUT artevistas-sosa artegestos-muro`. The viewer (`node probador.mjs`) switches between the three.
+- Building one figure takes about 1.2 s of script here. Measure the load before converting the other seven.
+- Pixel keeps its own flat bodies and faces; the keeper wears the yellow beanie there too, with the orange shirt because green is lost on the night grass.
+
+Both looks stay alive. Guido, 29/12: "seguiría explorando a ambos estilos eh, son dos experiencias muy diferentes y me gustan ambas".

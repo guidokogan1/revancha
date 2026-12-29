@@ -75,15 +75,15 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
   model(look) {
     this.barrio = true; this.body.material.dispose(); this.shell.material.dispose();
     const material = (this.body.material = materia()), { tones } = material, shell = (this.shell.material = materia(tones)); Object.assign(shell, { transparent: true, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 6 });
-    Object.entries({ skin: '#d68b59', hair: '#4a3026', knit: '#b8362c', rib: '#f0e0c4', digit: '#f6e8ce', felt: '#262b40', sock: '#ecdcc0', boot: '#4a2c20', sole: '#33201a', stud: '#7a4a30', lace: '#e2cda6', eye: '#120d0c', arc: '#120d0c', brow: '#422b22', maw: '#5e1512', teeth: '#f6ead2', ...look.ropa }).forEach(([name, hex]) => tones.uTone.value[PART[name]].set(hex));
-    tones.uSecond.value.set((look.ropa || {}).raya || '#b3271f'); tones.uCheek.value.set('#c45f35'); tones.uFit.value = this.body.geometry.userData.fit;
+    Object.entries({ skin: '#d68b59', hair: '#4a3026', knit: '#b8362c', rib: '#f0e0c4', digit: '#f6e8ce', felt: '#262b40', sock: '#ecdcc0', boot: '#4a2c20', sole: '#33201a', stud: '#7a4a30', lace: '#e2cda6', eye: '#120d0c', arc: '#120d0c', brow: '#422b22', maw: '#5e1512', teeth: '#f6ead2', cap: '#e3a72b', glove: '#efe3c8', strap: '#2b2a38', ...look.ropa }).forEach(([name, hex]) => PART[name] != null && tones.uTone.value[PART[name]].set(hex));
+    tones.uSecond.value.set((look.ropa || {}).raya || '#b3271f'); tones.uCheek.value.set((look.ropa || {}).cachete || '#c45f35'); tones.uFreckle.value = look.pecas || 0; this.lips3 = (look.cara || {}).boca || 1; tones.uFit.value = this.body.geometry.userData.fit;
     const { skeleton } = this.body; [['arm', 'arm fore'], ['leg', 'leg shin foot']].forEach(([key, list]) => [['L', 1], ['R', -1]].forEach(([n, s]) => { const [x, y] = SHIFT[key]; this.bones[key + n].position.x += x * s; this.bones[key + n].position.y += y; list.split(' ').forEach((name) => skeleton.boneInverses[skeleton.bones.indexOf(this.bones[name + n])].multiply(new T.Matrix4().makeTranslation(-x * s, -y, 0))); }));
     this.mienNow = null; this.droop = 0;
   }
   gesture(name, m) {
     const { tones } = this.body.material, want = GESTOS[name] || GESTOS.calm, ease = this.mienNow ? 0.35 : 1; this.mienNow = name;
     [['uBrowL', want.left], ['uBrowR', want.right]].forEach(([key, list]) => { const v = tones[key].value; ['x', 'y', 'z'].forEach((k, i) => (v[k] += (list[i] - v[k]) * ease)); });
-    const [w, curve, top, low, teeth, slant] = want.mouth, mouth = tones.uMouth.value; [w, curve, top, low].forEach((to, i) => { const k = 'xyzw'[i]; mouth[k] += (to - mouth[k]) * ease; });
+    const [w, curve, top, low, teeth, slant] = want.mouth, mouth = tones.uMouth.value; [w * (this.lips3 || 1), curve, top, low].forEach((to, i) => { const k = 'xyzw'[i]; mouth[k] += (to - mouth[k]) * ease; });
     const side = tones.uSlant.value; side.x += (teeth - side.x) * ease; side.y += (slant - side.y) * ease;
     const shut = tones.uShut.value; shut.x += (want.shut[0] - shut.x) * 0.5; shut.y += (want.shut[1] - shut.y) * 0.5;
     const blink = name == 'blink' || m.blink > 0.55 ? 0.12 : want.wide, open = tones.uOpen.value; open.x += (blink - open.x) * 0.55; open.y += (blink - open.y) * 0.55;

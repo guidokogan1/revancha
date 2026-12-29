@@ -2,7 +2,7 @@ import * as T from 'three';
 import { cone, blob, melt, slice, carve, off } from '../mundos/sculpt.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z), hold = (v, a, b) => Math.min(b, Math.max(a, v)), soft = (a, b, v) => { const t = hold((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, both = [1, -1];
-export const PART = { skin: 0, hair: 1, knit: 2, rib: 3, felt: 4, sock: 6, boot: 7, sole: 8, lace: 9, digit: 10, eye: 11, brow: 12, arc: 13, stud: 14, maw: 17, teeth: 18 };
+export const PART = { skin: 0, hair: 1, knit: 2, rib: 3, felt: 4, glove: 5, sock: 6, boot: 7, sole: 8, lace: 9, digit: 10, eye: 11, brow: 12, arc: 13, stud: 14, cap: 15, strap: 16, maw: 17, teeth: 18 };
 const CHIN = 3.5, EYES = { x: 0.2, y: 0.775 }, BROW = { x: 0.213, y: 1.01 }, LIPS = 0.345;
 const HIP = 2.07, OUT = 0.265, SHOULDER = [0.67, 3.03, 0.02], UPPER = V(0.43, -0.9, -0.03).normalize(), FORE = V(0.36, -0.86, 0.36).normalize(), LONG = 0.66;
 export const SHIFT = { arm: [0.67 - 0.45, 3.03 - 3.23], leg: [0.265 - 0.21, 0] };
@@ -71,7 +71,19 @@ const HAIR = {
     return locks;
   },
 };
-const DIGITS = { 9: [[[0.13, 0.03], [0.07, -0.01], [-0.08, -0.01], [-0.13, 0.03], [-0.138, 0.1], [-0.135, 0.19], [-0.09, 0.245], [0.07, 0.245], [0.13, 0.2], [0.138, 0.08], [0.138, -0.06], [0.132, -0.18], [0.08, -0.245], [-0.05, -0.25], [-0.13, -0.225]]] };
+const slide = (mass, a, b, far, lift = 0) => { const from = V(...a).sub(SCALP.at).normalize(), to = V(...b).sub(SCALP.at).normalize(), points = []; for (let i = 0; i <= 8; i++) { const way = from.clone().lerp(to, i / 8).normalize(); let r = 1.3; for (let k = 0; k < 40; k++) r -= (mass(SCALP.at.x + way.x * r, SCALP.at.y + way.y * r, SCALP.at.z + way.z * r) - far - lift * Math.sin((i / 8) * Math.PI)) * 0.9; points.push(way.multiplyScalar(r).add(SCALP.at)); } return trail(points); };
+HAIR.cola = (mass) => {
+  const locks = [], TIE = [0.06, 1.42, -0.42], lay = (points, r, more) => locks.push([trail(points.map((p) => V(...p))), r, more]), comb = (a, r, far = 0.03) => locks.push([slide(mass, a, TIE, far, 0.02), r, { tip: 0.94, flat: 0.72 }]);
+  both.forEach((s) => { [[0.12, 1.4, 0.5], [0.3, 1.36, 0.42], [0.44, 1.24, 0.34], [0.5, 1.1, 0.26], [0.52, 0.95, 0.12]].forEach((a, i) => comb([s * a[0], a[1], a[2]], 0.12)); [[0.53, 0.86, -0.04], [0.5, 0.72, -0.16], [0.47, 0.56, -0.25], [0.4, 0.42, -0.34], [0.28, 0.33, -0.41], [0.14, 0.3, -0.45]].forEach((a) => comb([s * a[0], a[1], a[2]], 0.115)); });
+  comb([0, 0.3, -0.46], 0.115);
+  [[-0.31, 1.13, 0.085], [-0.17, 1.17, 0.095], [-0.02, 1.2, 0.092], [0.13, 1.16, 0.096], [0.28, 1.13, 0.088]].forEach(([x, y, r], i) => { const z = depth(mass, x, y) + 0.05; lay([[x * 0.55 + 0.02, 1.5, 0.3], [x * 0.85, 1.47, 0.58], [x, y + 0.13, z + 0.02], [x * 1.04, y, z]], r, { tip: 0.82 }); });
+  both.forEach((s) => { lay([[s * 0.2, 1.48, 0.42], [s * 0.42, 1.33, 0.52], [s * 0.525, 1.05, 0.44], [s * 0.55, 0.72, 0.34], [s * 0.555, 0.4, 0.3]], 0.086, { tip: 0.5, along: 20 }); lay([[s * 0.32, 1.42, 0.3], [s * 0.5, 1.22, 0.36], [s * 0.565, 0.98, 0.26], [s * 0.575, 0.76, 0.2]], 0.078, { tip: 0.55 }); });
+  const [a, b, c] = TIE;
+  [[0.0, 0.06, -0.02, 0.0], [-0.17, 0.02, 0.06, 0.14], [0.18, 0.02, 0.06, 0.2], [-0.08, -0.06, 0.2, -0.08], [0.1, -0.06, 0.22, 0.05], [-0.24, -0.08, 0.22, 0.34], [0.26, -0.08, 0.24, 0.42]].forEach(([x, up1, near, end], i) => lay([[a + x * 0.35, b + up1 * 0.3, c + 0.03], [a + x * 0.7, b + 0.2 + up1, c - 0.24 + near * 0.6], [a + x * 1.15, b + 0.02 + up1, c - 0.6 + near], [a + x * 1.3, b - 0.55, c - 0.7 + near], [a + x * 1.15, b - 1.1, c - 0.6 + near], [a + x * 0.9, -0.22 + end, c - 0.5 + near]], 0.158, { tip: 0.42, along: 26, loose: 1 }));
+  return locks;
+};
+HAIR.gorro = () => [];
+const DIGITS = { 7: [[[-0.14, 0.245], [0.14, 0.245]], [[0.14, 0.245], [0.03, 0.0], [-0.045, -0.255]], [[-0.14, 0.245], [-0.142, 0.17]]], 1: [[[-0.1, 0.15], [0.005, 0.245]], [[0.005, 0.245], [0.005, -0.25]], [[-0.11, -0.25], [0.12, -0.25]]], 9: [[[0.13, 0.03], [0.07, -0.01], [-0.08, -0.01], [-0.13, 0.03], [-0.138, 0.1], [-0.135, 0.19], [-0.09, 0.245], [0.07, 0.245], [0.13, 0.2], [0.138, 0.08], [0.138, -0.06], [0.132, -0.18], [0.08, -0.245], [-0.05, -0.25], [-0.13, -0.225]]] };
 
 const settled = (mesh, f) => {
   const { position: p, normal: n } = mesh.attributes, e = 0.012;
@@ -89,15 +101,34 @@ function partsOf(look, number, id, coarse) {
   const only = (name) => () => [[id[name], 1]], pair = (a, b, k) => [[id[a], 1 - k], [id[b], k]], few = (n) => Math.max(5, Math.round(n / (coarse > 1 ? 1.7 : 1)));
   const up = (points) => (t) => points(t).add(V(0, CHIN, 0)), head = only('head');
 
+  const { limb = 1, waist = 1 } = look.cuerpo || {}, keeper = !!look.guantes, brows = (look.cara || {}).ceja || 0.053;
   const mass = massOf(look.cara), front = (x, y) => depth(mass, x, y), nose = { w: 0.152, h: 0.116, d: 0.15, y: 0.575, ...(look.cara || {}).nose };
   const ears = both.map((s) => { const turn = new T.Matrix4().makeRotationY(-s * 0.62).multiply(new T.Matrix4().makeRotationZ(s * -0.08)); return melt(0.05, dig(blob(V(s * 0.6, 0.6, -0.01), V(0.165, 0.2, 0.078), turn), blob(V(s * 0.62, 0.61, 0.09), V(0.092, 0.122, 0.06), turn), 0.05)); });
   const skull = melt(0.045, melt(0.07, mass, blob(V(0, nose.y, front(0, nose.y) + 0.055), V(nose.w, nose.h, nose.d))), ...ears);
   solid(PART.skin, lifted(skull, CHIN), head, 0.03, 1);
   solid(PART.skin, melt(0.05, cone(V(0, 3.2, -0.01), V(0, 3.86, 0.07), 0.31, 0.3)), (x, y) => pair('spine', 'head', soft(3.36, 3.6, y)), 0.05);
 
-  const cap = dig(slice(field((x, y, z) => mass(x, y, z) - 0.035, mass.box.map((v, i) => v + (i < 3 ? -0.05 : 0.05))), V(0, 1.27, 0.5), V(0, -0.5, 0.82).normalize(), 0.04), melt(0.02, ...both.map((s) => blob(V(s * 0.6, 0.45, 0.1), V(0.34, 0.36, 0.36)))), 0.05);
-  solid(PART.hair, lifted(slice(cap, V(0, 0.56, 0), V(0, -1, 0.35).normalize(), 0.03), CHIN), head, 0.045);
-  HAIR[look.barrio]().forEach(([path, r], i) => { const line = up(path), centre = SCALP.at.clone().add(V(0, CHIN, 0)); put(PART.hair, () => sausage(line, r, { up: (t) => line(t).sub(centre), around: few(14), along: few(14), ends: 0.2, tip: 1.04 }), head, chain(line, r * 0.9), 0.1 + (i % 9) * 0.1); });
+  if (look.barrio != 'gorro') { const cap = dig(slice(field((x, y, z) => mass(x, y, z) - 0.035, mass.box.map((v, i) => v + (i < 3 ? -0.05 : 0.05))), V(0, 1.27, 0.5), V(0, -0.5, 0.82).normalize(), 0.04), melt(0.02, ...both.map((s) => blob(V(s * 0.6, 0.45, 0.1), V(0.34, 0.36, 0.36)))), 0.05);
+  solid(PART.hair, lifted(slice(cap, V(0, look.barrio == 'cola' ? 0.36 : 0.56, 0), V(0, -1, 0.35).normalize(), 0.03), CHIN), head, 0.045, look.barrio == 'cola' ? -1 : 0); }
+  HAIR[look.barrio](mass).forEach(([path, r, { tip = 1.04, flat = 1, along = 14, loose = 0 } = {}], i) => { const line = up(path), centre = SCALP.at.clone().add(V(0, CHIN, 0)); put(PART.hair, () => sausage(line, r, { up: (t) => line(t).sub(centre), around: few(14), along: few(along), ends: 0.2, tip, flat }), head, chain(line, r * 0.9 * Math.min(1, (1 + tip) / 2)), loose + 0.1 + (i % 9) * 0.1); });
+  if (look.barrio == 'gorro') gorro();
+  if (look.barba) barba();
+
+  function gorro() {
+    const at = V(0, 1.1 + CHIN, 0.09), axis = V(0, 0.95, -0.3).normalize(), ahead = V(1, 0, 0).cross(axis).normalize(), dome = (u, v) => { const a = -u * Math.PI * 2, t = v * Math.PI * 0.5, out = Math.cos(t) ** 0.72, high = Math.sin(t) ** 0.92; return at.clone().addScaledVector(V(1, 0, 0), Math.cos(a) * out * 0.6).addScaledVector(ahead, Math.sin(a) * out * 0.7).addScaledVector(axis, high * 0.72 - 0.05); };
+    put(PART.cap, () => sheet(dome, few(56), few(18), true), head, blob(at.clone().addScaledVector(axis, 0.18), V(0.56, 0.42, 0.64)), 11);
+    put(PART.cap, () => hoop(at.clone().addScaledVector(axis, 0.02), axis, 0.6, 0.07, 0.165, 1.14, few(56)), head, blob(at, V(0.62, 0.14, 0.7)), 8);
+    const nape = slice(dig(slice(field((x, y, z) => mass(x, y, z) - 0.058, mass.box.map((v, i) => v + (i < 3 ? -0.09 : 0.09))), V(0, 0, -0.06), V(0, 0, 1), 0.06), melt(0.02, ...both.map((s) => blob(V(s * 0.62, 0.58, 0.06), V(0.24, 0.27, 0.2)))), 0.05), V(0, 0.3, -0.3), V(0, -1, 0), 0.12);
+    solid(PART.hair, lifted(slice(nape, V(0, 0.98, 0), V(0, 1, 0), 0.03), CHIN), head, 0.045, -1);
+  }
+  function barba() {
+    const skin = (x, y, z) => mass(x, y, z) - 0.055 - 0.04 * soft(0.5, 0.1, y), rim = (x) => 0.4 + 0.2 * soft(0.18, 0.4, Math.abs(x)) + 0.42 * soft(0.37, 0.54, Math.abs(x));
+    const all = melt(0.12, field(skin, mass.box.map((v, i) => v + (i < 3 ? -0.12 : 0.12))), blob(V(0, 0.12, 0.42), V(0.41, 0.27, 0.36)));
+    const cut = field((x, y, z) => { const d = all(x, y, z), e = (y - rim(x)) * 0.5, g = (0.1 + 0.12 * soft(0.5, 0.2, y) - z) * 0.9, k = 0.05, top = Math.max(e, g), h = Math.max(k - Math.abs(d - top), 0) / k; return Math.max(d, top) + h * h * k * 0.25; }, all.box);
+    solid(PART.hair, lifted(cut, CHIN), head, 0.026, -1);
+    list[list.length - 1].shape = blob(V(0, CHIN + 0.1, 0.3), V(0.02, 0.02, 0.02));
+    both.forEach((s) => { const line = trail([[-0.03, 0.452], [0.1, 0.474], [0.23, 0.41], [0.31, 0.335]].map(([x, y]) => V(s * x, y + CHIN, front(x, y) + 0.06))); put(PART.hair, () => sausage(line, 0.064, { around: few(12), along: few(16), ends: 0.16, tip: 0.72 }), head, blob(V(0, CHIN + 0.1, 0.3), V(0.02, 0.02, 0.02)), -0.5); });
+  }
 
   both.forEach((s) => {
     const seat = (x, y, out = 0) => V(s * x, y + CHIN, front(x, y) + out), eyeAt = seat(EYES.x, EYES.y), slope = (front(EYES.x + 0.03, EYES.y) - front(EYES.x - 0.03, EYES.y)) / 0.06;
@@ -105,12 +136,12 @@ function partsOf(look, number, id, coarse) {
     const arc = (t) => { const x = EYES.x + (t - 0.5) * 0.215, y = EYES.y - 0.035 + 0.082 * (1 - (2 * t - 1) ** 2); return seat(x, y, 0.004); };
     put(PART.arc, () => sausage(arc, 0.0185, { around: 8, along: 12, ends: 0.1 }), head, blob(eyeAt, V(0.01, 0.01, 0.01)), s);
     const line = (t) => { const x = 0.04 + t * 0.325, y = BROW.y + 0.04 * Math.sin(Math.min(1, t * 1.02) * Math.PI) - 0.022 * t; return seat(x, y, 0.018); };
-    put(PART.brow, () => sausage(line, 0.053, { around: few(12), along: few(16), ends: 0.14, flat: 0.8 }), head, chain(line, 0.03), s);
+    put(PART.brow, () => sausage(line, brows, { around: few(12), along: few(16), ends: 0.14, flat: 0.8 }), head, chain(line, 0.03), s);
   });
   const flat = (region, nu, nv) => put(region, () => { const m = sheet((u, v) => V(u, v, 0), nu, nv), n = m.weft.length / 2; return { ...m, position: Array.from({ length: n * 3 }, (_, i) => [0, CHIN + LIPS, 0.6][i % 3]), normal: Array.from({ length: n * 3 }, (_, i) => +(i % 3 == 2)) }; }, head, blob(V(0, CHIN + LIPS, 0.3), V(0.01, 0.01, 0.01)));
   flat(PART.maw, 18, 12); flat(PART.teeth, 18, 5);
 
-  const trunk = melt(0.2, blob(V(0, 2.8, 0), V(0.64, 0.58, 0.39)), blob(V(0, 2.3, 0.02), V(0.59, 0.6, 0.43)), cone(V(-0.54, 2.98, -0.01), V(0.54, 2.98, -0.01), 0.27), blob(V(0, 3.17, 0), V(0.5, 0.27, 0.42))), shirt = slice(trunk, V(0, 1.97, 0), V(0, -1, 0), 0.07);
+  const trunk = melt(0.2, blob(V(0, 2.8, 0), V(0.64 * (1 + waist) / 2, 0.58, 0.39)), blob(V(0, 2.3, 0.02), V(0.59 * waist, 0.6, 0.43 * waist)), cone(V(-0.54, 2.98, -0.01), V(0.54, 2.98, -0.01), 0.27), blob(V(0, 3.17, 0), V(0.5, 0.27, 0.42))), shirt = slice(trunk, V(0, 1.97, 0), V(0, -1, 0), 0.07);
   const torso = (x, y) => { const arm = 0.42 * soft(0.48, 0.7, Math.abs(x)) * soft(2.75, 3.05, y), hips = 1 - soft(1.95, 2.5, y); return [[id[x > 0 ? 'armL' : 'armR'], arm], [id.spine, (1 - arm) * (1 - hips)], [id.hips, (1 - arm) * hips]]; };
   solid(PART.knit, shirt, torso, 0.05);
   put(PART.rib, () => hoop(V(0, 3.4, 0.02), V(0, 1, -0.1).normalize(), 0.39, 0.074, 0.078, 0.92, few(48)), only('spine'), field((x, y, z) => Math.hypot(Math.hypot(x, z) - 0.39, y - 3.4) - 0.06, [-0.5, 3.32, -0.5, 0.5, 3.48, 0.5]), 38);
@@ -119,18 +150,30 @@ function partsOf(look, number, id, coarse) {
   both.forEach((way) => (DIGITS[number] || DIGITS[9]).forEach((line) => { const size = way > 0 ? 1.02 : 1.25, path = trail(line.map(([x, y]) => { const a = way * x * size, b = (way > 0 ? 2.83 : 2.78) + y * size; return V(a, b, chest(a, b, way) + way * 0.012); })); put(PART.digit, () => sausage(path, 0.048 * size, { up: V(0, 0, way), around: 8, along: few(44), ends: 0.03, flat: 0.75 }), only('spine'), chain(path, 0.03, 10)); }));
 
   const split = (x, y) => { const left = soft(-0.06, 0.06, x), down = soft(2.12, 1.72, y); return [[id.hips, 1 - down], [id.legL, down * left], [id.legR, down * (1 - left)]]; };
-  solid(PART.felt, melt(0.05, blob(V(0, 2.02, 0.01), V(0.52, 0.27, 0.42)), ...both.map((s) => slice(cone(V(s * 0.25, 1.95, 0), V(s * 0.35, 1.1, 0.01), 0.285, 0.315), V(0, 1.27, 0), V(s * 0.1, -1, 0).normalize(), 0.05))), split, 0.05);
+  solid(PART.felt, melt(0.05, blob(V(0, 2.02 - (waist < 1) * 0.05, 0.01), V(0.52 * Math.min(1, waist ** 3), 0.27, 0.42 * Math.min(1, waist ** 3))), ...both.map((s) => slice(cone(V(s * 0.25, 1.95, 0), V(s * 0.35, 1.1, 0.01), 0.285, 0.315 * (1 + limb) / 2), V(0, 1.27, 0), V(s * 0.1, -1, 0).normalize(), 0.05))), split, 0.05);
   both.forEach((s) => {
     const n = s > 0 ? 'L' : 'R', w = flip(UPPER, s), f = flip(FORE, s), o = shoulder(s), e = elbow(s), bent = w.clone().add(f).normalize(), arm = only(`arm${n}`), fold = (x, y, z) => pair(`arm${n}`, `fore${n}`, soft(-0.16, 0.16, (x - e.x) * bent.x + (y - e.y) * bent.y + (z - e.z) * bent.z));
+    if (keeper) {
+      solid(PART.knit, slice(melt(0.07, cone(on(o, w, 0.02), e, 0.235, 0.215), blob(o.clone().add(V(-s * 0.05, -0.04, 0)), V(0.25, 0.235, 0.255)), cone(e, on(e, f, 0.6), 0.215, 0.205)), on(e, f, 0.6), f, 0.04), fold, 0.045, s);
+      put(PART.rib, () => hoop(on(e, f, 0.6), f, 0.175, 0.05, 0.075, 1, few(32)), only(`fore${n}`), cone(on(e, f, 0.57), on(e, f, 0.63), 0.18), 24);
+    } else {
     solid(PART.knit, slice(melt(0.06, cone(on(o, w, 0.02), on(o, w, 0.7), 0.235, 0.262), blob(o.clone().add(V(-s * 0.05, -0.04, 0)), V(0.25, 0.235, 0.255))), on(o, w, 0.565), w, 0.04), arm, 0.045, s);
     put(PART.rib, () => hoop(on(o, w, 0.57), w, 0.235, 0.052, 0.07, 1, few(32)), arm, cone(on(o, w, 0.545), on(o, w, 0.595), 0.23), 24);
-    solid(PART.skin, melt(0.08, cone(on(o, w, 0.32), e, 0.195, 0.18), cone(e, on(e, f, 0.3), 0.18, 0.2), cone(on(e, f, 0.3), on(e, f, 0.74), 0.2, 0.175)), fold, 0.05);
-    const palm = on(e, f, 0.88), out = V(0, 0, 1).addScaledVector(f, -f.z).normalize(), across = f.clone().cross(out).normalize().multiplyScalar(-s), turn = new T.Matrix4().makeBasis(across, f, out), G = 1.2, at = (a, b, c) => palm.clone().addScaledVector(across, a * G).addScaledVector(f, b * G).addScaledVector(out, c * G);
+    }
+    if (!keeper) solid(PART.skin, melt(0.08, cone(on(o, w, 0.32), e, 0.195 * limb, 0.18 * limb), cone(e, on(e, f, 0.3), 0.18 * limb, 0.2 * limb), cone(on(e, f, 0.3), on(e, f, 0.74), 0.2 * limb, 0.175 * limb)), fold, 0.05);
+    const palm = on(e, f, 0.88), out = V(0, 0, 1).addScaledVector(f, -f.z).normalize(), across = f.clone().cross(out).normalize().multiplyScalar(-s), turn = new T.Matrix4().makeBasis(across, f, out), G = 1.2 * (1 + limb) / 2, at = (a, b, c) => palm.clone().addScaledVector(across, a * G).addScaledVector(f, b * G).addScaledVector(out, c * G);
+    if (keeper) {
+      const tips = [[-0.17, 0.33], [-0.065, 0.41], [0.05, 0.42], [0.16, 0.36]], hand = only(`fore${n}`), limbs = tips.map(([z, far]) => cone(at(0, 0.08, z * 0.86), at(-0.03, far, z * 1.42), 0.092, 0.084)), thumb = melt(0.05, cone(at(-0.02, -0.08, 0.14), at(-0.05, 0.05, 0.3), 0.1, 0.095), cone(at(-0.05, 0.05, 0.3), at(-0.06, 0.18, 0.36), 0.095, 0.085));
+      solid(PART.glove, melt(0.025, melt(0.05, blob(palm, V(0.17, 0.26, 0.27), turn), cone(on(e, f, 0.64), palm, 0.18, 0.19)), ...limbs, thumb), hand, 0.034);
+      put(PART.strap, () => hoop(on(e, f, 0.72), f, 0.17, 0.045, 0.055, 1.08, few(28)), hand, cone(on(e, f, 0.7), on(e, f, 0.74), 0.17));
+      [-0.115, -0.005, 0.105].forEach((z) => { const line = trail([at(0.066, 0.25, z * 1.16), at(0.132, 0.1, z), at(0.136, -0.04, z * 0.8)]); put(PART.strap, () => sausage(line, 0.021, { up: across, around: 6, along: 10, ends: 0.12 }), hand, chain(line, 0.01)); });
+    } else {
     const fingers = [-0.15, -0.05, 0.05, 0.145].map((z, i) => melt(0.03, cone(at(0.1, 0.06, z), at(0.07, 0.2 - (i % 3 ? 0 : 0.025), z), 0.09), cone(at(0.07, 0.2 - (i % 3 ? 0 : 0.025), z), at(-0.1, 0.17, z * 0.92), 0.09, 0.086), cone(at(-0.1, 0.17, z * 0.92), at(-0.13, 0.04, z * 0.88), 0.086, 0.08)));
     solid(PART.skin, melt(0.03, melt(0.05, blob(palm, V(0.216, 0.25, 0.25), turn), cone(on(e, f, 0.66), palm, 0.175, 0.2)), melt(0.035, ...fingers), melt(0.05, cone(at(-0.05, -0.04, 0.19), at(-0.13, 0.08, 0.17), 0.1, 0.094), cone(at(-0.13, 0.08, 0.17), at(-0.185, 0.11, 0.04), 0.094, 0.084))), only(`fore${n}`), 0.036);
+    }
 
     const x0 = s * OUT, knee = (x, y) => pair(`leg${n}`, `shin${n}`, soft(1.3, 0.96, y)), ankle = (x, y) => pair(`shin${n}`, `foot${n}`, soft(0.32, 0.14, y)), foot = only(`foot${n}`), x1 = x0 + s * 0.02;
-    solid(PART.skin, melt(0.08, cone(V(x0 + s * 0.01, 1.74, 0), V(x0, 1.24, 0.01), 0.24, 0.215), blob(V(x0, 1.12, 0.035), V(0.21, 0.19, 0.205)), cone(V(x0, 1.1, 0), V(x0, 0.72, -0.02), 0.195, 0.2)), knee, 0.05);
+    solid(PART.skin, melt(0.08, cone(V(x0 + s * 0.01, 1.74, 0), V(x0, 1.24, 0.01), 0.24 * limb, 0.215 * limb), blob(V(x0, 1.12, 0.035), V(0.21 * limb, 0.19, 0.205 * limb)), cone(V(x0, 1.1, 0), V(x0, 0.72, -0.02), 0.195 * limb, 0.2 * limb)), knee, 0.05);
     solid(PART.sock, melt(0.05, cone(V(x0, 0.9, -0.01), V(x0, 0.68, -0.025), 0.222, 0.235), cone(V(x0, 0.68, -0.025), V(x0, 0.24, -0.02), 0.235, 0.18)), (x, y) => ankle(x, y), 0.045, s);
     put(PART.rib, () => hoop(V(x0, 0.955, -0.01), V(0, 1, 0), 0.215, 0.044, 0.09, 1, few(32)), (x, y) => knee(x, y), cone(V(x0, 0.92, 0), V(x0, 0.99, 0), 0.2), 24);
     const last = (grow, low, high) => slice(slice(melt(0.12, cone(V(x1, 0.2, -0.14), V(x1, 0.27, -0.06), 0.19 + grow, 0.18 + grow), cone(V(x1, 0.16, 0.05), V(x1 + s * 0.035, 0.14, 0.46), 0.18 + grow, 0.205 + grow), blob(V(x1 + s * 0.035, 0.18, 0.5), V(0.215 + grow, 0.17 + grow, 0.22 + grow))), V(0, low, 0), V(0, -1, 0), 0.04), V(0, high, 0), V(0, 1, 0), 0.04);
@@ -155,15 +198,16 @@ const outward = (m) => {
 };
 const SHARP = 1, stock = new Map();
 export function cuerpo(look, number, names) {
-  const key = JSON.stringify([look.barrio, look.cara || 0, number]); if (stock.has(key)) return stock.get(key);
+  const key = JSON.stringify([look.barrio, look.cara || 0, look.cuerpo || 0, look.barba || 0, look.guantes || 0, number]); if (stock.has(key)) return stock.get(key);
   const id = Object.fromEntries(names.map((name, i) => [name, i])), all = { position: [], normal: [], aux: [], weft: [], bone: [], weight: [] }, index = [], ranges = []; let fit;
   [SHARP, 1.7].forEach((coarse) => {
     const from = index.length, list = partsOf(look, number, id, coarse), near = list.map((one) => one.shape); fit = list.fit;
-    const whole = (x, y, z, most) => { let d = most; for (const f of near) if (off(f.box, x, y, z) < d * d) { d = Math.min(d, f(x, y, z)); if (d <= 0) return 0; } return d; };
+    const whole = (close, x, y, z, most) => { let d = most; for (const f of close) if (off(f.box, x, y, z) < d * d) { d = Math.min(d, f(x, y, z)); if (d <= 0) return 0; } return d; };
     list.forEach(({ region, make, weigh, side }) => {
-      const m = outward(make()), start = all.position.length / 3, n = m.position.length / 3;
+      const m = outward(make()), start = all.position.length / 3, n = m.position.length / 3, low = [9, 9, 9], high = [-9, -9, -9]; for (let i = 0; i < n * 3; i++) { const v = m.position[i], k = i % 3; if (v < low[k]) low[k] = v; if (v > high[k]) high[k] = v; }
+      const close = near.filter(({ box }) => [0, 1, 2].every((k) => box[k] - 0.5 < high[k] && box[k + 3] + 0.5 > low[k]));
       for (let i = 0; i < n; i++) {
-        const [x, y, z] = m.position.slice(i * 3, i * 3 + 3), [a, b, c] = m.normal.slice(i * 3, i * 3 + 3), shade = region > 16 ? 1 : (whole(x + a * 0.1, y + b * 0.1, z + c * 0.1, 0.1) / 0.1 + whole(x + a * 0.24, y + b * 0.24, z + c * 0.24, 0.24) / 0.24) / 2;
+        const x = m.position[i * 3], y = m.position[i * 3 + 1], z = m.position[i * 3 + 2], a = m.normal[i * 3], b = m.normal[i * 3 + 1], c = m.normal[i * 3 + 2], shade = region > 16 ? 1 : (whole(close, x + a * 0.1, y + b * 0.1, z + c * 0.1, 0.1) / 0.1 + whole(close, x + a * 0.24, y + b * 0.24, z + c * 0.24, 0.24) / 0.24) / 2;
         all.position.push(x, y, z); all.normal.push(a, b, c); all.aux.push(region, shade, side); all.weft.push(m.weft ? m.weft[i * 2] : 0, m.weft ? m.weft[i * 2 + 1] : 0);
         const pairs = weigh(x, y, z).filter(([, w]) => w > 0.001), sum = pairs.reduce((t, [, w]) => t + w, 0) || 1;
         for (let k = 0; k < 4; k++) { all.bone.push(pairs[k] ? pairs[k][0] : 0); all.weight.push(pairs[k] ? pairs[k][1] / sum : 0); }
@@ -193,7 +237,7 @@ export const GESTOS = {
 GESTOS.blink = GESTOS.calm;
 
 export function materia(shared) {
-  const make = (value) => ({ value }), tones = shared || { uTone: make(Array.from({ length: 20 }, () => new T.Color())), uSecond: make(new T.Color()), uCheek: make(new T.Color()), uBrowL: make(V(0, 0, 0)), uBrowR: make(V(0, 0, 0)), uShut: make(new T.Vector2()), uOpen: make(new T.Vector2(1, 1)), uMouth: make(new T.Vector4(0.24, 0.07, 0, 0)), uSlant: make(new T.Vector2()), uFit: make(new Array(10).fill(0)), uSeed: make(0), uFlash: make(0), uFlop: make(V(0, 0, 0)), uMood: make(new Array(11).fill(0)), uSoil: make(new T.Color()), uGrime: make(0), uSweat: make(0), uSway: make(0), uLift: make(new T.Vector2()), uLook: make(0), uBrow: make(new T.Vector2()), uLid: make(new T.Vector4()), uWarm: make(new T.Color()), uIris: make(new T.Color()), uShort: make(0), uStubble: make(0), uShirt: make(null), uGaze: make(new T.Vector2()) };
+  const make = (value) => ({ value }), tones = shared || { uTone: make(Array.from({ length: 20 }, () => new T.Color())), uSecond: make(new T.Color()), uCheek: make(new T.Color()), uFreckle: make(0), uBrowL: make(V(0, 0, 0)), uBrowR: make(V(0, 0, 0)), uShut: make(new T.Vector2()), uOpen: make(new T.Vector2(1, 1)), uMouth: make(new T.Vector4(0.24, 0.07, 0, 0)), uSlant: make(new T.Vector2()), uFit: make(new Array(10).fill(0)), uSeed: make(0), uFlash: make(0), uFlop: make(V(0, 0, 0)), uMood: make(new Array(11).fill(0)), uSoil: make(new T.Color()), uGrime: make(0), uSweat: make(0), uSway: make(0), uLift: make(new T.Vector2()), uLook: make(0), uBrow: make(new T.Vector2()), uLid: make(new T.Vector4()), uWarm: make(new T.Color()), uIris: make(new T.Color()), uShort: make(0), uStubble: make(0), uShirt: make(null), uGaze: make(new T.Vector2()) };
   const material = new T.MeshStandardMaterial({ roughness: 0.95, metalness: 0 }), f = (v) => v.toFixed(4); material.tones = tones;
   const shared3 = `uniform vec4 uMouth; uniform vec2 uSlant; uniform float uFit[10];
     float faceAt(vec2 p) { float a = p.x * p.x, b = p.y - 0.7; return uFit[0] + uFit[1] * a + uFit[2] * a * a + uFit[3] * b + uFit[4] * b * b + uFit[5] * b * b * b + uFit[6] * b * b * b * b + uFit[7] * a * b + uFit[8] * a * b * b + uFit[9] * a * a * b; }
@@ -211,10 +255,13 @@ export function materia(shared) {
           if (aux.x < 17.5) { at = vec2(x, mix(low, top, weft.y)); deep = 0.02 + 0.13 * sqrt(max(0.0, 1.0 - t * t)) * sqrt(max(0.0, sin(3.1416 * weft.y))); }
           else { float tall = min(0.066, (top - low) * 0.42) * uSlant.x; at = vec2(x * 0.98, top - tall * (1.0 - weft.y)); deep = 0.058 - 0.012 * sin(3.1416 * weft.y); }
           transformed = vec3(at.x, at.y + ${f(CHIN)}, faceAt(at) - deep - step(uMouth.z + uMouth.w, 0.012) * 0.25); }
-        if (aux.x == 1.0 && aux.z > 0.05) transformed += uFlop * weft.y * weft.y * 0.9;
+        if (aux.x == 1.0 && aux.z > 0.05) transformed += uFlop * weft.y * weft.y * (aux.z > 1.0 ? 2.4 : 0.9);
+        if (aux.x == 1.0 && aux.z < -0.1 && position.z > 0.3) { float t = clamp(was.x / uMouth.x, -1.0, 1.0);
+          if (aux.z > -0.8) transformed.y += uMouth.y * (was.x * was.x / 0.07 - 0.4) * 0.45 + uMouth.z * 0.7;
+          else { float line = lipAt(t), low = line - uMouth.w * sqrt(max(0.0, 1.0 - t * t)) - 0.03, d = length(vec2(max(0.0, abs(was.x) - uMouth.x * 0.92), max(max(was.y - line - uMouth.z, low - was.y), 0.0))); transformed.z -= 0.13 * (1.0 - smoothstep(0.012, 0.062, d)); } }
         vRest = aux.x == 11.0 || aux.x == 12.0 || aux.x == 13.0 || aux.x > 16.5 ? transformed : position;`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vAux, vRest, vFacing; varying vec2 vWeft; uniform vec3 uTone[20], uSecond, uCheek; uniform float uSeed, uFlash; ${shared3}
+      varying vec3 vAux, vRest, vFacing; varying vec2 vWeft; uniform vec3 uTone[20], uSecond, uCheek; uniform float uSeed, uFlash, uFreckle; ${shared3}
       float hash3(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float cloud(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
       float pits(vec3 p, float size, float some) { vec3 q = p / size, i = floor(q), d = fract(q) - 0.5; float a = hash3(i + 3.0), b = hash3(i + 7.0), c = hash3(i + 11.0); d -= (vec3(a, b, c) - 0.5) * 0.5; d.x *= 0.6 + b; return step(1.0 - some, c) * smoothstep(0.2, 0.04, length(d)); }
@@ -230,6 +277,10 @@ export function materia(shared) {
         if (part == 0) { float h = (cloud(p * 5.0 + uSeed) - 0.5) * 0.013 + ((cloud(p * 13.0 + uSeed) - 0.5) * 0.0085 + (cloud(p * 29.0) - 0.5) * 0.0045) * fine - (pits(p + uSeed, 0.055, 0.42) * 0.0042 + pits(p * 1.0 + 9.3, 0.033, 0.4) * 0.0022) * fine;
           if (vAux.z > 0.5 && p.z > 0.2) { vec2 q = p.xy - vec2(0.0, ${f(CHIN)}); if (uMouth.z + uMouth.w < 0.012) { float d = mouthLine(q); h -= 0.02 * exp(-d * d / 0.00016) + 0.004 * exp(-d * d / 0.0016); float e = length(vec2(abs(q.x) - uMouth.x, q.y - lipAt(sign(q.x)))); h -= 0.012 * exp(-e * e / 0.0004); } }
           return h; }
+        if (part == 1 && vAux.z < 0.0) { float r = cloud(vec3(p.x * 13.0, p.y * 4.2, p.z * 13.0)), n = cloud(vec3(p.x * 25.0, p.y * 7.0 + 3.0, p.z * 25.0)); return smoothstep(0.0, 0.16, abs(r - 0.5)) * 0.012 + smoothstep(0.0, 0.14, abs(n - 0.5)) * 0.007 * fine; }
+        if (part == 15) return stitch(vec2(w.x * 46.0, w.y * vAux.z)) * 0.03 * fine + (cloud(p * 46.0) - 0.5) * 0.005 * fine;
+        if (part == 5) return (cloud(p * 38.0) - 0.5) * 0.008 * fine + (cloud(p * 9.0) - 0.5) * 0.014;
+        if (part == 16) return (cloud(p * 34.0) - 0.5) * 0.006 * fine;
         if (part == 1 || part == 12) { float a = w.x * 6.28318, l = w.y * 5.0, tw = sin(a * 2.0 + l * 5.0) * 0.12; vec3 q = vec3(cos(a) * 1.5, sin(a) * 1.5, l) + vAux.z * 37.0; float r = cloud(q * vec3(2.6, 2.6, 2.4) + tw), n = cloud(q * vec3(4.2, 4.2, 3.6) + 5.0); return (smoothstep(0.0, 0.14, abs(r - 0.5)) * 0.011 + smoothstep(0.0, 0.12, abs(n - 0.5)) * 0.007 + (cloud(p * 34.0) - 0.5) * 0.004 * fine) * (vAux.z == 0.0 ? 0.0 : 1.0); }
         if (part == 2 || part == 6) return stitch(loops(p)) * 0.026 * fine + (cloud(p * 46.0) - 0.5) * 0.005 * fine + (cloud(p * 3.4) - 0.5) * 0.045;
         if (part == 3) { float n = abs(vAux.z), k = fract(w.x * n) * 2.0 - 1.0; return sqrt(max(0.0, 1.0 - k * k * 0.92)) * 0.026 * fine + (cloud(p * 46.0) - 0.5) * 0.005 * fine; }
@@ -240,24 +291,28 @@ export function materia(shared) {
         return 0.0; }`)
       .replace('#include <color_fragment>', `part = int(vAux.x + 0.5); vec3 tone = uTone[part]; float grain = max(length(dFdx(vRest)), length(dFdy(vRest))); wide1 = grain; fine = smoothstep(0.034, 0.012, grain); float shut = smoothstep(0.0, 0.9, vAux.y); vec2 q = vRest.xy - vec2(0.0, ${f(CHIN)});
         if (part == 0) { float k = cloud(vRest * 3.0 + uSeed); tone *= 0.9 + 0.12 * k + 0.1 * cloud(vRest * 24.0); tone *= 1.0 - 0.13 * pits(vRest + uSeed, 0.055, 0.42) * fine;
+          if (vAux.z > 0.5 && uFreckle > 0.0 && vRest.z > 0.2) { float s = sign(q.x), dots = 0.0; vec2 c = vec2(abs(q.x) + s * 0.008, q.y + s * 0.012); vec2 spots[9] = vec2[9](vec2(0.25, 0.655), vec2(0.3, 0.7), vec2(0.355, 0.665), vec2(0.31, 0.625), vec2(0.26, 0.585), vec2(0.36, 0.59), vec2(0.405, 0.635), vec2(0.315, 0.55), vec2(0.4, 0.705)); for (int i = 0; i < 9; i++) { float r = 0.0125 + 0.006 * fract(float(i) * 0.618), w = grain * 0.7 + 0.002; dots = max(dots, smoothstep(r + w, r - w, length(c - spots[i]))); } tone = mix(tone, uCheek * 0.72, dots * uFreckle); }
           if (vAux.z > 0.5) { tone = mix(tone, uCheek, 0.55 * smoothstep(0.2, 0.06, length((vRest - vec3(0.0, ${f(CHIN + 0.53)}, 0.88)) * vec3(0.8, 1.0, 1.0))) + 0.4 * smoothstep(0.55, 0.72, abs(vRest.x)));
             if (vRest.z > 0.2) { float w = grain * 0.9, open = uMouth.z + uMouth.w, t = q.x / uMouth.x; if (open < 0.012) { float d = mouthLine(q); tone = mix(tone, vec3(0.055, 0.018, 0.012), 0.94 * smoothstep(0.0095 + w, 0.0095 - w, d)); }
               else { float h = sqrt(max(0.0, 1.0 - pow(min(1.0, abs(t)), 2.6))), h2 = pow(max(0.0, 1.0 - t * t), 0.6), mid = lipAt(clamp(t, -1.0, 1.0)); if (abs(t) < 1.0 && q.y < mid + uMouth.z * h && q.y > mid - uMouth.w * h2) discard; float d = max(abs(t) > 1.0 ? (abs(t) - 1.0) * uMouth.x : 0.0, max(q.y - mid - uMouth.z * h, mid - uMouth.w * h2 - q.y)); tone *= 1.0 - 0.45 * smoothstep(0.022, 0.0, d); } } } }
         if (part == 1 || part == 12) { float h = height(vRest, vWeft); tone *= vAux.z == 0.0 ? 0.5 : 0.72 + h * 18.0; }
+        if (part == 1 && vAux.z < -0.8 && vRest.z > 0.3) { float t = clamp(q.x / (uMouth.x * 1.02), -1.0, 1.0), line = lipAt(t), high = line + uMouth.z * sqrt(1.0 - t * t) + 0.012, low = line - uMouth.w * pow(1.0 - t * t, 0.6) - 0.024; float d = length(vec2(max(0.0, abs(q.x) - uMouth.x * 1.02), max(max(q.y - high, low - q.y), 0.0))); float open = dot(normalize(vNormal), normalize(vViewPosition)); if (d < 0.016 && open > 0.42) discard; if (d < 0.016) tone *= 0.55; tone *= 1.0 - 0.4 * smoothstep(0.045, 0.016, d); }
+        if (part == 15) tone *= mix(0.9, 0.5 + 0.58 * stitch(vec2(vWeft.x * 46.0, vWeft.y * vAux.z)), fine);
+        if (part == 5) tone *= 0.88 + 0.2 * cloud(vRest * 30.0);
         if (part == 2 || part == 6) { vec2 l = loops(vRest); float h = stitch(l); if (part == 6) { float band = smoothstep(0.036 + grain, 0.036 - grain, abs(abs(vRest.y - 0.72) - 0.066)); tone = mix(tone, uSecond, band); } tone *= mix(0.88, 0.46 + 0.62 * h, fine) * (0.93 + 0.14 * cloud(vRest * 30.0)); }
         if (part == 3) { float k = fract(vWeft.x * abs(vAux.z)) * 2.0 - 1.0; if (vAux.z < 0.0) tone = uTone[2]; tone *= mix(0.94, 0.68 + 0.36 * sqrt(max(0.0, 1.0 - k * k)), fine); }
         if (part == 10) tone *= mix(0.97, 0.78 + 0.26 * stitch(vec2(vWeft.x * 3.0, vWeft.y * 26.0)), fine);
         if (part == 4) { float w = grain * 0.8 + 0.003, bar = smoothstep(0.03 + w, 0.03 - w, abs(abs(vRest.z - 0.01) - 0.07)) * step(0.36, abs(vRest.x)); tone = mix(tone, uTone[3] * 0.95, bar); tone *= 0.82 + 0.36 * cloud(vRest * 42.0) * fine + 0.18 * (1.0 - fine); tone *= 1.0 - 0.35 * smoothstep(0.012, 0.004, abs(vRest.y - abs(vRest.x) * 0.1 - 1.345)); }
         if (part == 7) { tone *= 0.72 + 0.5 * cloud(vRest * 9.0); }
         if (part == 17) tone *= 0.5 + 0.5 * smoothstep(0.75, 0.1, vWeft.y);
-        diffuseColor.rgb = tone; if (part > 10 && part != 14) shut = part > 16 ? 0.7 : 1.0; if (part == 0 && vAux.z > 0.5) shut = mix(shut, 1.0, 0.45); shut = mix(0.3, 1.0, shut);`)
+        diffuseColor.rgb = tone; if (part > 10 && part != 14 && part != 15 && part != 16) shut = part > 16 ? 0.7 : 1.0; if (part == 0 && vAux.z > 0.5) shut = mix(shut, 1.0, 0.45); shut = mix(0.3, 1.0, shut);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 sx = dFdx(vViewPosition), sy = dFdy(vViewPosition), px = dFdx(vRest), py = dFdy(vRest); vec2 wx = dFdx(vWeft), wy = dFdy(vWeft); if (abs(wx.x) + abs(wy.x) > 0.5) { wx = vec2(0.0); wy = vec2(0.0); } float h0 = height(vRest, vWeft), hx = height(vRest + px, vWeft + wx) - h0, hy = height(vRest + py, vWeft + wy) - h0; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (hx * r1 + hy * r2) * 1.2; normal = normalize(abs(det) * normal + clamp(grad, -abs(det) * 1.3, abs(det) * 1.3)); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = part == 11 || part == 13 ? 0.62 : part == 0 ? 0.74 : part == 7 ? 0.68 : part == 18 ? 0.6 : part == 1 || part == 12 ? 0.82 : 0.98;')
       .replace('#include <aomap_fragment>', 'vec3 bleed = part == 0 ? pow(vec3(shut), vec3(0.5, 1.0, 1.2)) : vec3(shut); reflectedLight.indirectDiffuse *= bleed; reflectedLight.directDiffuse *= mix(vec3(1.0), bleed, 0.4); reflectedLight.indirectSpecular *= shut * 0.5; reflectedLight.directSpecular *= part == 11 || part == 13 ? 0.35 : 0.8;')
       .replace('#include <opaque_fragment>', `float edge = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
         if (part == 0) outgoingLight += diffuseColor.rgb * vec3(0.34, 0.14, 0.09) * (0.2 + pow(edge, 2.0)) * 0.45 * shut;
-        if (part == 2 || part == 3 || part == 4 || part == 6 || part == 10) outgoingLight += diffuseColor.rgb * vec3(1.0, 0.86, 0.72) * pow(edge, 2.6) * 0.5 * shut;
+        if (part == 2 || part == 3 || part == 4 || part == 5 || part == 15 || part == 6 || part == 10) outgoingLight += diffuseColor.rgb * vec3(1.0, 0.86, 0.72) * pow(edge, 2.6) * 0.5 * shut;
         if (part == 0) { float l = dot(outgoingLight, vec3(0.3, 0.55, 0.15)); outgoingLight = mix(outgoingLight, vec3(l) * vec3(1.12, 0.98, 0.86), 0.2 * smoothstep(0.4, 1.0, l)); }
         outgoingLight = mix(outgoingLight, vec3(1.0), uFlash);
         #include <opaque_fragment>`);

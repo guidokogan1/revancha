@@ -283,7 +283,7 @@ const PHASES = {
       const { plan, kind, side, keep: k, time } = this, gk = team[this.gk], f0 = this.shot || aimView(plan.from[0]); if (this.shot) coast(...crew()); else aside(); team[this.hero].state = { face: 'shout' }; wantTempo = this.s > 0.55 && this.s < 0.97 ? 0.3 : 1; if (this.s > 0.55 && !this.slow) { this.slow = true; tempo = 0.34; }
       this.s = Math.min(1, this.s + dt / time); const [x, y, z] = flight(plan, this.s); Object.assign(ball, { x, y, z }); trail(); gk.vx = gk.vz = 0; gk.face = 0; gk.state = {};
       if (!gk.act && this.s > (this.shot ? 0.06 : 0.2)) {
-        const [tx, ty] = plan.to, saved = kind == 'ataja', far = Math.abs(tx - k), short = saved ? [tx, ty, 0.75] : [k + side * clamp(far - 1.9, 1.4, SHOT.reach + 1.2), clamp(ty - 0.5, 0.8, 6.2), 0.75];
+        const [tx, ty] = plan.to, saved = kind == 'ataja', far = Math.abs(tx - k), gap = gk.barrio ? 2.6 : 1.9, short = saved ? [tx, ty, 0.75] : [k + side * clamp(far - gap, 1.2, SHOT.reach + 1.2), clamp(ty - 0.5, 0.8, 6.2), 0.75];
         gk.settled = false; gk.act = { k: 'dive', dx: side, dy: 0, at: time * (1 - this.s) * (saved ? 1 : 0.94), ok: saved, hit: short, past: saved ? null : [tx, ty, 0.6], face: 0 };
       }
       see(chaseView(f0, plan, this.s, k, x), 14); if (this.s >= 1) land(this);
