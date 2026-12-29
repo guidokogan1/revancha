@@ -30,9 +30,14 @@ export const WOOL = [
 ];
 export const GLOVES = [{ wool: { knit: '#d8702a' }, kit: ['#ff8a1f', '#23222e', '#ff8a1f', '#ffffff'] }, { wool: { knit: '#c9527c' }, kit: ['#ff5f9a', '#7a1f48', '#ff5f9a', '#ffffff'] }, { wool: { knit: '#8fa83a' }, kit: ['#b9dc3a', '#23222e', '#b9dc3a', '#23222e'] }];
 export const LINES = {
-  halcones: ['¿Otra vez ustedes?', 'Entrenamos todo el año para esto.', 'No nos olvidamos de la última.', 'Acá se termina la racha.'],
-  galgos: ['¿Trajeron pelota?'], tornado: ['Avisen cuando empiecen.'], titanes: ['Nadie nos ganó acá.', 'La copa ya tiene lugar en casa.'],
-  final: ['Ya mandamos a grabar la copa.', 'Llegaron lejos. Hasta acá.', 'Miren la copa ahora, después no.', 'Vinieron a perder la final.'],
-  any: ['Terminemos antes de que llueva.', 'El que pierde paga la gaseosa.', '¿Ustedes son los de rojo?', 'Mi abuela ataja mejor.', 'Les damos un gol de ventaja.', 'Se nos enfría la comida.', 'Hoy no perdemos ni el sorteo.', 'Dos minutos y nos vamos.', 'Acá la pelota pica raro.', 'Trajimos hinchada.', 'Esa pelota es nuestra.', 'Mañana no van a poder caminar.', 'Jueguen tranquilos, total.', 'Tenemos suplentes más altos.'],
+  halcones: ['¿Otra vez ustedes?', 'Entrenamos todo el año para esto.', 'No nos olvidamos de la última.', 'Acá se termina la racha.', '¿Marzo? No me suena.', 'Este año también nos reímos.', 'Los extrañábamos. Un poco.', 'Esta vez trajimos pañuelos.'],
+  galgos: ['¿Trajeron pelota?'], tornado: ['Avisen cuando empiecen.'], titanes: ['Acá mandamos nosotros.', 'La copa ya tiene lugar en casa.'],
+  final: ['Ya reservamos la pizzería.', 'Traje bolso para la copa.', 'La foto ya está sacada.', 'Practicamos levantar la copa.', 'Ya mandamos a grabar la copa.', 'Llegaron lejos. Hasta acá.', 'Miren la copa ahora, después no.', 'Vinieron a perder la final.'],
+  any: ['¿Quién trajo el inflador?', 'Traje dos medias distintas.', 'Hoy estreno botines.', 'Mi tía vino a verme.', 'Apuren, que hay siesta.', 'Prometí un gol en casa.', 'Esa camiseta destiñe.', '¿Vale de rodilla?', 'El árbitro es mi vecino.', 'Vinimos por el choripán.', 'Ayer ganamos. Al truco.', 'Ensayamos el festejo.', 'Yo corro si llueve.', '¿Cambio de arco? No, gracias.', 'El nueve durmió poco.', 'Dejé el horno prendido.', 'Terminemos antes de que llueva.', 'El que pierde paga la gaseosa.', '¿Ustedes son los de rojo?', 'Mi abuela ataja mejor.', 'Les damos un gol de ventaja.', 'Se nos enfría la comida.', 'Hoy no perdemos ni el sorteo.', 'Dos minutos y nos vamos.', 'Acá la pelota pica raro.', 'Trajimos hinchada.', 'Esa pelota es nuestra.', 'Mañana no van a poder caminar.', 'Jueguen tranquilos, total.', 'Tenemos suplentes más altos.'],
 };
-export const STORY = ['El año pasado, Halcones nos ganó la final.', 'Cinco a cero. Se rieron hasta marzo.', 'Hoy hay revancha.'];
+export const STORY = ['El año pasado Halcones nos ganó la final.', 'Cinco a cero. Se rieron hasta marzo.', 'Nos esperan en la final. Hoy hay revancha.'];
+export const BEATS = {
+  2: 'Halcones quiere otra. Primero, Titanes.', 3: 'Titanes también cayó. Ya nos conocen.', 4: 'Ahora todos entrenan para ganarnos.', 5: 'Halcones volvió. Nos espera en la final.', 6: 'Halcones ya no se ríe en marzo.', 7: 'Titanes quiere su copa. Que la gane.', 8: 'En el barrio todos quieren ser nosotros.', 9: 'Halcones mandó un espía. Vino con la camiseta.', 10: 'Diez torneos. ¿Quién espera en la final? Halcones.',
+  halcones: ['Halcones otra vez. No aprenden más.', 'Otro año, otra final, otra vez Halcones.'], titanes: ['Titanes volvió. Más grandes, igual de lentos.'],
+  any: ['Otra copa. Ya no entran en el estante.', 'Hay equipos nuevos. La cancha es la misma.', 'Nos quieren ganar todos. Que hagan fila.', 'La copa duerme en casa. Hay que cuidarla.'],
+};
