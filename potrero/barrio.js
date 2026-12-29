@@ -37,9 +37,9 @@ const sheet = (at, nu, nv, wrapU = false) => {
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; index.push(a, b, d, a, d, c); }
   return { position, normal, weft, index };
 };
-const sausage = (path, thick, { flat = 1, up = V(0, 0, 1), around = 12, along = 14, ends = 0.18, tip = 1 } = {}) => {
+const sausage = (path, thick, { flat = 1, up = V(0, 0, 1), around = 12, along = 14, ends = 0.18, tip = 1, knots = 0 } = {}) => {
   const point = (t) => path(hold(t, 0, 1)), frame = (t) => { const way = point(Math.min(1, t + 0.02)).sub(point(Math.max(0, t - 0.02))).normalize(), side = way.clone().cross(typeof up == 'function' ? up(t) : up).normalize(); return [side, side.clone().cross(way).normalize()]; };
-  return sheet((u, v) => { const t = 0.5 - 0.5 * Math.cos(v * Math.PI), out = Math.min(t, 1 - t) / ends, cap = out < 1 ? Math.sqrt(Math.max(0, 1 - (1 - out) ** 2)) : 1, r = thick * cap * (1 + (tip - 1) * t), [a, b] = frame(t), turn = -u * Math.PI * 2; return point(t).addScaledVector(a, Math.cos(turn) * r).addScaledVector(b, Math.sin(turn) * r * flat); }, around, along, true);
+  return sheet((u, v) => { const t = 0.5 - 0.5 * Math.cos(v * Math.PI), out = Math.min(t, 1 - t) / ends, cap = out < 1 ? Math.sqrt(Math.max(0, 1 - (1 - out) ** 2)) : 1, r = thick * cap * (1 + (tip - 1) * t) * (knots ? 0.62 + 0.5 * Math.abs(Math.sin(t * Math.PI * knots)) ** 0.7 : 1), [a, b] = frame(t), turn = -u * Math.PI * 2; return point(t).addScaledVector(a, Math.cos(turn) * r).addScaledVector(b, Math.sin(turn) * r * flat); }, around, along, true);
 };
 const hoop = (at, axis, wide, fat, tall, squeeze = 1, around = 44) => {
   const base = Math.abs(axis.y) > 0.99 ? V(1, 0, 0) : V(0, 1, 0).cross(axis).normalize(), other = axis.clone().cross(base).normalize();
@@ -82,8 +82,45 @@ HAIR.cola = (mass) => {
   [[0.0, 0.06, -0.02, 0.0], [-0.17, 0.02, 0.06, 0.14], [0.18, 0.02, 0.06, 0.2], [-0.08, -0.06, 0.2, -0.08], [0.1, -0.06, 0.22, 0.05], [-0.24, -0.08, 0.22, 0.34], [0.26, -0.08, 0.24, 0.42]].forEach(([x, up1, near, end], i) => lay([[a + x * 0.35, b + up1 * 0.3, c + 0.03], [a + x * 0.7, b + 0.2 + up1, c - 0.24 + near * 0.6], [a + x * 1.15, b + 0.02 + up1, c - 0.6 + near], [a + x * 1.3, b - 0.55, c - 0.7 + near], [a + x * 1.15, b - 1.1, c - 0.6 + near], [a + x * 0.9, -0.22 + end, c - 0.5 + near]], 0.158, { tip: 0.42, along: 26, loose: 1 }));
   return locks;
 };
-HAIR.gorro = () => [];
-const DIGITS = { 7: [[[-0.14, 0.245], [0.14, 0.245]], [[0.14, 0.245], [0.03, 0.0], [-0.045, -0.255]], [[-0.14, 0.245], [-0.142, 0.17]]], 1: [[[-0.1, 0.15], [0.005, 0.245]], [[0.005, 0.245], [0.005, -0.25]], [[-0.11, -0.25], [0.12, -0.25]]], 9: [[[0.13, 0.03], [0.07, -0.01], [-0.08, -0.01], [-0.13, 0.03], [-0.138, 0.1], [-0.135, 0.19], [-0.09, 0.245], [0.07, 0.245], [0.13, 0.2], [0.138, 0.08], [0.138, -0.06], [0.132, -0.18], [0.08, -0.245], [-0.05, -0.25], [-0.13, -0.225]]] };
+HAIR.gorro = HAIR.calvo = () => [];
+const curl = (at, way, r, long = 0.5) => { const a = at.clone().addScaledVector(way, -r * long * 2), b = at.clone().addScaledVector(way, r * long * 2); return [bend(a, at, b), r, { tip: 1, ends: 0.5, along: 8, around: 11, dot: at }]; };
+const strewn = (n, at, size, keep, r, seed) => { const list = []; for (let i = 0; i < n; i++) { const y = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996 + chance(i, seed) * 0.12, ring = Math.sqrt(1 - y * y), n1 = V(Math.cos(a) * ring, y, Math.sin(a) * ring), spot = n1.clone().multiply(size).multiplyScalar(1 + chance(i, seed + 1) * 0.03).add(at); if (!keep(spot)) continue; const way = V(chance(i, seed + 2), chance(i, seed + 3), chance(i, seed + 4)).cross(n1).normalize(); list.push(curl(spot, way, r * (1 + chance(i, seed + 5) * 0.1), 0.62)); } return list; };
+HAIR.afro = () => strewn(150, V(0, 0.95, -0.06), V(0.8, 0.8, 0.76), (p) => p.y > 0.08 && !(p.z > 0.12 && p.y < 1.26 - Math.max(0, Math.abs(p.x) - 0.42) * 1.1) && !(Math.abs(p.x) > 0.4 && p.y < 0.86 && p.z > -0.16), 0.172, 3).concat(strewn(70, V(0, 0.92, -0.02), V(0.6, 0.66, 0.62), (p) => p.y > 0.3 && !(p.z > 0.1 && p.y < 1.24) && !(Math.abs(p.x) > 0.4 && p.y < 0.9), 0.17, 21));
+HAIR.rulos = () => strewn(150, V(0, 1.1, -0.02), V(0.6, 0.58, 0.64), (p) => p.y > 0.42 && !(p.z > 0.16 && p.y < 1.24) && !(Math.abs(p.x) > 0.36 && p.y < 0.92 && p.z > -0.2), 0.125, 33).concat(Array.from({ length: 11 }, (_, i) => { const x = (i - 5) * 0.1, a = Math.abs(x); return curl(V(x, 1.36 - x * x * 0.5 + (i % 2) * 0.05, 0.66 - a * a * 1.1), V(chance(i, 2), 0.3, chance(i, 5)).normalize(), 0.115, 0.6); }), both.flatMap((s) => [[0.55, 1.16, 0.34], [0.57, 1.0, 0.2]].map((a, i) => curl(V(s * a[0], a[1], a[2]), V(0.2, 1, i - 0.4).normalize(), 0.11, 0.6))));
+HAIR.flequillo = (mass) => {
+  const locks = [], TOP = [0.06, 1.5, -0.1];
+  [-0.46, -0.34, -0.21, -0.08, 0.06, 0.2, 0.33, 0.45].forEach((x, i) => locks.push([slide(mass, TOP, [x * 1.05 - 0.05, 1.13 + Math.abs(x) * 0.1 - (i % 2) * 0.07, 0.72 - x * x * 1.3], 0.05, 0.06), 0.115, { tip: 0.2, flat: 0.7 }]));
+  both.forEach((s) => [[0.55, 0.66, 0.26], [0.57, 0.86, 0.08], [0.55, 0.56, -0.1], [0.5, 0.4, -0.28], [0.36, 0.24, -0.42], [0.2, 0.2, -0.48], [0.05, 0.16, -0.5]].forEach((a) => locks.push([slide(mass, TOP, [s * a[0], a[1], a[2]], 0.05, 0.05), 0.125, { tip: 0.3, flat: 0.72 }])));
+  return locks;
+};
+HAIR.recto = () => strewn(130, V(0, 1.3, 0.09), V(0.49, 0.38, 0.63), (p) => p.y > 1.26 + Math.max(0, p.z - 0.3) * 0.1, 0.098, 9).concat([-0.28, -0.1, 0.1, 0.28].flatMap((x) => [-0.32, -0.12, 0.08, 0.28, 0.45].map((z) => curl(V(x, 1.66 - x * x * 0.4, z), V(chance(x * 9, z * 7), 0.2, chance(z * 5, 3)).normalize(), 0.105, 0.6))));
+HAIR.jopo = (mass) => {
+  const locks = [], lay = (points, r, more) => locks.push([trail(points.map((p) => V(...p))), r, more]);
+  [-0.44, -0.31, -0.18, -0.05, 0.08, 0.21, 0.34, 0.45].forEach((x, i) => { const z = 0.62 - x * x * 0.9, up1 = 0.05 * Math.sin(i * 2.1); lay([[x, 1.31 - x * x * 0.5, z], [x + 0.07, 1.6 + up1 + x * 0.12, z + 0.13], [x * 0.92 + 0.17, 1.76 + up1 + x * 0.14, z - 0.14], [x * 0.8 + 0.13, 1.66, z - 0.5], [x * 0.75, 1.36, -0.42]], 0.125, { tip: 0.72, along: 22 }); });
+  both.forEach((s) => { [[0.46, 1.24, 0.42], [0.5, 1.1, 0.32], [0.52, 0.96, 0.22], [0.53, 0.84, 0.1]].forEach((a, i) => locks.push([slide(mass, [s * a[0], a[1], a[2]], [s * (0.26 + i * 0.02), 0.86 - i * 0.16, -0.5], 0.0, 0.02), 0.1, { tip: 0.85, flat: 0.62 }])); [0.08, 0.24, 0.38].forEach((x, i) => locks.push([slide(mass, [s * x, 1.2, -0.44], [s * x * 1.15, 0.36 + i * 0.05, -0.46], 0.0, 0.02), 0.115, { tip: 0.8, flat: 0.62 }])); });
+  return locks;
+};
+HAIR.melena = () => {
+  const locks = [], lay = (points, r, more) => locks.push([trail(points.map((p) => V(...p))), r, more]), part = -0.1;
+  both.forEach((s) => { for (let i = 0; i < 9; i++) { const a = 1.02 + (i / 8) * (Math.PI - 1.02), x = Math.sin(a), z = Math.cos(a), low = 0.14 + 0.05 * Math.sin(i * 2.7) + (i == 0) * 0.05; lay([[part, 1.5, 0.42 - i * 0.1], [part + (s * x * 0.62 - part) * 0.8, 1.4, z * 0.5 - 0.02 + (i < 3) * 0.05], [s * x * 0.78, 1.0, z * 0.7 - 0.08], [s * x * 0.87, 0.52, z * 0.74 - 0.1], [s * x * 0.72, low, z * 0.6 - 0.08]], 0.142, { tip: 0.82, along: 22, loose: i > 5 ? 0 : 0 }); } });
+  lay([[part, 1.48, 0.48], [0.14, 1.42, 0.68], [0.38, 1.24, 0.6], [0.55, 0.98, 0.42], [0.62, 0.68, 0.36]], 0.12, { tip: 0.7, along: 20 }); lay([[part, 1.48, 0.44], [-0.26, 1.42, 0.62], [-0.45, 1.22, 0.52], [-0.58, 0.95, 0.4], [-0.62, 0.64, 0.35]], 0.115, { tip: 0.7, along: 20 });
+  lay([[part, 1.5, 0.3], [0.1, 1.52, 0.5], [0.36, 1.36, 0.5], [0.6, 1.08, 0.3]], 0.13, { tip: 0.9 }); lay([[part, 1.5, 0.28], [-0.3, 1.5, 0.42], [-0.5, 1.3, 0.38], [-0.66, 1.05, 0.24]], 0.125, { tip: 0.9 });
+  return locks;
+};
+HAIR.rodete = (mass) => {
+  const locks = [], lay = (points, r, more) => locks.push([trail(points.map((p) => V(...p))), r, more]), TIE = [0, 1.46, -0.3], bun = V(0.02, 1.76, -0.34);
+  both.forEach((s) => { [[0.07, 1.3, 0.64], [0.21, 1.27, 0.6], [0.34, 1.2, 0.52], [0.45, 1.08, 0.42], [0.51, 0.94, 0.28], [0.53, 0.84, -0.02], [0.5, 0.7, -0.16], [0.46, 0.55, -0.26], [0.38, 0.42, -0.35], [0.26, 0.34, -0.42], [0.12, 0.31, -0.46]].forEach((a) => locks.push([slide(mass, [s * a[0], a[1], a[2]], TIE, 0.035, 0.03), 0.108, { tip: 0.9, flat: 0.76 }])); lay([[s * 0.3, 1.36, 0.44], [s * 0.5, 1.2, 0.5], [s * 0.57, 0.96, 0.42], [s * 0.53, 0.76, 0.42], [s * 0.6, 0.56, 0.38], [s * 0.55, 0.36, 0.38], [s * 0.62, 0.2, 0.36]], 0.068, { tip: 0.42, along: 26 }); });
+  for (let i = 0; i < 8; i++) { const from = (i / 8) * Math.PI * 2; locks.push([trail(Array.from({ length: 7 }, (_, k) => { const t = k / 6, a = from + t * 2.5, b = 0.35 + t * 2.4; return V(Math.sin(b) * Math.cos(a) * 0.25, -Math.cos(b) * 0.23, Math.sin(b) * Math.sin(a) * 0.25).add(bun); })), 0.125, { tip: 0.85, along: 18, loose: 0 }]); }
+  return locks;
+};
+HAIR.trenzas = (mass) => {
+  const locks = [], NAPE = [0, 0.66, -0.52];
+  [0, 0.13, 0.26, 0.38, 0.47].forEach((x, i) => (i ? both : [1]).forEach((s) => { locks.push([slide(mass, [s * x, 1.31 - x * x * 0.9, 0.66 - x * x * 1.1], [s * x * 0.7, NAPE[1] + 0.22 - i * 0.09, NAPE[2]], 0.045, 0.02), 0.088, { tip: 1, along: 46, knots: 10, ends: 0.06, around: 9 }]); }));
+  both.forEach((s) => [[0.52, 0.92, 0.18], [0.52, 0.76, -0.12]].forEach((a, i) => locks.push([slide(mass, [s * a[0], a[1], a[2]], [s * 0.2, 0.42 - i * 0.06, -0.5], 0.045, 0.02), 0.086, { tip: 1, along: 32, knots: 7, ends: 0.08, around: 10 }])));
+  [[0, 0.0], [-0.15, 0.1], [0.15, 0.06], [-0.28, 0.24], [0.29, 0.2]].forEach(([x, low], i) => locks.push([trail([V(x * 0.7, 0.72, -0.5), V(x, 0.5, -0.66), V(x * 1.15, 0.18, -0.7), V(x * 1.2, -0.42 + low, -0.62)]), 0.112, { tip: 0.72, along: 40, knots: 7, ends: 0.08, loose: 0.3, around: 10 }]));
+  return locks;
+};
+const DIGITS = { 2: [[[-0.13, 0.15], [-0.07, 0.24], [0.06, 0.24], [0.13, 0.14], [0.06, 0.0], [-0.14, -0.24]], [[-0.14, -0.24], [0.15, -0.24]]], 5: [[[0.13, 0.24], [-0.11, 0.24]], [[-0.11, 0.24], [-0.13, 0.04]], [[-0.13, 0.04], [0.04, 0.08], [0.14, -0.04], [0.12, -0.19], [0, -0.25], [-0.13, -0.19]]], 6: [[[0.12, 0.2], [0.02, 0.25], [-0.1, 0.14], [-0.14, -0.08], [-0.08, -0.23], [0.05, -0.24], [0.14, -0.12], [0.07, 0.01], [-0.06, 0.0], [-0.13, -0.08]]], 8: [[[0, 0.02], [-0.11, 0.08], [-0.1, 0.21], [0, 0.25], [0.1, 0.21], [0.11, 0.08], [0, 0.02]], [[0, 0.02], [-0.13, -0.06], [-0.13, -0.2], [0, -0.25], [0.13, -0.2], [0.13, -0.06], [0, 0.02]]], 3: [[[-0.125, 0.19], [-0.06, 0.24], [0.06, 0.24], [0.125, 0.18], [0.11, 0.06], [0.01, 0.015]], [[0.01, 0.015], [0.12, -0.04], [0.14, -0.15], [0.07, -0.24], [-0.06, -0.25], [-0.135, -0.19]]], 4: [[[0.05, 0.245], [-0.15, -0.09]], [[-0.15, -0.09], [0.15, -0.09]], [[0.06, 0.245], [0.06, -0.25]]], 7: [[[-0.14, 0.245], [0.14, 0.245]], [[0.14, 0.245], [0.03, 0.0], [-0.045, -0.255]], [[-0.14, 0.245], [-0.142, 0.17]]], 1: [[[-0.1, 0.15], [0.005, 0.245]], [[0.005, 0.245], [0.005, -0.25]], [[-0.11, -0.25], [0.12, -0.25]]], 9: [[[0.13, 0.03], [0.07, -0.01], [-0.08, -0.01], [-0.13, 0.03], [-0.138, 0.1], [-0.135, 0.19], [-0.09, 0.245], [0.07, 0.245], [0.13, 0.2], [0.138, 0.08], [0.138, -0.06], [0.132, -0.18], [0.08, -0.245], [-0.05, -0.25], [-0.13, -0.225]]] };
 
 const settled = (mesh, f) => {
   const { position: p, normal: n } = mesh.attributes, e = 0.012;
@@ -101,18 +138,19 @@ function partsOf(look, number, id, coarse) {
   const only = (name) => () => [[id[name], 1]], pair = (a, b, k) => [[id[a], 1 - k], [id[b], k]], few = (n) => Math.max(5, Math.round(n / (coarse > 1 ? 1.7 : 1)));
   const up = (points) => (t) => points(t).add(V(0, CHIN, 0)), head = only('head');
 
-  const { limb = 1, waist = 1 } = look.cuerpo || {}, keeper = !!look.guantes, brows = (look.cara || {}).ceja || 0.053;
+  const { limb = 1, waist = 1 } = look.cuerpo || {}, side = 0.1 + ((look.cara || {}).wide || 0.5), bare = look.barrio == 'gorro' || look.barrio == 'calvo', pulled = /cola|rodete|jopo|trenzas|rulos/.test(look.barrio), thick = { afro: 0.06, melena: 0.1, recto: 0.022 }[look.barrio] || 0.035, keeper = !!look.guantes, brows = (look.cara || {}).ceja || 0.053;
   const mass = massOf(look.cara), front = (x, y) => depth(mass, x, y), nose = { w: 0.152, h: 0.116, d: 0.15, y: 0.575, ...(look.cara || {}).nose };
-  const ears = both.map((s) => { const turn = new T.Matrix4().makeRotationY(-s * 0.62).multiply(new T.Matrix4().makeRotationZ(s * -0.08)); return melt(0.05, dig(blob(V(s * 0.6, 0.6, -0.01), V(0.165, 0.2, 0.078), turn), blob(V(s * 0.62, 0.61, 0.09), V(0.092, 0.122, 0.06), turn), 0.05)); });
+  const ears = both.map((s) => { const turn = new T.Matrix4().makeRotationY(-s * 0.62).multiply(new T.Matrix4().makeRotationZ(s * -0.08)); return melt(0.05, dig(blob(V(s * side, 0.6, -0.01), V(0.165, 0.2, 0.078), turn), blob(V(s * (side + 0.02), 0.61, 0.09), V(0.092, 0.122, 0.06), turn), 0.05)); });
   const skull = melt(0.045, melt(0.07, mass, blob(V(0, nose.y, front(0, nose.y) + 0.055), V(nose.w, nose.h, nose.d))), ...ears);
   solid(PART.skin, lifted(skull, CHIN), head, 0.03, 1);
   solid(PART.skin, melt(0.05, cone(V(0, 3.2, -0.01), V(0, 3.86, 0.07), 0.31, 0.3)), (x, y) => pair('spine', 'head', soft(3.36, 3.6, y)), 0.05);
 
-  if (look.barrio != 'gorro') { const cap = dig(slice(field((x, y, z) => mass(x, y, z) - 0.035, mass.box.map((v, i) => v + (i < 3 ? -0.05 : 0.05))), V(0, 1.27, 0.5), V(0, -0.5, 0.82).normalize(), 0.04), melt(0.02, ...both.map((s) => blob(V(s * 0.6, 0.45, 0.1), V(0.34, 0.36, 0.36)))), 0.05);
-  solid(PART.hair, lifted(slice(cap, V(0, look.barrio == 'cola' ? 0.36 : 0.56, 0), V(0, -1, 0.35).normalize(), 0.03), CHIN), head, 0.045, look.barrio == 'cola' ? -1 : 0); }
-  HAIR[look.barrio](mass).forEach(([path, r, { tip = 1.04, flat = 1, along = 14, loose = 0 } = {}], i) => { const line = up(path), centre = SCALP.at.clone().add(V(0, CHIN, 0)); put(PART.hair, () => sausage(line, r, { up: (t) => line(t).sub(centre), around: few(14), along: few(along), ends: 0.2, tip, flat }), head, chain(line, r * 0.9 * Math.min(1, (1 + tip) / 2)), loose + 0.1 + (i % 9) * 0.1); });
+  if (!bare) { const cap = dig(slice(field((x, y, z) => mass(x, y, z) - thick, mass.box.map((v, i) => v + (i < 3 ? -0.05 - thick : 0.05 + thick))), V(0, 1.27, 0.5), V(0, -0.5, 0.82).normalize(), 0.04), melt(0.02, ...both.map((s) => blob(V(s * 0.6, 0.45, 0.1), V(0.34, 0.36, 0.36)))), 0.05);
+  solid(PART.hair, lifted(slice(cap, V(0, pulled ? 0.36 : 0.56, 0), V(0, -1, 0.35).normalize(), 0.03), CHIN), head, 0.045, pulled || look.barrio == 'recto' ? -1 : 0); }
+  HAIR[look.barrio](mass).forEach(([path, r, { tip = 1.04, flat = 1, along = 14, loose = 0, ends = 0.2, knots = 0, around = 14, dot } = {}], i) => { const line = up(path), centre = SCALP.at.clone().add(V(0, CHIN, 0)); put(PART.hair, () => sausage(line, r, { up: (t) => line(t).sub(centre), around: few(around), along: few(along), ends, tip, flat, knots }), head, dot ? blob(dot.clone().add(V(0, CHIN, 0)), V(r, r, r)) : chain(line, r * 0.9 * Math.min(1, (1 + tip) / 2)), loose + 0.1 + (i % 9) * 0.1); });
   if (look.barrio == 'gorro') gorro();
   if (look.barba) barba();
+  if (look.bigote) bigote(look.bigote, 0.045);
 
   function gorro() {
     const at = V(0, 1.1 + CHIN, 0.09), axis = V(0, 0.95, -0.3).normalize(), ahead = V(1, 0, 0).cross(axis).normalize(), dome = (u, v) => { const a = -u * Math.PI * 2, t = v * Math.PI * 0.5, out = Math.cos(t) ** 0.72, high = Math.sin(t) ** 0.92; return at.clone().addScaledVector(V(1, 0, 0), Math.cos(a) * out * 0.6).addScaledVector(ahead, Math.sin(a) * out * 0.7).addScaledVector(axis, high * 0.72 - 0.05); };
@@ -121,13 +159,16 @@ function partsOf(look, number, id, coarse) {
     const nape = slice(dig(slice(field((x, y, z) => mass(x, y, z) - 0.058, mass.box.map((v, i) => v + (i < 3 ? -0.09 : 0.09))), V(0, 0, -0.06), V(0, 0, 1), 0.06), melt(0.02, ...both.map((s) => blob(V(s * 0.62, 0.58, 0.06), V(0.24, 0.27, 0.2)))), 0.05), V(0, 0.3, -0.3), V(0, -1, 0), 0.12);
     solid(PART.hair, lifted(slice(nape, V(0, 0.98, 0), V(0, 1, 0), 0.03), CHIN), head, 0.045, -1);
   }
+  function bigote(wide, out) {
+    both.forEach((s) => { const line = trail([[-0.03, 0.452], [0.1, 0.474], [0.23, 0.41], [0.31, 0.335]].map(([x, y]) => V(s * x, y + CHIN, front(x, y) + out))); put(PART.hair, () => sausage(line, wide, { around: few(12), along: few(16), ends: 0.16, tip: 0.72 }), head, blob(V(0, CHIN + 0.1, 0.3), V(0.02, 0.02, 0.02)), -0.5); });
+  }
   function barba() {
-    const skin = (x, y, z) => mass(x, y, z) - 0.055 - 0.04 * soft(0.5, 0.1, y), rim = (x) => 0.4 + 0.2 * soft(0.18, 0.4, Math.abs(x)) + 0.42 * soft(0.37, 0.54, Math.abs(x));
+    const skin = (x, y, z) => mass(x, y, z) - 0.055 * (look.barrio == 'calvo' ? 1 - 0.9 * soft(0.5, 0.86, y) : 1) - 0.04 * soft(0.5, 0.1, y), rim = (x) => 0.4 + 0.2 * soft(0.18, 0.4, Math.abs(x)) + (look.barrio == 'calvo' ? 0.3 : 0.42) * soft(0.37, 0.54, Math.abs(x));
     const all = melt(0.12, field(skin, mass.box.map((v, i) => v + (i < 3 ? -0.12 : 0.12))), blob(V(0, 0.12, 0.42), V(0.41, 0.27, 0.36)));
     const cut = field((x, y, z) => { const d = all(x, y, z), e = (y - rim(x)) * 0.5, g = (0.1 + 0.12 * soft(0.5, 0.2, y) - z) * 0.9, k = 0.05, top = Math.max(e, g), h = Math.max(k - Math.abs(d - top), 0) / k; return Math.max(d, top) + h * h * k * 0.25; }, all.box);
     solid(PART.hair, lifted(cut, CHIN), head, 0.026, -1);
     list[list.length - 1].shape = blob(V(0, CHIN + 0.1, 0.3), V(0.02, 0.02, 0.02));
-    both.forEach((s) => { const line = trail([[-0.03, 0.452], [0.1, 0.474], [0.23, 0.41], [0.31, 0.335]].map(([x, y]) => V(s * x, y + CHIN, front(x, y) + 0.06))); put(PART.hair, () => sausage(line, 0.064, { around: few(12), along: few(16), ends: 0.16, tip: 0.72 }), head, blob(V(0, CHIN + 0.1, 0.3), V(0.02, 0.02, 0.02)), -0.5); });
+    bigote(0.064, 0.06);
   }
 
   both.forEach((s) => {
@@ -198,7 +239,7 @@ const outward = (m) => {
 };
 const SHARP = 1, stock = new Map();
 export function cuerpo(look, number, names) {
-  const key = JSON.stringify([look.barrio, look.cara || 0, look.cuerpo || 0, look.barba || 0, look.guantes || 0, number]); if (stock.has(key)) return stock.get(key);
+  const key = JSON.stringify([look.barrio, look.cara || 0, look.cuerpo || 0, look.barba || 0, look.guantes || 0, look.bigote || 0, number]); if (stock.has(key)) return stock.get(key);
   const id = Object.fromEntries(names.map((name, i) => [name, i])), all = { position: [], normal: [], aux: [], weft: [], bone: [], weight: [] }, index = [], ranges = []; let fit;
   [SHARP, 1.7].forEach((coarse) => {
     const from = index.length, list = partsOf(look, number, id, coarse), near = list.map((one) => one.shape); fit = list.fit;
@@ -320,3 +361,5 @@ export function materia(shared) {
   material.customProgramCacheKey = () => 'barrio';
   return material;
 }
+
+export const olvidar = (shape) => { for (const [key, one] of stock) if (one == shape) { stock.delete(key); shape.dispose(); } };
