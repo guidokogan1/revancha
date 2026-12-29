@@ -24,7 +24,7 @@ const HAIR = {
   bun: () => [...fan([-54, -32, -10, 12, 34, 56], (az) => lock(scalp(az, 44, 0.94), scalp(az * 0.9, 74, 1.2), [0, 1.04, -0.6], 0.2, 0.14)), ...fan([-130, -165, 165, 130], (az) => lock(scalp(az, -4, 0.94), scalp(az, 36, 1.14), [0, 1.0, -0.66], 0.24, 0.14)), blob(V(0, 1.24, -0.72), V(0.36, 0.33, 0.36)), lock([0.3, 1.2, -0.52], [0, 1.62, -0.6], [-0.32, 1.24, -0.86], 0.16, 0.08)],
   pony: () => [...fan([-54, -32, -10, 12, 34, 56], (az) => lock(scalp(az, 44, 0.94), scalp(az * 0.9, 74, 1.2), [0, 0.94, -0.88], 0.2, 0.14)), ...fan([-130, -165, 165, 130], (az) => lock(scalp(az, -4, 0.94), scalp(az, 36, 1.14), [0, 0.9, -0.92], 0.24, 0.14)), lock([0, 0.96, -0.9], [0.1, 1.5, -1.7], [0.3, 0.1, -1.95], 0.36, 0.04), lock([0, 0.92, -0.92], [-0.12, 1.2, -1.75], [-0.02, -0.25, -1.75], 0.3, 0.04)],
   curls: () => balls(70, 1.03, 0.2, -0.4, 0.4),
-  afro: () => [blob(V(0, 0.3, -0.18), V(1.16, 1.08, 1.08)), ...balls(110, 1.24, 0.2, -0.4, 0.42)],
+  afro: () => [blob(V(0, 0.42, -0.34), V(1.1, 1.02, 0.94)), ...balls(110, 1.2, 0.2, -0.4, 0.56)],
 };
 const PLAIN = {
   mop: () => [blob(V(0, 0.36, -0.14), V(0.9, 0.9, 0.94)), blob(V(0.12, 0.72, 0.42), V(0.62, 0.3, 0.42)), blob(V(-0.42, 0.62, 0.36), V(0.36, 0.28, 0.4))],
@@ -38,7 +38,7 @@ export const BONES = [
   ['legL', 'hips', J.out, 0, 0], ['shinL', 'legL', 0, -J.thigh, 0], ['footL', 'shinL', 0, -J.shin, 0], ['legR', 'hips', -J.out, 0, 0], ['shinR', 'legR', 0, -J.thigh, 0], ['footR', 'shinR', 0, -J.shin, 0],
 ];
 const id = Object.fromEntries(BONES.map(([name], i) => [name, i]));
-export const REGION = { skin: 0, hair: 1, shirt: 2, trim: 3, shorts: 4, hem: 5, socks: 6, boots: 7, sole: 8, laces: 9, glove: 10, eye: 11, band: 12, lid: 13, globe: 14, gum: 15 };
+export const REGION = { skin: 0, hair: 1, shirt: 2, trim: 3, shorts: 4, hem: 5, socks: 6, boots: 7, sole: 8, laces: 9, glove: 10, eye: 11, band: 12, lid: 13, globe: 14, gum: 15, lips: 16, maw: 17, teeth: 18, tongue: 19 };
 export const MOODS = ['blink', 'angry', 'sad', 'awe', 'calm', 'smile', 'laugh', 'frown', 'grit', 'shout', 'grin'];
 export const FACES = 1;
 const UPPER = V(0.43, -0.9, -0.03).normalize(), FORE = V(0.36, -0.86, 0.36).normalize(), flip = (v, s) => V(v.x * s, v.y, v.z);
@@ -85,28 +85,43 @@ function torso(look, keeper) {
   return list;
 }
 const LENS = { x: 0.345, y: 0.09, w: 0.215, h: 0.165 };
-const EYE = { x: 0.29, y: 0.05, z: 0.675, w: 0.165, h: 0.18, d: 0.15 };
+const EYE = { x: 0.295, y: 0.07, z: 0.565, w: 0.192, h: 0.192, d: 0.192 };
 function skullOf(look) {
   const list = [], put = (region, shape, weigh, step = 0.045, extra) => list.push({ region, shape, weigh, step: step * (step < 0.034 ? 1.1 : 1.2), extra });
   const top = () => [[id.head, 1]], at = (f) => { const one = (x, y, z) => f((x - HEAD.x) / SKULL, (y - HEAD.y) / SKULL, (z - HEAD.z) / SKULL) * SKULL; one.box = f.box.map((v, i) => v * SKULL + HEAD.getComponent(i % 3)); return one; };
-  const { jaw = 0.62, chin = 0.62, nose = [0.13, 0.12, 0.17], thick = 0.09, long = 0.25, ear = 1, hook = 0, cheek = 1 } = look.shape || {}, beard = look.beard3 || 0, both = [-1, 1];
+  const { jaw = 0.62, chin = 0.62, nose = [0.13, 0.12, 0.17], thick = 0.09, long = 0.25, ear = 1, hook = 0, cheek = 1, age = 0.35, soft = 0, bend = 0, tip = 0, cleft = 0 } = look.shape || {}, beard = look.beard3 || 0, both = [-1, 1];
   const oldMass = () => melt(0.24, blob(V(0, 0.2, -0.1), V(0.82, 0.8, 0.9)), blob(V(0, -0.3, 0.1), V(jaw + 0.06, chin, 0.7)), cone(V(-jaw * 0.55, -0.7, 0.2), V(jaw * 0.55, -0.7, 0.2), 0.2), blob(V(0, -0.86, 0.46), V(jaw * 0.36, 0.17, 0.24)), ...both.map((s) => blob(V(s * 0.46, -0.24, 0.5), V(0.24 * cheek, 0.19 * cheek, 0.24))), cone(V(-0.36, 0.36, 0.7), V(0.36, 0.36, 0.7), 0.12));
-  const mass = LOOK.pixel ? oldMass() : melt(0.3, blob(V(0, 0.24, -0.08), V(0.79, 0.82, 0.86)), blob(V(0, -0.36, 0.05), V(jaw * 0.92 + 0.06, 0.72, 0.7)), blob(V(0, -0.86, 0.26), V(jaw * 0.66, 0.27 + chin * 0.1, 0.44)));
-  const front = (x, y) => { let z = 1.3; for (let i = 0; i < 40; i++) z -= Math.max(0.002, mass(x, y, z) * 0.8); return z; };
+  const mass = LOOK.pixel ? oldMass() : melt(0.18, melt(0.26, blob(V(0, 0.27, -0.1), V(0.77, 0.79, 0.85)), blob(V(0, -0.3, 0.02), V(0.38 + jaw * 0.5, 0.66, 0.69)), cone(V(-jaw * 0.7, -0.54, 0.1), V(jaw * 0.7, -0.54, 0.1), 0.24), blob(V(0, -0.85, 0.48), V(jaw * (soft ? 0.42 : 0.5), 0.13 + chin * 0.12, 0.27))), blob(V(0, -0.53, 0.42), V(0.42, 0.25, 0.34)), ...both.map((s) => blob(V(s * 0.42, -0.44, 0.36), V(0.22, 0.22, 0.24))), ...both.map((s) => blob(V(s * 0.47, -0.2 + soft * 0.03, 0.44), V(0.24 * cheek, 0.18 * cheek, 0.25))), ...both.map((s) => cone(V(s * 0.12, 0.31, 0.68), V(s * 0.48, 0.32, 0.52), 0.07 + (soft ? 0 : thick * 0.3), 0.06)));
+  const front = (x, y) => { let z = 1.3; for (let i = 0; i < 40; i++) { const d = mass(x, y, z); if (!LOOK.pixel && d < 0.001) break; z -= Math.max(0.002, d * 0.8); } return z; };
   const flatSkull = () => melt(0.08, mass, blob(V(0, -0.1, 0.84), V(0.13, 0.15, 0.2)), ...both.map((s) => blob(V(s * 0.88, -0.04, -0.1), V(0.12, 0.22, 0.17))));
-  const wedge = () => {
-    const root = 0.34, tip = -0.33 - hook * 0.05, base = front(0, root) - 0.03, out = 1.0 + nose[2] * 0.7, brink = front(0, tip) - 0.05;
-    const one = (x, y, z) => { const t = hold((root - y) / (root - tip), 0, 1), peak = base + (out - base) * (t ** 1.15) + hook * 0.09 * Math.sin(t * Math.PI), back = base + (brink - base) * t, wide = 0.07 + (nose[0] * 1.15 - 0.02) * t ** 1.4, deep = Math.max(0.05, peak - back), slope = Math.hypot(deep, wide), side = (Math.max(0, Math.hypot(x, 0.016) - 0.016 - 0.02) * deep + (z - peak) * wide) / slope, sole = tip - y - (z - brink) * 0.12, k = 0.045, h = Math.max(k - Math.abs(side - sole), 0) / k; return Math.max(Math.max(side, sole) + h * h * k * 0.25, y - root - 0.02, back - 0.12 - z); };
-    one.box = [-0.34, tip - 0.08, 0.4, 0.34, root + 0.06, out + 0.12]; return one;
+  const snout = () => {
+    const [w, , far] = nose, y = -0.2 - hook * 0.06 + tip, z = front(0, -0.2) + 0.0 + far * 0.85, bridge = [cone(V(0, 0.25, front(0, 0.25) - 0.02), V(bend, 0.05, (front(0, 0.25) + z) / 2 - 0.02), 0.05, 0.05 + w * 0.14), cone(V(bend, 0.05, (front(0, 0.25) + z) / 2 - 0.02), V(0, y + 0.06, z - 0.06), 0.05 + w * 0.14, 0.05 + w * 0.3)];
+    if (hook) bridge.push(blob(V(bend, 0.06, (front(0, 0.25) * 0.45 + z * 0.55) + 0.02), V(0.06, 0.1, 0.07)));
+    const whole = melt(0.07, ...bridge, blob(V(0, y, z), V(w * 0.75 + 0.03, 0.09 + w * 0.1, 0.1)), ...both.map((s) => blob(V(s * w * 0.86, y - 0.035, z - 0.07), V(w * 0.46 + 0.012, 0.075, 0.095))));
+    return dig(whole, melt(0.01, ...both.map((s) => blob(V(s * w * 0.55, y - 0.12, z - 0.045), V(w * 0.16 + 0.006, 0.03, 0.04)))), 0.03);
   };
-  const ears = () => both.map((s) => dig(blob(V(s * 0.83, -0.06, -0.08), V(0.1 * ear, 0.25 * ear, 0.17 * ear), new T.Matrix4().makeRotationY(s * -0.45)), blob(V(s * 0.93, -0.05, 0.0), V(0.06, 0.15 * ear, 0.09 * ear)), 0.05));
-  put(REGION.skin, at(LOOK.pixel ? flatSkull() : melt(0.05, melt(0.035, mass, wedge()), ...ears())), top, LOOK.pixel ? 0.027 : 0.024, 'face');
+  const ears = () => both.map((s) => { const turn = new T.Matrix4().makeRotationY(s * -0.45); return melt(0.03, dig(blob(V(s * 0.82, -0.04, -0.14), V(0.1 * ear, 0.25 * ear, 0.17 * ear), turn), blob(V(s * 0.92, -0.03, -0.06), V(0.06, 0.16 * ear, 0.1 * ear)), 0.04), blob(V(s * 0.85, -0.06, -0.09), V(0.05, 0.1 * ear, 0.05 * ear)), blob(V(s * 0.79, -0.23 * ear, -0.06), V(0.055, 0.07, 0.07))); });
+  const sculpt = () => {
+    const holes = both.map((s) => blob(V(s * EYE.x, EYE.y, EYE.z + 0.17), V(0.222, 0.195, 0.12))), corner = (s) => V(s * 0.31, MOUTH.y + 0.03, front(s * 0.31, MOUTH.y + 0.03) + 0.018), wing = (s) => V(s * (nose[0] + 0.07), -0.27, front(s * (nose[0] + 0.07), -0.27) + 0.02);
+    const folds = age > 0.5 ? both.map((s) => cone(wing(s), corner(s), 0.008 + 0.014 * age, 0.006 + 0.01 * age)) : [], bags = age > 0.6 ? both.map((s) => cone(V(s * 0.19, -0.19, front(s * 0.19, -0.19) + 0.022), V(s * 0.42, -0.18, front(s * 0.42, -0.18) + 0.022), 0.016, 0.012)) : [];
+    const marks = [blob(V(0, -0.73, front(0, -0.73) + 0.018), V(0.11, 0.02, 0.03)), ...(cleft ? [cone(V(0, -0.86, front(0, -0.86) + 0.012), V(0, -0.95, front(0, -0.95) + 0.012), 0.022)] : [])];
+    const made = melt(0.045, melt(0.05, dig(dig(mass, melt(0.001, ...holes), 0.09), melt(0.001, ...folds, ...bags, ...marks), 0.05), snout()), ...ears()), one = (x, y, z) => made(x, y, z) + 0.0065 * Math.sin(x * 9 + look.seed) * Math.sin(y * 8 + look.seed * 1.7) * Math.sin(z * 7 + 1); one.box = made.box; return one;
+  };
+  put(REGION.skin, at(LOOK.pixel ? flatSkull() : sculpt()), top, LOOK.pixel ? 0.027 : 0.021, 'face');
+  if (!LOOK.pixel) {
+    const seat = (s, grow) => ({ ball: [V(HEAD.x + s * EYE.x * SKULL, HEAD.y + EYE.y * SKULL, HEAD.z + EYE.z * SKULL), V(EYE.w, EYE.h, EYE.d).multiplyScalar(SKULL * grow), 30], shape: at(blob(V(s * EYE.x, EYE.y, EYE.z), V(EYE.w, EYE.h, EYE.d).multiplyScalar(grow))) });
+    both.forEach((s) => { [[REGION.globe, 1], [REGION.lid, 1.09]].forEach(([region, grow]) => list.push({ region, weigh: top, step: 0.03, extra: s > 0 ? 'right' : 'left', ...seat(s, grow) }));
+      const spot = (t) => { const x = (soft ? 0.135 : 0.11) + t * ((soft ? 0.17 : 0.2) + long * 1.0 + (soft ? 0.06 : 0)), y = (soft ? 0.335 : 0.32) + Math.sin(Math.min(1, t * (soft ? 0.8 : 1.1)) * Math.PI) * 0.055 - t * t * 0.05; return V(s * x, y, front(s * x, y) + 0.02); }, fat = (t) => (soft ? 0.045 - 0.022 * t : Math.max(0.03, thick * 0.72 * (0.66 + 0.34 * Math.sin(Math.min(1, t * 1.5 + 0.15) * Math.PI)) * (1 - 0.5 * t * t)));
+      put(REGION.eye, at(melt(0.03, ...[0, 0.25, 0.5, 0.75].map((t) => cone(spot(t), spot(t + 0.25), fat(t), fat(t + 0.25))))), top, 0.018, s > 0 ? 'right' : 'left'); });
+    const lay = (region, kind, nu, nv, wrap) => list.push({ region, weigh: top, shape: at(blob(V(0, MOUTH.y, 0.5), V(0.01, 0.01, 0.01))), grid: { kind, nu, nv, at: V(HEAD.x, HEAD.y + MOUTH.y * SKULL, HEAD.z + front(0, MOUTH.y) * SKULL), wide: 0.17 * SKULL } });
+    lay(REGION.lips, 0, 36, 9); lay(REGION.maw, 1, 14, 9); lay(REGION.teeth, 2, 16, 4); lay(REGION.teeth, 3, 16, 4); lay(REGION.tongue, 4, 10, 6);
+  }
   const wool = look.style == 'gorro';
   if (wool) {
     put(REGION.band, at(melt(0.04, slice(blob(V(0, 0.3, -0.12), V(0.97, 0.94, 1.0)), V(0, 0.42, 0.5), V(0, -1, 0.42).normalize(), 0.05), slice(slice(blob(V(0, 0.24, -0.1), V(1.04, 1.0, 1.08)), V(0, 0.42, 0.5), V(0, -1, 0.42).normalize(), 0.06), V(0, 0.66, 0.5), V(0, 1, -0.42).normalize(), 0.06), blob(V(0.02, 1.24, -0.2), V(0.16, 0.14, 0.16)))), top, 0.03);
     put(REGION.hair, at(slice(slice(blob(V(0, 0.06, -0.12), V(0.93, 0.9, 0.98)), V(0, 0.3, 0), V(0, 1, 0), 0.04), V(0, 0, -0.02), V(0, 0, 1), 0.08)), top, 0.036);
   } else {
-    const line = V(0, look.style == 'calvo' ? 1.2 : look.style == 'long' ? 0.24 : LOOK.pixel ? 0.46 : 0.6, 0.5), thin = look.style == 'buzz' || look.style == 'crest', bulk = thin ? 0.95 : 0.99;
+    const line = V(0, look.style == 'calvo' ? 1.2 : look.style == 'long' ? 0.24 : LOOK.pixel ? 0.46 : 0.56, 0.5), thin = look.style == 'buzz' || look.style == 'crest', bulk = thin ? 0.95 : 0.99;
     const under = Object.assign((x, y, z) => mass(x, y, z) - 0.03, { box: mass.box.map((v, i) => v + (i < 3 ? -0.05 : 0.05)) });
     const shell = melt(0.03, under, blob(V(0, 0.2, -0.12), V(0.88, 0.86, 0.95).multiplyScalar(bulk))), bare = melt(0.05, ...both.map((s) => blob(V(s * 1.0, -0.16, 0.02), V(0.3, 0.36, 0.27))));
     const cap = look.style == 'calvo' ? dig(slice(slice(slice(shell, V(0, 0.34, 0), V(0, 1, -0.45).normalize(), 0.12), V(0, 0, 0.12), V(0, 0, 1), 0.1), V(0, -0.5, 0), V(0, -1, 0), 0.1), bare, 0.05) : dig(slice(slice(shell, line, V(0, -0.55, 0.7).normalize(), 0.05), V(0, -0.46, 0), V(0, -1, 0), 0.1), bare, 0.05);
@@ -121,6 +136,12 @@ function skullOf(look) {
     if (beard == 3) put(REGION.hair, at(melt(0.04, tash, blob(V(0, -0.94, 0.64), V(0.17, 0.17, 0.13)))), top, 0.026);
   }
   if (look.band && KIND[look.style] != 1) put(REGION.band, at(slice(slice(blob(V(0, 0.18, -0.1), V(0.96, 0.96, 1.0)), V(0, 0.62, 0), V(0, 1, -0.1).normalize(), 0.03), V(0, 0.4, 0), V(0, -1, 0.1).normalize(), 0.03)), top, 0.03);
+  if (!LOOK.pixel) {
+    const rows = []; for (let x = 0; x <= 0.24; x += 0.06) for (let y = -0.2; y <= 0.12; y += 0.04) rows.push([[1, x * x, y, y * y], front(x, MOUTH.y + y)]);
+    const m = [0, 1, 2, 3].map((i) => [0, 1, 2, 3, 4].map((j) => rows.reduce((sum, [k, z]) => sum + k[i] * (j == 4 ? z : k[j]), 0)));
+    for (let i = 0; i < 4; i++) { const d = m[i][i]; m[i] = m[i].map((v) => v / d); for (let k = 0; k < 4; k++) if (k != i) { const f = m[k][i]; m[k] = m[k].map((v, j) => v - f * m[i][j]); } }
+    list.fit = m.map((row) => row[4]);
+  }
   return list;
 }
 
@@ -138,8 +159,14 @@ const settled = (mesh, f) => {
 };
 const carved = (list, around, coarse) => {
   const whole = melt(0.001, ...around), out = { position: [], normal: [], aux: [], bone: [], weight: [], index: [] };
-  list.forEach(({ region, shape, weigh, step, extra, ball }) => {
+  list.forEach(({ region, shape, weigh, step, extra, ball, grid }) => {
     if (coarse > 1 && region == REGION.laces) return;
+    if (grid) {
+      const { kind, nu, nv, at, wide } = grid, start = out.position.length / 3, [[bone]] = weigh();
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv; out.position.push(at.x + (u * 2 - 1) * wide, at.y, at.z); out.normal.push(u, v, kind); out.aux.push(region, 1, 0); out.bone.push(bone, 0, 0, 0); out.weight.push(1, 0, 0, 0); }
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = start + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; out.index.push(a, b, d, a, d, c); }
+      return;
+    }
     const mesh = ball ? new T.SphereGeometry(1, coarse > 1 ? 12 : ball[2], coarse > 1 ? 9 : ball[2] - 6).applyMatrix4(new T.Matrix4().compose(ball[0], new T.Quaternion(), ball[1])) : settled(carve(shape, region == REGION.eye && coarse > 1 ? step * 1.5 : step * coarse), shape), p = mesh.attributes.position, n = mesh.attributes.normal, start = out.position.length / 3;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = n.getX(i), b = n.getY(i), c = n.getZ(i);
@@ -156,6 +183,7 @@ const carved = (list, around, coarse) => {
 };
 const NECK = blob(V(0, 4.08, 0.03), V(0.5, 0.52, 0.52)), CHEST = cone(V(-0.35, 3.1, 0), V(0.35, 3.1, 0), 0.32);
 const chunks = (key, make, near) => kept(key, () => { const list = make(); return LODS.map((coarse) => carved(list, [...list.map((one) => one.shape), near], coarse)); });
+export const muzzleOf = (look) => kept(`hocico${headKey(look)}`, () => skullOf(look).fit);
 const headKey = (look) => ['head', look.style, look.band, look.beard3 || 0, JSON.stringify([look.shape || 0])].join();
 export const headOf = (look) => chunks(headKey(look), () => skullOf(look), CHEST);
 export const trunkOf = (look, keeper) => chunks(['trunk', !!look.wrist, !!keeper, JSON.stringify(look.build || 0)].join(), () => torso(look, keeper), NECK);
@@ -177,12 +205,16 @@ export function bodyGeometry(look, keeper) {
   });
 }
 
-const CELL = [320, 240], COLS = 4, sheets = new Map(), MOUTH = { y: -0.62, w: 0.62, h: 0.44 };
+const CELL = [320, 240], COLS = 4, sheets = new Map(), MOUTH = { get y() { return LOOK.pixel ? -0.62 : -0.55; }, w: 0.62, h: 0.44 };
 export const LOOKS = ['calm', 'grit', 'shout', 'joy', 'smile', 'sad', 'blink', 'awe'];
 const BROWS = { calm: [0.04, 0.01], grit: [-0.36, -0.05], shout: [-0.3, 0.01], joy: [0.16, 0.08], smile: [0.1, 0.04], sad: [0.42, 0.02], blink: [0, -0.02], awe: [0.2, 0.12] };
 const LIDS = { calm: [0.74, -1.05, 0.05, 0], grit: [0.6, -0.8, 0.34, 0.06], shout: [0.8, -0.95, 0.2, 0], joy: [0.8, -0.7, 0, 0.3], smile: [0.82, -0.85, 0.02, 0.16], sad: [0.56, -1.05, -0.32, 0], blink: [-0.45, -0.5, 0, 0], awe: [1.3, -1.3, 0, 0] };
-export const browsOf = (name) => BROWS[name];
-export const lidsOf = (name) => LIDS[name];
+const OPEN = { calm: [0.68, -0.62, 0.05, 0], grit: [0.48, -0.44, 0.24, 0.1], shout: [0.76, -0.6, 0.12, 0.05], joy: [0.64, -0.42, 0, 0.34], smile: [0.68, -0.54, 0.03, 0.14], sad: [0.6, -0.64, -0.22, 0], blink: [-0.34, -0.36, 0, 0.02], awe: [0.92, -0.84, 0, 0] };
+const FROWN = { calm: [0.06, 0], grit: [-0.26, -0.03], shout: [-0.2, 0], joy: [0.1, 0.035], smile: [0.08, 0.02], sad: [0.28, 0.02], blink: [0, -0.01], awe: [0.12, 0.05] };
+const MAWS = { calm: [0.2, 0.035, 0, 0, 0, 0, 0, 0.01], grit: [0.24, -0.01, 0.04, 0.05, 1, 1, 0, 0], shout: [0.2, -0.01, 0.07, 0.17, 1, 0.5, 1, 0], joy: [0.29, 0.1, 0.02, 0.19, 1, 0, 1, 0], smile: [0.27, 0.09, 0, 0, 0, 0, 0, 0.012], sad: [0.16, -0.05, 0, 0, 0, 0, 0, 0], blink: [0.2, 0.035, 0, 0, 0, 0, 0, 0.01], awe: [0.085, 0, 0.06, 0.1, 0.6, 0, 0.6, 0] };
+export const mawOf = (name) => MAWS[name];
+export const browsOf = (name) => (LOOK.pixel ? BROWS : FROWN)[name];
+export const lidsOf = (name) => (LOOK.pixel ? LIDS : OPEN)[name];
 export function faceSheet({ mouth = 1, skew = 1, skin = '#c98a60' } = {}) {
   const key = JSON.stringify([mouth, skew, skin]);
   if (sheets.has(key)) return sheets.get(key);
@@ -222,21 +254,36 @@ export const CEL = `vec3 cel(vec3 tone, float lit, float high) {
     return lit < 0.12 ? (high < -0.2 ? deep : shade) : lit > 0.78 ? top : tone; }`;
 export function figureMaterial(shared) {
   const { pixel } = LOOK, material = pixel ? new T.MeshLambertMaterial() : new T.MeshStandardMaterial({ roughness: 0.94, metalness: 0 }), make = (value) => ({ value });
-  const tones = shared || { uTone: make(Array.from({ length: 16 }, () => new T.Color())), uFace: make(null), uLook: make(0), uShirt: make(null), uKit: make(null), uSleeve: make(new T.Color()), uMood: make(MOODS.map(() => 0)), uWarm: make(new T.Color()), uIris: make(new T.Color()), uShort: make(0), uStubble: make(0), uSoil: make(new T.Color()), uGrime: make(0), uSweat: make(0), uSway: make(0), uLift: make(new T.Vector2()), uFlop: make(new T.Vector3()), uGaze: make(new T.Vector2()), uSeed: make(0), uBrow: make(new T.Vector2()), uFlash: make(0), uLid: make(new T.Vector4(0.66, -1.05, 0, 0)), uEyes: make(new T.Vector3(1, 1, 0)), uFace3: make(new T.Vector3()), uAccent: make(new T.Color()), uMark: make(new T.Vector2(0.09, 0.25)) };
+  const tones = shared || { uTone: make(Array.from({ length: 20 }, () => new T.Color())), uFace: make(null), uLook: make(0), uShirt: make(null), uKit: make(null), uSleeve: make(new T.Color()), uMood: make(MOODS.map(() => 0)), uWarm: make(new T.Color()), uIris: make(new T.Color()), uShort: make(0), uStubble: make(0), uSoil: make(new T.Color()), uGrime: make(0), uSweat: make(0), uSway: make(0), uLift: make(new T.Vector2()), uFlop: make(new T.Vector3()), uGaze: make(new T.Vector2()), uSeed: make(0), uBrow: make(new T.Vector2()), uFlash: make(0), uLid: make(new T.Vector4(0.66, -1.05, 0, 0)), uEyes: make(new T.Vector3(1, 1, 0)), uFace3: make(new T.Vector3()), uAccent: make(new T.Color()), uMark: make(new T.Vector2(0.09, 0.25)), uMouth: make(new T.Vector4(0.17, 0.02, 0, 0)), uBite: make(new T.Vector4()), uLips: make(1), uMuzzle: make(new T.Vector4(0.8, -0.6, 0, -0.6)) };
   material.tones = tones;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, tones, { uEarth: { value: LOOK.earth } });
     const f = (v) => v.toFixed(4), eye = `vec3(vAux.z * ${f(EYE.x * SKULL)}, ${f(HEAD.y + EYE.y * SKULL)}, ${f(HEAD.z + EYE.z * SKULL)})`, wide = `vec3(${f(EYE.w * SKULL)}, ${f(EYE.h * SKULL)}, ${f(EYE.d * SKULL)})`;
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aux; uniform vec3 uFlop, uEyes; uniform vec2 uLift, uBrow; varying vec3 vAux, vRest, vEye, vFacing;')
-      .replace('#include <begin_vertex>', `vec3 transformed = position; vAux = aux; vRest = position; vEye = vec3(0.0); vFacing = normal;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aux; uniform vec3 uFlop, uEyes; uniform vec2 uLift, uBrow, uMark; uniform vec4 uMouth, uBite, uMuzzle; uniform float uLips; varying vec3 vAux, vRest, vEye, vFacing, vFace;
+        vec3 onFace(vec2 p, float deep) { float d = p.y - ${f(MOUTH.y)}; return vec3(p, uMuzzle.x + uMuzzle.y * p.x * p.x + uMuzzle.z * d + uMuzzle.w * d * d - deep); }
+        vec3 maw(vec3 q) {
+          float u = q.x, v = q.y;
+          if (q.z < 0.5) { float a = -6.28318 * u, b = 6.28318 * v, x = cos(a), s = sin(a), up = smoothstep(-0.05, 0.05, s), thin = abs(s), r = mix(0.047, 0.036, up) * uLips * (0.3 + 0.7 * pow(thin, 0.55)), bow = up * 0.012 * (1.0 - smoothstep(0.0, 0.25, abs(x))), y = ${f(MOUTH.y)} + uMouth.y * (x * x - 0.35) + uBite.w * x + mix(-uMouth.w, uMouth.z, up) * thin + mix(-1.0, 1.0, up) * r * 0.86 - bow; return onFace(vec2(x * uMouth.x * 1.04, y + sin(b) * r * mix(-1.0, 1.0, up)), -cos(b) * r * 0.9 - 0.006 - 0.012 * thin); }
+          float x = (u * 2.0 - 1.0) * 0.99, c = ${f(MOUTH.y)} + uMouth.y * (x * x - 0.35) + uBite.w * x, gap = sqrt(max(0.0, 1.0 - x * x)), top = c + uMouth.z * gap, low = c - uMouth.w * gap, bend = x * x;
+          if (q.z < 1.5) return onFace(vec2(x * uMouth.x * 1.12, mix(low - 0.03, top + 0.03, v)), 0.012 + 0.2 * sqrt(max(0.0, 1.0 - bend * bend)) * sqrt(max(0.0, sin(3.1416 * v))));
+          if (q.z < 2.5) { float tall = min(0.085, (top - low) * 0.5 + 0.012) * uBite.x; return onFace(vec2(x * uMouth.x * 0.94, top + 0.014 - tall * (1.0 - v)), 0.03 + 0.035 * bend - 0.012 * sin(3.1416 * v)); }
+          if (q.z < 3.5) { float tall = min(0.075, (top - low) * 0.5 + 0.01) * uBite.y; return onFace(vec2(x * uMouth.x * 0.9, low - 0.014 + tall * v), 0.036 + 0.035 * bend - 0.01 * sin(3.1416 * v)); }
+          return onFace(vec2(x * uMouth.x * 0.66, low - 0.02 + v * 0.115 * uBite.z * gap), 0.05 + 0.1 * v * v + 0.05 * bend);
+        }`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+        if (aux.x > 15.5) { vec3 du = maw(normal + vec3(0.004, 0.0, 0.0)) - maw(normal - vec3(0.004, 0.0, 0.0)), dv = maw(normal + vec3(0.0, 0.01, 0.0)) - maw(normal - vec3(0.0, 0.01, 0.0)); objectNormal = normalize(cross(du, dv) + vec3(0.0, 0.0, 1e-5)); }`)
+      .replace('#include <begin_vertex>', `vec3 transformed = position; vAux = aux; vRest = position; vEye = vec3(0.0); vFacing = normal; vec3 on = (position - vec3(0.0, ${f(HEAD.y)}, ${f(HEAD.z)})) / ${f(SKULL)};
+        ${pixel ? '' : `if (aux.x > 15.5) { transformed = maw(normal) * ${f(SKULL)} + vec3(0.0, ${f(HEAD.y)}, ${f(HEAD.z)}); vRest = transformed; vFacing = vec3(0.0, 0.0, 1.0); vEye = normal; }
+        if ((aux.x == 0.0 && aux.z > 0.5) || (aux.x == 1.0 && on.y < -0.3 && on.z > 0.0)) { transformed.y -= (uMouth.w * 0.62 + uMouth.z * 0.1) * smoothstep(-0.46, -0.86, on.y) * smoothstep(-0.3, 0.2, on.z); vec2 k = (vec2(abs(on.x), on.y) - vec2(0.44, -0.24)) / vec2(0.2, 0.17); float puff = exp(-dot(k, k)) * step(0.0, on.z) * max(0.0, uMouth.y); transformed += vec3(aux.x == 0.0 ? normal * puff * 0.7 : vec3(0.0)) + vec3(0.0, puff * 0.45, 0.0); }`}
         if (aux.x == 1.0) { float loose = smoothstep(4.25, 5.0, position.y) + smoothstep(-0.5, -1.1, position.z) * 0.8; transformed += uFlop * loose * 1.6; }
-        if (aux.x == 11.0) { vec2 mid = vec2(aux.z * ${f(0.28 * SKULL)}, ${f(HEAD.y + 0.4 * SKULL)}), far = transformed.xy - mid; float a = -uBrow.x * aux.z, c = cos(a), n = sin(a); transformed.xy = mid + vec2(far.x * c - far.y * n, far.x * n + far.y * c) + vec2(aux.z * uEyes.z, uBrow.y); transformed.z += max(0.0, -uBrow.y) * 0.4; }
-        if (aux.x > 12.5 && aux.x < 14.5) { vec3 mid = ${eye}; vEye = (position - mid) / ${wide} / (aux.x > 13.5 ? 1.0 : 1.1); transformed = mid + (position - mid) * vec3(uEyes.xy, 1.0); transformed.x += aux.z * uEyes.z; }
-        if (aux.x == 2.0 && abs(position.x) < 0.6) transformed += uFlop * 0.7 * smoothstep(2.5, 1.95, position.y);`);
+        if (aux.x == 11.0) { vec2 mid = vec2(aux.z * ${f(0.28 * SKULL)}, ${f(HEAD.y + (pixel ? 0.4 : 0.35) * SKULL)}), far = transformed.xy - mid; float a = -uBrow.x * aux.z, c = cos(a), n = sin(a); transformed.xy = mid + vec2(far.x * c - far.y * n, far.x * n + far.y * c) + vec2(aux.z * uEyes.z, uBrow.y + uMark.y * step(0.0, aux.z)); transformed.z += max(0.0, -uBrow.y) * 0.4; }
+        if (aux.x > 12.5 && aux.x < 14.5) { vec3 mid = ${eye}; vEye = (position - mid) / ${wide} / (aux.x > 13.5 ? 1.0 : 1.09); transformed = mid + (position - mid) * vec3(uEyes.xy, 1.0); transformed.x += aux.z * uEyes.z; }
+        if (aux.x == 2.0 && abs(position.x) < 0.6) transformed += uFlop * 0.7 * smoothstep(2.5, 1.95, position.y);
+        vFace = transformed;`);
     if (pixel) shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
         if ((aux.x == 0.0 && aux.z > 0.5) || (aux.x == 1.0 && position.y > ${f(HEAD.y - 0.3)})) objectNormal = normalize(position - vec3(0.0, ${f(HEAD.y)}, ${f(HEAD.z)}));`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vAux, vRest, vEye, vFacing; uniform vec3 uTone[16], uSleeve, uIris, uFace3, uAccent, uEyes; uniform vec4 uLid; uniform vec2 uGaze, uMark, uBrow; uniform sampler2D uKit, uFace, uEarth; uniform float uLook, uFlash, uShort, uSeed;
+        varying vec3 vAux, vRest, vEye, vFacing, vFace; uniform vec4 uMouth, uBite; uniform vec3 uTone[20], uSleeve, uIris, uFace3, uAccent, uEyes; uniform vec4 uLid; uniform vec2 uGaze, uMark, uBrow; uniform sampler2D uKit, uFace, uEarth; uniform float uLook, uFlash, uShort, uSeed;
         float hash3(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float cloud(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
         vec4 mud(vec3 p) { vec3 w = pow(abs(normalize(vFacing)), vec3(5.0)); w /= w.x + w.y + w.z; return texture2D(uEarth, p.zy) * w.x + texture2D(uEarth, p.xz) * w.y + texture2D(uEarth, p.xy) * w.z; }
@@ -272,62 +319,54 @@ export function figureMaterial(shared) {
         }
         if (region == 0) {
           ${pixel ? 'relief = 0.0; tone *= 0.96 + 0.08 * lump.a;' : `vec4 fine = mud(vRest * 2.9 + uSeed * 0.11), press = mud(vRest * 0.95 + uSeed * 0.23); float knead = cloud(vRest * 5.2 + uSeed), thumb = cloud(vRest * 2.1 + uSeed * 1.7), whorl = sin((length(vRest.xy - vec2(0.55 * side, 3.6 + thumb * 0.5)) + knead * 0.07) * 150.0) * smoothstep(0.56, 0.74, thumb) * smoothstep(0.012, 0.004, grain);
-            relief = (knead - 0.5) * 0.05 + (texture2D(uEarth, vRest.xy * 0.62 + vRest.z * 0.4, 2.5).r - 0.5) * 0.02 + ((fine.a - 0.5) * 0.0036 + whorl * 0.0011) * near; tone *= 0.84 + 0.2 * press.a + 0.12 * fine.a; tone = mix(tone, tone * vec3(1.1, 0.78, 0.7), 0.42 * smoothstep(0.42, 0.75, press.b)); tone = mix(tone, tone * vec3(0.6, 0.48, 0.42), 0.3 * smoothstep(0.62, 0.8, fine.b * 0.6 + press.a * 0.35) * near);`}
+            relief = (knead - 0.5) * 0.05 + (texture2D(uEarth, vRest.xy * 0.62 + vRest.z * 0.4, 2.5).r - 0.5) * 0.008 + ((fine.a - 0.5) * 0.0085 + whorl * 0.0005) * near; tone *= 0.78 + 0.26 * press.a + 0.18 * fine.a; tone = mix(tone, tone * vec3(1.1, 0.78, 0.7), 0.42 * smoothstep(0.42, 0.75, press.b)); tone = mix(tone, tone * vec3(0.6, 0.48, 0.42), 0.4 * smoothstep(0.62, 0.8, fine.b * 0.6 + press.a * 0.35) * near);`}
           if (vAux.z < 0.5 && vRest.y < 1.9) { tone = mix(tone, SOIL * 2.4, ${pixel ? '0.0' : '0.34'} * smoothstep(1.0, 0.4, vRest.y) * smoothstep(0.25, 0.7, lump.a)); float hurt = smoothstep(0.17, 0.06, length((vRest - vec3(-0.21, 1.17, 0.1)) * vec3(1.0, 0.8, 0.6)) + (weave.a - 0.5) * 0.14); tone = mix(tone, vec3(0.42, 0.06, 0.045), hurt * 0.0); }
         }
         ${pixel ? `if (region == 0 && vAux.z > 0.5) { vec3 at = (vRest - vec3(0.0, ${f(HEAD.y)}, ${f(HEAD.z)})) / ${f(SKULL)}; tone = mix(tone, vec3(0.035, 0.016, 0.02), step(abs(abs(at.x) - 0.3), 0.085) * step(abs(at.y - 0.05), 0.12) * step(0.3, at.z)); }` : ''}
         if (${pixel ? 'false' : 'region == 0 && vAux.z > 0.5'}) {
           vec3 at = (vRest - vec3(0.0, ${f(HEAD.y)}, ${f(HEAD.z)})) / ${f(SKULL)};
           vec2 rose = vec2((abs(at.x) - 0.45) / 0.24, (at.y + 0.3) / 0.2);
-          tone = mix(tone, tone * vec3(1.08, 0.74, 0.68), 0.8 * uFace3.x * exp(-dot(rose, rose)) * step(0.0, at.z));
-          tone = mix(tone, tone * vec3(1.05, 0.8, 0.75), 0.5 * exp(-dot(at.xy - vec2(0.0, -0.26), at.xy - vec2(0.0, -0.26)) * 40.0) * step(0.8, at.z) + 0.4 * smoothstep(0.78, 0.92, abs(at.x)));
+          tone = mix(tone, tone * vec3(1.1, 0.7, 0.62), 0.95 * uFace3.x * exp(-dot(rose, rose)) * step(0.0, at.z));
+          tone = mix(tone, tone * vec3(1.1, 0.68, 0.6), 0.75 * exp(-dot(at.xy - vec2(0.0, -0.26), at.xy - vec2(0.0, -0.26)) * 40.0) * step(0.8, at.z) + 0.4 * smoothstep(0.78, 0.92, abs(at.x)));
           float chip = smoothstep(0.76, 0.82, cloud(vRest * 9.0 + uSeed)) * smoothstep(0.55, 0.62, cloud(vRest * 34.0 + 5.0)); tone = mix(tone, tone * vec3(0.62, 0.55, 0.52), chip * 0.0);
-          tone = mix(tone, uTone[1] * 0.8, uFace3.z * ${pixel ? '0.0' : '0.42'} * smoothstep(-0.14, -0.46, at.y - abs(at.x) * 0.12) * smoothstep(-0.2, 0.2, at.z) * (0.35 + 0.65 * smoothstep(0.3, 0.7, cloud(vRest * 74.0))));
+          tone = mix(tone, uTone[1] * 0.8, uFace3.z * ${pixel ? '0.0' : '0.26'} * smoothstep(-0.14, -0.46, at.y - abs(at.x) * 0.12) * smoothstep(-0.2, 0.2, at.z) * (0.35 + 0.65 * smoothstep(0.3, 0.7, cloud(vRest * 74.0))));
           if (uFace3.y > 0.5 && at.z > 0.0) { vec2 q = vec2(abs(at.x), at.y); float dots = min(min(length(q - vec2(0.4, -0.24)), length(q - vec2(0.54, -0.25))), min(min(length(q - vec2(0.36, -0.29)), length(q - vec2(0.56, -0.12))), min(length(q - vec2(0.47, -0.32)), length(vec2(at.x, at.y) - vec2(0.05, -0.06))))); tone = mix(tone, tone * vec3(0.6, 0.32, 0.22), 0.85 * smoothstep(0.03, 0.016, dots)); }
-          vec2 m = vec2(at.x / ${f(MOUTH.w)} + 0.5, (at.y - ${f(MOUTH.y)}) / ${f(MOUTH.h)} + 0.5);
-          if (at.z > 0.2 && m.x > 0.01 && m.x < 0.99 && m.y > 0.01 && m.y < 0.99) { float cell = floor(uLook + 0.5); vec4 paint = texture2D(uFace, vec2((mod(cell, 4.0) + m.x) / 4.0, 1.0 - (floor(cell / 4.0) + 1.0 - m.y) / 2.0)); tone = mix(tone, paint.rgb, paint.a); relief *= 1.0 - 0.8 * paint.a; }
-          if (at.z > 0.1) {
-            float away = grain * 1.6 + 0.002, x = (abs(at.x) - ${f(LENS.x)} - uEyes.z / ${f(SKULL)}) / (${f(LENS.w)} * uEyes.x), y = (at.y - ${f(LENS.y)}) / (${f(LENS.h)} * uEyes.y), rim = sqrt(max(0.0, 1.0 - x * x)), top = min(rim, uLid.x - 0.1 * x * x + uLid.z * x), low = max(-0.82 * rim, uLid.y + uLid.w * (1.0 - x * x)), w = away / ${f(LENS.h)};
-            float inside = step(abs(x), 1.0), open = inside * smoothstep(-w, w, top - y) * smoothstep(-w, w, y - low) * smoothstep(0.0, 0.12, top - low);
-            float hood = inside * smoothstep(-w, w, rim * 1.02 - y) * smoothstep(-w, w, y + 0.82 * rim); tone = mix(tone, tone * vec3(0.9, 0.76, 0.72), hood * (1.0 - open));
-            float seam = smoothstep(0.075 + w, 0.0, abs(y - rim * 1.2 - 0.1)) * smoothstep(1.0, 0.6, abs(x)); tone = mix(tone, tone * vec3(0.72, 0.52, 0.48), seam * 0.6);
-            vec2 q = vec2(x * ${f(LENS.w)} * uEyes.x, y * ${f(LENS.h)} * uEyes.y) - vec2(-0.012, 0.004) - clamp(uGaze, -1.0, 1.0) * vec2(0.075 * sign(at.x), 0.045); float d = length(q), e = away;
-            vec3 globe = vec3(0.96, 0.93, 0.88) * (1.0 - 0.36 * smoothstep(0.42, 0.0, top - y)) * (1.0 - 0.14 * smoothstep(0.6, 1.0, abs(x)));
-            globe = mix(globe, uIris * mix(1.0, 0.34, smoothstep(0.088, 0.116, d)) * (0.85 + 0.6 * smoothstep(0.03, -0.08, q.y)) * (0.92 + 0.08 * sin(atan(q.y, q.x) * 22.0) * near), smoothstep(0.118 + e, 0.118 - e, d));
-            globe = mix(globe, vec3(0.01, 0.008, 0.01), smoothstep(0.062 + e, 0.062 - e, d));
-            vec2 spark = q - vec2(0.034 * sign(at.x), 0.04); globe = mix(globe, vec3(1.0), smoothstep(0.03 + e, 0.03 - e, length(spark)) * step(d, 0.13)); globe = mix(globe, vec3(1.0), 0.75 * smoothstep(0.014 + e, 0.014 - e, length(q + vec2(0.036 * sign(at.x), 0.04))));
-            tone = mix(tone, globe, open); orb = open; relief *= 1.0 - open;
-            float lash = inside * smoothstep(0.11 + uMark.y * 0.0 + w, 0.0, abs(y - top - 0.04)) * smoothstep(1.02, 0.86, abs(x)) * step(-0.85 * rim - 0.1, y); tone = mix(tone, uTone[15], lash * 0.92 * (1.0 - open * 0.4));
-            vec2 b = vec2(abs(at.x) - 0.36, at.y - 0.36 - uBrow.y / ${f(SKULL)}); float c = cos(uBrow.x), n = sin(uBrow.x); b = vec2(b.x * c - b.y * n, b.x * n + b.y * c); float span = 0.13 + uMark.y * 0.6, u = (b.x + span) / (2.0 * span), arch = 0.075 * (1.0 - pow(abs(u - 0.58) / 0.6, 2.0)) - 0.035, bristle = (cloud(vec3(b.x * 34.0 + b.y * 26.0, b.y * 9.0, uSeed)) - 0.5) * 0.014 * near;
-            float half1 = uMark.x * 0.78 * smoothstep(-0.03, 0.16, u) * smoothstep(1.04, 0.55, u) + bristle * smoothstep(0.0, 0.1, u); brow = smoothstep(away, -away, abs(b.y - arch) - half1) * step(0.0, u) * step(u, 1.0) * step(0.004, half1);
-            tone = mix(tone, uTone[11] * (0.8 + 0.5 * cloud(vec3(b.x * 40.0 + b.y * 30.0, b.y * 10.0, 2.0))), brow); relief += brow * 0.006;
-          }
+          vec2 m = ((vFace - vec3(0.0, ${f(HEAD.y)}, ${f(HEAD.z)})) / ${f(SKULL)}).xy; float mx = m.x / uMouth.x;
+          if (at.z > 0.2 && abs(mx) < 1.0 && uMouth.z + uMouth.w > 0.006) { float c = ${f(MOUTH.y)} + uMouth.y * (mx * mx - 0.35) + uBite.w * mx, gap = sqrt(1.0 - mx * mx); if (m.y < c + uMouth.z * gap + 0.012 && m.y > c - uMouth.w * gap - 0.012) discard; }
+          vec2 rim = (vec2(abs(at.x), at.y) - vec2(${f(EYE.x)}, ${f(EYE.y)})) / 0.27; tone = mix(tone, tone * vec3(0.94, 0.78, 0.76), 0.4 * exp(-pow(dot(rim, rim), 2.0)) * step(0.2, at.z));
         }
+        if (region == 16) { tone *= 0.88 + 0.24 * lump.a; relief = (weave.a - 0.5) * 0.006 * near; }
+        if (region == 17) tone = mix(vec3(0.3, 0.05, 0.06), vec3(0.03, 0.004, 0.01), smoothstep(0.0, 0.35, min(vEye.y, 1.0 - vEye.y)));
+        if (region == 18) { float n = vEye.x * 8.0, crack = abs(fract(n) - 0.5); tone = vec3(0.84, 0.79, 0.66) * (0.72 + 0.28 * smoothstep(0.5, 0.4, crack)) * (0.8 + 0.2 * smoothstep(0.0, 0.5, 1.0 - abs(vEye.x * 2.0 - 1.0))); }
+        if (region == 19) tone = vec3(0.6, 0.17, 0.17) * (0.8 + 0.2 * smoothstep(0.0, 0.08, abs(vEye.x - 0.5)));
+        if (region == 11 && ${pixel ? 'false' : 'true'}) { float hair = cloud(vec3(vRest.x * 46.0 + vRest.y * 30.0 * side, vRest.y * 12.0, vRest.z * 8.0)); tone *= 0.6 + 0.8 * hair; relief = hair * 0.02 * near; }
         if (wool) { relief += (weave.g - 0.5) * ${pixel ? '0.02' : '0.032'} * near; tone *= ${pixel ? '0.8 + 0.36 * weave.g + 0.14 * (lump.a - 0.5)' : '0.74 + 0.5 * weave.g + 0.2 * (lump.a - 0.5)'}; float low = region == 2 ? smoothstep(2.75, 1.95, vRest.y) * 0.7 : region == 4 ? 0.75 : region == 6 ? 0.8 : 0.1; tone = mix(tone, SOIL * (1.2 + weave.g), ${pixel ? '0.0' : '0.34'} * low * smoothstep(0.3, 0.85, lump.b * 0.75 + weave.a * 0.45)); tone = mix(tone, vec3(dot(tone, vec3(0.3, 0.6, 0.1))), 0.0); }
         if (region > 6 && region < 10 || region == 11) { relief += (weave.r - 0.5) * 0.02 * near; if (region != 11) tone = mix(tone, SOIL * 1.7, ${pixel ? '0.0' : '0.42'} * smoothstep(0.35, 0.75, lump.b * 0.6 + weave.a * 0.5 + (0.2 - vRest.y) * 0.9 * step(vRest.y, 1.0))); }
         if (region == 13 || region == 14) {
-          float x = vEye.x * vAux.z, top = uLid.x - 0.22 * x * x + uLid.z * x, low = uLid.y + uLid.w * (1.0 - x * x) + 0.1 * x * x, w = 0.02 + grain * 3.0;
+          if (region == 13) tone *= vec3(1.08, 0.98, 1.0);
+          float x = vEye.x * vAux.z, top = uLid.x - 0.42 * x * x + (uLid.z + uMark.x) * x, low = uLid.y + uLid.w * (1.0 - x * x) + 0.36 * x * x + uMark.x * x, w = 0.02 + grain * 3.0;
+          if (vEye.z < 0.0) discard;
           if (region == 13) {
             if (vEye.y < top && vEye.y > low) discard;
-            relief = (lump.r - 0.5) * 0.012; float lash = smoothstep(0.1 + w, 0.1 - w, vEye.y - top) * step(top, vEye.y) * step(low, top); lash *= step(0.0, vEye.z); tone = mix(tone, uTone[15], lash * 0.9);
+            relief = (lump.r - 0.5) * 0.012; float lash = smoothstep(0.13 + w, 0.13 - w, vEye.y - top) * step(top, vEye.y) * step(low, top); lash *= step(0.0, vEye.z); tone = mix(tone, uTone[15], lash * 0.9);
           } else {
             vec2 q = vEye.xy * vec2(${f(EYE.w)}, ${f(EYE.h)}) - vec2(-0.012 * vAux.z, -0.004) - clamp(uGaze, -1.0, 1.0) * vec2(0.055, 0.045); float r = length(q) * ${pixel ? '0.62' : '1.0'}, e = grain * 0.9 + 0.003;
             tone = vec3(0.86, 0.82, 0.74) * (1.0 - 0.45 * smoothstep(0.5, 0.0, top - vEye.y)) * (1.0 - 0.2 * smoothstep(0.6, 1.0, length(vEye.xy)));
-            tone = mix(tone, uIris * 0.8 * mix(1.0, 0.35, smoothstep(0.06, 0.082, r)), smoothstep(0.084 + e, 0.084 - e, r));
-            tone = mix(tone, vec3(0.012, 0.008, 0.01), smoothstep(0.048 + e, 0.048 - e, r));
-            shine = 0.8 * smoothstep(0.018 + e, 0.018 - e, length(q - vec2(0.026, 0.034)));
+            tone = mix(tone, uIris * 0.8 * mix(1.0, 0.35, smoothstep(0.074, 0.104, r)) * (0.8 + 0.7 * smoothstep(0.03, -0.09, q.y)) * (0.9 + 0.14 * sin(atan(q.y, q.x) * 22.0) * near), smoothstep(0.112 + e, 0.112 - e, r));
+            tone = mix(tone, vec3(0.012, 0.008, 0.01), smoothstep(0.052 + e, 0.052 - e, r));
+            shine = max(0.95 * smoothstep(0.026 + e, 0.026 - e, length(q - vec2(-0.034, 0.042))), 0.5 * smoothstep(0.012 + e, 0.012 - e, length(q - vec2(0.034, -0.036)))); if (r > 0.12) shine = -1.0;
           }
         }
-        diffuseColor.rgb = tone; float shut = mix(0.34, 1.0, smoothstep(0.0, 0.95, vAux.y)); if (region == 14 || orb > 0.5) shut = 1.0; if (region == 0 && vAux.z > 0.5) shut = mix(shut, 1.0, 0.16);`)
+        diffuseColor.rgb = tone; float shut = mix(0.34, 1.0, smoothstep(0.0, 0.95, vAux.y)); if (region == 14 || orb > 0.5) shut = 0.92; if (region == 13) shut = max(shut, 0.75); if (region > 16) shut = region == 18 ? 0.8 : 0.5; if (region == 0 && vAux.z > 0.5) shut = mix(shut, 1.0, 0.16);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        ${pixel ? '' : '{ vec3 sx = dFdx(vViewPosition), sy = dFdy(vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dFdx(relief) * r1 + dFdy(relief) * r2) * 1.2; normal = normalize(abs(det) * normal + clamp(grad, -abs(det) * 1.1, abs(det) * 1.1)); }'}`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = region == 14 || orb > 0.5 ? 0.24 : region == 0 && vAux.z > 0.5 ? 0.66 : region == 0 || region == 13 ? 0.72 : region == 7 ? 0.62 : 0.97;')
+        ${pixel ? '' : '{ vec3 sx = dFdx(vViewPosition), sy = dFdy(vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dFdx(relief) * r1 + dFdy(relief) * r2) * 1.2; normal = normalize(abs(det) * normal + clamp(grad * (region == 0 && vAux.z > 0.5 ? 0.6 : 1.0), -abs(det) * 1.1, abs(det) * 1.1)); }'}`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = region == 14 || orb > 0.5 ? 0.24 : region == 18 || region == 19 ? 0.35 : region == 16 ? 0.5 : region == 0 && vAux.z > 0.5 ? 0.66 : region == 0 || region == 13 ? 0.72 : region == 7 ? 0.62 : 0.97;')
       .replace('#include <aomap_fragment>', 'vec3 bleed = region == 0 || region == 13 ? pow(vec3(shut), vec3(0.55, 1.1, 1.25)) : vec3(shut); reflectedLight.indirectDiffuse *= bleed; reflectedLight.directDiffuse *= mix(vec3(1.0), bleed, 0.5) * (region == 0 || region == 13 ? 0.92 : 1.0); reflectedLight.indirectSpecular *= shut * 0.6;')
       .replace('#include <opaque_fragment>', pixel ? `float lit = dot(reflectedLight.directDiffuse, vec3(0.3333)) / max(0.0001, dot(diffuseColor.rgb, vec3(0.3333))); outgoingLight = region == 14 || region == 15 ? diffuseColor.rgb : region == 0 || region == 1 ? diffuseColor.rgb * (lit < 0.3 ? vec3(0.68, 0.56, 0.6) : vec3(1.0)) : cel(diffuseColor.rgb, lit, normalize(normal).y); outgoingLight = mix(outgoingLight, vec3(1.0), uFlash);
         #include <opaque_fragment>` : `float edge = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
         if (region == 0 || region == 13) outgoingLight += diffuseColor.rgb * vec3(0.5, 0.16, 0.08) * pow(edge, 2.0) * 0.5 * shut;
         if (wool || region == 1) outgoingLight += diffuseColor.rgb * vec3(1.0, 0.85, 0.7) * pow(edge, 3.0) * 0.35 * shut * (0.4 + weave.a);
-        if (region == 0 && vAux.z > 0.5) outgoingLight += diffuseColor.rgb * mix(vec3(0.05, 0.035, 0.028), vec3(0.16), orb);
+        if (region == 0 && vAux.z > 0.5) outgoingLight += diffuseColor.rgb * mix(vec3(0.1, 0.066, 0.046), vec3(0.16), orb);
         if (shine > 0.0) outgoingLight = mix(outgoingLight, vec3(1.0), shine);
         outgoingLight = mix(outgoingLight, vec3(1.0), uFlash);
         #include <opaque_fragment>`);

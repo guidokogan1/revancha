@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { Player } from '../src/gfx/players.js';
 import { phaseOf } from '../src/gfx/keeper.js';
-import { BONES, REGION, MOODS, LOOKS, faceSheet, browsOf, lidsOf, kindOf, LOOK } from './figura.js';
+import { BONES, REGION, MOODS, LOOKS, faceSheet, browsOf, lidsOf, mawOf, muzzleOf, kindOf, LOOK } from './figura.js';
 
 const shirts = new Map(), DIGIT = { 1: [[[-14, -34], [6, -56], [4, 56]], [[-20, 56], [28, 54]]], 3: [[[-26, -50], [22, -54], [-4, -12], [26, 6], [24, 42], [-2, 56], [-30, 44]]], 4: [[[16, 58], [12, -56], [-32, 20], [34, 16]]], 7: [[[-30, -48], [32, -54], [4, 6], [-6, 58]], [[-18, 4], [24, 0]]], 9: [[[24, -30], [4, -54], [-22, -40], [-24, -14], [0, 0], [24, -14], [24, -34], [22, 20], [6, 56]]] };
 function brush(c, number, x, y, size, ink) {
@@ -48,8 +48,9 @@ export class Muneco extends Player {
     tones.uKit.value = print(kit, number);
 const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, freckles = 0, blush = 0.8, stubble = 0, mouth, skew } = look.face3 || {}, skin = new T.Color(look.skin);
     tones.uFace.value = faceSheet({ mouth, skew, skin: look.skin });
-    tones.uIris.value.set(iris); { const { thick = 0.09, long = 0.25 } = look.shape || {}; tones.uMark.value.set(thick, long); }
-    tones.uEyes.value.set(wide / 47, tall / 56, (gap - 62) * 0.004);
+    tones.uIris.value.set(iris); { const { thick = 0.09, long = 0.25 } = look.shape || {}; if (LOOK.pixel) tones.uMark.value.set(thick, long); else tones.uMark.value.set((look.face3 || {}).tilt || 0, (look.face3 || {}).skewBrow || 0); }
+    tones.uEyes.value.set(wide / (LOOK.pixel ? 47 : 43), tall / (LOOK.pixel ? 56 : 48), (gap - 62) * 0.004); this.wide = mouth || 1; tones.uLips.value = (look.face3 || {}).lips || 1;
+    if (!LOOK.pixel) { tones.uMuzzle.value.fromArray(muzzleOf({ ...look, beard3: (look.face3 || {}).beard || 0 })); tones.uTone.value[REGION.lips].copy(skin).multiply(lash ? new T.Color(0.86, 0.42, 0.42) : new T.Color(0.86, 0.6, 0.55)); }
     tones.uFace3.value.set(blush, freckles, stubble);
     tones.uAccent.value.set(kit.sole || '#ffffff');
     tones.uShort.value = kindOf(look.style);
@@ -124,8 +125,9 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
   emote(face) {
     const { tones } = this.body.material, m = Object.fromEntries(MOODS.map((name, i) => [name, tones.uMood.value[i]])), pick = face || (m.laugh > 0.25 || m.smile > 0.8 ? 'joy' : m.shout > 0.3 ? 'shout' : m.grit > 0.12 || m.angry > 0.3 ? 'grit' : m.awe > 0.3 ? 'awe' : m.frown > 0.3 || m.sad > 0.4 ? 'sad' : m.grin > 0.12 ? 'smile' : 'calm');
     const [spin, lift] = browsOf(pick), brow = tones.uBrow.value; brow.x += (spin - brow.x) * 0.35; brow.y += (lift - brow.y) * 0.35;
-    const blink = m.blink > 0.55 && pick != 'joy', [top, low, slant, arch] = lidsOf(blink ? 'blink' : pick), lid = tones.uLid.value, ease = 0.45, drop = blink || pick == 'joy' || pick == 'awe' ? 0 : this.droop * 1.3;
+    const blink = m.blink > 0.55 && pick != 'joy', [top, low, slant, arch] = lidsOf(blink ? 'blink' : pick), lid = tones.uLid.value, ease = 0.45, drop = blink || pick == 'joy' || pick == 'awe' ? 0 : this.droop * (LOOK.pixel ? 1.3 : 0.9);
     lid.x += (top - drop - lid.x) * ease; lid.y += (low - lid.y) * ease; lid.z += (slant - lid.z) * ease; lid.w += (arch - lid.w) * ease;
+    const maw = mawOf(pick), { uMouth: { value: shape }, uBite: { value: bite } } = tones; ['x', 'y', 'z', 'w'].forEach((k, i) => { shape[k] += (maw[i] * (i ? 1 : this.wide || 1) - shape[k]) * ease; bite[k] += (maw[i + 4] - bite[k]) * ease; });
     tones.uLook.value = LOOKS.indexOf(pick);
   }
 }
