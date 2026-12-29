@@ -3,6 +3,8 @@ import { Player } from '../src/gfx/players.js';
 import { phaseOf } from '../src/gfx/keeper.js';
 import { BONES, REGION, MOODS, LOOKS, faceSheet, browsOf, lidsOf, mawOf, muzzleOf, kindOf, LOOK } from './figura.js';
 
+import { GESTOS, PART, SHIFT, materia } from './barrio.js';
+
 const shirts = new Map(), DIGIT = { 1: [[[-14, -34], [6, -56], [4, 56]], [[-20, 56], [28, 54]]], 3: [[[-26, -50], [22, -54], [-4, -12], [26, 6], [24, 42], [-2, 56], [-30, 44]]], 4: [[[16, 58], [12, -56], [-32, 20], [34, 16]]], 7: [[[-30, -48], [32, -54], [4, 6], [-6, 58]], [[-18, 4], [24, 0]]], 9: [[[24, -30], [4, -54], [-22, -40], [-24, -14], [0, 0], [24, -14], [24, -34], [22, 20], [6, 56]]] };
 function brush(c, number, x, y, size, ink) {
   const list = String(number).split('');
@@ -34,7 +36,7 @@ function print(kit, number) {
 
 export class Muneco extends Player {
   constructor(look, kit, number, keeper = false, fine = true) {
-    super({ seed: 11, face: 0, beard: 0, boots: kit.boots, ...look, beard3: (look.face3 || {}).beard || 0 }, kit, number, keeper, fine);
+    super({ seed: 11, face: 0, beard: 0, boots: kit.boots, dorsal: number, ...look, beard3: (look.face3 || {}).beard || 0 }, kit, number, keeper, fine);
     this.group.scale.setScalar(1.2);
     this.body.material.transparent = false;
     this.lazy = 0;
@@ -42,6 +44,7 @@ export class Muneco extends Player {
     this.squash = { v: 0, x: 0 };
   }
   dress(look, kit, number) {
+    if (look.barrio && !LOOK.pixel) { this.model(look); return; }
     const { tones } = this.body.material, set = (name, hex) => tones.uTone.value[REGION[name]].set(hex);
     Object.entries({ skin: look.skin, hair: look.hair, shirt: kit.shirt, trim: kit.trim, shorts: kit.shorts, hem: kit.hem || kit.trim, socks: kit.socks, boots: look.boots || kit.boots, sole: kit.sole || '#ffffff', laces: kit.laces || '#d8cdb4', glove: '#b98a4a', band: kit.band || '#ffffff', eye: look.brow || look.hair }).forEach(([name, hex]) => set(name, hex));
     tones.uSleeve.value.set(kit.sleeve || kit.shirt);
@@ -67,6 +70,23 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
     const s = this.squash; s.v += (-s.x * 420 - s.v * 17) * Math.min(dt, 0.03); s.x += s.v * Math.min(dt, 0.03);
     const size = 1.2 * (this.big || 1);
     const slim = LOOK.pixel ? 0.92 : 1, tall = LOOK.pixel ? 1.05 : 1; this.group.scale.set(size * slim * (1 - s.x * 0.5), size * tall * (1 + s.x), size * slim * (1 - s.x * 0.5));
+  }
+  model(look) {
+    this.barrio = true; this.body.material.dispose(); this.shell.material.dispose();
+    const material = (this.body.material = materia()), { tones } = material, shell = (this.shell.material = materia(tones)); Object.assign(shell, { transparent: true, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 6 });
+    Object.entries({ skin: '#d68b59', hair: '#4a3026', knit: '#b8362c', rib: '#f0e0c4', digit: '#f6e8ce', felt: '#262b40', sock: '#ecdcc0', boot: '#4a2c20', sole: '#33201a', stud: '#7a4a30', lace: '#e2cda6', eye: '#120d0c', arc: '#120d0c', brow: '#422b22', maw: '#5e1512', teeth: '#f6ead2', ...look.ropa }).forEach(([name, hex]) => tones.uTone.value[PART[name]].set(hex));
+    tones.uSecond.value.set((look.ropa || {}).raya || '#b3271f'); tones.uCheek.value.set('#c45f35'); tones.uFit.value = this.body.geometry.userData.fit;
+    const { skeleton } = this.body; [['arm', 'arm fore'], ['leg', 'leg shin foot']].forEach(([key, list]) => [['L', 1], ['R', -1]].forEach(([n, s]) => { const [x, y] = SHIFT[key]; this.bones[key + n].position.x += x * s; this.bones[key + n].position.y += y; list.split(' ').forEach((name) => skeleton.boneInverses[skeleton.bones.indexOf(this.bones[name + n])].multiply(new T.Matrix4().makeTranslation(-x * s, -y, 0))); }));
+    this.mienNow = null; this.droop = 0;
+  }
+  gesture(name, m) {
+    const { tones } = this.body.material, want = GESTOS[name] || GESTOS.calm, ease = this.mienNow ? 0.35 : 1; this.mienNow = name;
+    [['uBrowL', want.left], ['uBrowR', want.right]].forEach(([key, list]) => { const v = tones[key].value; ['x', 'y', 'z'].forEach((k, i) => (v[k] += (list[i] - v[k]) * ease)); });
+    const [w, curve, top, low, teeth, slant] = want.mouth, mouth = tones.uMouth.value; [w, curve, top, low].forEach((to, i) => { const k = 'xyzw'[i]; mouth[k] += (to - mouth[k]) * ease; });
+    const side = tones.uSlant.value; side.x += (teeth - side.x) * ease; side.y += (slant - side.y) * ease;
+    const shut = tones.uShut.value; shut.x += (want.shut[0] - shut.x) * 0.5; shut.y += (want.shut[1] - shut.y) * 0.5;
+    const blink = name == 'blink' || m.blink > 0.55 ? 0.12 : want.wide, open = tones.uOpen.value; open.x += (blink - open.x) * 0.55; open.y += (blink - open.y) * 0.55;
+    this.bow = (this.bow || 0) + ((name == 'sad' ? 0.2 : 0) - (this.bow || 0)) * 0.12; this.bones.head.rotation.x += this.bow;
   }
   bump(power) { this.squash.v -= power; }
   settle(face) { for (let i = 0; i < 9; i++) this.emote(face); }
@@ -128,6 +148,7 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
   glare() { this.settle('grit'); this.bones.head.rotation.x += 0.08; }
   emote(face) {
     const { tones } = this.body.material, m = Object.fromEntries(MOODS.map((name, i) => [name, tones.uMood.value[i]])), pick = face || (m.laugh > 0.25 || m.smile > 0.8 ? 'joy' : m.shout > 0.3 ? 'shout' : m.grit > 0.12 || m.angry > 0.3 ? 'grit' : m.awe > 0.3 ? 'awe' : m.frown > 0.3 || m.sad > 0.4 ? 'sad' : m.grin > 0.12 ? 'smile' : 'calm');
+    if (this.barrio) { this.gesture(pick, m); return; }
     const [spin, lift] = browsOf(pick), brow = tones.uBrow.value; brow.x += (spin - brow.x) * 0.35; brow.y += (lift - brow.y) * 0.35;
     const blink = m.blink > 0.55 && pick != 'joy', [top, low, slant, arch] = lidsOf(blink ? 'blink' : pick), lid = tones.uLid.value, ease = 0.45, drop = blink || pick == 'joy' || pick == 'awe' ? 0 : this.droop * (LOOK.pixel ? 1.3 : 0.9);
     lid.x += (top - drop - lid.x) * ease; lid.y += (low - lid.y) * ease; lid.z += (slant - lid.z) * ease; lid.w += (arch - lid.w) * ease;

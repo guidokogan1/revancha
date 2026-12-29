@@ -68,3 +68,17 @@ Guido: "armemos en ambos un partido entero de 40 segundos como para probar", wit
 - `node potrero/medir.mjs LOOK N` plays N matches and prints length, score and any stretch longer than 9 s with nothing to do.
 
 Not measured: a real phone, real frame rate, the sound by ear.
+
+## Number 9 rebuilt from the art direction (29/12, waiting for his word)
+
+Guido sent four sheets and a guide: "Empecemos exclusivamente por el jugador número 9. [...] Una vez que validemos el resultado, vamos a extender el sistema al resto de los personajes." Only Arce, only in the clay look. The other nine are untouched until he validates.
+
+- **System:** `potrero/barrio.js`. The face width without ears or hair is the unit. `cuerpo()` builds the body, `GESTOS` holds the poses, `materia()` the surface. `look.cara` and `look.ropa` are the hooks to vary the others; `DIGITS` only has the 9.
+- **Face:** one rounded mass. The mouth is a groove cut in the skin, so it never floats. Eyes and brows follow the curve of the face. Each brow moves on its own.
+- **Knit** only on clothes; hair and brows are big kneaded locks.
+- **Replays** now keep the expression (`MIEN` in `jugada.js`).
+- **Viewer:** `node potrero/probador.mjs` writes `dist/nueve.html`: turn him, eight poses, three distances.
+- **Sheets:** `node hoja.mjs OUT artevistas artegestos artefigura artelados`.
+- `robot.mjs` read a minute field the match stopped using, so "partido entero" always failed. It now reads the match clock.
+- **Cost:** 76k vertices for one player with both detail levels. Measure on a phone before making ten.
+- **Known gap:** in full profile, celebrating, a speck of teeth shows at the lip.

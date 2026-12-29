@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cone, blob, melt, slice, carve, off } from '../mundos/sculpt.js';
+import { cuerpo } from './barrio.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), hold = (v, a, b) => Math.min(b, Math.max(a, v)), soft = (a, b, v) => { const t = hold((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const dig = (f, g, k) => { const one = (x, y, z) => { const d = f(x, y, z), far = k - d; if (far <= 0 || (g.box && off(g.box, x, y, z) > far * far)) return d; const e = -g(x, y, z), h = Math.max(k - Math.abs(d - e), 0) / k; return Math.max(d, e) + h * h * k * 0.25; }; one.box = f.box; return one; };
 const ring = (at, wide, thick, flat = 1) => { const one = (x, y, z) => Math.hypot(Math.hypot(x - at.x, (z - at.z) * flat) - wide, y - at.y) - thick, r = wide + thick; one.box = [at.x - r, at.y - thick, at.z - r, at.x + r, at.y + thick, at.z + r]; return one; };
@@ -191,6 +192,7 @@ const headKey = (look) => ['head', look.style, look.band, look.beard3 || 0, JSON
 export const headOf = (look) => chunks(headKey(look), () => skullOf(look), CHEST);
 export const trunkOf = (look, keeper) => chunks(['trunk', !!look.wrist, !!keeper, JSON.stringify(look.build || 0)].join(), () => torso(look, keeper), NECK);
 export function bodyGeometry(look, keeper) {
+  if (look.barrio && !LOOK.pixel) return cuerpo(look, look.dorsal, BONES.map(([name]) => name));
   return kept([headKey(look), !!keeper, JSON.stringify(look.build || 0)].join(), () => {
     const body = trunkOf(look, keeper), head = headOf(look), all = { position: [], normal: [], aux: [], bone: [], weight: [] }, index = [], ranges = [], join = (to, from) => { for (let i = 0; i < from.length; i++) to.push(from[i]); };
     LODS.forEach((_, k) => {

@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Revancha: el 9, para validar</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="letra.css"><style>
+body{display:flex;flex-direction:column}*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow:hidden;background:#fff8ea;color:#2b1d18;font-family:Chapa,system-ui,sans-serif}
+canvas{display:block;width:100%;flex:1;min-height:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}canvas:focus-visible{outline:3px solid #b8362c;outline-offset:-3px}
+#panel{padding:14px 12px calc(14px + env(safe-area-inset-bottom));display:grid;gap:12px;justify-items:center}
+#gestos{display:grid;grid-template-columns:repeat(8,64px);gap:8px;justify-content:center}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #2b1d18;outline-offset:2px}
+#gestos button{display:grid;justify-items:center;gap:4px;font-size:15px;line-height:1.1;font-weight:600;white-space:nowrap;transition:transform .12s}#gestos button:active{transform:scale(.94)}
+#gestos i{display:block;width:56px;height:56px;border-radius:50%;background:#d9eefc center/cover}#gestos [aria-pressed=true] i{box-shadow:0 0 0 3px #fff8ea,0 0 0 6px #b8362c}
+#vistas{display:flex;background:#f0dfc2;border-radius:26px;padding:4px}#vistas button{min-height:44px;padding:0 18px;border-radius:22px;font-size:18px;font-weight:700;white-space:nowrap}#vistas [aria-pressed=true]{background:#b8362c;color:#fff8ea}
+@media(max-width:600px){#gestos{grid-template-columns:repeat(4,72px)}}@media(max-height:480px){#panel{grid-auto-flow:column;align-items:center;justify-content:center}#gestos i{width:44px;height:44px}#gestos{grid-template-columns:repeat(8,52px);gap:6px}#gestos button{font-size:13px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><canvas id="c" tabindex="0" aria-label="El 9 en 3D. Arrastrá o usá las flechas para girarlo"></canvas><div id="panel"><div id="gestos" role="group" aria-label="Gestos"></div><div id="vistas" role="group" aria-label="Vista"></div></div><script src="probador.out.js"></script></body></html>
