@@ -40,6 +40,7 @@ export class Muneco extends Player {
     this.group.scale.setScalar(1.2);
     this.body.material.transparent = false;
     this.lazy = 0;
+    this.big = look.alto || 1;
     this.athlete = true;
     this.sunk = 0;
     this.squash = { v: 0, x: 0 };
@@ -101,6 +102,11 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
     }
     return ends;
   }
+  load(pose, move, state) {
+    super.load(pose, move, state);
+    const { smoothstep } = T.MathUtils, u = move.t / move.w, high = smoothstep(u, 0.35, 0.68) * (1 - smoothstep(u, 0.76, 0.97)), side = move.left ? 1 : -1, near = move.left ? 'L' : 'R', reach = high * 0.9;
+    pose[`arm${near}z`] += (side * 1.75 - pose[`arm${near}z`]) * reach; pose[`arm${near}x`] += (-0.35 - pose[`arm${near}x`]) * reach;
+  }
   ground() {}
   wear(pose, now) {
     const step = Math.min(0.05, Math.max(0, now - (this.then ?? now)));
@@ -110,7 +116,7 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
     this.land(step);
   }
   land(step) {
-    const { move } = this, phase = move && move.k == 'dive' && move.save ? phaseOf(move) : 0, part = Math.min(1, Math.max(0, (phase - 1.45) / 0.45)) * Math.min(1, Math.max(0, (5 - phase) / 0.3)), ease = step ? 1 - Math.exp(-step * 26) : 1;
+    const { move } = this, phase = move && move.k == 'dive' && move.save ? phaseOf(move) : 0, part = Math.min(1, Math.max(0.001 * (phase > 1.05), (phase - 1.45) / 0.45)) * Math.min(1, Math.max(0, (5 - phase) / 0.3)), ease = step ? 1 - Math.exp(-step * 26) : 1;
     if (!part) { this.sunk = 0; this.leaned = null; return; }
     const [top, feet] = this.lowest(), up = new T.Vector3(0, 1, 0).transformDirection(this.bones.spine.matrixWorld).y, lying = 1 - T.MathUtils.smoothstep(Math.abs(up), 0.45, 0.85);
     const along = top.clone().sub(feet), lift = along.y, far = Math.hypot(along.x, along.z);
@@ -119,7 +125,7 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
     this.leaned = (this.leaned || new T.Vector3()).lerp(axis, ease);
     const angle = this.leaned.length();
     if (angle > 0.001) this.tilt.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(this.leaned.clone().divideScalar(angle), angle));
-    const low = Math.min(1.4, Math.max(-0.4, Math.min(...this.lowest().map((end) => end.y)))) * part;
+    let low = Math.min(1.4, Math.max(-2.6, Math.min(...this.lowest().map((end) => end.y)))); low *= low < 0 ? Math.min(1, Math.max(0, (phase - 1.05) / 0.25)) : part;
     if (this.watch && phase > 1) { const { head } = this.bones, base = head.parent.getWorldQuaternion(new T.Quaternion()), at = head.getWorldPosition(new T.Vector3()), up = new T.Vector3(0, 1, 0).applyQuaternion(base), want = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(this.watch, at, up)), local = base.invert().multiply(want), k = Math.min(1, (phase - 1) / 0.35) * part, turn = new T.Quaternion().angleTo(local), most = Math.min(1, 1.25 / Math.max(0.01, turn)); head.quaternion.slerp(new T.Quaternion().slerp(local, most), k); }
     this.sunk += (low - this.sunk) * ease;
     this.tilt.position.y -= this.sunk / this.group.scale.y;

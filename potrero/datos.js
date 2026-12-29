@@ -19,16 +19,16 @@ export const STYLE = { mechones: 'mop', cola: 'cola', calvo: 'calvo', gorro: 'go
 export const NAMES = ['Acosta', 'Aguirre', 'Almada', 'Barrios', 'Benítez', 'Bianchi', 'Cáceres', 'Campos', 'Cardozo', 'Castro', 'Correa', 'Costa', 'Cruz', 'Díaz', 'Durán', 'Escobar', 'Farías', 'Figueroa', 'Flores', 'Franco', 'Funes', 'Gallo', 'Gauna', 'Gil', 'Godoy', 'Gómez', 'Herrera', 'Ibáñez', 'Juárez', 'Lagos', 'Leiva', 'López', 'Lugo', 'Maidana', 'Mansilla', 'Marín', 'Méndez', 'Mercado', 'Molina', 'Montes', 'Mora', 'Navarro', 'Ochoa', 'Ojeda', 'Olmos', 'Ortiz', 'Páez', 'Peralta', 'Pereyra', 'Pinto', 'Ramos', 'Reyes', 'Rivas', 'Robles', 'Rojas', 'Romero', 'Rosso', 'Ruiz', 'Sánchez', 'Silva', 'Sosa Vera', 'Suárez', 'Tapia', 'Toro', 'Torres', 'Valdez', 'Vargas', 'Vera', 'Villa', 'Zárate'].filter((name) => !name.includes(' '));
 export const CLUBS = ['Teros', 'Horneros', 'Carpinchos', 'Yacarés', 'Avispas', 'Grillos', 'Zorros', 'Tuercas', 'Martillos', 'Adoquines', 'Baldosas', 'Cascotes', 'Fósforos', 'Chispas', 'Faroles', 'Cometas', 'Volcanes', 'Mareas', 'Granizo', 'Tormenta', 'Vendaval', 'Sifones', 'Trompos', 'Bizcochos', 'Persianas', 'Rebote', 'Garrote', 'Baldío', 'Potrillos', 'Mulitas', 'Lechuzas', 'Pirañas', 'Mandarinas', 'Bujías', 'Alambres', 'Escobas', 'Ladrillos', 'Remaches', 'Estampida', 'Molinos'];
 export const WOOL = [
-  { hue: '#1c6b3c', ink: '#fff6e4', wool: { knit: '#2f8f4e' }, kit: ['#26b35a', '#f4f6ff', '#26b35a', '#ffffff'] },
-  { hue: '#6a3fa0', ink: '#fff6e4', wool: { knit: '#6d4aa8', felt: '#2c2340' }, kit: ['#8a4fe0', '#2a1d4a', '#8a4fe0', '#ffffff'] },
+  { hue: '#1c6b3c', ink: '#fff6e4', wool: { knit: '#2f8f4e' }, kit: ['#0e4d34', '#f4f6ff', '#0e4d34', '#ffffff'] },
+  { hue: '#a83a72', ink: '#fff6e4', wool: { knit: '#c9527c', felt: '#3a2038' }, kit: ['#ff7ab8', '#3a1a3a', '#ff7ab8', '#3a1a3a'] },
   { hue: '#f4ead2', ink: '#23222e', wool: { knit: '#e6dcc4', raya: '#27356e', digit: '#27356e', felt: '#27356e' }, kit: ['#f4f1e6', '#27356e', '#f4f1e6', '#27356e'] },
   { hue: '#2f7f9c', ink: '#fff6e4', wool: { knit: '#5aa9c8', felt: '#23344a' }, kit: ['#5cc8f0', '#17304f', '#5cc8f0', '#17304f'] },
   { hue: '#23222e', ink: '#ffcf1f', wool: { knit: '#30303c', raya: '#e2a41f', digit: '#f0b63a', felt: '#1c1c26' }, kit: ['#2c2a40', '#17162a', '#ffd21f', '#ffd21f'] },
   { hue: '#27356e', ink: '#fff6e4', wool: { knit: '#2c3a78', felt: '#d9ceb4' }, kit: ['#2746b8', '#f4f6ff', '#2746b8', '#ffffff'] },
-  { hue: '#146b66', ink: '#fff6e4', wool: { knit: '#1f8f86' }, kit: ['#19b8a8', '#0f3d4a', '#19b8a8', '#ffffff'] },
-  { hue: '#7a5232', ink: '#fff6e4', wool: { knit: '#8a6a4a', raya: '#e6dcc4' }, kit: ['#a8764a', '#f4f1e6', '#a8764a', '#ffffff'] },
+  { hue: '#146b66', ink: '#fff6e4', wool: { knit: '#1f8f86' }, kit: ['#0b5f6e', '#f4f1e6', '#0b5f6e', '#ffffff'] },
+  { hue: '#5f6675', ink: '#fff6e4', wool: { knit: '#8f93a0', raya: '#23222e', digit: '#23222e', felt: '#23222e' }, kit: ['#aeb6c8', '#23222e', '#aeb6c8', '#23222e'] },
 ];
-export const GLOVES = [{ wool: { knit: '#d8702a' }, kit: ['#ff8a1f', '#23222e', '#ff8a1f', '#ffffff'] }, { wool: { knit: '#c9527c' }, kit: ['#ff5f9a', '#7a1f48', '#ff5f9a', '#ffffff'] }, { wool: { knit: '#8fa83a' }, kit: ['#b9dc3a', '#23222e', '#b9dc3a', '#23222e'] }];
+export const GLOVES = [{ wool: { knit: '#d8702a' }, kit: ['#ff8a1f', '#23222e', '#ff8a1f', '#ffffff'] }, { wool: { knit: '#5a4a8a' }, kit: ['#5a3fb0', '#23222e', '#5a3fb0', '#ffffff'] }, { wool: { knit: '#8fa83a' }, kit: ['#b9dc3a', '#23222e', '#b9dc3a', '#23222e'] }];
 export const LINES = {
   halcones: ['¿Otra vez ustedes?', 'Entrenamos todo el año para esto.', 'No nos olvidamos de la última.', 'Acá se termina la racha.', '¿Marzo? No me suena.', 'Este año también nos reímos.', 'Los extrañábamos. Un poco.', 'Esta vez trajimos pañuelos.'],
   galgos: ['¿Trajeron pelota?'], tornado: ['Avisen cuando empiecen.'], titanes: ['Acá mandamos nosotros.', 'La copa ya tiene lugar en casa.'],

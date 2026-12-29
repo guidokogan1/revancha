@@ -225,4 +225,12 @@ h2{display:grid;justify-items:center;gap:6px}
 @media (max-height:620px) and (orientation:portrait){.end{gap:5px;top:calc(var(--t) + 70px)}[data-fase=equipo] .end{top:calc(var(--t) + 62px)}[data-fase=fin] .end{top:calc(var(--t) + 118px)}[data-estilo=potrero] .end b{font-size:44px}[data-estilo=potrero] .end .level b{font-size:50px}.dock{bottom:calc(var(--b) + 10px)}}
 @media (max-height:480px){.five{position:static}[data-fase=equipo] .dock{flex-direction:column-reverse;gap:8px}[data-estilo=potrero] .end .told{font-size:19px}}
 [data-estilo=pixel] .logo{display:grid;justify-items:center;gap:4px}
-@media (max-width:370px){body:not([data-fase=fin]) .score{left:10px;translate:none}[data-estilo=potrero] .score{font-size:16px}[data-estilo=potrero] .score span{padding:0 9px}[data-estilo=potrero] .score i{width:29px;font-size:24px}[data-estilo=potrero] .score u{min-width:28px}}
+@media (max-width:440px){[data-estilo=potrero]:not([data-fase=fin]) .score{left:12px;translate:none}}@media (max-width:370px){body:not([data-fase=fin]) .score{left:10px;translate:none}[data-estilo=potrero] .score{font-size:16px}[data-estilo=potrero] .score span{padding:0 9px}[data-estilo=potrero] .score i{width:29px;font-size:24px}[data-estilo=potrero] .score u{min-width:28px}}
+@media (min-aspect-ratio:11/10) and (min-height:481px){[data-fase=fin] .picks,[data-estilo=pixel][data-fase=fin] .picks{flex-wrap:wrap;justify-content:center;max-width:380px}}
+@media (orientation:landscape) and (max-width:1100px) and (min-height:481px){.say{top:calc(var(--t) + 70px)}}
+@media (orientation:landscape){.say{left:calc(var(--l,0px) + 16px);right:auto;top:calc(var(--t) + 74px);text-align:left;justify-items:start}}
+.skip i{position:absolute;right:calc(var(--r,0px) + 18px);bottom:calc(var(--b) + 26px);width:48px;height:48px;border-radius:50%;background:#23222ed9;color:#fff6e4;display:grid;place-items:center}.skip svg{width:22px;height:22px;fill:currentColor}
+[data-estilo=pixel] .skip i{border-radius:0;background:#12143d}
+[data-estilo=potrero] .end em,[data-estilo=potrero] .logo u{background:#23222ed9;color:#fff6e4;border-radius:14px;padding:4px 12px 3px;text-shadow:none;display:inline-block}
+[data-estilo=potrero] .end.tale b{display:inline;background:#23222ed9;box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:14px;padding:2px 14px;line-height:1.32;text-shadow:none}
+[data-estilo=potrero] .end.tale{display:block;text-align:center}
