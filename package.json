@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/bundle.mjs",
+    "site": "node tools/sitio.mjs",
     "serve": "node tools/bundle.mjs && python3 -m http.server 3000 --directory dist --bind 127.0.0.1",
     "qa": "node qa/ds-check.mjs && node qa/flow-qa.mjs && node qa/motion-qa.mjs && node qa/ball-qa.mjs && node qa/flight-qa.mjs && node qa/rate-qa.mjs && node qa/screens-qa.mjs && node qa/gfx-qa.mjs && node qa/play-qa.mjs && node qa/touch-qa.mjs && node qa/sound-qa.mjs && node qa/plays-qa.mjs 40",
     "qa:plays": "node qa/plays-qa.mjs 40",

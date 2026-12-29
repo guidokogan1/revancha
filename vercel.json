@@ -1,5 +1,5 @@
 {
-  "buildCommand": "node tools/bundle.mjs",
+  "buildCommand": "node tools/sitio.mjs",
   "outputDirectory": "dist",
   "installCommand": "npm ci",
   "framework": null,

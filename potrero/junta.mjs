@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const here = (n) => new URL(n, import.meta.url), path = (n) => here(n).pathname, read = (n) => readFileSync(here(n), 'utf8'), kind = { webp: 'webp', jpg: 'jpeg', png: 'png' };
-execFileSync('python3', [path('tools/liviano.py'), path('mat')]);
+if (!process.env.VERCEL) execFileSync('python3', [path('tools/liviano.py'), path('mat')]);
 const art = Object.fromEntries(['near.webp', 'mid.webp', 'far.webp', 'south.webp', 'cielo.jpg', 'sombra.png', 'cancha.webp', 'barro.webp', 'tierra.jpg', 'tierra_n.jpg', 'pasto.jpg', 'pasto_n.jpg'].map((file) => { const [n, end] = file.split('.'); return [n, `data:image/${kind[end]};base64,${readFileSync(here(`mat/${file}`)).toString('base64')}`]; }));
 writeFileSync(here('arte.js'), `export const ART = ${JSON.stringify(art)};\n`);
 const swap = { name: 'swap', setup(b) { b.onResolve({ filter: /\/figure\.js$/ }, () => ({ path: path('figura.js') })); b.onResolve({ filter: /\/matter\.js$/ }, () => ({ path: path('nada.js') })); } };

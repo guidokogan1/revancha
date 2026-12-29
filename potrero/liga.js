@@ -45,7 +45,7 @@ const blank = () => ({ v: 1, level: 1, step: 0, coins: 0, won: 0, best: 1, squad
 export const libro = blank();
 try { const old = JSON.parse(localStorage.getItem(KEY) || 'null'); if (old && old.v == 1 && Array.isArray(old.squad) && OURS.every((slot) => old.squad.some((one) => one.id == old.five[slot]))) Object.assign(libro, old); } catch { libro.lost = true; }
 export const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(libro)); } catch { libro.lost = true; } };
-export const borrar = () => { const { sound, last, first, vote, why, potrero, pixel } = libro; Object.assign(libro, blank(), { sound, last, first, vote, why, pics, potrero, pixel }); guardar(); };
+export const borrar = () => { const { sound, last, first, vote, why, potrero, pixel } = libro; Object.assign(libro, blank(), { sound, last, first, vote, why, potrero, pixel }); guardar(); };
 export const LOOKS = { potrero: 'Plastilina', pixel: 'Retro' };
 export const WHY = ['Los jugadores', 'La cancha', 'Cómo se mueve', 'Cómo se juega'];
 export const carta = () => { const mins = (look) => { const m = Math.round(libro[look].time / 60); return m < 1 ? 'menos de 1 min' : `${m} min`; }, games = (look) => `${libro[look].played} ${libro[look].played == 1 ? 'partido' : 'partidos'}`; return [`Revancha, mi voto: ${LOOKS[libro.vote] || 'me gustan los dos'}`, libro.why.length ? `Por: ${libro.why.join(', ').toLowerCase()}` : '', `Plastilina: ${mins('potrero')}, ${games('potrero')}`, `Retro: ${mins('pixel')}, ${games('pixel')}`, libro.first ? `Empecé por ${LOOKS[libro.first]}` : '', `Llegué al torneo ${libro.best}`].filter(Boolean).join('\n'); };

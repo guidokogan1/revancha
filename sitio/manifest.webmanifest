@@ -1,0 +1,1 @@
+{ "name": "Revancha", "short_name": "Revancha", "lang": "es-AR", "start_url": "/", "display": "standalone", "background_color": "#17120e", "theme_color": "#17120e", "icons": [{ "src": "/icono.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }] }

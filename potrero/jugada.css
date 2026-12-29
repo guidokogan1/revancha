@@ -208,3 +208,4 @@ h2{display:grid;justify-items:center;gap:6px}
 [data-estilo=potrero] .end .gain b{font-size:26px}
 @media (min-aspect-ratio:11/10) and (min-height:481px){[data-estilo=pixel]:is([data-fase=copa],[data-fase=equipo],[data-fase=cuento]) .end{top:15%}[data-estilo=pixel]:is([data-fase=equipo],[data-fase=fin],[data-fase=copa]) .dock{bottom:9%}}
 @media (max-height:480px){[data-fase=fin] .score{left:50%}[data-fase=fin] .dock{right:0;justify-content:flex-start;padding-left:30px}}
+@media (min-aspect-ratio:11/10) and (min-height:481px){[data-estilo=potrero] .logo{left:27%;top:24%}[data-estilo=potrero][data-fase=inicio] .dock{right:46%;bottom:20%}}
