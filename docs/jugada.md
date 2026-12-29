@@ -39,3 +39,16 @@ Guido: "Probemos un poco más, ambos estilos, porque es verdad que plastilina se
 - Film one part: `node potrero/partes.mjs OUT look remate|quita|corner bien|mal|nada 390x844 0.2 30`.
 - `robot.mjs LOOK SHOTS_DIR ataque,partes,pantallas,gana,pierde` runs only those groups. The clay look needs small batches: many pages at once time out in a machine with no graphics card.
 - Not checked: a real phone, real frame rate, sound by ear.
+
+## A whole match (29/12, third round)
+
+Guido: "Insisto que me gustan ambas eh, probamos un partido entero en cada uno?". Both looks stay open. This replaces the "last minutes" above.
+
+- **Match:** 0-0 to 90', nine moments: attack, then save, tackle and corner in random order, half-time, the same again mirrored, and a last corner. A missed tackle adds a shot against.
+- **Save:** "podemos hacer que no se vea al arquero, sos vos recibiendo o eligiendo a dónde tirarte y después en otra cámara vez desde otro ángulo como se tira". You look from the goal with no hands on screen, swipe to a side, and the picture cuts to a camera by the post that shows the dive. Hands in view were built first and dropped on his word.
+- **Tackle:** seen from the defender's eyes. A ring closes on the ball; go when it turns green. Early, late or the wrong side and Toledo gets past.
+- **Corner:** aim and let go when the ring turns green. Early or late is a whiff. Volley and header take turns.
+- **Clay faces:** "son medio lugubres, basate más en estas" (stills of the film Metegol). Long smooth skull, wedge nose, eyes painted flush on the skin with a big coloured iris, thick brows, little shade. Our own characters, none of the film's.
+- First-person cameras look up the pitch, so screen right is negative x there: phases say so with `turned: -1`.
+- In the second half the keeper's sway is mirrored too. Before, the example drawn by the hand aimed at the post he was covering.
+- `robot.mjs LOOK SHOTS gana|pierde|partes0|partes1|pantallas|ataque`: one or two groups at a time.

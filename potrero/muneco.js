@@ -56,7 +56,7 @@ export class Muneco extends Player {
     tones.uKit.value = print(kit, number);
 const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, freckles = 0, blush = 0.8, stubble = 0, mouth, skew } = look.face3 || {}, skin = new T.Color(look.skin);
     tones.uFace.value = faceSheet({ mouth, skew, skin: look.skin });
-    tones.uIris.value.set(iris);
+    tones.uIris.value.set(iris); { const { thick = 0.09, long = 0.25 } = look.shape || {}; tones.uMark.value.set(thick, long); }
     tones.uEyes.value.set(wide / 47, tall / 56, (gap - 62) * 0.004);
     tones.uFace3.value.set(blush, freckles, stubble);
     tones.uAccent.value.set(kit.sole || '#ffffff');
