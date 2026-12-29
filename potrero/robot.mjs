@@ -7,7 +7,7 @@ const open = async (w, h, reducedMotion = 'no-preference') => {
   await page.goto(url); await page.waitForFunction(() => window.JUGADA && !JUGADA.busy()); await page.evaluate(() => JUGADA.hold(true));
   page.step = (s) => page.evaluate((s) => { for (let i = 0; i < Math.round(s * 60); i++) JUGADA.tick(1 / 60); }, s); page.at = () => page.evaluate(() => JUGADA.phase().name);
   page.settle = () => page.evaluate(() => document.getAnimations().forEach((a) => { try { a.finish(); } catch { a.cancel(); } }));
-  page.until = async (name, most = 25) => { for (let t = 0; t < most; t += 0.1) { if ((await page.at()) == name) return true; await page.step(0.1); await page.settle(); await page.waitForTimeout(5); } return (await page.at()) == name; };
+  page.until = async (name, most = 25) => { for (let t = 0; t < most; t += 0.1) { if ((await page.at()) == name) return true; await page.step(0.1); await page.settle(); await page.waitForTimeout((await page.evaluate(() => JUGADA.phase().done)) ? 450 : 5); } return (await page.at()) == name; };
   page.asked = async () => { for (let i = 0; i < 90 && !(await page.evaluate(() => JUGADA.phase().asked)); i++) await page.step(0.1); };
   page.draw = async (x, y) => { const [from, to] = await page.evaluate(([x, y]) => [JUGADA.project(JUGADA.ball.x, 0.5, JUGADA.ball.z), JUGADA.project(x * 8.6, y * 7.2, 0)], [x, y]); await page.mouse.move(...from); await page.mouse.down(); for (let i = 1; i <= 8; i++) await page.mouse.move(from[0] + (to[0] - from[0]) * i / 8, from[1] + (to[1] - from[1]) * i / 8); await page.step(0.1); await page.mouse.up(); };
   return page;
