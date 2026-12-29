@@ -144,3 +144,20 @@ Measured with `bots.mjs` (it plays the real engine; it does not get tired or con
 | Expert | 100% | 100% | 100% | 94% |
 
 15 to 18 matches per cell, training after each one. Two floors keep it readable: after the last feint there are 0.36 s to answer, and a save ring never closes in under 0.25 s.
+
+### Five grounds
+
+> "Los diferentes estadios y eso están en el juego?"
+
+`potrero/sedes.js` says which ground each tournament uses; `gradas.js` builds the clay ones (stands, crowd, light) and `noche.js` the Retro ones. Light, haze, grass and mowing pattern change with the ground.
+
+| Tournament | Ground |
+|---|---|
+| 1 | El Potrero |
+| 2 | Club Social |
+| 3-4 | Municipal |
+| 5-7 | La Caja, at night |
+| 8-10 | El Coloso |
+| 11 on | Rotates, and every 5 Halcones waits back at El Potrero |
+
+Add `?cancha=1` to `?cancha=5` to the address to try any of them.

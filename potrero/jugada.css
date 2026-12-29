@@ -123,7 +123,7 @@ body::before{top:0}body::after{bottom:0}
 
 .end em{font-style:normal}
 [data-estilo=pixel] .plate{display:grid;justify-items:center;gap:2px;background:#12153d;border:2px solid #0b0a1c;padding:8px 10px}
-@media (orientation:landscape){[data-estilo=pixel] #grito{top:calc(var(--t) + 10px)}}
+@media (orientation:landscape){[data-estilo=pixel] #grito{top:calc(var(--t) + 10px)}[data-estilo=potrero] #grito{top:calc(var(--t) + 2px)}}
 
 .steps{list-style:none;padding:0;display:flex;gap:26px;position:relative}
 .steps li{position:relative}
