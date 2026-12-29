@@ -250,19 +250,19 @@ export function figureMaterial(shared) {
           vec3 slack = vRest - vec3(side * ${f(J.side)}, ${f(J.top)}, 0.02), limb = vec3(side * ${f(UPPER.x)}, ${f(UPPER.y)}, ${f(UPPER.z)}); float along = dot(slack, limb), arm = step(0.475 + max(0.0, 3.0 - vRest.y) * 0.14, abs(vRest.x)) * step(2.4, vRest.y), w = grain * 0.8 + 0.002, torn = (weave.a - 0.5) * 0.09;
           if (along > 0.1 && abs(vRest.x) > 0.36 && length(slack - limb * along) < 0.232) arm = 1.0;
           if (abs(vAux.y - 0.85) < 0.0006 && fwidth(vAux.y) < 0.0004) arm = 1.0; tone = mix(tone, uSleeve, arm); tone = mix(tone, uTone[3], ${pixel ? '0.0' : '1.0'} * arm * smoothstep(0.49 - w, 0.49 + w, along + torn * 0.2));
-          ${pixel ? '' : 'if (arm < 0.5 && vRest.y < 1.955 + max(0.0, torn) * 1.4) discard;'}
+          ${pixel ? '' : 'if (arm < 0.5 && vRest.y < 1.962) discard;'}
           if (${pixel ? 'false' : 'true'} && arm > 0.5 && along > 0.575 && length(slack - limb * along) < 0.2) tone = uSleeve * 0.1;
           vec3 p = vRest * vec3(2.4, 4.8, 2.4) + vec3(uSeed, 0.0, 0.0);
           float fold = sin(cloud(p) * 9.0) * 0.5 + 0.5, crease = sin(cloud(p * 0.55 + 4.0) * 11.0) * 0.5 + 0.5; relief = (fold * 0.022 + crease * 0.03) * (0.55 + smoothstep(2.9, 2.1, vRest.y)) * ${pixel ? '0.0' : '1.0'};
         }
         if (region == 4) {
           float lean = vRest.y - abs(vRest.x) * 0.12, w = grain * 0.8 + 0.002, torn = (weave.a - 0.5) * 0.12;
-          ${pixel ? '' : 'if (lean < 1.255 + max(0.0, torn) * 1.2) discard;'}
+          ${pixel ? '' : 'if (lean < 1.262) discard;'}
           tone = mix(tone, uTone[5], smoothstep(0.045 + w, 0.045 - w, abs(vRest.z + 0.01)) * step(0.28, abs(vRest.x)));
           tone *= mix(1.0, 0.5, smoothstep(0.012, 0.004, abs(lean - 1.35)));
           float flute = sin(cloud(vec3(vRest.x * 4.0, vRest.y * 1.2 + uSeed, vRest.z * 4.0)) * 9.0) * 0.5 + 0.5; relief = flute * 0.035 * ${pixel ? '0.0' : '1.0'};
         }
-        if (region == 6) { float turn = atan(vRest.x - side * ${f(J.out)}, vRest.z); if (side > 0.0 && uSeed > 30.0 && uSeed < 60.0) tone = uTone[3]; tone = mix(tone, uTone[3] * 0.9, side < 0.0 ? smoothstep(0.03, 0.02, abs(vRest.y - 0.76)) + smoothstep(0.03, 0.02, abs(vRest.y - 0.67)) : 0.0); relief = sin(turn * 26.0) * 0.007 * near; }
+        if (region == 6) { float turn = atan(vRest.x - side * ${f(J.out)}, vRest.z); tone = mix(tone, uTone[3], ${pixel ? '0.0' : '1.0'} * smoothstep(0.045, 0.035, abs(vRest.y - 0.74))); relief = sin(turn * 26.0) * 0.007 * near; }
         if (region == 7) { tone = mix(tone, uAccent, smoothstep(0.022, 0.014, abs(vRest.z - 0.13 - (0.24 - vRest.y) * 0.9)) * smoothstep(0.36, 0.33, vRest.y) + smoothstep(0.022, 0.014, abs(vRest.z - 0.03 - (0.24 - vRest.y) * 0.9)) * smoothstep(0.36, 0.33, vRest.y) * ${pixel ? '0.0' : '1.0'}); tone = mix(tone, uAccent * 0.8, 0.55 * smoothstep(0.52, 0.72, weave.a) * ${pixel ? '0.0' : '1.0'}); }
         if (region == 1) {
           vec3 d = vRest - vec3(0.0, ${f(HEAD.y + 0.1)}, ${f(HEAD.z - 0.1)}), pole = normalize(vec3(0.0, 0.9, -0.42)); vec3 flat3 = d - pole * dot(d, pole); float turn = atan(flat3.x, dot(flat3, vec3(0.0, 0.42, 0.9))), reach = length(flat3);
@@ -271,8 +271,8 @@ export function figureMaterial(shared) {
           else { float fuzz = cloud(vRest * 60.0); relief = fuzz * 0.01 * near; tone *= 0.85 + fuzz * 0.3; }
         }
         if (region == 0) {
-          relief = (texture2D(uEarth, vRest.xy * 0.4 + vRest.z * 0.3, 4.0).r - 0.5) * 0.03; tone *= 0.9 + 0.2 * lump.a; tone = mix(tone, tone * vec3(1.06, 0.86, 0.8), (vAux.z > 0.5 ? 0.12 : 0.4) * smoothstep(0.45, 0.8, lump.b)); if (vAux.z > 0.5) relief *= 0.25;
-          if (vAux.z < 0.5 && vRest.y < 1.9) { tone = mix(tone, SOIL * 2.4, ${pixel ? '0.0' : '0.62'} * smoothstep(1.0, 0.4, vRest.y) * smoothstep(0.25, 0.7, lump.a)); float hurt = smoothstep(0.17, 0.06, length((vRest - vec3(-0.21, 1.17, 0.1)) * vec3(1.0, 0.8, 0.6)) + (weave.a - 0.5) * 0.14); tone = mix(tone, vec3(0.42, 0.06, 0.045), hurt * ${pixel ? '0.0' : '0.85'}); }
+          relief = (texture2D(uEarth, vRest.xy * 0.4 + vRest.z * 0.3, 4.0).r - 0.5) * 0.03; tone *= 0.96 + 0.08 * lump.a; tone = mix(tone, tone * vec3(1.06, 0.86, 0.8), (vAux.z > 0.5 ? 0.0 : 0.16) * smoothstep(0.45, 0.8, lump.b)); if (vAux.z > 0.5) relief *= 0.25;
+          if (vAux.z < 0.5 && vRest.y < 1.9) { tone = mix(tone, SOIL * 2.4, ${pixel ? '0.0' : '0.12'} * smoothstep(1.0, 0.4, vRest.y) * smoothstep(0.25, 0.7, lump.a)); float hurt = smoothstep(0.17, 0.06, length((vRest - vec3(-0.21, 1.17, 0.1)) * vec3(1.0, 0.8, 0.6)) + (weave.a - 0.5) * 0.14); tone = mix(tone, vec3(0.42, 0.06, 0.045), hurt * 0.0); }
         }
         ${pixel ? `if (region == 0 && vAux.z > 0.5) { vec3 at = (vRest - vec3(0.0, ${f(HEAD.y)}, ${f(HEAD.z)})) / ${f(SKULL)}; tone = mix(tone, vec3(0.035, 0.016, 0.02), step(abs(abs(at.x) - 0.3), 0.085) * step(abs(at.y - 0.05), 0.12) * step(0.3, at.z)); }` : ''}
         if (${pixel ? 'false' : 'region == 0 && vAux.z > 0.5'}) {
@@ -280,8 +280,8 @@ export function figureMaterial(shared) {
           vec2 rose = vec2((abs(at.x) - 0.45) / 0.24, (at.y + 0.3) / 0.2);
           tone = mix(tone, tone * vec3(1.08, 0.74, 0.68), 0.55 * uFace3.x * exp(-dot(rose, rose)) * step(0.0, at.z));
           tone = mix(tone, tone * vec3(1.05, 0.8, 0.75), 0.5 * exp(-dot(at.xy - vec2(0.0, -0.26), at.xy - vec2(0.0, -0.26)) * 40.0) * step(0.8, at.z) + 0.4 * smoothstep(0.78, 0.92, abs(at.x)));
-          float chip = smoothstep(0.76, 0.82, cloud(vRest * 9.0 + uSeed)) * smoothstep(0.55, 0.62, cloud(vRest * 34.0 + 5.0)); tone = mix(tone, tone * vec3(0.62, 0.55, 0.52), chip * 0.22 * near);
-          tone = mix(tone, uTone[1] * 0.8, uFace3.z * ${pixel ? '0.0' : '0.28'} * smoothstep(-0.2, -0.44, at.y - abs(at.x) * 0.12) * smoothstep(-0.2, 0.2, at.z) * smoothstep(0.25, 0.75, cloud(vRest * 90.0)));
+          float chip = smoothstep(0.76, 0.82, cloud(vRest * 9.0 + uSeed)) * smoothstep(0.55, 0.62, cloud(vRest * 34.0 + 5.0)); tone = mix(tone, tone * vec3(0.62, 0.55, 0.52), chip * 0.0);
+          tone = mix(tone, uTone[1] * 0.8, uFace3.z * ${pixel ? '0.0' : '0.2'} * smoothstep(-0.12, -0.6, at.y - abs(at.x) * 0.12) * smoothstep(-0.2, 0.2, at.z) * (0.7 + 0.3 * cloud(vRest * 60.0)));
           if (uFace3.y > 0.5 && at.z > 0.0) { vec2 q = vec2(abs(at.x), at.y); float dots = min(min(length(q - vec2(0.4, -0.24)), length(q - vec2(0.54, -0.25))), min(min(length(q - vec2(0.36, -0.29)), length(q - vec2(0.56, -0.12))), min(length(q - vec2(0.47, -0.32)), length(vec2(at.x, at.y) - vec2(0.05, -0.06))))); tone = mix(tone, tone * vec3(0.6, 0.32, 0.22), 0.85 * smoothstep(0.03, 0.016, dots)); }
           vec2 m = vec2(at.x / ${f(MOUTH.w)} + 0.5, (at.y - ${f(MOUTH.y)}) / ${f(MOUTH.h)} + 0.5);
           if (at.z > 0.2 && m.x > 0.01 && m.x < 0.99 && m.y > 0.01 && m.y < 0.99) { float cell = floor(uLook + 0.5); vec4 paint = texture2D(uFace, vec2((mod(cell, 4.0) + m.x) / 4.0, 1.0 - (floor(cell / 4.0) + 1.0 - m.y) / 2.0)); tone = mix(tone, paint.rgb, paint.a); }
@@ -291,10 +291,10 @@ export function figureMaterial(shared) {
             float hood = inside * smoothstep(-w, w, rim * 1.02 - y) * smoothstep(-w, w, y + 0.82 * rim); tone = mix(tone, tone * vec3(0.9, 0.76, 0.72), hood * (1.0 - open));
             float seam = smoothstep(0.075 + w, 0.0, abs(y - rim * 1.2 - 0.1)) * smoothstep(1.0, 0.6, abs(x)); tone = mix(tone, tone * vec3(0.72, 0.52, 0.48), seam * 0.6);
             vec2 q = vec2(x * ${f(LENS.w)} * uEyes.x, y * ${f(LENS.h)} * uEyes.y) - vec2(-0.012, 0.004) - clamp(uGaze, -1.0, 1.0) * vec2(0.075 * sign(at.x), 0.045); float d = length(q), e = away;
-            vec3 globe = vec3(0.95, 0.93, 0.89) * (1.0 - 0.32 * smoothstep(0.42, 0.0, top - y)) * (1.0 - 0.14 * smoothstep(0.6, 1.0, abs(x)));
-            globe = mix(globe, uIris * mix(1.0, 0.34, smoothstep(0.074, 0.1, d)) * (0.85 + 0.6 * smoothstep(0.03, -0.08, q.y)) * (0.92 + 0.08 * sin(atan(q.y, q.x) * 22.0) * near), smoothstep(0.102 + e, 0.102 - e, d));
-            globe = mix(globe, vec3(0.01, 0.008, 0.01), smoothstep(0.05 + e, 0.05 - e, d));
-            vec2 spark = q - vec2(0.034 * sign(at.x), 0.04); globe = mix(globe, vec3(1.0), smoothstep(0.022 + e, 0.022 - e, length(spark)) * step(d, 0.13));
+            vec3 globe = vec3(1.0, 0.985, 0.96) * (1.0 - 0.2 * smoothstep(0.42, 0.0, top - y)) * (1.0 - 0.14 * smoothstep(0.6, 1.0, abs(x)));
+            globe = mix(globe, uIris * mix(1.0, 0.34, smoothstep(0.088, 0.116, d)) * (0.85 + 0.6 * smoothstep(0.03, -0.08, q.y)) * (0.92 + 0.08 * sin(atan(q.y, q.x) * 22.0) * near), smoothstep(0.118 + e, 0.118 - e, d));
+            globe = mix(globe, vec3(0.01, 0.008, 0.01), smoothstep(0.062 + e, 0.062 - e, d));
+            vec2 spark = q - vec2(0.034 * sign(at.x), 0.04); globe = mix(globe, vec3(1.0), smoothstep(0.03 + e, 0.03 - e, length(spark)) * step(d, 0.13)); globe = mix(globe, vec3(1.0), 0.75 * smoothstep(0.014 + e, 0.014 - e, length(q + vec2(0.036 * sign(at.x), 0.04))));
             tone = mix(tone, globe, open); orb = open;
             float lash = inside * smoothstep(0.11 + uMark.y * 0.0 + w, 0.0, abs(y - top - 0.04)) * smoothstep(1.02, 0.86, abs(x)) * step(-0.85 * rim - 0.1, y); tone = mix(tone, uTone[15], lash * 0.92 * (1.0 - open * 0.4));
             vec2 b = vec2(abs(at.x) - 0.36, at.y - 0.36 - uBrow.y / ${f(SKULL)}); float c = cos(uBrow.x), n = sin(uBrow.x); b = vec2(b.x * c - b.y * n, b.x * n + b.y * c); float span = 0.13 + uMark.y * 0.6, u = (b.x + span) / (2.0 * span), arch = 0.075 * (1.0 - pow(abs(u - 0.58) / 0.6, 2.0)) - 0.035, bristle = (cloud(vec3(b.x * 34.0 + b.y * 26.0, b.y * 9.0, uSeed)) - 0.5) * 0.014 * near;
@@ -302,8 +302,8 @@ export function figureMaterial(shared) {
             tone = mix(tone, uTone[11] * (0.8 + 0.5 * cloud(vec3(b.x * 40.0 + b.y * 30.0, b.y * 10.0, 2.0))), brow); relief += brow * 0.006;
           }
         }
-        if (wool) { relief += (weave.g - 0.5) * 0.02 * near; tone *= 0.8 + 0.36 * weave.g + 0.14 * (lump.a - 0.5); float low = region == 2 ? smoothstep(2.75, 1.95, vRest.y) * 0.7 : region == 4 ? 0.75 : region == 6 ? 0.8 : 0.1; tone = mix(tone, SOIL * (1.2 + weave.g), ${pixel ? '0.0' : '0.8'} * low * smoothstep(0.3, 0.85, lump.b * 0.75 + weave.a * 0.45)); tone = mix(tone, vec3(dot(tone, vec3(0.3, 0.6, 0.1))), ${pixel ? '0.0' : '0.12'}); }
-        if (region > 6 && region < 10 || region == 11) { relief += (weave.r - 0.5) * 0.02 * near; if (region != 11) tone = mix(tone, SOIL * 1.7, ${pixel ? '0.0' : '0.7'} * smoothstep(0.35, 0.75, lump.b * 0.6 + weave.a * 0.5 + (0.2 - vRest.y) * 0.9 * step(vRest.y, 1.0))); }
+        if (wool) { relief += (weave.g - 0.5) * 0.02 * near; tone *= ${pixel ? '0.8 + 0.36 * weave.g + 0.14 * (lump.a - 0.5)' : '0.92 + 0.16 * weave.g'}; float low = region == 2 ? smoothstep(2.75, 1.95, vRest.y) * 0.7 : region == 4 ? 0.75 : region == 6 ? 0.8 : 0.1; tone = mix(tone, SOIL * (1.2 + weave.g), ${pixel ? '0.0' : '0.12'} * low * smoothstep(0.3, 0.85, lump.b * 0.75 + weave.a * 0.45)); tone = mix(tone, vec3(dot(tone, vec3(0.3, 0.6, 0.1))), 0.0); }
+        if (region > 6 && region < 10 || region == 11) { relief += (weave.r - 0.5) * 0.02 * near; if (region != 11) tone = mix(tone, SOIL * 1.7, ${pixel ? '0.0' : '0.16'} * smoothstep(0.35, 0.75, lump.b * 0.6 + weave.a * 0.5 + (0.2 - vRest.y) * 0.9 * step(vRest.y, 1.0))); }
         if (region == 13 || region == 14) {
           float x = vEye.x * vAux.z, top = uLid.x - 0.22 * x * x + uLid.z * x, low = uLid.y + uLid.w * (1.0 - x * x) + 0.1 * x * x, w = 0.02 + grain * 3.0;
           if (region == 13) {
@@ -325,7 +325,7 @@ export function figureMaterial(shared) {
       .replace('#include <opaque_fragment>', pixel ? `float lit = dot(reflectedLight.directDiffuse, vec3(0.3333)) / max(0.0001, dot(diffuseColor.rgb, vec3(0.3333))); outgoingLight = region == 14 || region == 15 ? diffuseColor.rgb : region == 0 || region == 1 ? diffuseColor.rgb * (lit < 0.3 ? vec3(0.68, 0.56, 0.6) : vec3(1.0)) : cel(diffuseColor.rgb, lit, normalize(normal).y); outgoingLight = mix(outgoingLight, vec3(1.0), uFlash);
         #include <opaque_fragment>` : `float edge = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
         if (region == 0 || region == 13) outgoingLight += diffuseColor.rgb * vec3(0.5, 0.16, 0.08) * pow(edge, 2.0) * 0.5 * shut;
-        if (wool || region == 1) outgoingLight += diffuseColor.rgb * vec3(1.0, 0.72, 0.46) * pow(edge, 3.0) * 0.5 * shut * (0.4 + weave.a);
+        if (wool || region == 1) outgoingLight += diffuseColor.rgb * vec3(1.0, 0.85, 0.7) * pow(edge, 3.0) * 0.35 * shut * (0.4 + weave.a);
         if (region == 0 && vAux.z > 0.5) outgoingLight += diffuseColor.rgb * mix(vec3(0.1, 0.085, 0.075), vec3(0.3), orb);
         if (shine > 0.0) outgoingLight = mix(outgoingLight, vec3(1.0), shine);
         outgoingLight = mix(outgoingLight, vec3(1.0), uFlash);

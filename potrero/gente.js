@@ -1,8 +1,8 @@
 export const KITS = {
-  revancha: { shirt: '#8f1d20', stripe: '#cbbd9c', design: 'half', sleeve: '#8f1d20', trim: '#cbbd9c', shorts: '#22242c', hem: '#cbbd9c', socks: '#9c2a24', boots: '#3a2517', sole: '#a08a62', ink: '#1b1c26', band: '#b5282a', patch: '#7b6a45' },
-  halcones: { shirt: '#2d6f94', stripe: '#d6cdb2', design: 'hoop', sleeve: '#2d6f94', trim: '#d6cdb2', shorts: '#1d2740', hem: '#d6cdb2', socks: '#c8bd9f', boots: '#2a211c', sole: '#8b7a5c', ink: '#20222e', band: '#d6cdb2', patch: '#a0713a' },
-  arquero: { shirt: '#d9c62a', stripe: '#d9c62a', design: 'plain', sleeve: '#d9c62a', trim: '#2b2a1c', shorts: '#26303a', hem: '#d9c62a', socks: '#3c4a3a', boots: '#2f2018', sole: '#94805a', ink: '#241c14', band: '#27405f', patch: '#5b6a48' },
-  vega: { shirt: '#cfc6ab', stripe: '#cfc6ab', design: 'plain', sleeve: '#cfc6ab', trim: '#8f1d20', shorts: '#8f1d20', hem: '#cfc6ab', socks: '#cfc6ab', boots: '#2f2018', sole: '#94805a', ink: '#8f1d20', band: '#cbbd9c', patch: '#5b4632' },
+  revancha: { shirt: '#e5402c', stripe: '#e5402c', design: 'plain', sleeve: '#e5402c', trim: '#fff3dc', shorts: '#3a1d4a', hem: '#fff3dc', socks: '#3a1d4a', boots: '#fff3dc', sole: '#f7e9cf', ink: '#fff3dc', band: '#fff3dc' },
+  halcones: { shirt: '#1f46b8', stripe: '#1f46b8', design: 'plain', sleeve: '#1f46b8', trim: '#e9f2ff', shorts: '#e9f2ff', hem: '#1f46b8', socks: '#1f46b8', boots: '#f3f1ea', sole: '#16286b', ink: '#ffffff', band: '#ffffff' },
+  arquero: { shirt: '#1d9a84', stripe: '#1d9a84', design: 'plain', sleeve: '#1d9a84', trim: '#0f4f4a', shorts: '#0f4f4a', hem: '#1d9a84', socks: '#1d9a84', boots: '#f3f1ea', sole: '#0f4f4a', ink: '#eafff6', band: '#ffb52e' },
+  vega: { shirt: '#ffb52e', stripe: '#ffb52e', design: 'plain', sleeve: '#ffb52e', trim: '#3a1d4a', shorts: '#3a1d4a', hem: '#ffb52e', socks: '#ffb52e', boots: '#23222e', sole: '#f7e9cf', ink: '#23222e', band: '#d8362a' },
 };
 export const NIGHT = {
   revancha: { shirt: '#d3122f', stripe: '#ffffff', design: 'plain', sleeve: '#d3122f', trim: '#ffffff', shorts: '#f4f6ff', hem: '#f4f6ff', socks: '#1a1428', boots: '#f6f6ff', sole: '#c9cbe0', ink: '#ffffff', band: '#ffffff', laces: '#f6f6ff' },

@@ -15,11 +15,6 @@ function brush(c, number, x, y, size, ink) {
   }));
   c.globalAlpha = 1;
 }
-function mend(c, x, y, w, h, hue, turn) {
-  c.save(); c.translate(x, y); c.rotate(turn); c.fillStyle = hue; c.beginPath(); [[-w, -h * 0.9], [-w * 0.2, -h], [w * 0.95, -h * 0.85], [w, h * 0.3], [w * 0.9, h], [-w * 0.4, h * 0.9], [-w * 0.95, h]].forEach(([a, b]) => c.lineTo(a, b)); c.closePath(); c.fill();
-  c.strokeStyle = '#1d1712'; c.lineWidth = 4; c.lineCap = 'round'; for (let i = 0; i < 18; i++) { const t = i / 18, s = Math.floor(t * 4), u = t * 4 - s, [a, b] = [[-w + 2 * w * u, -h], [w, -h + 2 * h * u], [w - 2 * w * u, h], [-w, h - 2 * h * u]][s], out = s % 2 ? [9, Math.sin(i * 5) * 3] : [Math.sin(i * 5) * 3, 9]; c.beginPath(); c.moveTo(a - out[0], b - out[1]); c.lineTo(a + out[0], b + out[1]); c.stroke(); }
-  c.restore();
-}
 function print(kit, number) {
   const key = JSON.stringify([kit, number, LOOK.pixel]);
   if (shirts.has(key)) return shirts.get(key);
@@ -31,9 +26,6 @@ function print(kit, number) {
     if (kit.design == 'sash') { c.save(); c.translate(256, 256); c.rotate(back ? -0.75 : 0.75); c.fillRect(-48, -500, 96, 1000); c.restore(); }
     if (kit.design == 'hoop') c.fillRect(0, 160, 512, 170);
     const mark = pixel ? 1.5 : 2.1; if (back || !pixel) { if (pixel) { c.lineJoin = 'round'; } brush(c, number, 256, back ? 236 : 246, back ? mark * 1.1 : mark * 0.86, kit.ink); }
-    if (!pixel && !back) mend(c, 356, 392, 40, 36, kit.patch || '#8a6a3c', 0.2);
-    if (!pixel && back) { mend(c, 168, 428, 34, 30, kit.patch || '#8a6a3c', -0.3); }
-    if (!pixel) [[180, 420], [330, 120], [120, 200]].forEach(([x, y], i) => { c.fillStyle = '#120d0a'; c.beginPath(); for (let k = 0; k < 11; k++) { const a = k / 11 * 6.28, r = (i + back) % 3 ? 7 + 9 * Math.abs(Math.sin(k * 3 + i)) : 0; c.lineTo(x + Math.cos(a) * r * 1.7, y + Math.sin(a) * r * 0.8); } c.fill(); });
     c.restore();
   });
   const map = new T.CanvasTexture(canvas); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; shirts.set(key, map);
