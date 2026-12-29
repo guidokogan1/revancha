@@ -112,3 +112,7 @@ body::before{top:0}body::after{bottom:0}
 [data-estilo=pixel] .spot i{border-color:#5ff0ff;border-radius:0;box-shadow:0 0 0 2px #0b0a1c;width:48px;height:22px;margin:-11px 0 0 -24px}
 @keyframes late{to{transform:scale(1.25)}}
 @media (prefers-reduced-motion:reduce){.spot i{animation:none}}
+[data-estilo=potrero] .them b{color:#cfe0ff}
+[data-estilo=potrero] .them i{border-top-color:#cfe0ff}
+[data-estilo=pixel] .them>:first-child{background:#fff}
+[data-estilo=pixel] .them i{border-top-color:#fff}

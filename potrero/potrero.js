@@ -4,15 +4,15 @@ import { Escena, GOAL, slope, calm, clamp } from './escena.js';
 import { seeded } from '../src/gfx/core.js';
 import { ART } from './arte.js';
 
-const S = 2.6, SUN = new T.Vector3(-0.72, 0.52, -0.42).normalize(), shared = { uGobo: { value: null }, uSunWay: { value: SUN }, uNow: { value: 0 } };
+const S = 2.6, SUN = new T.Vector3(-0.78, 0.38, -0.46).normalize(), shared = { uGobo: { value: null }, uSunWay: { value: SUN }, uNow: { value: 0 } };
 const GOBO = `uniform sampler2D uGobo; uniform vec3 uSunWay;
-  float sunAt(vec3 p) { vec3 g = p - uSunWay * (p.y / uSunWay.y) + vec3(5.0, 0.0, 14.0); vec2 q = vec2(g.x + 78.0, 119.6 - g.z - 10.4) / 156.0; return mix(0.42, 1.0, smoothstep(0.1, 0.62, texture2D(uGobo, clamp(q, 0.002, 0.998)).r)); }`;
-const HAZE = `vec3 hazeAt(vec3 way) { float side = max(0.0, dot(normalize(way * vec3(1.0, 0.4, 1.0)), uSunWay)); return mix(vec3(0.36, 0.47, 0.6), vec3(0.98, 0.74, 0.56), pow(side, 3.2)); }`;
+  float sunAt(vec3 p) { vec3 g = p - uSunWay * (p.y / uSunWay.y) + vec3(5.0, 0.0, 14.0); vec2 q = vec2(g.x + 78.0, 119.6 - g.z - 10.4) / 156.0; return mix(0.2, 1.0, smoothstep(0.08, 0.7, texture2D(uGobo, clamp(q, 0.002, 0.998)).r)); }`;
+const HAZE = `vec3 hazeAt(vec3 way) { float side = max(0.0, dot(normalize(way * vec3(1.0, 0.4, 1.0)), uSunWay)); return mix(vec3(0.27, 0.32, 0.38), vec3(0.94, 0.66, 0.42), pow(side, 3.0)); }`;
 const { ShaderChunk: C } = T;
 C.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vSpot;\n#endif';
 C.fog_vertex = '#ifdef USE_FOG\nvSpot = cameraPosition + (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif';
 C.fog_pars_fragment = `#ifdef USE_FOG\nvarying vec3 vSpot; ${GOBO} ${HAZE}\n#endif`;
-C.fog_fragment = `#ifdef USE_FOG\nvec3 toward = vSpot - cameraPosition; float distant = length(toward), thick = distant * 0.0013 * mix(1.0, 0.42, smoothstep(0.0, 46.0, vSpot.y)); gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeAt(toward), (1.0 - exp(-thick * thick * 2.2 - thick * 0.32)) * step(distant, 600.0));\n#endif`;
+C.fog_fragment = `#ifdef USE_FOG\nvec3 toward = vSpot - cameraPosition; float distant = length(toward), thick = distant * 0.0019 * mix(1.0, 0.42, smoothstep(0.0, 46.0, vSpot.y)); gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeAt(toward), (1.0 - exp(-thick * thick * 2.2 - thick * 0.32)) * step(distant, 600.0));\n#endif`;
 C.lights_fragment_begin = C.lights_fragment_begin.replaceAll('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n#ifdef USE_FOG\ndirectLight.color *= sunAt(vSpot);\n#endif');
 let made = 0;
 const lit = (material, more) => { const key = more ? `propio-${made++}` : 'comun'; material.customProgramCacheKey = () => key; material.onBeforeCompile = (shader) => { Object.assign(shader.uniforms, shared); if (more) more(shader); }; return material; };
@@ -33,8 +33,8 @@ export class Potrero extends Escena {
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.NoToneMapping;
     shared.uGobo.value = texture(art.sombra, { color: false }); this.earth = texture(art.barro, { color: false, wrap: true });
     scene.fog = new T.Fog('#000', 1, 2);
-    const sun = (this.sun = new T.DirectionalLight('#ffe2bb', 6.2)); sun.castShadow = true; sun.shadow.mapSize.setScalar(2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 17, bottom: -17, near: 1, far: 170 }); sun.shadow.radius = 2.2; sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0006; scene.add(sun, sun.target);
-    scene.add(new T.HemisphereLight('#bcd6ff', '#7f8a4c', 2.1)); const bounce = new T.DirectionalLight('#d8bfa8', 0.95); bounce.position.set(12, 20, 40); scene.add(bounce); this.bounce = bounce;
+    const sun = (this.sun = new T.DirectionalLight('#ffcb90', 7.2)); sun.castShadow = true; sun.shadow.mapSize.setScalar(2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 17, bottom: -17, near: 1, far: 170 }); sun.shadow.radius = 2.2; sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0006; scene.add(sun, sun.target);
+    scene.add(new T.HemisphereLight('#adc6ee', '#6f6f42', 1.5)); const bounce = new T.DirectionalLight('#d8bfa8', 0.95); bounce.position.set(12, 20, 40); scene.add(bounce); this.bounce = bounce;
     this.heaven(); this.street(); this.floor(); this.weeds(); this.twin(() => this.goal());
     const soft = document.createElement('canvas'); soft.width = soft.height = 64; const x = soft.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); this.cloud = texture(soft);
     const chalk = new T.MeshBasicMaterial({ color: '#fff3dc', depthTest: false, transparent: true, opacity: 0.95, fog: false });
@@ -58,7 +58,7 @@ export class Potrero extends Escena {
   heaven() {
     const dome = new T.Mesh(new T.SphereGeometry(330, 40, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { map: slot(texture(this.art.cielo)), uSunWay: slot(SUN) }, vertexShader: 'varying vec3 vWay; void main(){ vWay = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `varying vec3 vWay; uniform sampler2D map; uniform vec3 uSunWay; void main(){ vec3 d = normalize(vWay); float az = atan(d.x, -d.z) - atan(uSunWay.x, -uSunWay.z), el = asin(clamp(d.y, -1.0, 1.0)) / 1.5708; vec3 c = textureLod(map, vec2(fract(0.5 + az / 6.28318), 0.09 + max(el, 0.0) * 0.9), 0.0).rgb; float side = max(0.0, dot(d, uSunWay)), low = exp(-max(d.y, 0.0) * 5.5);
-        c = mix(c, vec3(0.2, 0.44, 0.72), 0.55); c = mix(c, vec3(0.98, 0.74, 0.6), low * 0.8); c += vec3(1.3, 0.86, 0.48) * pow(side, 9.0) * 0.6 + vec3(4.0, 2.6, 1.3) * pow(side, 340.0); gl_FragColor = vec4(c, 1.0); }` }));
+        c = mix(c, vec3(0.24, 0.42, 0.62), 0.35); c = mix(c, vec3(0.95, 0.69, 0.47), low * 0.7); c += vec3(1.3, 0.86, 0.48) * pow(side, 9.0) * 0.6 + vec3(4.0, 2.6, 1.3) * pow(side, 340.0); gl_FragColor = vec4(c, 1.0); }` }));
     dome.renderOrder = -10; this.scene.add(dome); this.dome = dome;
     const small = new T.Scene(), below = new T.Mesh(new T.CircleGeometry(320, 20).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#4c3c26', fog: false })); below.position.y = -6; small.add(dome.clone(), below); this.scene.environment = new T.PMREMGenerator(this.renderer).fromScene(small, 0.05).texture; this.scene.environmentIntensity = 0.62;
   }
@@ -77,7 +77,7 @@ export class Potrero extends Escena {
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uDirt, uDirtN, uGrass, uGrassN, uLay; vec3 lean = vec3(0.0, 1.0, 0.0); const mat2 SPIN = mat2(0.8, 0.6, -0.6, 0.8);')
         .replace('#include <color_fragment>', `vec2 p = vSpot.xz; vec3 lay = texture2D(uLay, clamp(vec2((p.x + 50.0) / 100.0, 1.0 - (p.y + 32.0) / 150.0), 0.003, 0.997)).rgb;
           vec3 dirt = mix(texture2D(uDirt, p / 9.0).rgb, texture2D(uDirt, SPIN * p / 23.0).rgb, 0.45), lawn = mix(texture2D(uGrass, p / 8.0).rgb, texture2D(uGrass, SPIN * p / 21.0).rgb, 0.45);
-          dirt = dirt * vec3(1.95, 1.42, 1.08) * (0.8 + 0.4 * lay.b); float mow = smoothstep(-0.12, 0.12, sin(p.y * 3.14159 / 8.7)); lawn = mix(lawn, vec3(0.1, 0.17, 0.05), 0.5) * mix(vec3(0.62, 1.38, 0.62), vec3(0.95, 1.78, 0.66), mow) * (0.88 + 0.24 * lay.b);
+          dirt = dirt * vec3(1.95, 1.42, 1.08) * (0.8 + 0.4 * lay.b); float mow = smoothstep(-0.12, 0.12, sin(p.y * 3.14159 / 8.7)); lawn = mix(lawn, vec3(0.1, 0.17, 0.05), 0.5) * mix(vec3(0.62, 1.38, 0.62), vec3(0.95, 1.78, 0.66), mow) * (0.76 + 0.46 * lay.b) * (0.8 + 1.5 * dot(texture2D(uGrass, p / 3.1).rgb, vec3(0.5)));
           float edge = smoothstep(0.35, 0.65, lay.r + (dot(dirt, vec3(0.8)) - 0.35) * 0.5); vec3 soil = mix(lawn, dirt, edge);
           float chalk = smoothstep(0.26, 0.6, lay.g * (0.74 + 1.0 * dot(texture2D(uDirt, p / 3.0).rgb, vec3(0.7)))); soil = mix(soil, vec3(0.97, 0.95, 0.88), chalk * 0.95);
           diffuseColor.rgb = soil; vec3 bump = mix(texture2D(uGrassN, p / 8.0).rgb, texture2D(uDirtN, p / 9.0).rgb, edge) * 2.0 - 1.0; lean = normalize(vec3(bump.x * 1.3, 1.0, -bump.y * 1.3));`)
@@ -124,9 +124,9 @@ export class Potrero extends Escena {
     this.disc = pass(`varying vec2 vUv; uniform sampler2D map; uniform vec2 texel; ${FAR} void main(){ float mine = blurAt(vUv); vec3 sum = vec3(0.0); float all = 0.0; for (int i = 0; i < 22; i++) { float r = sqrt((float(i) + 0.5) / 22.0), a = float(i) * 2.39996; vec2 uv = vUv + vec2(cos(a), sin(a)) * r * texel * 13.0 * max(mine, 0.04); float w = 0.02 + blurAt(uv); vec3 c = min(texture2D(map, uv).rgb, vec3(9.0)); w *= 1.0 + dot(c, vec3(0.5)); sum += c * w; all += w; } gl_FragColor = vec4(sum / all, 1.0); }`, { map: slot(), texel: slot(new T.Vector2()), ...cam });
     this.last = pass(`varying vec2 vUv; uniform sampler2D main1, soft, glow, halo, streak, shafts; uniform float now, bars; ${FAR}
       vec3 film(vec3 x){ x = max(x * 0.98 - 0.004, 0.0); return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
-      void main(){ vec3 c = min(texture2D(main1, vUv).rgb, vec3(20.0)); float b = blurAt(vUv); c = mix(c, texture2D(soft, vUv).rgb, smoothstep(0.05, 0.3, b)); c += vec3(1.0, 0.77, 0.5) * texture2D(shafts, vUv).r * 0.2; c += texture2D(glow, vUv).rgb * 0.11 + texture2D(halo, vUv).rgb * 0.2; c += texture2D(streak, vUv).rgb * vec3(0.6, 0.78, 1.0) * 0.55;
-        vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * 0.36; c = film(c); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, c * mix(vec3(0.95, 0.98, 1.06), vec3(1.05, 1.0, 0.93), smoothstep(0.05, 0.6, l)), 0.9); c = mix(vec3(l), c, 1.16); c = c * 0.965 + vec3(0.012, 0.011, 0.014);
-        c = mix(12.92 * c, 1.055 * pow(max(c, 0.0), vec3(0.41667)) - 0.055, step(0.0031308, c)); c += (fract(sin(dot(gl_FragCoord.xy + now * 61.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.014; gl_FragColor = vec4(c, 1.0); }`, { main1: slot(), soft: slot(), glow: slot(), halo: slot(), streak: slot(), shafts: slot(), now: slot(0), bars: slot(0), ...cam });
+      void main(){ vec3 c = min(texture2D(main1, vUv).rgb, vec3(20.0)); float b = blurAt(vUv); c = mix(c, texture2D(soft, vUv).rgb, smoothstep(0.05, 0.3, b)); c += vec3(1.0, 0.77, 0.5) * texture2D(shafts, vUv).r * 0.3; c += texture2D(glow, vUv).rgb * 0.11 + texture2D(halo, vUv).rgb * 0.2; c += texture2D(streak, vUv).rgb * vec3(0.6, 0.78, 1.0) * 0.55;
+        vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * 0.55; c = film(c); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, c * mix(vec3(0.95, 0.98, 1.06), vec3(1.05, 1.0, 0.93), smoothstep(0.05, 0.6, l)), 0.9); c = mix(vec3(l), c, 1.16); c = c * 0.965 + vec3(0.012, 0.011, 0.014);
+        c = mix(12.92 * c, 1.055 * pow(max(c, 0.0), vec3(0.41667)) - 0.055, step(0.0031308, c)); c += (fract(sin(dot(gl_FragCoord.xy + now * 61.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.024; gl_FragColor = vec4(c, 1.0); }`, { main1: slot(), soft: slot(), glow: slot(), halo: slot(), streak: slot(), shafts: slot(), now: slot(0), bars: slot(0), ...cam });
   }
   size(w, h) {
     const phone = Math.min(w, h) < 600; this.ratio = Math.min(devicePixelRatio || 1, this.ratio || (phone ? 1.75 : 1.5)); this.renderer.setPixelRatio(this.ratio); this.renderer.setSize(w, h, false); const W = Math.round(w * this.ratio), H = Math.round(h * this.ratio), at = (list, k) => list.forEach((one) => one.setSize(Math.max(2, Math.round(W / k)), Math.max(2, Math.round(H / k)))); this.main.setSize(W, H); at(this.half, 2); at(this.small, 4); at(this.tiny, 12); at(this.wide, 4); at(this.air, 4); this.px = [W, H]; this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
