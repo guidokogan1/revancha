@@ -18,7 +18,12 @@ button:focus-visible{outline:3px solid #ffcf1f;outline-offset:3px}
 .spot{position:absolute;left:-60px;top:-75px;width:120px;height:150px;background:none;border-radius:60px}
 .hand{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:3px solid #fff;background:#ffffff55}
 .end{position:absolute;left:0;right:0;top:calc(var(--t) + 92px);display:grid;justify-items:center;gap:10px;text-align:center;padding:0 20px}
-.main{position:absolute;left:50%;translate:-50% 0;bottom:calc(var(--b) + 34px);min-height:58px;padding:0 30px;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.dock{position:absolute;left:0;right:0;bottom:calc(var(--b) + 20px);display:flex;flex-direction:column;align-items:center;gap:16px}
+.picks{display:flex;gap:10px}
+.picks button{background:none;color:inherit;width:66px;display:grid;justify-items:center;gap:5px;padding:0}
+.picks i{width:50px;height:50px;border-radius:50%;display:grid;place-items:center}
+.picks button:active i{transform:translateY(2px)}
+.main{min-height:58px;padding:0 30px;display:flex;align-items:center;gap:10px;white-space:nowrap}
 .main:active{transform:translateY(2px)}
 .skip{position:absolute;inset:0;background:none}
 #estilos{position:fixed;left:14px;top:calc(var(--t) + 14px);display:none}
@@ -27,7 +32,7 @@ button:focus-visible{outline:3px solid #ffcf1f;outline-offset:3px}
 [data-fase=fin] .score{top:calc(var(--t) + 74px)}
 [data-fase=fin] .end{top:calc(var(--t) + 136px)}
 #sonido{position:fixed;right:14px;top:calc(var(--t) + 14px);width:44px;height:44px;display:grid;place-items:center;background:none}
-[data-fase=carrera] #sonido,[data-fase=pasa] #sonido,[data-fase=planta] #sonido,[data-fase=tiro] #sonido,[data-fase=patada] #sonido,[data-fase=vuelo] #sonido,[data-fase=final] #sonido,[data-fase=replay] #sonido{display:none}
+body:not([data-fase=inicio]):not([data-fase=fin]) #sonido{display:none}
 #telon{position:fixed;left:50%;top:50%;border-radius:50%;opacity:0;pointer-events:none;box-shadow:0 0 0 200vmax #0d0a08}
 #carga{position:fixed;inset:0;display:none;place-content:center;background:#17120e;z-index:5}
 #carga.on{display:grid}
@@ -77,9 +82,17 @@ body::before{top:0}body::after{bottom:0}
 [data-estilo=pixel] .replay{bottom:auto;top:calc(var(--t) + 18px);left:18px;right:auto}
 [data-estilo=pixel] .replay i{width:14px;height:14px;background:#ff2b45;border:2px solid #0b0a1c}
 [data-estilo=pixel].cine::before,[data-estilo=pixel].cine::after{height:0}
-@media (max-height:480px){.end{gap:4px}[data-fase=fin] .score{top:calc(var(--t) + 14px)}[data-fase=fin] .end{top:calc(var(--t) + 62px)}[data-estilo=potrero] .end b{font-size:44px}.main{bottom:calc(var(--b) + 16px);min-height:50px}}
+@media (max-height:480px){.end{gap:4px}[data-fase=fin] .score{top:calc(var(--t) + 14px)}[data-fase=fin] .end{top:calc(var(--t) + 62px)}[data-estilo=potrero] .end b{font-size:44px}.dock{flex-direction:row;justify-content:center;gap:24px;bottom:calc(var(--b) + 12px)}.main{min-height:50px}}
 @media (orientation:landscape){body:not([data-fase=fin]) .score{left:calc(var(--l,0px) + 16px);translate:none}}
 [data-estilo=potrero] .logo{padding-inline:26px}
 [data-estilo=potrero] .logo::before,[data-estilo=potrero] .logo::after{content:'';position:absolute;inset-block:9px;width:7px;background:radial-gradient(circle at 50% 3.5px,#c9ced8 0 3px,#0000 3.4px) top/7px 7px no-repeat,radial-gradient(circle at 50% 3.5px,#c9ced8 0 3px,#0000 3.4px) bottom/7px 7px no-repeat}
 [data-estilo=potrero] .logo::before{left:9px}
 [data-estilo=potrero] .logo::after{right:9px}
+[data-estilo=potrero] .picks i{background:#17120ed9;color:#f6f0e2}
+[data-estilo=potrero] .picks .ic{width:26px;height:26px}
+[data-estilo=potrero] .picks span{font-size:17px;text-shadow:0 1px 3px #000,0 0 10px #000c}
+[data-estilo=pixel] .picks i{border-radius:0;background:#12153d;border:2px solid #0b0a1c}
+[data-estilo=pixel] .picks{gap:8px}
+[data-estilo=pixel] .picks button{width:auto;min-width:64px}
+[data-estilo=pixel] .picks i{width:auto;height:auto;min-width:50px;min-height:50px;padding:6px}
+[data-estilo=potrero] #grito b{max-width:90vw}

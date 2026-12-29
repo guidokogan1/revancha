@@ -26,3 +26,16 @@ Only the qualities are taken. Players, kits, boards and words are ours.
 - Film: `node potrero/prueba.mjs OUT look 390x844 x,y`.
 
 Not measured: frame rate on a real phone, and the sound.
+
+## The last minutes (29/12, second round)
+
+Guido: "Probemos un poco más, ambos estilos, porque es verdad que plastilina se ve muy bien, te animas a probar más partes del partido?". The look is open again.
+
+- The scene is now the end of a match, 1-1 at 86': save, tackle, attack, corner. Each part can also be played alone from the round buttons.
+- **Save:** Toledo shoots, a ring marks the spot, swipe to that side. The right side always saves (R56).
+- **Tackle:** Toledo runs at Arce and shows the ball on one side; swipe to that side. A missed tackle leaves Vega against the shot.
+- **Corner:** Sosa crosses, swipe where to head it.
+- Camera rule learned here: the shooter leaves the frame after the kick, so nobody covers the ball or the keeper (R46, R52).
+- Film one part: `node potrero/partes.mjs OUT look remate|quita|corner bien|mal|nada 390x844 0.2 30`.
+- `robot.mjs LOOK SHOTS_DIR ataque,partes,pantallas,gana,pierde` runs only those groups. The clay look needs small batches: many pages at once time out in a machine with no graphics card.
+- Not checked: a real phone, real frame rate, sound by ear.

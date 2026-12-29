@@ -15,3 +15,7 @@ export function pix(text, { size = 1, tone = 'blanco', lean = true, deep = 2, ri
 }
 const ruler = document.createElement('canvas').getContext('2d');
 export function widthOf(text, size) { ruler.font = '700 8px Silkscreen'; return Math.ceil(ruler.measureText(text).width) * size + Math.ceil(size * 4) + 4; }
+export function stamp(path, block, size = 15) {
+  const key = `${size}${path}`; if (!store.has(key)) { const c = document.createElement('canvas'), d = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = size; d.scale(size / 236, size / 236); d.translate(-10, -10); d.fill(new Path2D(path)); const image = d.getImageData(0, 0, size, size); for (let i = 0; i < image.data.length; i += 4) { const on = image.data[i + 3] > 120; image.data.set(on ? [255, 255, 255, 255] : [0, 0, 0, 0], i); } d.putImageData(image, 0, 0); store.set(key, { src: c.toDataURL() }); }
+  return `<img class="px" alt="" src="${store.get(key).src}" style="width:${size * block}px;height:${size * block}px">`;
+}
