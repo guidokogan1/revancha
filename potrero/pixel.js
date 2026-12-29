@@ -1,0 +1,17 @@
+const store = new Map();
+const TONES = { blanco: ['#ffffff', '#c9d2ff'], oro: ['#fff8c4', '#ffd21f'], fuego: ['#ffd21f', '#ff5a1f'], celeste: ['#c9fbff', '#38d6f0'], rojo: ['#ff9aa8', '#e8183a'], tinta: ['#0b0d28', '#0b0d28'] };
+export function pix(text, { size = 1, tone = 'blanco', lean = true, deep = 2, rim = true, block = 2, tall = size } = {}) {
+  const key = [text, size, tone, lean, deep, rim, tall].join('|');
+  if (!store.has(key)) {
+    const draft = document.createElement('canvas'), d = draft.getContext('2d', { willReadFrequently: true }); d.font = '700 8px Silkscreen'; draft.width = Math.ceil(d.measureText(text).width) + 2; draft.height = 12; d.font = '700 8px Silkscreen'; d.textBaseline = 'alphabetic'; d.fillText(text, 1, 9);
+    const { data } = d.getImageData(0, 0, draft.width, 12), rows = []; for (let y = 0; y < 12; y++) for (let x = 0; x < draft.width; x++) if (data[(y * draft.width + x) * 4 + 3] > 110) rows.push([x, y]);
+    const top = Math.min(...rows.map((r) => r[1])), low = Math.max(...rows.map((r) => r[1])), capTop = 4, pad = rim ? 1 : 0, high0 = (low - top + 1) * tall, slant = lean ? Math.floor(high0 / 4) : 0, sheet = document.createElement('canvas'), c = sheet.getContext('2d'); sheet.width = draft.width * size + slant + pad * 2; sheet.height = high0 + pad * 2 + deep;
+    const on = (paint) => rows.forEach(([x, y]) => { for (let k = 0; k < tall; k++) { const row = (y - top) * tall + k + (y < capTop - 1 ? Math.round(tall * 0.7) : 0), shift = lean ? Math.floor((high0 - row) / 4) : 0; paint(x * size + shift + pad, row + pad, y); } });
+    if (rim) { c.fillStyle = '#0b0a1c'; on((x, y) => c.fillRect(x - 1, y - 1, size + 2, 3 + deep)); }
+    const [high, base] = TONES[tone]; on((x, y, row) => { c.fillStyle = row <= capTop + 1 ? high : base; c.fillRect(x, y, size, 1); });
+    store.set(key, { src: sheet.toDataURL(), w: sheet.width, h: sheet.height });
+  }
+  const { src, w, h } = store.get(key); return `<img class="px" alt="${text}" src="${src}" style="width:${w * block}px;height:${h * block}px">`;
+}
+const ruler = document.createElement('canvas').getContext('2d');
+export function widthOf(text, size) { ruler.font = '700 8px Silkscreen'; return Math.ceil(ruler.measureText(text).width) * size + Math.ceil(size * 4) + 4; }

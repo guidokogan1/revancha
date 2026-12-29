@@ -6,3 +6,5 @@ mundos/out*.js
 anime/arte.js
 muneco/*.out.js
 muneco/iconos.js
+potrero/*.out.js
+potrero/*.out.html
