@@ -51,7 +51,7 @@ body::before{top:0}body::after{bottom:0}
 [data-estilo=potrero] .score i{font-style:normal;font-size:27px;font-weight:700;width:36px}
 [data-estilo=potrero] .score u{text-decoration:none;font-size:15px;min-width:34px}
 [data-estilo=potrero] .logo{top:calc(var(--t) + 12vh);padding:12px 24px 11px;display:grid;justify-items:center;gap:5px;text-transform:uppercase}
-[data-estilo=potrero] .logo b{font-size:78px;font-weight:700;line-height:.86}
+[data-estilo=potrero] .logo b{font-size:min(78px,21vw);font-weight:700;line-height:.86}
 [data-estilo=potrero] .logo u{text-decoration:none;font-size:22px;text-shadow:0 1px 3px #0008}
 [data-estilo=potrero] .say b{font-size:25px;font-weight:600;background:#23222ed9;padding:11px 18px 10px;border-radius:22px}
 [data-estilo=potrero] .tag b{font-size:22px;color:#ffcf1f;text-shadow:0 1px 3px #000,0 0 10px #000a}
@@ -90,7 +90,7 @@ body::before{top:0}body::after{bottom:0}
 [data-estilo=pixel] .replay{bottom:auto;top:calc(var(--t) + 18px);left:18px;right:auto}
 [data-estilo=pixel] .replay i{width:14px;height:14px;background:#ff2b45;border:2px solid #0b0a1c}
 [data-estilo=pixel].cine::before,[data-estilo=pixel].cine::after{height:0}
-@media (max-height:480px){.end{gap:4px}[data-fase=fin] .score{top:calc(var(--t) + 14px)}[data-fase=fin] .end{top:calc(var(--t) + 62px)}[data-estilo=potrero] .end b{font-size:44px}.dock{flex-direction:row;justify-content:center;gap:24px;bottom:calc(var(--b) + 12px)}.main{min-height:50px}}
+@media (max-height:480px){.end{gap:4px}[data-fase=fin] .score{top:calc(var(--t) + 14px)}[data-fase=fin] .end{top:calc(var(--t) + 62px)}[data-estilo=potrero] .end b{font-size:44px}.dock{flex-direction:row;justify-content:center;gap:24px;bottom:calc(var(--b) + 12px)}.main{min-height:50px}.say{left:auto;right:calc(var(--r,0px) + 16px);translate:none}}
 @media (orientation:landscape){body:not([data-fase=fin]) .score{left:calc(var(--l,0px) + 16px);translate:none}.say{bottom:auto;top:calc(var(--t) + 16px)}}
 [data-estilo=potrero] .logo{padding-inline:26px}
 [data-estilo=potrero] .picks i{background:#23222ed9;color:#f6f0e2}

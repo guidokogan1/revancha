@@ -14,23 +14,30 @@ export const blob = (c, r, turn) => {
   return one;
 };
 const spread = (list) => list.reduce((o, { box }) => o.map((v, i) => (i < 3 ? Math.min(v, box[i]) : Math.max(v, box[i]))), [9, 9, 9, -9, -9, -9]);
-const off = (b, x, y, z) => { const dx = Math.max(b[0] - x, 0, x - b[3]), dy = Math.max(b[1] - y, 0, y - b[4]), dz = Math.max(b[2] - z, 0, z - b[5]); return dx * dx + dy * dy + dz * dz; };
+export const off = (b, x, y, z) => { const dx = Math.max(b[0] - x, 0, x - b[3]), dy = Math.max(b[1] - y, 0, y - b[4]), dz = Math.max(b[2] - z, 0, z - b[5]); return dx * dx + dy * dy + dz * dz; };
 export const melt = (k, ...list) => {
   const one = (x, y, z) => { let d = list[0](x, y, z); for (let i = 1; i < list.length; i++) { const f = list[i], far = d + k; if (far <= 0 || off(f.box, x, y, z) > far * far) continue; const e = f(x, y, z), h = Math.max(k - Math.abs(d - e), 0) / k; d = Math.min(d, e) - h * h * k * 0.25; } return d; };
   one.box = spread(list);
   return one;
 };
 export const slice = (f, at, normal, k = 0.015) => { const one = (x, y, z) => { const d = f(x, y, z), e = (x - at.x) * normal.x + (y - at.y) * normal.y + (z - at.z) * normal.z, h = Math.max(k - Math.abs(d - e), 0) / k; return Math.max(d, e) + h * h * k * 0.25; }; one.box = f.box; return one; };
-export function carve(f, step = 0.02) {
+export function carve(f, step = 0.02, rough = false) {
   const [x0, y0, z0, x1, y1, z1] = f.box.map((v, i) => (i < 3 ? v - step * 2 : v + step * 2)), nx = Math.ceil((x1 - x0) / step) + 1, ny = Math.ceil((y1 - y0) / step) + 1, nz = Math.ceil((z1 - z0) / step) + 1, grid = new Float32Array(nx * ny * nz), at = (i, j, k) => i + nx * (j + ny * k);
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) grid[at(i, j, k)] = f(x0 + i * step, y0 + j * step, z0 + k * step);
+  const B = 4, reach = step * B * 0.866 * 1.7;
+  for (let K = 0; K < nz; K += B) for (let J = 0; J < ny; J += B) for (let I = 0; I < nx; I += B) {
+    const mid = f(x0 + (I + 1.5) * step, y0 + (J + 1.5) * step, z0 + (K + 1.5) * step), far = Math.abs(mid) > reach;
+    for (let k = K; k < Math.min(K + B, nz); k++) for (let j = J; j < Math.min(J + B, ny); j++) for (let i = I; i < Math.min(I + B, nx); i++) grid[at(i, j, k)] = far ? mid : f(x0 + i * step, y0 + j * step, z0 + k * step);
+  }
   const cell = new Int32Array(nx * ny * nz).fill(-1), pos = [], nor = [], index = [], e = step * 0.4;
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let sx = 0, sy = 0, sz = 0, n = 0;
     const edge = (a, b, c, d, g, h) => { const u = grid[at(i + a, j + b, k + c)], v = grid[at(i + d, j + g, k + h)]; if (u < 0 != v < 0) { const t = u / (u - v); sx += a + (d - a) * t; sy += b + (g - b) * t; sz += c + (h - c) * t; n++; } };
     for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { edge(0, a, b, 1, a, b); edge(a, 0, b, a, 1, b); edge(a, b, 0, a, b, 1); }
     if (!n) continue;
-    const x = x0 + (i + sx / n) * step, y = y0 + (j + sy / n) * step, z = z0 + (k + sz / n) * step, gx = f(x + e, y, z) - f(x - e, y, z), gy = f(x, y + e, z) - f(x, y - e, z), gz = f(x, y, z + e) - f(x, y, z - e), l = Math.hypot(gx, gy, gz) || 1;
+    const x = x0 + (i + sx / n) * step, y = y0 + (j + sy / n) * step, z = z0 + (k + sz / n) * step; let gx = 0, gy = 0, gz = 0;
+    if (rough) for (let c = 0; c < 8; c++) { const a = c & 1, b = (c >> 1) & 1, g = c >> 2, v = grid[at(i + a, j + b, k + g)]; gx += a ? v : -v; gy += b ? v : -v; gz += g ? v : -v; }
+    else { gx = f(x + e, y, z) - f(x - e, y, z); gy = f(x, y + e, z) - f(x, y - e, z); gz = f(x, y, z + e) - f(x, y, z - e); }
+    const l = Math.hypot(gx, gy, gz) || 1;
     cell[at(i, j, k)] = pos.length / 3; pos.push(x, y, z); nor.push(gx / l, gy / l, gz / l);
   }
   const quad = (a, b, c, d, flip) => flip ? index.push(a, c, b, a, d, c) : index.push(a, b, c, a, c, d);
