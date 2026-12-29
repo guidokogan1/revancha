@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { Muneco } from './muneco.js';
 import { LOOK } from './figura.js';
-import { RIVALS } from './copa.js';
+import { rivalOf } from './liga.js';
 import { KITS, NIGHT, CAST } from './gente.js';
 const mode = new URLSearchParams(location.search).get('m') || 'cara', night = mode.startsWith('n');
 new T.TextureLoader().load(document.querySelector('#barro').src, (map) => {
@@ -24,7 +24,7 @@ new T.TextureLoader().load(document.querySelector('#barro').src, (map) => {
     if (kind == 'vistas') [0, 0.7, 1.57, Math.PI].forEach((turn, i) => shot(i * 400, 0, 400, 900, turn, 'calm', 5.2, 4.95, 33));
     if (kind == 'gestos') gestures.forEach((face, i) => shot((i % 4) * 400, i < 4 ? 450 : 0, 400, 450, 0, face, 5.4, 5.3, 11.5));
     if (kind == 'lados') ['calm', 'grit', 'joy'].forEach((face, j) => [0, 0.7, 1.3, 1.57, -0.7].forEach((turn, i) => shot(i * 320, 600 - j * 300, 320, 300, turn, face, 5.3, 5.25, 10.5)));
-    if (/^plantel/.test(kind)) { Object.assign(CAST, RIVALS[+kind[7] || 0].men); one.group.visible = false; const rest = +kind[7] ? ['toledo', 'cabrera', 'rios', 'ledesma', 'muro'] : ['cabrera', 'paz', 'luna', 'rios', 'toledo', 'ledesma', 'vega']; const times = []; rest.forEach((id, i) => { const t = performance.now(); add(id, 0, 0, 'calm', 1); times.push(Math.round(performance.now() - t)); const mate = made[i + 1]; mate.keeper = false; [0.62, 1.57, Math.PI].forEach((turn, row) => { for (let k = 0; k < 40; k++) { mate.face = mate.group.rotation.y = turn; mate.pose({ speed: 0, face: 'calm' }, 1 / 60, 3.6 + k / 6000); } const eye = new T.PerspectiveCamera(14.5, 228 / 300, 0.1, 100), x = i * 228, y = 600 - row * 300; eye.position.set(0, 5.6, 14); eye.lookAt(0, 5.15, 0); renderer.setViewport(x, y, 228, 300); renderer.setScissor(x, y, 228, 300); renderer.clear(); renderer.render(scene, eye); }); mate.group.visible = false; }); console.log(times.join()); window.LISTO = times; return; }
+    if (/^plantel/.test(kind)) { Object.assign(CAST, rivalOf(2, +kind[7] || 0).men); one.group.visible = false; const rest = +kind[7] ? ['toledo', 'cabrera', 'rios', 'ledesma', 'muro'] : ['cabrera', 'paz', 'luna', 'rios', 'toledo', 'ledesma', 'vega']; const times = []; rest.forEach((id, i) => { const t = performance.now(); add(id, 0, 0, 'calm', 1); times.push(Math.round(performance.now() - t)); const mate = made[i + 1]; mate.keeper = false; [0.62, 1.57, Math.PI].forEach((turn, row) => { for (let k = 0; k < 40; k++) { mate.face = mate.group.rotation.y = turn; mate.pose({ speed: 0, face: 'calm' }, 1 / 60, 3.6 + k / 6000); } const eye = new T.PerspectiveCamera(14.5, 228 / 300, 0.1, 100), x = i * 228, y = 600 - row * 300; eye.position.set(0, 5.6, 14); eye.lookAt(0, 5.15, 0); renderer.setViewport(x, y, 228, 300); renderer.setScissor(x, y, 228, 300); renderer.clear(); renderer.render(scene, eye); }); mate.group.visible = false; }); console.log(times.join()); window.LISTO = times; return; }
     if (kind == 'figura') [0, 0.7, 1.57, Math.PI].forEach((turn, i) => shot(i * 400, 0, 400, 900, turn, 'calm', 4.2, 3.2, 32));
     if (kind == 'cerca') shot(0, 0, 1600, 900, 0.45, 'calm', 5.3, 4.9, 13);
     window.LISTO = [Math.round(performance.now() - t0), one.body.geometry.attributes.position.count, one.body.geometry.index.count / 3]; return; }

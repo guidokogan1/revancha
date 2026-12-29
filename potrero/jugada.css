@@ -90,8 +90,8 @@ body::before{top:0}body::after{bottom:0}
 [data-estilo=pixel] .replay{bottom:auto;top:calc(var(--t) + 18px);left:18px;right:auto}
 [data-estilo=pixel] .replay i{width:14px;height:14px;background:#ff2b45;border:2px solid #0b0a1c}
 [data-estilo=pixel].cine::before,[data-estilo=pixel].cine::after{height:0}
-@media (max-height:480px){.end{gap:4px}[data-fase=fin] .score{top:calc(var(--t) + 14px)}[data-fase=fin] .end{top:calc(var(--t) + 62px)}[data-estilo=potrero] .end b{font-size:44px}.dock{flex-direction:row;justify-content:center;gap:24px;bottom:calc(var(--b) + 12px)}.main{min-height:50px}.say{left:auto;right:calc(var(--r,0px) + 16px);translate:none}}
-@media (orientation:landscape){body:not([data-fase=fin]) .score{left:calc(var(--l,0px) + 16px);translate:none}.say{bottom:auto;top:calc(var(--t) + 16px)}}
+@media (max-height:480px){.end{gap:4px}[data-fase=fin] .score{top:calc(var(--t) + 14px)}[data-fase=fin] .end{top:calc(var(--t) + 62px)}[data-estilo=potrero] .end b{font-size:44px}.dock{flex-direction:row;justify-content:center;gap:24px;bottom:calc(var(--b) + 12px)}.main{min-height:50px}.say{left:auto;right:72px;translate:none}}
+@media (orientation:landscape){body:not([data-fase=fin]) .score{left:calc(var(--l,0px) + 16px);translate:none}.say{bottom:auto;top:calc(var(--t) + 14px)}}
 [data-estilo=potrero] .logo{padding-inline:26px}
 [data-estilo=potrero] .picks i{background:#23222ed9;color:#f6f0e2}
 [data-estilo=potrero] .picks .ic{width:26px;height:26px}
@@ -135,7 +135,7 @@ body::before{top:0}body::after{bottom:0}
 [data-estilo=pixel] .steps i{border-radius:0;border-color:#0b0a1c}
 [data-estilo=pixel] .steps .now i{border-color:#ffd21f;outline-color:#0b0a1c}
 [data-estilo=pixel] .steps .won i{background:#5dff7a;color:#0b0a1c}
-[data-fase=copa] .end,[data-fase=plantel] .end{top:calc(var(--t) + 66px)}
+[data-fase=copa] .end,[data-fase=cuento] .end{top:calc(var(--t) + 48px)}[data-fase=equipo] .end{top:calc(var(--t) + 78px)}
 .other{min-height:44px;padding:0 18px;color:#f6f0e2;background:#23222ed9;border-radius:22px;font-size:19px}
 #ui .other{font-size:19px}
 [data-estilo=pixel] .other{background:#12153d;border:2px solid #0b0a1c!important;border-radius:0}
@@ -150,4 +150,54 @@ body::before{top:0}body::after{bottom:0}
 #ui .chips button[aria-pressed=true]{background:#ffcf1f;color:#23222e}
 .ballot textarea{width:min(86vw,360px);font:500 16px/1.3 Chapa,sans-serif;padding:12px;border-radius:12px;border:0;resize:none;user-select:text;-webkit-user-select:text}
 [data-estilo=pixel] .ballot button{border-radius:0}
-@media (max-height:480px){.ballot{gap:10px;padding:10px}#ui .card{width:min(30vw,190px)}#ui .card span{padding:7px;font-size:20px}[data-fase=copa] .end,[data-fase=plantel] .end{top:calc(var(--t) + 14px)}.dock .other{align-self:center}.dock:has(.steps){justify-content:flex-start;padding-left:30px}.steps{gap:16px}.steps li+li::before{width:16px}[data-fase=copa] .end,[data-fase=plantel] .end,[data-fase=fin] .end{right:48%}[data-fase=copa] .end,[data-fase=plantel] .end{top:18%}[data-fase=plantel] .dock{right:48%}}
+#ui .go{align-items:center}
+.eye{position:relative}
+.news::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#ff4b3a;border:2px solid #17120e}
+[data-estilo=pixel] .news::after{border-radius:0;right:-4px;top:-4px}
+.main.off{opacity:.55}
+.cost{font-style:normal;display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.bar{position:absolute;left:14px;right:14px;top:calc(var(--t) + 14px);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bar .eye{width:44px;height:44px}
+[data-estilo=pixel] .bar .eye{border-width:2px;box-shadow:none}
+.tabs{display:flex}
+#ui .tabs button{min-height:44px;padding:0 14px;font-size:18px;color:#f6f0e2;background:#23222ecc}
+.tabs button:first-child{border-radius:22px 0 0 22px}.tabs button:last-child{border-radius:0 22px 22px 0}
+#ui .tabs button[aria-pressed=true]{background:#f4efe0;color:#1a1710}
+[data-estilo=pixel] #ui .tabs button{border-radius:0;background:#12153d;border:2px solid #0b0a1c;padding:0 9px}
+[data-estilo=pixel] #ui .tabs button[aria-pressed=true]{background:#5ff0ff}
+.purse{height:44px;padding:0 13px 0 10px;border-radius:22px;display:flex;align-items:center;gap:6px;background:#23222ecc;color:#ffcf1f;font-size:21px;font-variant-numeric:tabular-nums}
+[data-estilo=potrero] .purse b{font-size:21px;text-shadow:none;line-height:1}
+[data-estilo=pixel] .purse{border-radius:0;background:#12153d;border:2px solid #0b0a1c}
+.level{line-height:.8}
+[data-estilo=potrero] .end .level b{font-size:84px;color:#ffcf1f}
+.chips2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:360px}
+.chip{display:flex;align-items:center;gap:6px;height:32px;padding:0 13px;border-radius:16px;font-size:17px;background:#23222ed9}
+[data-estilo=potrero] .end .chip b{font-size:21px;text-shadow:none;line-height:1}
+.chip .ic{width:18px;height:18px}
+.they{background:var(--them);color:var(--them-ink)}.we{background:#d8362a}
+[data-estilo=pixel] .chip{border-radius:0;background:#12153d;border:2px solid #0b0a1c;padding:0 8px}
+[data-estilo=pixel] .they{background:var(--them)}[data-estilo=pixel] .we{background:#c2283a}
+[data-estilo=potrero] .end.tale b{font-size:36px;line-height:1;text-transform:none;max-width:420px}
+.dots{position:absolute;left:0;right:0;bottom:calc(var(--b) + 36px);display:flex;justify-content:center;gap:10px}
+.dots i{width:10px;height:10px;border-radius:50%;background:#f6f0e266}.dots .on{background:#ffcf1f}
+[data-estilo=pixel] .dots i{border-radius:0}
+#alto{position:fixed;right:14px;top:calc(var(--t) + 12px);width:44px;height:44px;display:none;place-items:center;border:0;border-radius:50%;background:#23222e99;color:#f6f0e2;cursor:pointer}
+[data-estilo=pixel] #alto{border-radius:0;background:#12153d;border:2px solid #0b0a1c}
+:is([data-fase=juego],[data-fase=elige],[data-fase=pasa],[data-fase=planta],[data-fase=tiro],[data-fase=remate],[data-fase=quita],[data-fase=corner]) #alto{display:grid}
+#pausa{position:fixed;inset:0;display:none;place-content:center;justify-items:center;gap:20px;background:#17120ee6;z-index:4}
+#pausa.on{display:grid}
+#pausa h2{font-size:52px;font-weight:700;line-height:1}
+#pausa button{font:inherit;border:0;cursor:pointer}
+[data-estilo=potrero] #pausa .main{color:#1a1710;font-size:27px;font-weight:700}
+.end .chip{display:flex;gap:6px}
+.end .chip .px{display:block}
+.coin{width:17px;height:17px;border-radius:50%;background:#ffcf1f;border:3px solid #c98a12;flex:none}
+[data-estilo=pixel] .coin{width:14px;height:14px;border-radius:0;border-width:2px;border-color:#0b0a1c;background:#ffd21f}
+.main .coin{border-color:#1a1710;background:#ffe28a}
+[data-estilo=potrero] .end em,[data-estilo=potrero] .end b{text-shadow:0 1px 2px #0009,0 0 16px #0007}
+h2{display:grid;justify-items:center;gap:6px}
+@media (max-width:420px){[data-estilo=pixel] #ui .tabs button{padding:0 5px}[data-estilo=pixel] .purse{padding:0 6px}[data-estilo=pixel] .bar{left:8px;right:8px;gap:5px}.dock .go{gap:8px}.dock .main{padding:0 20px}}
+.steps{gap:12px}.steps li+li::before{width:12px}.steps i{width:44px;height:44px}.steps .ic{width:24px;height:24px}
+.picks{gap:4px}.picks button{width:58px}[data-estilo=pixel] .picks{flex-wrap:wrap;justify-content:center;gap:8px 4px;max-width:330px}[data-estilo=pixel] .picks button{min-width:96px}
+[data-estilo=potrero] .picks span{white-space:nowrap;font-size:15px}
+@media (max-height:480px){.ballot{gap:10px;padding:10px}#ui .card{width:min(30vw,190px)}#ui .card span{padding:7px;font-size:20px}[data-fase=copa] .end,[data-fase=plantel] .end{top:calc(var(--t) + 14px)}.dock .other{align-self:center}.dock:has(.steps){justify-content:flex-start;padding-left:30px}.steps{gap:16px}.steps li+li::before{width:16px}[data-fase=copa] .end,[data-fase=equipo] .end,[data-fase=cuento] .end,[data-fase=fin] .end{right:48%}[data-fase=copa] .end,[data-fase=cuento] .end{top:14%}[data-fase=equipo] .end{top:66px}[data-fase=equipo] .dock{right:48%;gap:10px}[data-estilo=potrero] .end .level b{font-size:54px}.steps{gap:10px}.steps li+li::before{width:10px}.steps i{width:38px;height:38px}[data-estilo=pixel] .picks{max-width:none;flex-wrap:nowrap}[data-estilo=pixel] .picks button{min-width:58px}}
