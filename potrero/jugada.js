@@ -29,7 +29,7 @@ function actor(name) {
   return one;
 }
 const field = (...names) => Object.values(team).forEach((one) => { one.on = names.includes(one.name); one.body.group.visible = one.shade.visible = one.on; }), crew = () => Object.values(team).filter((one) => one.on);
-const place = (one, x, z, turn = Math.PI) => { Object.assign(one, { x, z, vx: 0, vz: 0, act: null, state: {}, face: null, live: false, settled: false, landed: false, real: null, seen: null }); one.body.stand(); one.body.face = one.body.group.rotation.y = turn; one.body.group.position.set(x, 0, z); };
+const place = (one, x, z, turn = Math.PI) => { Object.assign(one, { x, z, vx: 0, vz: 0, act: null, state: {}, face: null, dash: null, live: false, settled: false, landed: false, real: null, seen: null }); one.body.stand(); one.body.face = one.body.group.rotation.y = turn; one.body.group.position.set(x, 0, z); };
 const go = (one, x, z, speed) => { const dx = x - one.x, dz = z - one.z, d = Math.hypot(dx, dz); if (d < 0.2) { one.vx *= 0.7; one.vz *= 0.7; return true; } const k = Math.min(speed, d * 5) / d; one.vx = dx * k; one.vz = dz * k; return d < 0.6; };
 const freeze = (one) => { const { tilt } = one.body, list = new Float32Array(one.bones.length * 7 + 7), put = (o, i) => { o.quaternion.toArray(list, i); o.position.toArray(list, i + 4); }; one.bones.forEach((bone, i) => put(bone, i * 7)); put(tilt, one.bones.length * 7); const { tones } = one.body.body.material; return { list, turn: one.body.group.rotation.y, look: tones.uLook.value, lid: tones.uLid.value.clone(), brow: tones.uBrow.value.clone() }; };
 const thaw = (one, { list, turn, look, lid, brow }) => { const set = (o, i) => { o.quaternion.fromArray(list, i); o.position.fromArray(list, i + 4); }; one.bones.forEach((bone, i) => set(bone, i * 7)); set(one.body.tilt, one.bones.length * 7); one.body.group.rotation.y = turn; const { tones } = one.body.body.material; tones.uLook.value = look; tones.uLid.value.copy(lid); tones.uBrow.value.copy(brow); };
@@ -79,7 +79,7 @@ const tele = (x, z, near = 1) => {
 const follow = (x, z, near) => tele(clamp(x, -30, 30) * (wide ? 0.5 : 0.86), clamp(z, wide ? 22 : 24, wide ? 84 : 82), near);
 const over = (x, z, span) => { const away = 70, fall = 0.62, turn = 0.3; return { at: new T.Vector3(x + Math.sin(turn) * Math.cos(fall) * away, Math.sin(fall) * away, z - Math.cos(turn) * Math.cos(fall) * away), look: new T.Vector3(x, 1.5, z), fov: (Math.atan((span / 2 / away) * (H / W)) * 360) / Math.PI }; };
 const far90 = (x, far, more = {}) => rig(x, far, { size: wide ? 1 : 0.64 }, { back: wide ? 27 : 25, high: wide ? 27 : 38, low: wide ? 0.88 : 0.76, ...more });
-const see = (want, speed = 5) => { eye.want = want; eye.speed = speed; eye.who = want.who || null; }, cut = () => { eye.at.copy(eye.want.at); eye.look.copy(eye.want.look); eye.fov = eye.want.fov; eye.roll = 0; world.lens.reach = eye.want.blur || 0; };
+const see = (want, speed = 5) => { eye.want = want; eye.speed = speed; eye.who = want.who || null; }, cut = () => { eye.at.copy(eye.want.at); eye.look.copy(eye.want.look); eye.fov = eye.want.fov; eye.roll = 0; world.lens.reach = eye.want.blur || 0; world.lens.focus = eye.want.focus ? eye.at.distanceTo(eye.want.focus) : 30; };
 function film(dt) {
   const { want, speed } = eye, k = 1 - Math.exp(-dt * speed), { camera, lens } = world;
   if (want) { eye.at.lerp(want.at, k); eye.look.lerp(want.look, k); eye.fov += (want.fov - eye.fov) * k; }
@@ -88,14 +88,15 @@ function film(dt) {
   const reach = want && want.blur || 0; lens.reach += (reach - lens.reach) * Math.min(1, dt * 7); lens.focus += ((want && want.focus ? camera.position.distanceTo(want.focus) : 30) - lens.focus) * Math.min(1, dt * 9);
 }
 const eyes = (one, look, { back = 0, up = 0.62, fov = wide ? 50 : 70, roll = 0 } = {}) => { const at = one.body.bones.head.getWorldPosition(new T.Vector3()), away = new T.Vector3(look.x - at.x, 0, look.z - at.z).normalize().multiplyScalar(back); at.y += up; return { at: at.sub(away), look, fov, roll, who: one.name }; };
-const veil = (on) => Object.values(team).forEach((one) => { const mine = on && one.name == eye.who; one.body.bones.head.scale.setScalar(mine ? 0.001 : pixel ? 0.66 : 1); const { x, z } = one.body.group.position, near = on && eye.who && !mine && Math.hypot(x - eye.at.x, z - eye.at.z) < 2.3; const extra = on && !pixel && phase && /quita|remate|corner|tiro|patada|vuelo|final|replay/.test(phase.name) && !one.keeper && ![foe(), back(), passer(), shooter()].includes(one) && Math.hypot(x - eye.at.x, z - eye.at.z) < 9.5; one.body.group.visible = one.on && !(mine && one.keeper) && !near && !extra; });
+const veil = (on) => Object.values(team).forEach((one) => { const mine = on && one.name == eye.who; one.body.bones.head.scale.setScalar(mine ? 0.001 : pixel ? 0.66 : 1); const { x, z } = one.body.group.position, near = on && eye.who && !mine && Math.hypot(x - eye.at.x, z - eye.at.z) < 2.3; const extra = on && !pixel && phase && /quita|remate|corner|planta|tiro|patada|vuelo|final|replay/.test(phase.name) && !one.keeper && !(/quita|remate/.test(phase.name) ? [foe(), back()] : /planta|tiro|patada/.test(phase.name) ? [shooter()] : [team[phase.hero], foe(), passer(), shooter()]).includes(one) && Math.hypot(x - eye.at.x, z - eye.at.z) < (/planta|tiro|patada/.test(phase.name) ? 17 : phase.name == 'quita' ? 13 : 9.5); one.body.group.visible = one.on && !(mine && one.keeper) && !near && !extra; });
 const stand = (look) => ({ at: new T.Vector3(0, 4.9, -0.8), look, fov: wide ? 48 : 68, roll: 0, who: 'vega' });
 const beside = (w) => { const { vega } = team, high = clamp(ball.y, 1.4, 5), close = clamp(1 - (ball.z - 2) / 16, 0, 1); return { at: new T.Vector3(w * (wide ? 10.5 : 11.5), 2.1, wide ? 8 : 9), look: new T.Vector3(lerp(vega.x, ball.x, 0.62 * close), lerp(2.7, high, 0.45 * close), 0.8 + (1 - close) * 1.6), fov: wide ? 44 : 64, roll: 0, blur: 0.3, focus: new T.Vector3(vega.x, 2, 0.9) }; };
 const ahead = (px, py, far) => { const { camera } = world; return new T.Vector3((px / W) * 2 - 1, 1 - (py / H) * 2, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(far).add(camera.position); };
-const cues = () => { const group = new T.Group(), hoop = (from, to, hex, order) => Object.assign(new T.Mesh(new T.RingGeometry(from, to, 40), new T.MeshBasicMaterial({ color: hex, depthTest: false, transparent: true, fog: false, toneMapped: false })), { renderOrder: order }); const still = [hoop(0.72, 1.04, '#15101f', 11), hoop(0.8, 0.96, '#ffffff', 12)], closing = [hoop(0.9, 1.12, '#15101f', 11), hoop(0.95, 1.07, '#ffffff', 12)]; const outer = new T.Group(); outer.add(...closing); group.add(...still, outer); group.visible = false; group.inks = [still[1].material, closing[1].material]; group.outer = outer; return group; };
-const cue = (at, left, just) => { const { mark } = world; mark.visible = !!at; if (!at) return; mark.position.copy(at); mark.quaternion.copy(world.camera.quaternion); mark.outer.scale.setScalar(0.9 + Math.max(0, left) * 2.3); mark.inks.forEach((ink) => ink.color.set(Math.abs(left) < just ? '#5dff7a' : '#ffffff')); };
+const cues = () => { const group = new T.Group(), hoop = (from, to, hex, order) => Object.assign(new T.Mesh(new T.RingGeometry(from, to, 40), new T.MeshBasicMaterial({ color: hex, depthTest: false, transparent: true, fog: false, toneMapped: false })), { renderOrder: order }); const still = [hoop(0.7, 1.12, '#15101f', 11), hoop(0.78, 1.04, '#5dff7a', 12)], closing = [hoop(0.9, 1.12, '#15101f', 11), hoop(0.95, 1.07, '#ffffff', 12)]; const outer = new T.Group(); outer.add(...closing); group.add(...still, outer); group.visible = false; group.inks = [closing[1].material]; group.outer = outer; return group; };
+const cue = (at, left, just) => { const { mark } = world; mark.visible = !!at; if (!at) return; mark.position.copy(at); mark.quaternion.copy(world.camera.quaternion); mark.scale.setScalar(pixel && phase.name == 'quita' ? 1.7 : 1); mark.outer.scale.setScalar(0.9 + Math.max(0, left) * 2.3); const ready = Math.abs(left) < just; if (ready != phase.ready) { phase.ready = ready; show(score() + say(ready ? '¡Ahora!' : phase.ask)); } mark.inks.forEach((ink) => ink.color.set(Math.abs(left) < just ? '#5dff7a' : '#ffffff')); };
 const grade = (early, just, before, later) => (Math.abs(early) <= just ? 'justo' : early > 0 ? (early <= before ? 'antes' : 'temprano') : -early <= later ? 'despues' : 'tarde');
-const NOTE = { justo: '¡Justo!', antes: 'Un poquito antes', despues: 'Un poquito tarde', temprano: 'Fuiste muy temprano', tarde: 'Fuiste tarde' };
+const NOTE = { justo: '¡Justo!', antes: 'Te apuraste un poquito', despues: 'Un poquito tarde', temprano: 'Te apuraste', tarde: 'Llegaste tarde' };
+const level = () => (game.solo ? 0 : Math.min(3, (game.streak || 0) + (game.us - game.them > 1 ? 1 : 0)));
 const passer = () => team[game.giver], shooter = () => team[game.taker], foe = () => team[game.foe], back = () => team[game.back];
 const project = (x, y, z) => { const q = new T.Vector3(x, y, z).project(world.camera); return [((q.x + 1) / 2) * W, ((1 - q.y) / 2) * H, q.z]; };
 const mouthAt = (px, py) => { const { camera } = world, ray = new T.Vector3((px / W) * 2 - 1, 1 - (py / H) * 2, 0.5).unproject(camera).sub(camera.position), k = -camera.position.z / ray.z; return k > 0 ? [camera.position.x + ray.x * k, camera.position.y + ray.y * k] : [0, 99]; };
@@ -103,7 +104,7 @@ const mouthAt = (px, py) => { const { camera } = world, ray = new T.Vector3((px 
 const block = () => Math.max(1, world.block || 2), px = (text, more) => pix(text, { block: block(), ...more });
 const big = (text, tone, most = 5) => { let size = most; while (size > 1 && widthOf(text.toUpperCase(), size) * block() > W * 0.92) size--; return px(text.toUpperCase(), { size, tone, tall: Math.round(size * 1.9), deep: Math.max(2, size) }); };
 const score = () => { const { us, them } = game, min = minute(); return `<div class="score" role="img" aria-label="Revancha ${us}, Halcones ${them}, minuto ${min}">${pixel ? `<span class="tag1">${px('REV', { lean: false, rim: false, deep: 0 })}</span><i class="flap">${px(String(us), { size: 2, lean: false, rim: false, deep: 0, tone: 'oro' })}</i><i class="flap">${px(String(them), { size: 2, lean: false, rim: false, deep: 0 })}</i><span class="tag1">${px('HAL', { lean: false, rim: false, deep: 0 })}</span><u class="clock">${px(`${min}'`, { lean: false, rim: false, deep: 0 })}</u>` : `<span>Revancha</span><i>${us}</i><u class="clock">${min}'</u><i>${them}</i><span>Halcones</span>`}</div>`; };
-const say = (text) => (text ? `<p class="say" role="status">${pixel ? px(text.toUpperCase(), { lean: false, deep: 1, tall: 2 }) : text}</p>` : ''), show = (html) => { ui.innerHTML = html; };
+const say = (text) => (text ? `<p class="say" role="status">${pixel ? px(text.toUpperCase(), { lean: false, deep: 1, tall: 2, size: wide && widthOf(text.toUpperCase(), 2) * block() < W * 0.6 ? 2 : 1 }) : `<b>${text}</b>`}</p>` : ''), show = (html) => { ui.innerHTML = html; };
 const shout = (text, tone = 'oro') => { const old = $('#grito'); old.innerHTML = pixel ? big(text, tone) : `<b style="font-size:min(${Math.min(23, Math.round(168 / Math.max(...text.split(' ').map((word) => word.length))))}vw,150px)">${text}</b>`; old.className = 'on'; old.getAnimations({ subtree: true }).forEach((a) => a.cancel()); if (!calm) old.animate(pixel ? [{ transform: 'scale(1.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.12 }, { transform: 'scale(1)', opacity: 1, offset: 0.82 }, { transform: 'scale(1)', opacity: 0 }] : [{ opacity: 0, letterSpacing: '.12em' }, { opacity: 1, letterSpacing: '0em', offset: 0.18 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 1500, fill: 'forwards' }); else old.animate([{ opacity: 1 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], { duration: 1600, fill: 'forwards' }); };
 const hush = () => { const old = $('#grito'); old.getAnimations().forEach((a) => a.cancel()); old.className = ''; old.innerHTML = ''; };
 const main = (id, name, text) => `<button class="main" data-do="${id}" aria-label="${text}">${pixel ? px(text.toUpperCase(), { size: 2, lean: false, rim: false, deep: 0, tone: 'tinta' }) : `${icon(name)}<span>${text}</span>`}</button>`;
@@ -142,12 +143,13 @@ const live = () => {
   });
   if (owner) dribble(team[owner.id], owner.gk ? 1.2 : 1.5); else { ball.free = false; Object.assign(ball, { x: b.x, y: b.y, z: b.z }); if (b.shot) { trail(); } }
   if (game.tagged != has && phase.name == 'juego') { game.tagged = has; if (has) name(has); else name(); }
-  const lead = owner ? (owner.t ? 5 : -7) : 0, view = eye.track || (eye.track = { x: ball.x, z: ball.z }); view.x += (ball.x - view.x) * 0.1; view.z += (ball.z + lead - view.z) * 0.08; if (phase.name == 'elige') { const all = [team[phase.who.id], ...phase.list.map((one) => team[one.mate.id])], x = all.map((one) => one.x), z = all.map((one) => one.z), x0 = Math.min(...x), x1 = Math.max(...x), z0 = Math.min(...z), z1 = Math.max(...z), near = clamp(Math.max((x1 - x0 + 13) / (pixel ? (wide ? 62 : 32) : wide ? 50 : 27), (z1 - z0 + 16) / (wide ? 26 : 42)), 1, 1.7); see(tele((x0 + x1) / 2, (z0 + z1) / 2, near), 9); return; } see(follow(view.x, view.z, phase.name == 'inicio' ? 1.15 : 1), 6);
+  const lead = owner ? (owner.t ? 5 : -7) : 0, view = eye.track || (eye.track = { x: ball.x, z: ball.z }); view.x += (ball.x - view.x) * 0.1; view.z += (ball.z + lead - view.z) * 0.08; if (phase.name == 'elige') { const all = [team[phase.who.id], ...phase.list.map((one) => team[one.mate.id])], x = all.map((one) => one.x), z = all.map((one) => one.z), x0 = Math.min(...x), x1 = Math.max(...x), z0 = Math.min(...z), z1 = Math.max(...z), near = clamp(Math.max((x1 - x0 + 13) / (pixel ? (wide ? 62 : 32) : wide ? 50 : 27), (z1 - z0 + 16) / (wide ? 26 : 42)), 1, 1.9); see(tele((x0 + x1) / 2, (z0 + z1) / 2, near), 9); return; } see(follow(view.x, view.z, phase.name == 'inicio' ? 1.15 : 1), 6);
 };
-const chances = (owner, late) => { const list = sim.passes(owner).filter((one) => one.d > 8 && (late || (one.room > 1.4 && one.to.z < owner.z + 8))).map((one) => ({ ...one, to: { x: clamp(one.to.x, -17, 17), z: clamp(one.to.z, 30, 42) } })), [first] = list, other = list.find((one) => Math.abs(one.to.x - first.to.x) > 10); return first ? [first, other].filter(Boolean) : []; };
+const chances = (owner, late) => { const list = sim.passes(owner).filter((one) => one.d > 8 && one.to.z < owner.z + (late ? 14 : 8)).map((one) => ({ ...one, to: { x: clamp(one.to.x, -17, 17), z: clamp(one.to.z, 30, 42) } })), [first] = list, other = first && (list.find((one) => one != first && Math.abs(one.to.x - first.to.x) > 10) || list.find((one) => one != first && Math.abs(one.mate.x - first.mate.x) > 5)); if (first && !other && !late) return []; return first ? [first, other].filter(Boolean) : []; };
 const whistle = () => { sound.crowd(0.2, 2); wipe(() => start('fin', {})); phase.step = () => { sim.tick(1 / 120); live(); }; };
 const heard = (kind, { one, slide } = {}) => {
   const shows = phase && phase.name != 'inicio', mine = one && one.t == 0; if (kind == 'pase' && shows) { sound.step(); if (pixel) world.ring(ball.x, ball.z, 0.7); else world.dust(ball.x, ball.z, 2, 0.4); }
+  if (kind == 'robo' && shows && !game.watch && game.want == 'def' && one.t == 1 && phase.name == 'juego' && !phase.told) { phase.told = true; show(score() + say(TEXT.def)); phase.text = TEXT.def; phase.till = phase.min + 1.3; }
   if (kind == 'robo' || kind == 'cruce') { if (shows) sound.cut(); world.dust(one.x, one.z, pixel ? 3 : 8, 0.7); if (pixel) world.burst(ball.x, 0.9, ball.z, 0.6); if (mine && phase.name == 'juego') sound.crowd(0.08, 1); }
   if (kind == 'tiro' && shows) { sound.hit(); sound.zap(); world.dust(ball.x, ball.z, pixel ? 4 : 10, 0.8); if (pixel) world.ring(ball.x, ball.z, 1.2); }
   if (kind == 'ataja') { if (shows) { sound.hit(); sound.crowd(0.2, 1.5); shout('¡La sacó!', 'celeste'); } if (pixel) world.burst(ball.x, ball.y, ball.z, 1.2); }
@@ -155,7 +157,7 @@ const heard = (kind, { one, slide } = {}) => {
   if (kind == 'gol') { world.net(ball.x * (one.t ? -1 : 1), ball.y, 2.4); if (pixel) world.party(ball.x, 2, one.t ? 102 : 2, 90); if (shows) { mine ? game.us++ : game.them++; shake = 0.4; sound.crowd(0.4, 3); shout(mine ? '¡Gooool!' : 'Gol de ellos', mine ? 'oro' : 'rojo'); const node = ui.querySelector('.score'); if (node) node.outerHTML = score(); } }
   if (kind == 'corner' && phase.name == 'juego' && !phase.gone) { phase.gone = true; wipe(() => open('corner')); }
 };
-const kick = (want, { from, id, t = 0 } = {}) => { sim = new Partido(SIDES, { on: heard }); if (from) sim.restart(from, id); else sim.kickoff(t); sim.want = want; eye.track = null; game.tagged = null; };
+const kick = (want, { from, id, t = 0, spots } = {}) => { sim = new Partido(SIDES, { on: heard }); if (from) sim.restart(from, id); else sim.kickoff(t); if (spots) { Object.entries(spots).forEach(([who, [x, z]]) => { const man = sim.man(who); man.x = clamp(x, -PITCH.half + 2, PITCH.half - 2); man.z = clamp(z, 8, PITCH.long - 8); if (who == game.foe) man.stun = 0.7; }); sim.give(sim.man(id)); } sim.want = want; eye.track = null; game.tagged = null; };
 
 const PHASES = {
   inicio: {
@@ -170,12 +172,16 @@ const PHASES = {
   juego: {
     enter() { hush(); field(...SIDES.flat().map(([id]) => id)); this.lead = null; game.shown = null; this.min = 0; name(); const { watch } = game; show(score() + (watch ? `<div class="speeds" role="group" aria-label="Velocidad">${[1, 2, 4].map((n) => `<button data-do="x${n}" aria-pressed="${game.speed == n}" aria-label="Velocidad ${n}">${pixel ? px(`x${n}`, { lean: false, rim: false, deep: 0, tone: game.speed == n ? 'tinta' : 'blanco' }) : `${n}×`}</button>`).join('')}</div>` : say(this.text))); tempo = Math.max(tempo, 1); },
     step(dt, real) {
-      wantTempo = (pixel ? 1.45 : 1.3) * (game.watch ? game.speed : 1); this.min += real; if (this.min > 1.5 && this.text) { this.text = null; const node = ui.querySelector('.say'); if (node) node.remove(); } sim.want = game.watch ? null : game.want; sim.auto = !!game.watch; sim.tick(dt); live();
+      wantTempo = (pixel ? 1.45 : 1.3) * (game.watch ? game.speed : 1); this.min += real; if (this.min > (this.till || 1.5) && this.text) { this.text = null; const node = ui.querySelector('.say'); if (node) node.remove(); } sim.want = game.watch ? null : game.want; sim.auto = !!game.watch; sim.tick(dt); live();
       if (game.watch) { game.time += real * game.speed; if (game.time >= LAST && !sim.party && !sim.ball.shot) whistle(); return; }
-      if (!game.solo) { game.time += real; if (game.time >= LAST) { whistle(); return; } }
-      const { ball: b } = sim, { owner } = b, late = this.min > 4.6;
-      if (game.want == 'atk' && owner && owner.t == 0 && !owner.gk && !owner.wind && owner.held > 0.25 && this.min > 1.5 && owner.z < (late ? 88 : 68) && owner.z > 12) { const list = chances(owner, late); if (list.length) { start('elige', { list, who: owner }); return; } }
-      if (game.want == 'def' && owner && owner.t == 1 && !owner.gk && owner.held > 0.15 && this.min > 1.5 && owner.z > (late ? 40 : game.next == 'remate' ? 62 : 54)) this.danger(owner);
+      if (!game.solo) { game.time = Math.min(LAST, game.time + real); if (game.time >= LAST && (!game.last || this.min > 9)) { whistle(); return; } }
+      const { ball: b } = sim, { owner } = b, late = this.min > 3.2; if (this.min > 4 && !this.gone && game.want) this.hurry(owner);
+      if (game.want == 'atk' && owner && owner.t == 0 && !owner.gk && !owner.wind && owner.held > 0.25 && this.min > 1.2 && owner.z < (late ? 98 : 68) && owner.z > 12) { const list = chances(owner, late); if (list.length) { start('elige', { list, who: owner }); return; } }
+      if (game.want == 'def' && owner && owner.t == 1 && !owner.gk && owner.held > 0.15 && this.min > 1.2 && owner.z > (late ? 14 : game.next == 'remate' ? 62 : 54)) this.danger(owner);
+    },
+    hurry(owner) {
+      const need = game.want == 'def' ? 1 : 0; if (this.pushed > this.min) return; if (owner && owner.t == need && !owner.gk) { if (need == 0 && game.want == 'corner' && !owner.wind) { this.pushed = this.min + 2; sim.shoot(owner, true); } return; }
+      const { ball: b } = sim; if (b.shot || b.corner || b.dead) return; const [man, far] = sim.near(sim.side(need).filter((one) => !one.gk), owner || b); man.goal = { x: b.x, z: b.z }; if (far > 5.5 && this.min < 6) { man.x += (b.x - man.x) * 0.02; man.z += (b.z - man.z) * 0.02; return; } this.pushed = this.min + 1.5; if (owner) { owner.wind = null; owner.stun = 0.5; } sim.give(man); heard('robo', { one: man });
     },
     danger(owner) { if (this.gone) return; this.gone = true; const { next: part } = game, near = sim.near(sim.side(0).filter((one) => !one.gk), owner)[0]; wipe(() => open(part, { foe: owner.id, back: near.id })); },
     press(what) { if (/^x\d/.test(what)) { game.speed = +what[1]; sound.pop(); const { min } = this; start('juego', { min }); } },
@@ -193,21 +199,21 @@ const PHASES = {
   },
 
   pasa: {
-    enter() { const { one, who } = this; name(one.mate.id); show(score()); sim.want = 'atk'; who.wind = null; sim.pass(who, one); this.lead = one.mate.id; },
+    enter() { const { one, who } = this; name(one.mate.id); show(score()); sim.want = 'atk'; who.wind = null; sim.pass(who, one, one.room < 3.4 ? 'alto' : ''); this.lead = one.mate.id; },
     step(dt) {
       wantTempo = 1.15; const { one } = this, b = sim.ball; if (!b.owner && b.to == one.mate) { b.sure = one.mate; if (!this.far) { this.far = true; b.spot = one.to; const dx = one.to.x - b.x, dz = one.to.z - b.z, d = Math.hypot(dx, dz), v = Math.hypot(b.vx, b.vz); b.vx = (dx / d) * v; b.vz = (dz / d) * v; } } sim.tick(dt); live();
       if (pixel && !b.owner && Math.random() < 0.5) world.puff(ball.x, ball.y, ball.z, 0.4, { hex: '#ffffff', vy: 0, life: 0.3 });
-      if (b.owner == one.mate || clock > 2.4) { const { x, z } = one.mate; team[one.mate.id].body.receive(); sound.step(); SHOT.far = clamp(z - 5, 27, 34); this.tee = clamp(x * 0.36, -5, 5); crew().forEach((man) => { man.live = false; man.act = null; man.post = null; }); start('planta', { tee: this.tee, lead: one.mate.id }); }
+      if (b.owner == one.mate || clock > 2.4) { const { x, z } = one.mate; team[one.mate.id].body.receive(); sound.step(); SHOT.far = clamp(z - 5, 25, 35); this.tee = clamp(x * 0.45, -7, 7); crew().forEach((man) => { man.live = false; man.act = null; man.post = null; }); start('planta', { tee: this.tee, lead: one.mate.id }); }
     },
   },
 
   planta: {
     enter() { this.lead = shooter().name; show(score()); shooter().state = {}; },
-    step() { const sosa = shooter(), { far } = SHOT, x = this.tee; keep(); aside(); const near = go(sosa, x + 0.4, far + 2.6, 14); dribble(sosa, 1.5); sosa.face = null; see(aimView(x), 5); if (near || clock > 1.3) { Object.assign(ball, { x, y: R, z: far }); hush(); start('tiro'); game.flip = x > 0 ? 1 : -1; } },
+    step() { const sosa = shooter(), { far } = SHOT, x = this.tee; keep(); aside(); const near = go(sosa, x + 0.4, far + 2.6, 16); dribble(sosa, 1.5); sosa.face = null; see(aimView(x), 5); if (near || clock > 2.2) { Object.assign(ball, { x, y: R, z: far }); hush(); start('tiro'); game.flip = x > 0 ? 1 : -1; } },
   },
 
   tiro: {
-    enter() { this.lead = shooter().name; this.x = ball.x; this.aim = [0, 2.6]; this.path = []; this.read = 0; this.back = [this.x - 2.6, SHOT.far + 2.2]; this.begin = now; sound.crowd(0.05, 4); show(score() + say('Dibujá el tiro') + '<div class="hand"></div>'); this.hand = ui.querySelector('.hand'); },
+    enter() { name(); this.lead = shooter().name; this.x = ball.x; this.aim = [0, 2.6]; this.path = []; this.read = 0; this.back = pixel ? [this.x - 2.2, SHOT.far + 1.1] : [this.x - 2.3, SHOT.far + 1.9]; this.begin = now; this.lost = game.drawn ? 2.4 : 0; sound.crowd(0.05, 4); show(score() + say(game.drawn ? '' : 'Arrastrá la pelota al arco') + '<div class="hand"></div>'); this.hand = ui.querySelector('.hand'); },
     step(dt) {
       const { muro } = team, sosa = shooter(), { far, sway } = SHOT, drawn = this.keys || this.hint(); aside(); Object.assign(ball, { x: this.x, y: R, z: far, free: false });
       if (go(sosa, ...this.back, 7)) { sosa.vx = sosa.vz = 0; } sosa.face = Math.atan2(this.x - sosa.x, -4); sosa.state = { alert: 0.7, face: drawn ? 'grit' : 'calm' };
@@ -219,7 +225,7 @@ const PHASES = {
       const plan = this.plan(), on = plan && Math.abs(plan.to[0]) < 40;
       if (on) { world.trace(Array.from({ length: 24 }, (_, i) => flight(plan, (i + 1.2) / 25)), (i, n) => lerp(0.16, 0.3, i / n)); const good = Math.abs(plan.to[0]) < GOAL.half && plan.to[1] < GOAL.high; world.target.visible = true; world.target.position.set(plan.to[0], plan.to[1], 0.7); world.target.children[1].material.color.set(good ? '#ffcf1f' : '#ff4b3a'); world.target.scale.setScalar(calm ? 1 : 1 + Math.sin(t * 9) * 0.08); }
       else { world.trace(null); world.target.visible = false; }
-      const idle = !this.path.length && !this.keys; this.hand.style.visibility = idle && t > 0.35 ? '' : 'hidden';
+      const idle = !this.path.length && !this.keys; this.hand.style.visibility = idle && t > 0.35 + this.lost ? '' : 'hidden';
       if (idle) { const k = calm ? 0.6 : (t % 1.8) / 1.25, u = ease(0, 1, k), a = project(this.x, R, SHOT.far), b = project(-5.4 * game.flip, 4.6, 0); this.hand.style.transform = `translate(${lerp(a[0], b[0], u) - Math.sin(u * Math.PI) * W * 0.06}px,${lerp(a[1], b[1], u)}px)`; this.hand.style.opacity = calm ? 1 : k > 1 ? 0 : 1 - ease(0.85, 1, k); }
     },
     plan() {
@@ -232,9 +238,10 @@ const PHASES = {
     },
     hint() { if (this.path.length < 3) return null; const [ax, ay] = this.path[0], [bx, by] = this.path[this.path.length - 1]; if (ay - by < 24) return null; const y = Math.min(by, project(0, 2, 0)[1]), k = (ay - y) / (ay - by); return mouthAt(ax + (bx - ax) * k, y); },
     make(to, bend) { return { from: [this.x, R, SHOT.far], to: [...to], bend, arc: 0.7 + SHOT.far * 0.022 }; },
-    down(x, y) { this.keys = false; this.path = y > project(0, 0, 0)[1] + 30 ? [[x, y]] : []; },
+    down(x, y) { this.keys = false; this.path = y > project(0, 0, 0)[1] + 30 ? [[x, y]] : []; if (!this.path.length) this.help(); },
+    help() { this.lost = 0; if (this.helped) return; this.helped = true; show(score() + say('Apoyá en la pelota y arrastrá') + '<div class="hand"></div>'); this.hand = ui.querySelector('.hand'); },
     move(x, y) { if (!this.path.length) return; const [lx, ly] = this.path[this.path.length - 1]; if (Math.hypot(x - lx, y - ly) > 4) this.path.push([x, y]); },
-    up() { const plan = this.plan(); this.path = []; if (plan) this.fire(plan); },
+    up() { const plan = this.plan(), tried = this.path.length; this.path = []; if (plan) this.fire(plan); else if (tried) this.help(); },
     cancel() { this.path = []; },
     key(code) {
       const step = { ArrowLeft: [-0.85, 0], ArrowRight: [0.85, 0], ArrowUp: [0, 0.7], ArrowDown: [0, -0.7] }[code];
@@ -242,7 +249,8 @@ const PHASES = {
       if ((code == 'Enter' || code == 'Space') && this.keys) this.fire(this.plan());
     },
     fire(plan) {
-      const { kind, side, keep: keepX } = judge(plan, SHOT.reach);
+      game.drawn = true;
+      const { kind, side, keep: keepX } = judge(plan, SHOT.reach + level() * 0.25);
       tally.shots++; world.target.visible = false; world.trace(null); buzz(10); start('patada', { plan, keep: keepX, side, kind, read: this.read });
     },
   },
@@ -259,7 +267,7 @@ const PHASES = {
   },
 
   vuelo: {
-    enter() { this.s = 0; show(score() + say(this.note)); world.heat = 0.4; },
+    enter() { this.s = 0; show(score()); world.heat = 0.4; },
     step(dt) {
       const { plan, kind, side, keep: k, time } = this, gk = team[this.gk], f0 = this.shot || aimView(plan.from[0]); if (this.shot) coast(...crew()); else aside(); team[this.hero].state = { face: 'shout' }; wantTempo = this.s > 0.55 && this.s < 0.97 ? 0.3 : 1; if (this.s > 0.55 && !this.slow) { this.slow = true; tempo = 0.34; }
       this.s = Math.min(1, this.s + dt / time); const [x, y, z] = flight(plan, this.s); Object.assign(ball, { x, y, z }); trail(); gk.vx = gk.vz = 0; gk.face = 0; gk.state = {};
@@ -272,8 +280,8 @@ const PHASES = {
   },
 
   final: {
-    enter() { show(score() + say(this.note)); },
-    step() { after(this); if (this.gk == 'vega') see(pixel ? saveView() : beside(this.side), 5); const good = this.kind == (this.mine ? 'gol' : 'ataja'); if (clock > (this.kind == 'gol' ? 1.5 : 1.15) && !this.gone) { this.gone = true; const tail = carry(this); wipe(() => (calm || !tape || !good || this.gk == 'vega' || (game.shownGoal && !game.solo) ? advance(tail) : (game.shownGoal = true, start('replay', tail)))); } },
+    enter() { show(score() + say(this.kind == 'gol' && this.mine ? '' : this.note)); },
+    step() { after(this); if (!pixel && this.mine && this.kind == 'gol' && clock > 0.75) { const { position: p } = team[this.hero].body.group; see({ at: new T.Vector3(p.x + (wide ? 2.4 : 1), 4.3, p.z + (wide ? 11 : 12.5)), look: new T.Vector3(p.x + (wide ? 0.8 : 0), 3.5, p.z), fov: wide ? 42 : 52, blur: 0.5, focus: p.clone().setY(3.6) }, 12); if (!this.faced) { this.faced = true; cut(); } } if (this.gk == 'vega') see(pixel ? saveView() : beside(this.side), 5); const good = this.kind == (this.mine ? 'gol' : 'ataja'); if (clock > (this.kind == 'gol' ? (!pixel && this.mine ? 2.15 : 1.5) : 1.15) && !this.gone) { this.gone = true; const tail = carry(this); wipe(() => (calm || !tape || !good || this.gk == 'vega' || (game.shownGoal && !game.solo) ? advance(tail) : (game.shownGoal = true, start('replay', tail)))); } },
   },
 
   replay: {
@@ -300,9 +308,9 @@ const PHASES = {
 
   remate: {
     reel: true, get turned() { return pixel ? 1 : -1; },
-    enter() { this.lead = game.foe; const side = Math.random() < 0.5 ? -1 : 1; this.x = ball.x; this.side = side; this.plan = { from: [ball.x, R, ball.z], to: [side * (4.6 + Math.random() * 2.2), 1 + Math.random() * 4.6], bend: -side * 1.6, arc: 1.3 }; this.s = 0; this.time = game.time > 20 && !game.solo ? 0.74 : 0.85; this.path = null; show(score() + say(this.second ? 'Quedás vos, Vega' : 'Atajás vos, Vega')); if (pixel) name('vega'); },
+    enter() { this.lead = game.foe; const side = Math.random() < 0.5 ? -1 : 1; this.x = ball.x; this.side = side; this.plan = { from: [ball.x, R, ball.z], to: [side * (4.6 + Math.random() * 2.2), 1 + Math.random() * 4.6], bend: -side * 1.6, arc: 1.3 }; this.s = 0; this.time = (game.time > 20 && !game.solo ? 0.74 : 0.85) - level() * 0.04; this.path = null; show(score() + say(this.second ? 'Quedás vos, Vega' : 'Atajás vos, Vega')); if (pixel) name('vega'); },
     step(dt) {
-      const { vega } = team, toledo = foe(), arce = back(), w = 0.42, at = 1.25; toledo.vx = toledo.vz = 0; coast(arce); toledo.state = { face: 'grit', alert: 0.7 }; arce.state = { alert: 0.6 };
+      const { vega } = team, toledo = foe(), arce = back(), w = 0.42, at = 1.2; if (this.wound) toledo.vx = toledo.vz = 0; else { go(toledo, this.x - 2.6 + Math.sin(clock * 6) * 0.5, 28.2, 6.5); toledo.face = Math.atan2(2.6, -4); } coast(arce); toledo.state = { face: 'grit', alert: 0.7 }; arce.state = { alert: 0.6 };
       if (!vega.act) { vega.vx = clamp((Math.sin(now * 1.2) * 0.5 - vega.x) * 6, -4, 4); vega.vz = 0; vega.face = 0; vega.state = { brace: 0.5, alert: 1, face: 'grit' }; } else { vega.vx = vega.vz = 0; vega.face = 0; vega.state = {}; } this.crowd();
       if (clock > at && !this.wound) { this.wound = true; tape = []; toledo.settled = false; toledo.act = { k: 'kick', w, how: 'shot', power: 1, tee: { x: ball.x, y: ball.z } }; sound.wind(300, 900, 0.08, 0.2, 0.4); show(score() + say('Deslizá hacia la pelota')); }
       if (clock > at + w && !this.hit) { this.hit = true; sound.hit(); sound.zap(); buzz(20); world.dust(ball.x, ball.z, pixel ? 6 : 16, 0.9, [0, 3]); if (pixel) { world.ring(ball.x, ball.z, 1.6); world.burst(ball.x, 0.6, ball.z - 1, 0.55); } tempo = 0.45; }
@@ -326,13 +334,13 @@ const PHASES = {
 
   quita: {
     reel: true, turned: -1, reach: 7,
-    enter() { this.lead = game.foe; this.side = Math.random() < 0.5 ? -1 : 1; this.pace = game.time > 20 && !game.solo ? 12.5 : 11.5; show(score() + say(`Se viene ${CAST[game.foe].name}, sos ${CAST[game.back].name}`)); if (pixel) name(game.back); },
+    enter() { this.lead = game.foe; this.side = Math.random() < 0.5 ? -1 : 1; this.pace = (game.time > 20 && !game.solo ? 12.5 : 11.5) + level() * 0.6; show(score() + say(`Se viene ${CAST[game.foe].name}, sos ${CAST[game.back].name}`)); if (pixel) name(game.back); },
     early() { return (ball.z - back().z - this.reach) / this.pace; },
     step(dt) {
       const { vega } = team, toledo = foe(), arce = back(), { side, pace } = this; vega.vx = Math.sin(now) * 0.8; vega.vz = 0; vega.face = 0; vega.state = { brace: 0.6, alert: 1 };
       if (this.want == null) {
         const gap = ball.z - arce.z; toledo.vz = lerp(toledo.vz, -pace, 0.09); toledo.state = { face: 'grit' }; arce.vx = arce.vz = 0; arce.face = 0; arce.state = { brace: 0.5, alert: 1, face: 'grit' };
-        if (!this.asked) { toledo.vx = Math.sin(clock * 5) * 2.4 - toledo.x * 0.8; dribble(toledo, 1.6); if (gap < 17) { this.asked = true; wantTempo = 0.5; sound.pop(); show(score() + say('Barrete con el aro verde')); } }
+        if (!this.asked) { toledo.vx = Math.sin(clock * 5) * 2.4 - toledo.x * 0.8; dribble(toledo, 1.6); if (gap < 17) { this.asked = true; wantTempo = 0.5; sound.pop(); name(); this.ask = 'Barrete cuando toque el verde'; this.ready = false; show(score() + say(this.ask)); } }
         else { toledo.vx = (arce.x + side * 1.7 - toledo.x) * 3.4; const k = 1 - Math.exp(-dt * 12); ball.x = lerp(ball.x, toledo.x + side * 1.15, k); ball.z = toledo.z - 1.75; ball.y = R; }
         if (this.early() < -0.3) this.go(0);
       } else this.duel(dt);
@@ -342,16 +350,16 @@ const PHASES = {
       const low = this.want ? ease(0, 0.24, this.t) : 0, look = this.hit ? new T.Vector3(lerp(toledo.x, ball.x, 0.35), 2, lerp(toledo.z, ball.z, 0.35) + 2) : new T.Vector3(lerp(toledo.x, ball.x, 0.5), lerp(2.9, 1.4, low), toledo.z + 2); if (this.lost) look.z = Math.max(look.z, arce.z + 3);
       see(eyes(arce, look, { up: lerp(0.62, 0.9, low), back: -0.25 * low, fov: wide ? 54 : 74, roll: this.want && !this.hit ? this.want * 0.1 : 0 }), this.want == null ? 8 : 12);
     },
-    late() { const on = this.asked && this.want == null; cue(on && new T.Vector3(ball.x, ball.y, ball.z), on ? this.early() * 1.1 : 0, 0.09 * 1.1); },
+    late() { const on = this.asked && this.want == null; cue(on && new T.Vector3(ball.x, ball.y, ball.z), on ? this.early() * 1.1 : 0, 0.11 * 1.1); },
     go(side) {
-      if (!this.asked || this.want != null) return; const arce = back(), early = this.early(), mark = side ? grade(early, 0.09, 0.2, 0.15) : 'tarde', right = side == this.side; this.want = side; this.note = NOTE[mark]; this.why = side && !right ? 'lado' : mark; this.won = right && /justo|antes|despues/.test(mark); this.t = 0; this.met = 0.26; tape = []; tempo = wantTempo = 0.7; world.mark.visible = false; buzz(10); show(score()); sound.cut();
+      if (!this.asked || this.want != null) return; const arce = back(), early = this.early(), mark = side ? grade(early, 0.11, 0.26, 0.17) : 'tarde', right = side == this.side; this.want = side; this.note = NOTE[mark]; this.why = side && !right ? 'lado' : mark; this.won = right && /justo|antes|despues/.test(mark); this.t = 0; this.met = 0.26; tape = []; tempo = wantTempo = 0.7; world.mark.visible = false; buzz(10); show(score()); sound.cut();
       if (side) { const to = this.won ? [ball.x + side * 0.2, ball.z - this.pace * this.met - 1.7] : [arce.x + side * 3, arce.z + 4]; arce.act = { k: 'slide' }; this.rush = [(to[0] - arce.x) / this.met, (to[1] - arce.z) / this.met]; arce.face = Math.atan2(...this.rush); arce.body.face = lerp(arce.body.face, arce.face, 0.6); }
     },
     duel(dt) {
       const toledo = foe(), arce = back(), { side, rush, won, met: when } = this; this.t += dt; const met = this.t > when;
-      if (rush) { const k = met ? Math.exp(-(this.t - when) * 9) * 0.5 : 1; arce.vx = rush[0] * k; arce.vz = rush[1] * k; arce.state = { face: 'grit' }; if (Math.random() < 0.6 && k > 0.2) world.dust(arce.x, arce.z + 1, 1, 0.6); }
+      if (rush && this.hit && this.t > when + 0.3) arce.state = { face: 'joy' }; if (rush) { const k = met ? Math.exp(-(this.t - when) * 9) * 0.5 : 1; arce.vx = rush[0] * k; arce.vz = rush[1] * k; if (!this.hit || this.t < when + 0.3) arce.state = { face: 'grit' }; if (Math.random() < 0.6 && k > 0.2) world.dust(arce.x, arce.z + 1, 1, 0.6); }
       if (!won || !met) { toledo.vx = won ? 0 : (this.want ? -this.want : side) * 9; toledo.vz = -this.pace * (won ? 1 : 1.15); ball.x = lerp(ball.x, toledo.x + side * 1.15, 0.2); ball.z = toledo.z - 1.75; ball.y = R; if (!won) toledo.state = { face: 'joy' }; }
-      if (won && met && !this.hit) { this.hit = true; tape.hit = tape.length; tempo = 0.2; wantTempo = 1; toledo.vx = -side * 5; toledo.vz = -6; Object.assign(ball, { free: true, vx: side * 5, vy: 8, vz: 13 }); sound.hit(); sound.crowd(0.25, 2); buzz(50); shake = 0.35; world.dust(ball.x, ball.z, pixel ? 7 : 18, 1); if (pixel) { world.burst(ball.x, 0.9, ball.z, 0.75); world.ring(ball.x, ball.z, 1.2); } this.fell = 1.1; shout('¡Qué quite!'); show(score() + say(this.note)); world.happy = true; }
+      if (won && met && !this.hit) { this.hit = true; tape.hit = tape.length; tempo = 0.2; wantTempo = 1; toledo.vx = -side * 5; toledo.vz = -6; Object.assign(ball, { free: true, vx: side * 5, vy: 8, vz: 13 }); sound.hit(); sound.crowd(0.25, 2); buzz(50); shake = 0.35; world.dust(ball.x, ball.z, pixel ? 7 : 18, 1); if (pixel) { world.burst(ball.x, 0.9, ball.z, 0.75); world.ring(ball.x, ball.z, 1.2); } this.fell = 1.1; shout('¡Qué quite!'); show(score()); world.happy = true; }
       if (this.hit) { this.fell -= dt; toledo.vx *= 0.95; toledo.vz *= 0.95; toledo.state = { stun: Math.max(0.3, this.fell), face: 'awe' }; }
       if (!won && this.t > 0.32 && !this.lost) { this.lost = true; shout('¡Se te fue!', 'rojo'); show(score() + say(this.why == 'lado' ? 'Era para el otro lado' : this.note)); sound.crowd(0.1, 1); }
       if (this.t > (won ? 1.45 : 1.15) && !this.gone) { this.gone = true; const tail = { kind: won ? 'quite' : 'pasa', mine: won, note: this.note, why: this.why }; wipe(() => (won || game.solo ? advance(tail) : open('remate', { second: true, foe: game.foe, back: others(0, [game.back])[0] }))); }
@@ -371,14 +379,14 @@ const PHASES = {
       const { arce, sosa, cabrera, muro } = team, { long, spot, foot } = this; muro.vz = 0; muro.face = this.over ? 0 : -0.35; muro.state = { brace: 1, alert: 1 }; muro.vx = clamp((-1.4 - muro.x) * 4, -4, 4); cabrera.state = { alert: 1 }; if (sosa.settled || clock > 1.6) coast(sosa); crew().forEach((one, i) => { if (one.keeper || one == arce || one == sosa || one == cabrera) return; one.face = Math.PI * 1.15; one.state = { alert: 1 }; const to = one.post || (one.post = [one.x, one.z]); go(one, to[0] + Math.sin(now * 1.4 + i * 2) * 1.1, to[1], 6); });
       if (!this.air) { arce.state = { face: 'grit' }; arce.face = Math.PI * 1.15; cabrera.face = Math.PI * 1.2; see(pixel ? this.flag() : { at: new T.Vector3(wide ? -20 : -22, 3.2, 9.5), look: new T.Vector3(-30, 2.9, -0.6), fov: wide ? 34 : 52, blur: 0.5, focus: new T.Vector3(-30, 3, -1) }, 5);
         if (clock > 0.9 && !this.sent) { this.sent = true; sound.hit(); sound.zap(); buzz(12); world.dust(ball.x, ball.z, pixel ? 5 : 10, 0.8); if (pixel) world.burst(ball.x, 0.7, ball.z, 0.4); }
-        if (this.sent) { this.u += dt / long; this.fly(); if (this.u > 0.17) { this.air = true; this.u = 0.22; name(); show(score() + say(foot ? 'Apuntá y soltá en verde' : 'De cabeza: soltá en verde')); see(this.view()); cut(); } } return; }
+        if (this.sent) { this.u += dt / long; this.fly(); if (this.u > 0.17) { this.air = true; this.u = 0.22; name(); this.ask = foot ? 'Apuntá y soltá en el verde' : 'De cabeza: soltá en el verde'; this.ready = false; show(score() + say(this.ask)); see(this.view()); cut(); } } return; }
       this.u += (dt / long) * (this.rate || 1); if (!this.over) wantTempo = this.mark || this.loose ? 0.85 : 0.6; const clean = this.mark && !this.miss;
-      if (!this.mark) { arce.state = { face: 'grit' }; if (foot) go(arce, spot[0] - 2, spot[2] + 2.1, 10); else go(arce, 0.5, 11.2, 10); go(cabrera, -3.8, 10.6, 8); } else { arce.vx = arce.vz = 0; coast(cabrera); }
+      if (!this.mark) { arce.state = { face: 'grit' }; if (foot) go(arce, spot[0] - 2, spot[2] + 2.1, 10); else go(arce, 0.5, 11.2, 10); go(cabrera, -8.6, 9.4, 8); } else { arce.vx = arce.vz = 0; coast(cabrera); }
       if (!arce.act) arce.face = Math.PI + (this.mark && !foot ? -clamp(this.want[0], -8, 8) * 0.05 : foot ? 0 : 0.25); cabrera.face = Math.PI * 1.1; if (!this.loose) this.fly();
       if (clean) { const p = arce.body.group.position; if (pixel && !calm && this.mark == 'justo' && this.u > 1 - 0.05 / long && !this.over) { this.u = Math.min(this.u, 0.999); if (smash(this, real, arce, foot ? { at: new T.Vector3(p.x - 9, 2.2, p.z - 7.5), look: new T.Vector3(p.x + 0.3, 3.1, p.z - 0.4), fov: wide ? 36 : 62 } : { at: new T.Vector3(p.x - 7.5, 5.6, p.z - 7), look: new T.Vector3(p.x + 0.2, 6, p.z - 0.3), fov: wide ? 36 : 60 })) { this.u = 1; see(this.view()); } else { see(eye.want, 1.4); return; } } }
       see(this.view(), 6); if (this.u >= 1 && clean) { this.nod(); return; }
       if (this.u >= 1 && !this.loose) { this.loose = 0.001; Object.assign(ball, { free: true, vx: (spot[0] - this.from[0]) / long, vy: foot ? -4 : -12, vz: (spot[2] - this.from[2]) / long }); }
-      if (this.loose) { this.loose += dt; if (this.loose > 0.34 && !this.said) { this.said = true; this.why = this.mark || 'tarde'; shout(this.mark ? '¡Le pifiaste!' : '¡Se te pasó!', 'rojo'); show(score() + say(this.mark ? NOTE[this.mark] : 'Soltá con el aro verde')); sound.crowd(0.1, 1.2); } if (this.said) arce.state = { mood: 'sad' }; if (this.loose > 1.5 && !this.gone) { this.gone = true; wipe(() => advance({ kind: 'pifia', mine: true, why: this.why, foot })); } }
+      if (this.loose) { this.loose += dt; if (this.loose > 0.34 && !this.said) { this.said = true; this.why = this.mark || 'tarde'; shout(this.mark ? '¡Le pifiaste!' : '¡Se te pasó!', 'rojo'); show(score() + say(this.mark ? NOTE[this.mark] : 'Soltá en el verde')); sound.crowd(0.1, 1.2); } if (this.said) arce.state = { mood: 'sad' }; if (this.loose > 1.5 && !this.gone) { this.gone = true; wipe(() => advance({ kind: 'pifia', mine: true, why: this.why, foot })); } }
     },
     fly() {
       const k = Math.min(1, this.u), { spot, from, foot } = this, to = [...spot]; ball.free = false;
@@ -388,7 +396,7 @@ const PHASES = {
     },
     nod() {
       const [x, y] = this.want, { mark, foot } = this, to = mark == 'antes' ? [x * 1.12 + Math.sign(x) * 0.8, y + 1.7] : mark == 'despues' ? [x * 0.55, Math.max(0.7, y * 0.6)] : [x, y], plan = { from: [ball.x, ball.y, ball.z], to, bend: 0, arc: 0.15 }, { kind, side, keep } = judge(plan, mark == 'justo' ? 4 : 6); tally.shots++; world.trace(null); world.target.visible = world.mark.visible = false; if (!this.boom) { sound.hit(); buzz(40); } sound.zap(); shake = 0.3; if (foot) world.dust(ball.x, ball.z, pixel ? 5 : 12, 0.8, [0, 3]); if (pixel) world.burst(ball.x, ball.y, ball.z, 0.8); team.muro.settled = false;
-      start('vuelo', { plan, kind, side, keep, hero: 'arce', gk: 'muro', mine: true, time: mark == 'justo' ? 0.44 : 0.56, shot: this.view(), foot, note: NOTE[mark], kick: (tape && tape.t) || 0.19 });
+      start('vuelo', { plan, kind, side, keep, hero: 'arce', gk: 'muro', mine: true, time: mark == 'justo' ? 0.44 : 0.56, shot: this.view(), foot, note: mark == 'justo' ? '' : NOTE[mark], kick: (tape && tape.t) || 0.19 });
     },
     aimAt() { if (this.want) return this.want; if (this.keys) return this.aim; if (!this.path || !this.path[1]) return null; const [ax, ay] = this.path[0], [bx, by] = this.path[1], floor = project(0, 1.6, 0)[1], up = ay - by; let to = mouthAt(bx, by); if (by > floor) to = up > 24 ? mouthAt(ax + ((bx - ax) * (ay - floor)) / up, floor) : [to[0], 1.2]; return [clamp(to[0], -12, 12), clamp(to[1], 0.6, 11)]; },
     late() {
@@ -408,12 +416,12 @@ const PHASES = {
   fin: {
     enter() {
       const { us, them, solo, facts } = game, { kind, mine, read, hero } = this, even = us == them, plural = (n, one, many) => (n ? `${n} ${n > 1 ? many : one}` : '');
-      const alone = { carrera: { gol: ['¡Golazo!', `Pase de ${CAST[game.giver].name}, gol de ${CAST[game.taker].name}`], ataja: ['¡La sacó!', read > 0.4 ? 'Te leyó el tiro: dibujalo más rápido' : 'Buscá el palo que deja libre'], palo: ['¡Al palo!', 'Por un pelo'], afuera: ['¡Afuera!', 'Terminá el trazo adentro del arco'] }, corner: { pifia: ['¡Le pifiaste!', { temprano: 'Soltaste antes: esperá al aro verde', tarde: 'Soltaste tarde: soltá con el aro verde' }[this.why] || 'Soltá cuando el aro se pone verde'], gol: ['¡Golazo!', this.foot ? 'Centro de Sosa, volea de Arce' : 'Centro de Sosa, cabezazo de Arce'], ataja: ['¡La sacó!', 'Buscá más cerca del palo'], palo: ['¡Al palo!', 'Por un pelo'], afuera: ['¡Afuera!', 'Terminá el trazo adentro del arco'] }, remate: { ataja: ['¡La sacaste!', 'Vega voló al palo justo'], gol: ['Fue gol', 'Deslizá para el lado del aro'] }, quita: { quite: ['¡Es tuya!', this.note == NOTE.justo ? 'Fuiste al piso en el momento justo' : 'La punteaste a tiempo'], pasa: ['Se te fue', { temprano: 'Te tiraste antes: esperá al aro verde', tarde: 'Llegaste tarde: andá con el aro verde', lado: 'Llevaba la pelota para el otro lado' }[this.why] || 'Tirate cuando el aro se pone verde'] } };
-      const [title, note] = solo ? alone[solo][kind] : [us > them ? '¡Ganamos!' : even ? 'Empate' : 'Perdimos', [plural(facts.gol, 'gol', 'goles'), plural(facts.ataja, 'atajada', 'atajadas'), plural(facts.quite, 'quite', 'quites')].filter(Boolean).join(', ') || 'La próxima es tuya'];
+      const alone = { carrera: { gol: ['¡Golazo!', `Pase de ${CAST[game.giver].name}, gol de ${CAST[game.taker].name}`], ataja: ['¡La sacó!', read > 0.4 ? 'Te leyó el tiro: dibujalo más rápido' : 'Buscá el palo que deja libre'], palo: ['¡Al palo!', 'Por un pelo'], afuera: ['¡Afuera!', 'Terminá el trazo adentro del arco'] }, corner: { pifia: ['¡Le pifiaste!', { temprano: 'Soltaste antes: esperá al verde', tarde: 'Soltaste tarde: soltá en el verde' }[this.why] || 'Soltá cuando toque el verde'], gol: ['¡Golazo!', this.foot ? 'Centro de Sosa, volea de Arce' : 'Centro de Sosa, cabezazo de Arce'], ataja: ['¡La sacó!', 'Buscá más cerca del palo'], palo: ['¡Al palo!', 'Por un pelo'], afuera: ['¡Afuera!', 'Terminá el trazo adentro del arco'] }, remate: { ataja: ['¡La sacaste!', 'Vega voló al palo justo'], gol: ['Fue gol', 'Deslizá para el lado del aro'] }, quita: { quite: ['¡Es tuya!', this.note == NOTE.justo ? 'Fuiste al piso en el momento justo' : 'La punteaste a tiempo'], pasa: ['Se te fue', { temprano: 'Te tiraste antes: esperá al verde', tarde: 'Llegaste tarde: andá en el verde', lado: 'Llevaba la pelota para el otro lado' }[this.why] || 'Tirate cuando toque el verde'] } };
+      const [title, note] = solo ? alone[solo][kind] : [us > them ? '¡Ganamos!' : even ? 'Empate' : 'Perdimos', [facts.tiros ? `${facts.gol || 'Ningún'} ${facts.gol > 1 ? 'goles' : 'gol'} en ${plural(facts.tiros, 'tiro', 'tiros')}` : '', [plural(facts.ataja, 'atajada', 'atajadas'), plural(facts.quite, 'quite', 'quites')].filter(Boolean).join(' y '), !game.watch && us > them && (game.streak || 0) > 0 ? `${game.streak + 1} seguidos: el próximo viene más duro` : ''].filter(Boolean).join('|') || 'La próxima es tuya']; if (!solo && !game.watch) game.streak = us > them ? (game.streak || 0) + 1 : 0;
       hush(); body.classList.remove('cine'); world.calmNet(); world.trace(null); world.target.visible = world.mark.visible = false; world.mode = 0; wantTempo = tempo = 1; name(); const { arce, muro, vega } = team, sosa = team[game.taker], toledo = foe(), win = (this.win = solo ? mine : us > them); this.win = solo ? kind == 'gol' && solo != 'remate' || kind == 'quite' || (solo == 'remate' && kind == 'ataja') : us > them;
       const cast = solo == 'remate' ? (this.win ? [vega] : [toledo]) : solo == 'quita' ? [back()] : solo && kind == 'ataja' ? [muro] : solo == 'corner' ? (this.win ? [arce, sosa] : [arce]) : this.win ? (solo ? [sosa, passer()] : [sosa, passer(), vega]) : solo ? [sosa] : [passer(), sosa]; this.star = cast[0]; this.cast = cast; this.joy = this.win || [toledo, muro].includes(cast[0]); world.happy = this.win; field(...cast.map((one) => one.name));
       cast.forEach((one, i) => place(one, [0, 3.6, -3.7][i], 24 - i * 1.6, 0)); Object.assign(ball, { x: 1.9, y: R, z: 26, free: false, last: null }); seat();
-      show(`${score()}<div class="end" role="status">${pixel ? big(title, this.win ? 'oro' : 'blanco', 5) : `<b>${title}</b>`}<span>${pixel ? rows(note.toUpperCase()).map((row) => px(row, { lean: false, deep: 1, size: 1 })).join('') : note}</span></div>${dock('otra', 'again', 'Otra vez')}`); see(this.view()); cut();
+      show(`${score()}<div class="end" role="status">${pixel ? big(title, this.win ? 'oro' : 'blanco', 5) : `<b>${title}</b>`}<span>${note.split('|').map((line) => (pixel ? rows(line.toUpperCase()).map((row) => px(row, { lean: false, deep: 1, size: 1 })).join('') : `<em>${line}</em>`)).join('')}</span></div>${dock('otra', 'again', 'Otra vez')}`); see(this.view()); cut();
     },
     view() { if (pixel) { const { z } = this.star; return { ...tele(1, z - (wide ? 0 : 1), wide ? 0.5 : 0.5) }; } const { z } = this.star, many = this.cast.length, short = wide && H < 481, low = short ? 92 : pixel && wide ? 236 : 186, top = short ? 140 : pixel && wide ? 330 : 250, f = Math.min((16 * (H - low - Math.min(top, H * 0.38))) / 6.6, W * (wide ? 0.95 : many > 2 ? 1.35 : 1.7)), x = many == 2 ? 1.8 : 0; return { at: new T.Vector3(x - 0.8, 3.4, z + 16), look: new T.Vector3(x, (16 * (H / 2 - low)) / f, z), fov: (Math.atan(H / 2 / f) * 360) / Math.PI, blur: 0.7, focus: new T.Vector3(0, 4, z) }; },
     step() { this.cast.forEach((one, i) => { one.face = this.joy ? 0 : 0.1 - i * 0.3; one.state = this.joy ? { cheer: 1, lead: i ? 0 : 1, face: 'joy' } : game.solo || game.us < game.them ? { mood: 'sad' } : { face: 'calm' }; }); see(this.view(), 3); },
@@ -421,6 +429,7 @@ const PHASES = {
     key(code) { if (code == 'Enter' || code == 'Space') this.press('otra'); },
   },
 };
+const kindNote = ({ kind, read, shot }) => (kind == 'ataja' ? (shot ? 'Buscá más cerca del palo' : read > 0.4 ? 'Te leyó el tiro: más rápido' : 'Buscá el palo que deja libre') : kind == 'afuera' ? 'Terminá el trazo adentro del arco' : kind == 'palo' ? 'Por un pelo' : '');
 function judge(plan, reach) {
   const keep = team.muro.x, [x, y] = plan.to, { half, high } = GOAL, side = Math.sign(x - keep) || 1, gap = Math.abs(x - keep) + Math.max(0, y - 4.6) * 0.55, post = (Math.abs(Math.abs(x) - half - 0.1) < 0.42 && y < high + 0.3) || (Math.abs(y - high - 0.1) < 0.42 && Math.abs(x) < half + 0.3);
   return { side, keep, kind: post ? 'palo' : Math.abs(x) > half || y > high ? 'afuera' : gap < reach - Math.abs(plan.bend) * 0.12 ? 'ataja' : 'gol' };
@@ -430,12 +439,12 @@ function smash(me, real, one, view) {
   if (first) { me.kept = [eye.at.clone(), eye.look.clone(), eye.fov]; cut(); sound.zap(); } if (world.mode == 2 && !me.boom) { me.boom = true; sound.hit(); buzz(40); }
   if (me.real <= 0.48) return false; me.over = true; world.mode = 0; wantTempo = tempo = 1; [eye.at, eye.look].forEach((v, i) => v.copy(me.kept[i])); eye.fov = me.kept[2]; return true;
 }
-const aimView = (x) => { if (pixel) return far90(x * 0.6, SHOT.far); const back = wide ? 18 : 14.5; return rig(x * 0.6, SHOT.far, SHOT, { back, side: (x * 0.6 * back) / SHOT.far }); };
+const aimView = (x) => { if (pixel) return far90(x * 0.6, SHOT.far); const back = wide ? 20 : 21, mid = x - (wide ? 1.6 : 0.8); return rig(mid, SHOT.far, { ...SHOT, size: wide ? 0.86 : 0.76 }, { back, high: wide ? 8.4 : 9.6, low: wide ? 0.8 : 0.77, side: (mid * back) / SHOT.far }); };
 const carry = ({ kind, read, plan, x, hero, gk, mine, kick, shot, side, note, foot, why }) => ({ kind, read, plan, x: plan ? plan.to[0] : x, hero, gk, mine, kick, shot, side, note, foot, why });
-const saveView = (s = 0) => far90(0, 26, { low: wide ? 0.88 : 0.76, back: (wide ? 27 : 25) - s * 1.5 });
+const saveView = (s = 0) => rig(0, 26, { size: wide ? 1.05 : 0.86 }, { back: (wide ? 27 : 25) - s * 1.5, high: wide ? 24 : 34, low: wide ? 0.9 : 0.8 });
 const others = (t, not) => SIDES[t].map(([id]) => id).filter((id) => !CAST[id].keeper && !not.includes(id));
 const SET = {
-  remate() { const { vega } = team, toledo = foe(), arce = back(), x = [3.2, -3.2, 0.4][Math.floor(Math.random() * 3)], [m1, m2] = others(0, [game.back]), [f1, f2] = others(1, [game.foe]); field(game.foe, 'vega', game.back, m1, m2, f1, f2); place(toledo, x - 2.6, 28.2); place(vega, 0, 0.9, 0); place(arce, x > 0 ? -13 : 13, 24, 0); [[m1, 14, 17], [f1, 16.5, 21], [f2, -15, 14], [m2, -17.5, 19]].forEach(([id, a, z]) => place(team[id], a, z, 0)); arce.face = 0.5; toledo.face = Math.atan2(2.6, -4); toledo.body.face = toledo.body.group.rotation.y = toledo.face; Object.assign(ball, { x, y: R, z: 26 }); see(pixel ? saveView() : stand(new T.Vector3(x * 0.4, 2.9, 24))); },
+  remate() { const { vega } = team, toledo = foe(), arce = back(), x = [3.2, -3.2, 0.4][Math.floor(Math.random() * 3)], [m1, m2] = others(0, [game.back]), [f1, f2] = others(1, [game.foe]); field(game.foe, 'vega', game.back, m1, m2, f1, f2); place(toledo, x - 4.4, 33.6); place(vega, 0, 0.9, 0); place(arce, x > 0 ? -13 : 13, 24, 0); [[m1, 14, 17], [f1, 16.5, 21], [f2, -15, 14], [m2, -17.5, 19]].forEach(([id, a, z]) => place(team[id], a, z, 0)); arce.face = 0.5; toledo.face = Math.atan2(2.6, -4); toledo.body.face = toledo.body.group.rotation.y = toledo.face; Object.assign(ball, { x, y: R, z: 26 }); see(pixel ? saveView() : stand(new T.Vector3(x * 0.4, 2.9, 24))); },
   quita() { const { vega } = team, toledo = foe(), arce = back(), [m1, m2] = others(0, [game.back]), [f1, f2] = others(1, [game.foe]); field(game.foe, 'vega', game.back, m1, m2, f1, f2); place(toledo, 0, 66); place(arce, 0, 36, 0); place(vega, 0, 1, 0); [[f1, -15, 62], [m1, -12, 67], [f2, 17, 69], [m2, 8, 78]].forEach(([id, a, z]) => place(team[id], a, z)); Object.assign(ball, { x: 0.7, y: R, z: 64 }); see(pixel ? over(0, 50, wide ? 62 : 34) : eyes(arce, new T.Vector3(0, 3, 60))); },
   corner() { const { arce, sosa, cabrera, muro, rios, luna, ledesma } = team; field('arce', 'sosa', 'cabrera', 'muro', 'rios', 'luna', 'ledesma'); Object.assign(ball, { x: -29.3, y: R, z: 0.9 }); place(sosa, -30.5, -2.3, 1.23); sosa.face = 1.23; place(arce, 2.4, 19, Math.PI); place(cabrera, -5, 15, Math.PI); place(muro, 0, 1, 0); place(rios, 9.5, 9); place(luna, 12, 12); place(ledesma, -11, 9); see(pixel ? PHASES.corner.flag() : { at: new T.Vector3(wide ? -20 : -22, 3.2, 9.5), look: new T.Vector3(-30, 2.9, -0.6), fov: wide ? 34 : 52, blur: 0.5, focus: new T.Vector3(-30, 3, -1) }); },
 };
@@ -445,16 +454,17 @@ function open(name, { foe: who, back: own, ...more } = {}) { game.flip = 1; rese
 let name1 = null;
 const TEXT = { atk: 'Vamos al ataque', def: 'A defender', corner: 'Por la banda' };
 function flow(from) {
-  const left = LAST - game.time, { solo } = game; let part = solo || (left < 3 ? null : left < 11.5 ? 'carrera' : game.list.shift() || 'carrera'); game.next = part; game.want = { carrera: 'atk', corner: 'corner', quita: 'def', remate: 'def' }[part] || null;
-  const last = !solo && part == 'carrera' && left < 11.5; reset(); kick(game.want, from); live(); if (from) { eye.track = { x: ball.x, z: ball.z }; live(); } start('juego', { text: last ? 'Última jugada' : game.want ? TEXT[game.want] : '' }); cut();
+  const left = LAST - game.time, { solo } = game; let part = solo || (left < 9 ? 'carrera' : game.list.shift() || 'carrera'); if (!solo && part == 'carrera' && !game.list.length && !game.pushed && game.us > game.them && left > 9) { game.pushed = true; part = 'remate'; } game.next = part; game.want = { carrera: 'atk', corner: 'corner', quita: 'def', remate: 'def' }[part] || null;
+  const last = (game.last = !solo && left < 9); reset(); kick(game.want, from); live(); if (from) { eye.track = { x: ball.x, z: ball.z }; live(); } start('juego', { text: last ? 'Última jugada' : game.want == 'def' && sim.ball.owner && sim.ball.owner.t == 0 ? '' : game.want ? TEXT[game.want] : '' }); cut();
 }
-function begin(solo = null) { const watch = solo == 'mirar'; Object.assign(game, { us: 0, them: 0, time: MINUTE[solo] ? (MINUTE[solo] / 90) * LAST : 0, solo: watch ? null : solo, watch, speed: 1, shownGoal: false, taught: false, list: ['carrera', ...mix(['quita', 'corner', 'remate'])], facts: { gol: 0, ataja: 0, quite: 0 } }); if (watch) { reset(); kick(null); live(); start('juego'); cut(); } else if (solo && solo != 'carrera') open(solo); else flow(solo ? { from: 'robo', id: 'sosa' } : undefined); }
+function begin(solo = null) { const watch = solo == 'mirar'; Object.assign(game, { us: 0, them: 0, time: MINUTE[solo] ? (MINUTE[solo] / 90) * LAST : 0, solo: watch ? null : solo, watch, speed: 1, shownGoal: false, taught: false, list: ['carrera', ...mix(['quita', 'corner', 'remate'])], last: false, pushed: false, facts: { gol: 0, ataja: 0, quite: 0, tiros: 0 } }); if (watch) { reset(); kick(null); live(); start('juego'); cut(); } else if (solo && solo != 'carrera') open(solo); else flow(solo ? { from: 'robo', id: 'sosa' } : undefined); }
 function advance(tail) {
-  const { facts, solo } = game, { kind, mine } = tail; if (mine ? kind != 'ataja' : kind == 'ataja') if (facts[kind] != null) facts[kind]++; body.classList.remove('cine'); if (solo || game.time >= LAST - 0.4) { start('fin', tail); return; }
-  flow(kind == 'gol' ? { t: mine ? 1 : 0 } : kind == 'quite' ? { from: 'robo', id: game.back } : mine ? { from: 'saque', id: 'muro' } : { from: 'saque', id: 'vega' });
+  const { facts, solo } = game, { kind, mine } = tail; if (mine ? kind != 'ataja' : kind == 'ataja') if (facts[kind] != null) facts[kind]++; body.classList.remove('cine'); if (mine && /gol|ataja|palo|afuera|pifia/.test(kind)) facts.tiros++; if (!solo && (game.last || game.time >= LAST - 3)) { if (kind != 'gol' && kind != 'ataja' && !mine) game.last = true; game.time = LAST; } if (solo || game.time >= LAST) { start('fin', tail); return; }
+  const spots = kind == 'quite' && Object.fromEntries(crew().filter((one) => !one.keeper).map((one) => [one.name, [-one.x, PITCH.long - one.z]]));
+  flow(kind == 'gol' ? { t: mine ? 1 : 0 } : kind == 'quite' ? { from: 'robo', id: game.back, spots } : mine ? { from: 'saque', id: 'muro' } : { from: 'saque', id: 'vega' });
 }
 function land(d) {
-  const { plan, kind, side, mine, time } = d, [x, y] = plan.to, speed = plan.from[2] / time; wantTempo = 1; ball.free = true; ball.netted = false; const before = flight(plan, 0.96), vx = (x - before[0]) / (0.04 * time); if (tape) tape.hit = tape.length;
+  if (d.mine && !d.note) d.note = kindNote(d); const { plan, kind, side, mine, time } = d, [x, y] = plan.to, speed = plan.from[2] / time; wantTempo = 1; ball.free = true; ball.netted = false; const before = flight(plan, 0.96), vx = (x - before[0]) / (0.04 * time); if (tape) tape.hit = tape.length;
   const sparks = (hex) => { if (!mine) return; for (let i = 0; i < 6; i++) world.puff(x, y, 1, 0.5, { hex, vx: (Math.random() - 0.5) * 15, vy: (Math.random() - 0.5) * 15, vz: 3, life: 0.35 }); };
   if (kind == 'gol') { Object.assign(ball, { vx: vx * 0.3, vy: 1, vz: -speed * 0.7, netted: true, z: -0.8 }); world.net(x, y, 2.6); sound.hit(); shake = 0.6; if (mine) { game.us++; sound.crowd(0.4, 3.6); buzz([40, 40, 90]); world.happy = true; pixel && world.party(0, 2, 1.5, 120); tally.goals++; shout('¡Gooool!'); } else { game.them++; sound.crowd(0.1, 1.5); shout('Gol de ellos', 'rojo'); } }
   else if (kind == 'ataja') { const m = Math.abs(x) > 5 ? side : -side; Object.assign(ball, { vx: (Math.abs(x) > 5 ? 1 : 0.5) * side * 13, vy: 9, vz: 13 + (m == side ? 0 : 4) }); sound.hit(); shake = 0.5; sparks(pixel ? '#ffffff' : null); if (pixel) world.burst(x, y, ball.z, mine ? 1.4 : 0.34); buzz(60); if (mine) shout('¡La sacó!', 'celeste'); else { world.happy = true; sound.crowd(0.35, 3); shout('¡La sacaste!'); } }
@@ -464,7 +474,7 @@ function land(d) {
 }
 function after({ kind, mine, hero, gk, shot }) {
   const one = team[hero], keeper = team[gk], corner = !!shot, mate = !mine ? null : corner ? team.sosa : passer(), scored = kind == 'gol';
-  if (scored) { go(one, corner ? 1.2 : pixel ? 3 : 4.5, mine ? (corner ? 17.5 : pixel ? 22 : 13) : 30, 14); one.face = null; one.state = { cheer: 1, lead: 1 }; if (mate) { go(mate, pixel || corner ? -4 : -6, corner ? 17 : pixel ? 26 : 11, 14); mate.state = { cheer: 1 }; mate.face = null; } keeper.state = keeper.act ? {} : { mood: 'sad' }; if (corner) coast(team.cabrera); if (!mine) { coast(...crew().filter((other) => other != one && other != keeper)); back().state = { mood: 'sad' }; } else if (!corner) coast(...crew().filter((other) => other != one && other != keeper && other != mate)); return; }
+  if (scored) { const far = !pixel && mine; if (far && !one.dash) one.dash = [one.x * 0.6, one.z + 13]; go(one, ...(far ? one.dash : [corner ? 1.2 : pixel ? 3 : 4.5, mine ? (corner ? 17.5 : 22) : 30]), far ? 10 : 14); one.face = null; one.state = { cheer: 1, lead: 1 }; if (mate) { go(mate, far ? one.x - 3.2 : -4, far ? one.z - 2.6 : corner ? 17 : 26, 14); mate.state = { cheer: 1 }; mate.face = null; } keeper.state = keeper.act ? {} : { mood: 'sad' }; if (corner) coast(team.cabrera); if (!mine) { coast(...crew().filter((other) => other != one && other != keeper)); back().state = { mood: 'sad' }; } else if (!corner) coast(...crew().filter((other) => other != one && other != keeper && other != mate)); return; }
   one.vx *= 0.9; one.vz *= 0.9; one.state = { mood: 'sad' }; keeper.vx = keeper.vz = 0; keeper.state = keeper.act ? { face: kind == 'ataja' ? 'grit' : 'awe' } : !mine ? { cheer: 1, face: 'joy' } : {}; if (mine && !corner) aside(); else coast(...crew().filter((other) => other != one && other != keeper)); if (!mine) back().state = { cheer: 1 };
 }
 
@@ -504,5 +514,5 @@ addEventListener('resize', resize);
 Promise.all([document.fonts.load('700 8px Silkscreen', 'REV¡'), document.fonts.load('700 20px Chapa', 'R')]).finally(async () => {
   drawMute(); await mount(/pixel/.test(location.hash) ? 'pixel' : 'potrero');
   let last = performance.now(), slow = 0.016, eased = last; const loop = (time) => { const real = Math.min(0.045, Math.max(0, (time - last) / 1000)); last = time; if (!held && !busy) { if (real < 0.045) slow += (real - slow) * 0.03; if (slow > 0.023 && time - eased > 2000 && !pixel && world.ratio > 0.8) { eased = time; world.ratio = Math.max(0.8, world.ratio - 0.3); world.size(W, H); } tick(real); world.draw(); } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-  window.JUGADA = { tick, mount, game, begin, draw: () => world.draw(), tally, SHOT, GOAL, ball, eye, project, team: () => team, world: () => world, busy: () => busy, phase: () => phase, clock: () => clock, hold: (on) => { held = pinned = on; }, info: () => world.renderer.info.render };
+  window.JUGADA = { sim: () => sim, tick, mount, game, begin, draw: () => world.draw(), tally, SHOT, GOAL, ball, eye, project, team: () => team, world: () => world, busy: () => busy, phase: () => phase, clock: () => clock, hold: (on) => { held = pinned = on; }, info: () => world.renderer.info.render };
 });

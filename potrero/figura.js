@@ -57,7 +57,7 @@ function torso(look, keeper) {
   const { wide = 1, belly = 0, limb = 1, slouch = 1 } = look.build || {}, two = (a, b, k) => [[id[a], 1 - k], [id[b], k]], sides = [['L', 1], ['R', -1]];
   const trunk = melt(0.14, blob(V(0, 2.96, 0), V(0.45 * wide, 0.44, 0.3)), blob(V(0, 2.42, 0.02 + belly * 0.1), V((0.38 + belly * 0.1) * wide, 0.5, 0.28 + belly * 0.16)), cone(V(-0.3 * wide, 3.2, -0.01), V(0.3 * wide, 3.2, -0.01), 0.15)), loose = melt(0.16, trunk, cone(V(0, 2.6, 0.02), V(0, 2.02, 0.02), 0.31 + belly * 0.05, 0.36 + belly * 0.05), cone(V(-0.2, 2.75, 0.01), V(-0.2, 2.1, 0.01), 0.27 + belly * 0.05), cone(V(0.2, 2.75, 0.01), V(0.2, 2.1, 0.01), 0.27 + belly * 0.05), blob(V(0, 1.98, 0.01), V(0.5 + belly * 0.05, 0.22, 0.36 + belly * 0.05)));
   const cloth = (x, y, z) => { const n = x > 0 ? 'L' : 'R', arm = soft(-0.02, 0.14, trunk(x, y, z)) * soft(0.34, 0.5, Math.abs(x)) * soft(2.35, 2.6, y), hips = 1 - soft(1.95, 2.5, y); return [[id[`arm${n}`], arm], [id.spine, (1 - arm) * (1 - hips)], [id.hips, (1 - arm) * hips]]; };
-  const sleeves = sides.map(([, s]) => { const w = flip(UPPER, s), o = shoulder(s); return slice(cone(on(o, w, 0.0), on(o, w, 0.86), 0.185, 0.235), on(o, w, 0.6), w, 0.03); });
+  const sleeves = sides.map(([, s]) => { const w = flip(UPPER, s), o = shoulder(s); return LOOK.pixel ? slice(cone(on(o, w, 0.0), on(o, w, 0.86), 0.185, 0.235), on(o, w, 0.6), w, 0.03) : slice(cone(on(o, w, 0.0), on(o, w, 0.86), 0.185, 0.2), on(o, w, 0.58), w, 0.05); });
   put(REGION.shirt, slice(melt(0.08, loose, ...sleeves), V(0, 1.93, 0), V(0, -1, 0), 0.03), cloth, 0.04, 'cloth');
   sides.forEach(([n, s]) => put(REGION.shirt, blob(shoulder(s).addScaledVector(flip(UPPER, s), 0.015), V(0.165, 0.165, 0.165)), () => [[id[`arm${n}`], 1]], 0.05, 'cap'));
   put(REGION.trim, ring(V(0, 3.36, 0.02), 0.19, 0.042), () => [[id.spine, 1]], 0.03);
@@ -66,7 +66,7 @@ function torso(look, keeper) {
   put(REGION.shorts, melt(0.03, blob(V(0, 2.04, 0), V(0.4 + belly * 0.04, 0.24, 0.31)), ...sides.map(([, s]) => slice(cone(V(s * 0.18, 1.98, 0), V(s * 0.335, 1.06, 0.01), 0.215, 0.235), V(0, 1.24, 0), V(s * 0.12, -1, 0).normalize(), 0.03))), legSplit, 0.042);
   sides.forEach(([n, s]) => {
     const w = flip(UPPER, s), f = flip(FORE, s), e = elbow(s), o = shoulder(s), bent = w.clone().add(f).normalize(), fold = (x, y, z) => two(`arm${n}`, `fore${n}`, soft(-0.13, 0.13, (x - e.x) * bent.x + (y - e.y) * bent.y + (z - e.z) * bent.z)), r = limb;
-    put(keeper ? REGION.shirt : REGION.skin, melt(0.05, cone(on(o, w, 0.36), e, 0.115 * r, 0.095 * r), blob(e, V(0.1, 0.1, 0.1).multiplyScalar(r)), cone(e, on(e, f, 0.26), 0.098 * r, 0.118 * r), cone(on(e, f, 0.26), on(e, f, 0.78), 0.118 * r, 0.078 * r)), fold, 0.034, keeper ? 'cap' : undefined);
+    put(keeper ? REGION.shirt : REGION.skin, melt(0.05, cone(on(o, w, 0.36), e, (LOOK.pixel ? 0.115 : 0.14) * r, (LOOK.pixel ? 0.095 : 0.105) * r), blob(e, V(0.1, 0.1, 0.1).multiplyScalar(r)), cone(e, on(e, f, 0.26), 0.098 * r, 0.118 * r), cone(on(e, f, 0.26), on(e, f, 0.78), 0.118 * r, 0.078 * r)), fold, 0.034, keeper ? 'cap' : undefined);
     const palm = on(e, f, 0.9), out = V(0, 0, 1).addScaledVector(f, -f.z).normalize(), across = f.clone().cross(out).normalize().multiplyScalar(-s), big = keeper ? 1.7 : 1.42, turn = new T.Matrix4().makeBasis(across, f, out), mitt = [blob(palm, V(0.082, 0.14, 0.13).multiplyScalar(big), turn)];
     if (LOOK.pixel) mitt.push(cone(palm, on(palm, f, 0.16 * big), 0.1 * big, 0.085 * big)); else [-0.1, -0.034, 0.034, 0.1].forEach((off, i) => { const root = on(on(palm, out, off * big), f, 0.07 * big), mid = on(on(on(root, f, (i % 3 ? 0.115 : 0.09) * big), across, -0.015 * big), out, off * 0.25), tip = on(on(mid, f, 0.075 * big), across, -0.06 * big), thick = keeper ? 1.25 : 1; mitt.push(cone(root, mid, 0.038 * big * thick, 0.036 * big * thick), cone(mid, tip, 0.036 * big * thick, 0.032 * big * thick)); });
     mitt.push(cone(on(on(palm, out, 0.08 * big), f, -0.05), on(on(on(palm, out, 0.19 * big), f, 0.08 * big), across, -0.06 * big), 0.046 * big, 0.038 * big));
@@ -298,7 +298,7 @@ export function figureMaterial(shared) {
           if (along > 0.1 && abs(vRest.x) > 0.36 && length(slack - limb * along) < 0.232) arm = 1.0;
           if (abs(vAux.y - 0.85) < 0.0006 && fwidth(vAux.y) < 0.0004) arm = 1.0; tone = mix(tone, uSleeve, arm); tone = mix(tone, uTone[3], ${pixel ? '0.0' : '1.0'} * arm * smoothstep(0.49 - w, 0.49 + w, along + torn * 0.2));
           ${pixel ? '' : 'if (arm < 0.5 && vRest.y < 1.962) discard;'}
-          if (${pixel ? 'false' : 'true'} && arm > 0.5 && along > 0.575 && length(slack - limb * along) < 0.2) tone = uSleeve * 0.1;
+          if (${pixel ? 'false' : 'true'} && arm > 0.5 && along > 0.575 && length(slack - limb * along) < 0.165) tone = uSleeve * 0.28;
           vec3 p = vRest * vec3(2.4, 4.8, 2.4) + vec3(uSeed, 0.0, 0.0);
           float fold = sin(cloud(p) * 9.0) * 0.5 + 0.5, crease = sin(cloud(p * 0.55 + 4.0) * 11.0) * 0.5 + 0.5; relief = (fold * 0.022 + crease * 0.03) * (0.55 + smoothstep(2.9, 2.1, vRest.y)) * ${pixel ? '0.0' : '1.0'};
         }
@@ -337,7 +337,7 @@ export function figureMaterial(shared) {
         }
         if (region == 16) { tone *= 0.88 + 0.24 * lump.a; relief = (weave.a - 0.5) * 0.006 * near; }
         if (region == 17) tone = mix(vec3(0.3, 0.05, 0.06), vec3(0.03, 0.004, 0.01), smoothstep(0.0, 0.35, min(vEye.y, 1.0 - vEye.y)));
-        if (region == 18) { float n = vEye.x * 8.0, crack = abs(fract(n) - 0.5); tone = vec3(0.84, 0.79, 0.66) * (0.72 + 0.28 * smoothstep(0.5, 0.4, crack)) * (0.8 + 0.2 * smoothstep(0.0, 0.5, 1.0 - abs(vEye.x * 2.0 - 1.0))); }
+        if (region == 18) { float n = vEye.x * 8.0, crack = abs(fract(n) - 0.5); tone = vec3(1.02, 0.97, 0.84) * (0.72 + 0.28 * smoothstep(0.5, 0.4, crack)) * (0.8 + 0.2 * smoothstep(0.0, 0.5, 1.0 - abs(vEye.x * 2.0 - 1.0))); }
         if (region == 19) tone = vec3(0.6, 0.17, 0.17) * (0.8 + 0.2 * smoothstep(0.0, 0.08, abs(vEye.x - 0.5)));
         if (region == 11 && ${pixel ? 'false' : 'true'}) { float hair = cloud(vec3(vRest.x * 46.0 + vRest.y * 30.0 * side, vRest.y * 12.0, vRest.z * 8.0)); tone *= 0.6 + 0.8 * hair; relief = hair * 0.02 * near; }
         if (wool) { relief += (weave.g - 0.5) * ${pixel ? '0.02' : '0.032'} * near; tone *= ${pixel ? '0.8 + 0.36 * weave.g + 0.14 * (lump.a - 0.5)' : '0.74 + 0.5 * weave.g + 0.2 * (lump.a - 0.5)'}; float low = region == 2 ? smoothstep(2.75, 1.95, vRest.y) * 0.7 : region == 4 ? 0.75 : region == 6 ? 0.8 : 0.1; tone = mix(tone, SOIL * (1.2 + weave.g), ${pixel ? '0.0' : '0.34'} * low * smoothstep(0.3, 0.85, lump.b * 0.75 + weave.a * 0.45)); tone = mix(tone, vec3(dot(tone, vec3(0.3, 0.6, 0.1))), 0.0); }
@@ -357,7 +357,7 @@ export function figureMaterial(shared) {
             shine = max(0.95 * smoothstep(0.026 + e, 0.026 - e, length(q - vec2(-0.034, 0.042))), 0.5 * smoothstep(0.012 + e, 0.012 - e, length(q - vec2(0.034, -0.036)))); if (r > 0.12) shine = -1.0;
           }
         }
-        diffuseColor.rgb = tone; float shut = mix(0.34, 1.0, smoothstep(0.0, 0.95, vAux.y)); if (region == 14 || orb > 0.5) shut = 0.92; if (region == 13) shut = max(shut, 0.75); if (region > 16) shut = region == 18 ? 0.8 : 0.5; if (region == 0 && vAux.z > 0.5) shut = mix(shut, 1.0, 0.16);`)
+        diffuseColor.rgb = tone; float shut = mix(0.34, 1.0, smoothstep(0.0, 0.95, vAux.y)); if (region == 14 || orb > 0.5) shut = 0.92; if (region == 13) shut = max(shut, 0.75); if (region > 16) shut = region == 18 ? 1.0 : 0.5; if (region == 0 && vAux.z > 0.5) shut = mix(shut, 1.0, 0.16);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${pixel ? '' : '{ vec3 sx = dFdx(vViewPosition), sy = dFdy(vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dFdx(relief) * r1 + dFdy(relief) * r2) * 1.2; normal = normalize(abs(det) * normal + clamp(grad * (region == 0 && vAux.z > 0.5 ? 0.6 : 1.0), -abs(det) * 1.1, abs(det) * 1.1)); }'}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = region == 14 || orb > 0.5 ? 0.24 : region == 18 || region == 19 ? 0.35 : region == 16 ? 0.5 : region == 0 && vAux.z > 0.5 ? 0.66 : region == 0 || region == 13 ? 0.72 : region == 7 ? 0.62 : 0.97;')

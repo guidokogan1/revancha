@@ -59,6 +59,7 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
     this.droop = lid;
   }
   pose(state, dt, now) {
+    this.party = !LOOK.pixel && !!state.cheer;
     super.pose(state, dt, now);
     this.bones.foreL.position.y = this.bones.foreR.position.y = -0.66;
     this.emote(state.face);
@@ -82,6 +83,8 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
   ground() {}
   wear(pose, now) {
     const step = Math.min(0.05, Math.max(0, now - (this.then ?? now)));
+    if (this.party && pose.armLz != null) { pose.armLz = Math.max(pose.armLz, 1.1); pose.armRz = Math.min(pose.armRz, -1.1); if (pose.hipsy == 0.7) { pose.hipsy = 0.2; pose.heady += 0.42; } }
+    if (!LOOK.pixel && this.move && this.move.k == 'dive' && this.move.save) { const open = T.MathUtils.smoothstep(phaseOf(this.move), 1.1, 1.7) * 0.75; pose.armLz += open; pose.armRz -= open; }
     super.wear(pose, now);
     this.land(step);
   }
