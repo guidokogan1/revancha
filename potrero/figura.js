@@ -191,7 +191,10 @@ export const muzzleOf = (look) => kept(`hocico${headKey(look)}`, () => skullOf(l
 const headKey = (look) => ['head', look.style, look.band, look.beard3 || 0, JSON.stringify([look.shape || 0])].join();
 export const headOf = (look) => chunks(headKey(look), () => skullOf(look), CHEST);
 export const trunkOf = (look, keeper) => chunks(['trunk', !!look.wrist, !!keeper, JSON.stringify(look.build || 0)].join(), () => torso(look, keeper), NECK);
+export const horneado = new Map(), hecho = (look, keeper) => JSON.stringify([LOOK.pixel, look.barrio, look.cara, look.cuerpo, look.barba, look.guantes, look.bigote, LOOK.pixel || look.dorsal, look.style, look.band, look.beard3, look.shape, look.build, !!look.wrist, !!keeper]);
+export const tirar = (shape) => { for (const [key, one] of horneado) if (one == shape) horneado.delete(key); shape.dispose(); };
 export function bodyGeometry(look, keeper) {
+  const ready = horneado.get(hecho(look, keeper)); if (ready) return ready;
   if (look.barrio && !LOOK.pixel) return cuerpo(look, look.dorsal, BONES.map(([name]) => name));
   return kept([headKey(look), !!keeper, JSON.stringify(look.build || 0)].join(), () => {
     const body = trunkOf(look, keeper), head = headOf(look), all = { position: [], normal: [], aux: [], bone: [], weight: [] }, index = [], ranges = [], join = (to, from) => { for (let i = 0; i < from.length; i++) to.push(from[i]); };

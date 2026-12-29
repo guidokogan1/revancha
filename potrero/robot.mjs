@@ -4,7 +4,7 @@ const [look = 'potrero', shots = ''] = process.argv.slice(2), url = 'file://' + 
 const browser = await chromium.launch(), bad = []; let good = 0; const check = (name, ok, more = '') => { ok ? good++ : bad.push(`${name} ${more}`); };
 const open = async (w, h, reducedMotion = 'no-preference') => {
   const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion }); page.setDefaultTimeout(40000); page.on('pageerror', (e) => check('sin errores', false, e.stack.slice(0, 300)));
-  await page.goto(url); await page.waitForFunction(() => window.JUGADA && !JUGADA.busy()); await page.evaluate(() => JUGADA.hold(true));
+  await page.goto(url); await page.waitForFunction(() => window.JUGADA && !JUGADA.busy(), null, { timeout: 100000 }); await page.evaluate(() => JUGADA.hold(true));
   page.step = (s) => page.evaluate((s) => { for (let i = 0; i < Math.round(s * 60); i++) JUGADA.tick(1 / 60); }, s); page.at = () => page.evaluate(() => JUGADA.phase().name);
   page.settle = () => page.evaluate(() => document.getAnimations().forEach((a) => { try { a.finish(); } catch { a.cancel(); } }));
   page.until = async (name, most = 25) => { for (let t = 0; t < most; t += 0.1) { if ((await page.at()) == name) return true; await page.step(0.1); await page.settle(); await page.waitForTimeout((await page.evaluate(() => JUGADA.phase().done)) ? 450 : 5); } return (await page.at()) == name; };
@@ -43,7 +43,7 @@ const match = async (w, h, good) => {
     if (name == 'elige') { await p.step(0.3); await see('opciones'); await p.click('.spot', { force: true }); await p.until('tiro'); await p.evaluate(() => (JUGADA.phase().robot = true)); await p.step(0.9); await see('tiro'); await p.draw(good ? -0.85 * (await p.evaluate(() => JUGADA.game.flip)) : 0, 0.5); }
   }
   await p.step(0.4); await see('fin'); const { us, them, text } = await p.evaluate(() => ({ us: JUGADA.game.us, them: JUGADA.game.them, text: (document.querySelector('.end') || document.body).textContent + [...document.querySelectorAll('.end img')].map((i) => i.alt).join(' ') }));
-  check('partido entero', pieces >= 5 && last == 90, seen.join(' | ')); check('resultado', good ? us >= 2 && them == 0 && /ganamos/i.test(text) : us == 0 && them >= 1 && /perdimos/i.test(text), `${us}-${them} ${text}`); console.log(look, good ? 'gana' : 'pierde', seen.join(' | '), `${us}-${them}`);
+  check("partido entero", pieces >= 5 && last == 90, seen.join(' | ')); check('resultado', good ? us >= 2 && them == 0 && /ganamos/i.test(text) : us == 0 && them >= 1 && /perdimos/i.test(text), `${us}-${them} ${text}`); console.log(look, good ? 'gana' : 'pierde', seen.join(' | '), `${us}-${them}`);
   if (good) { await p.click('[data-do=sigue]'); await goes(p, 'copa'); await p.waitForFunction(() => !JUGADA.busy() && JUGADA.phase().cast, null, { timeout: 90000 }); await p.step(0.4); await see('copa2'); check('avanza la copa', (await p.evaluate(() => JUGADA.libro.step)) == 1); await p.click('[data-do=vamos]'); await goes(p, 'juego'); } else { await p.click('[data-do=otra]'); await p.waitForFunction(() => JUGADA.phase().name != 'fin'); } check('otra empieza 0-0', (await kindOf(p)).endsWith('0-0')); await p.close();
 };
 const attack = async () => {

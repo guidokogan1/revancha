@@ -1,5 +1,6 @@
 import { CAST } from './gente.js';
 import { STORY } from './datos.js';
+import { TAPAS } from './tapas.js';
 import { OURS, JOB, TITLE, GIVES, TRAITS, libro, guardar, rivalOf, matches, power, starter, plays, force, train, trainCost, worth, market, enter, buy, sell, shownBody, traitOf, LOOKS, WHY, carta } from './liga.js';
 
 export const menus = (K) => {
@@ -72,7 +73,7 @@ export const menus = (K) => {
   const voto = {
     enter() { hush(); this.ask(); },
     view() { return PHASES.fin.view.call(this); },
-    ask() { const card = (id) => `<button class="card" data-do="${id}" aria-label="${LOOKS[id]}">${libro.pics[id] ? `<img alt="" src="${libro.pics[id]}">` : ''}<span>${LOOKS[id]}</span></button>`; show(`<div class="ballot">${K.title('¿Cuál te gusta más?')}<div class="pair">${['potrero', 'pixel'].sort(() => Math.random() - 0.5).map(card).join('')}</div><button class="other" data-do="ambos">Me gustan los dos</button></div>`); },
+    ask() { const card = (id) => `<button class="card" data-do="${id}" aria-label="${LOOKS[id]}"><img alt="" src="${TAPAS[id]}"><span>${LOOKS[id]}</span></button>`; show(`<div class="ballot">${K.title('¿Cuál te gusta más?')}<div class="pair">${['potrero', 'pixel'].sort(() => Math.random() - 0.5).map(card).join('')}</div><button class="other" data-do="ambos">Me gustan los dos</button></div>`); },
     why() { show(`<div class="ballot">${K.title('¿Qué te gustó?')}<div class="chips" role="group" aria-label="Motivos">${WHY.map((text, i) => `<button data-do="por${i}" aria-pressed="${libro.why.includes(text)}">${text}</button>`).join('')}</div>${main('mandar', 'mandar', 'Mandar')}<button class="other" data-do="seguir">Seguir jugando</button></div>`); },
     step() { this.cast.forEach((one) => { one.state = { face: 'smile' }; }); },
     press(what) {
