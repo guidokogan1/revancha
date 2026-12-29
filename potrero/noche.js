@@ -43,7 +43,7 @@ export class Noche extends Escena {
   place(n) {
     this.stage = n; this.kind.value = n; this.houses.visible = n < 2; this.club.visible = n == 1; this.city.visible = n == 2; this.bowl.visible = n > 2; this.giant.visible = n == 4; this.scene.background.set(['#6fb7ea', '#f0a35e', '#58b4f2', '#120d1c', '#3a1b56'][n]); this.quiet = n < 2; this.leaves.visible = n < 3;
   }
-  mood(n) { this.tint.set(...[[1, 1, 1], [1.35, 1.05, 0.8], [0.75, 1.02, 1.5], [1.25, 0.8, 1.55]][n]); }
+  mood(n) { this.tint.set(...[[1, 1, 1], [1.35, 1.05, 0.8], [0.75, 1.02, 1.5], [1.1, 0.94, 1.25]][n]); }
   goal() {
     const { half, high, deep } = GOAL, top = slope(high), bar = (w, h, d, x, y, z, hue) => { const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), flat(hue)); mesh.position.set(x, y, z); this.scene.add(mesh); return mesh; };
     [-1, 1].forEach((s) => { bar(0.42, high + 0.4, 0.5, s * (half + 0.3), high / 2 + 0.2, 0, '#ffffff'); bar(0.18, high + 0.4, 0.52, s * (half + 0.42), high / 2 + 0.2, -0.02, '#b9bde6'); }); bar(half * 2 + 1.02, 0.42, 0.5, 0, high + 0.3, 0, '#ffffff'); bar(half * 2 + 1.02, 0.16, 0.52, 0, high + 0.16, -0.02, '#b9bde6');
