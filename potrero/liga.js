@@ -42,11 +42,11 @@ export function rivalOf(level, step) {
 }
 
 const KEY = 'revancha-liga', START = OURS.map((slot) => ({ id: slot, slot, n: 50 }));
-const blank = () => ({ v: 1, level: 1, step: 0, coins: 0, won: 0, best: 1, squad: START.map((one) => ({ ...one })), five: Object.fromEntries(OURS.map((slot) => [slot, slot])), market: null, round: 0, beat: {}, seen: {}, sound: true, last: null, first: null, vote: null, why: [], potrero: { played: 0, time: 0 }, pixel: { played: 0, time: 0 } });
+const blank = () => ({ v: 1, level: 1, step: 0, coins: 0, won: 0, best: 1, squad: START.map((one) => ({ ...one })), five: Object.fromEntries(OURS.map((slot) => [slot, slot])), market: null, round: 0, beat: {}, seen: {}, sound: true, last: null, first: null, vote: null, why: [], red: null, potrero: { played: 0, time: 0 }, pixel: { played: 0, time: 0 } });
 export const libro = blank();
 try { const old = JSON.parse(localStorage.getItem(KEY) || 'null'); if (old && old.v == 1 && Array.isArray(old.squad) && OURS.every((slot) => old.squad.some((one) => one && one.n > 0 && one.slot && one.id == old.five[slot]))) Object.entries(old).forEach(([key, value]) => { const base = libro[key], same = base == null || (value != null && typeof value == typeof base && Array.isArray(value) == Array.isArray(base)); if (same && !(typeof base == 'number' && !(value >= 0))) libro[key] = value; }), (libro.level = Math.max(1, Math.floor(libro.level))), (libro.step = Math.min(matches(libro.level) - 1, Math.floor(libro.step))), (libro.squad = libro.squad.filter((one) => one && one.id && one.n > 0 && one.slot)); } catch { libro.lost = true; }
 export const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(libro)); } catch { libro.lost = true; } };
-export const borrar = () => { const { sound, last, first, vote, why, potrero, pixel } = libro; Object.assign(libro, blank(), { sound, last, first, vote, why, potrero, pixel }); guardar(); };
+export const borrar = () => { const { sound, last, first, vote, why, red, potrero, pixel } = libro; Object.assign(libro, blank(), { sound, last, first, vote, why, red, potrero, pixel }); guardar(); };
 export const LOOKS = { potrero: 'Plastilina', pixel: 'Retro' };
 export const WHY = ['Los jugadores', 'La cancha', 'Cómo se mueve', 'Cómo se juega'];
 export const carta = () => { const mins = (look) => { const m = Math.round(libro[look].time / 60); return m < 1 ? 'menos de 1 min' : `${m} min`; }, games = (look) => `${libro[look].played} ${libro[look].played == 1 ? 'partido' : 'partidos'}`; return [`Revancha, mi voto: ${LOOKS[libro.vote] || 'me gustan los dos'}`, libro.why.length ? `Por: ${libro.why.join(', ').toLowerCase()}` : '', `Plastilina: ${mins('potrero')}, ${games('potrero')}`, `Retro: ${mins('pixel')}, ${games('pixel')}`, libro.first ? `Empecé por ${LOOKS[libro.first]}` : '', `Llegué al torneo ${libro.best}`].filter(Boolean).join('\n'); };
@@ -78,3 +78,14 @@ export const traitOf = ({ key }) => { const seed = [...key].reduce((sum, c) => s
 const stock = new Map();
 export const shownBody = (one, slot) => { const key = `${one.id}@${slot}`; if (!stock.has(key)) stock.set(key, bodyOf(one, slot)); return stock.get(key); };
 export const regreso = () => { const away = (5 - (libro.level % 5)) % 5; return libro.level < 2 || !away ? 'Halcones espera en la final' : away == 1 ? 'Halcones vuelve en el próximo' : `Halcones vuelve en ${away} torneos`; };
+
+export const cinco = () => OURS.map((slot) => { const one = starter(slot); return one.s || 1 + Math.max(0, OURS.indexOf(one.id)); });
+export function visita({ id, name, five }) {
+  const seed = parseInt(id.slice(0, 6), 16) || 1, cloth = [2, 3, 4, 5, 6, 7].map((i) => WOOL[i])[seed % 6], glove = [0, 1, 3].map((i) => GLOVES[i] || GLOVES[0])[seed % 3], side = { wool: cloth.wool, tela: kit(...cloth.kit) }, gk = { wool: glove.wool, tela: kit(...glove.kit) }, list = five || [1, 2, 3, 4, 5], taken = [];
+  const men = Object.fromEntries(THEIRS.map((slot, i) => {
+    const own = list[i] <= 5 && ORIGINAL[OURS[Math.max(1, list[i]) - 1]], { wool, tela } = i ? side : gk;
+    if (own && !!own.keeper == !i) { taken.push(own.name); const { cap, ...ropa } = own.look.ropa || {}; return [slot, { ...own, kit: i ? 'halcones' : 'arquero', tela, look: { ...own.look, ropa: { ...ropa, knit: wool.knit, raya: wool.raya || wool.knit, ...(wool.digit && { digit: wool.digit }), ...(wool.felt && { felt: wool.felt }) } } }]; }
+    const one = person(list[i], JOB[slot], taken); taken.push(one.name, one.number, one.barrio); return [slot, dress(one, slot, i ? side : gk)];
+  }));
+  return { key: `red-${id}-${list.join('.')}`, id: null, name, code: name.normalize('NFD').replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase(), hue: cloth.hue, ink: cloth.ink, men, force: 50, said: '', last: false, sky: seed % 4 };
+}

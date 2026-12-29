@@ -88,5 +88,5 @@ export const menus = (K) => {
     key(code) { if (code == 'Escape') this.press('seguir'); },
     async send() { const text = carta(), done = (word) => { const node = ui.querySelector('.main'); if (node && K.phase == this) node.outerHTML = main('mandar', 'listo', word); }; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ text }); done('Listo'); return; } } catch (e) { if (e.name == 'AbortError') return; } try { await navigator.clipboard.writeText(text); done('Copiado'); } catch { if (ui.querySelector('textarea')) return; ui.querySelector('.ballot').insertAdjacentHTML('beforeend', '<textarea readonly rows="6" aria-label="Tu voto para copiar"></textarea>'); const box = ui.querySelector('textarea'); box.value = text; box.select(); } },
   };
-  return { cuento, copa, equipo, voto, canGrow, fresh, purse };
+  return { cuento, copa, equipo, voto, canGrow, fresh, purse, lineup, loading, line };
 };

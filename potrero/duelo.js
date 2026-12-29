@@ -1,0 +1,212 @@
+import * as T from 'three';
+import { CAST } from './gente.js';
+import { OURS, libro, visita } from './liga.js';
+import { clamp, lerp, calm } from '../src/gfx/core.js';
+import { red, pedir, conocido, sondear, presentar, FALLAS, Mesa } from './red.js';
+
+const SIDES = [{ gk: 'vega', giver: 'luna', left: 'arce', right: 'sosa', marks: 'paz', press: 'sosa', wall: ['arce', 'sosa', 'luna'], feet: ['arce', 'sosa', 'luna', 'paz'] }, { gk: 'muro', giver: 'ledesma', left: 'toledo', right: 'rios', marks: 'cabrera', press: 'rios', wall: ['cabrera', 'rios', 'toledo'], feet: ['toledo', 'rios', 'ledesma', 'cabrera'] }];
+const FAR = { solo: 24, presion: 31, libre: 26, penal: 17.5 }, WIND = 0.42, SPOT = [9.5, 35], CARRIER = [0, 55];
+
+export const duelo = (K) => {
+  const { $, ui, px, big, icon, stamp, show, main, round, dock, start, wipe, reset, hush, field, place, see, cut, seat, ball, game, sound, ICONS, block, PHASES, shout, title, say, score, go, charge, swing, project, mouthAt, SHOT, name, aside, coast, crew, team, loading, line } = K;
+  let D = null, back = 'inicio', mine = null, call = null;
+  const text = (words, more) => (K.pixel ? px(words.toUpperCase(), { lean: false, rim: false, deep: 0, ...more }) : words), sign = (id) => (K.pixel ? stamp(ICONS[id], block()) : icon(id));
+  const rival = () => D.v.rival, attacking = () => D.v.mine, side = () => SIDES[attacking() ? 0 : 1], other = () => SIDES[attacking() ? 1 : 0];
+  const bar = (label, right = '<i class="gap"></i>') => `<div class="bar">${round('vuelve', 'izq', 'Volver')}<b class="head">${text(label)}</b>${right}</div>`;
+  const chip = (label, n, cls = '') => `<span class="chip ${cls}">${K.pixel ? text(`${label} ${n}`, cls == 'they' && game.rival && game.rival.ink == '#23222e' ? { tone: 'tinta' } : {}) : `${label} <b>${n}</b>`}</span>`;
+  const mood = (duel) => `<span class="last" role="img" aria-label="Últimos partidos: ${duel.last.map(([won, a, b]) => `${won ? 'ganado' : 'perdido'} ${a} a ${b}`).join(', ')}">${duel.last.slice(0, 10).reverse().map(([won]) => `<i class="${won ? 'yes' : ''}"></i>`).join('')}</span>`;
+  const season = (yo) => `<div class="season"><span class="meter" role="img" aria-label="${yo.pts} de ${yo.goal} puntos"><i style="width:${Math.min(100, Math.round((yo.pts / yo.goal) * 100))}%"></i></span>${K.pixel ? line(`${yo.pts} de ${yo.goal} puntos`) + line(`Partido ${Math.min(10, yo.played + 1)}/10`) : line(`${yo.pts} de ${yo.goal} puntos · Partido ${Math.min(10, yo.played + 1)} de 10`)}</div>`;
+  const people = () => { reset(); hush(); const { arce, sosa, vega } = team; field('arce', 'sosa', 'vega'); return [arce, sosa, vega]; };
+  const stageUp = (phase, cast = people()) => { phase.cast = cast; phase.star = cast[0]; K.lineup(cast); see(PHASES.fin.view.call(phase)); cut(); };
+  const menu = { fase: 'copa', view() { return this.star ? PHASES.fin.view.call(this) : K.eye.want; }, step() { if (!this.cast) return; this.cast.forEach((one, i) => { one.face = 0.1 - i * 0.2; one.state = { face: i ? 'grit' : 'smile' }; }); see(this.view(), 3); }, leave(next) { if (this.gone) return; this.gone = true; sound.pop(); wipe(next); } };
+  const deny = (words) => { sound.tone(240, 150, 0.1, 0.16); const node = ui.querySelector('.told'); if (node) node.innerHTML = line(words); };
+
+  const online = {
+    ...menu,
+    enter() { game.solo = null; D = null; stageUp(this); this.draw(); this.load(); },
+    async load() { try { const got = await pedir('inicio'); if (K.phase != this) return; mine = got.yo; this.rivals = got.rivales || []; call = got.llamada; if (!mine) { this.leave(() => start('nombre')); return; } this.draw(); } catch (error) { if (K.phase == this) { this.bad = FALLAS[error.code] || FALLAS.red; this.draw(); } } },
+    draw() {
+      if (this.bad) { show(`${bar('Online')}<div class="end road"><span class="told">${line(this.bad)}</span></div>${dock('denuevo', 'again', 'Reintentar')}`); return; }
+      if (!mine) { show(bar('Online')); return; } const list = (this.rivals || []).slice(0, K.wide && innerHeight < 481 ? 2 : innerHeight < 621 ? 2 : 3);
+      const rows = list.map(({ id, name: who, duel }, i) => `<button class="row" data-do="con${i}" aria-label="${who}: ganaste ${duel.won[0]}, perdiste ${duel.won[1]}"><span>${text(who)}</span><b>${text(`${duel.won[0]}-${duel.won[1]}`, { tone: duel.won[0] > duel.won[1] ? 'oro' : 'blanco' })}</b></button>`).join('');
+      show(`${bar(mine.name, round('tabla', 'tabla', 'Tabla'))}<div class="end road">${K.pixel ? big(`Nivel ${mine.level}`, 'oro', 4) : `<b>Nivel ${mine.level}</b>`}${season(mine)}</div>${call ? dock('acepta', 'play', `Jugar con ${call.name}`, '', K.wide && innerHeight < 481 ? '' : `<div class="rows">${rows}</div>`) : dock('invita', 'invitar', 'Invitar', '', rows && `<div class="rows">${rows}</div>`)}`);
+    },
+    press(what) {
+      if (what == 'vuelve') this.leave(() => start('inicio')); if (what == 'denuevo') { this.bad = null; sound.pop(); this.draw(); this.load(); } if (what == 'tabla') this.leave(() => start('tabla')); if (what == 'invita') this.leave(() => start('sala')); if (what == 'acepta') { const { code } = call; this.leave(() => start('sala', { code })); }
+      if (/^con/.test(what)) { const foe = this.rivals[+what.slice(3)]; this.leave(() => start('clasico', { foe })); }
+    },
+    key(code) { if (code == 'Escape') this.press('vuelve'); },
+  };
+
+  const nombre = {
+    ...menu,
+    enter() { stageUp(this); show(`${bar(this.host ? 'Desafío' : 'Online')}<div class="end road">${K.pixel ? K.wrap((this.host ? `${this.host} te desafía` : '¿Cómo te llamás?').toUpperCase(), 2).map((row) => px(row, { size: 2, tone: 'oro' })).join('') : `<b class="ask">${this.host ? `${this.host} te desafía` : '¿Cómo te llamás?'}</b>`}<span class="told"></span></div><form class="dock"><input class="field" name="nombre" maxlength="12" autocomplete="nickname" enterkeyhint="go" spellcheck="false" placeholder="Tu nombre" aria-label="Tu nombre"><div class="go">${main('dale', 'play', this.host ? 'Jugar' : 'Entrar')}</div></form>`); const form = ui.querySelector('form'); form.addEventListener('submit', (e) => { e.preventDefault(); this.send(); }); if (!matchMedia('(pointer:coarse)').matches) form.nombre.focus({ preventScroll: true }); },
+    async send() { if (this.busy || this.gone) return; const field = ui.querySelector('.field'); if (field.value.trim().length < 2) { deny('Al menos 2 letras'); field.focus(); return; } this.busy = true; try { mine = await presentar(field.value); if (K.phase != this) return; const { code } = this; field.blur(); this.leave(() => start(code ? 'sala' : 'online', { code })); } catch (error) { if (K.phase == this) deny(FALLAS[error.code] || FALLAS.red); } finally { this.busy = false; } },
+    press(what) { if (what == 'vuelve') this.leave(() => start('inicio')); if (what == 'dale') this.send(); },
+    key(code) { if (code == 'Escape') this.press('vuelve'); },
+  };
+
+  const cita = {
+    ...menu,
+    enter() { stageUp(this); show(bar('Desafío')); this.load(); },
+    async load() { const { code } = this; try { const { host, mia, llena } = await pedir('mira', { code }); if (K.phase != this) return; if (llena) { this.fail('llena'); return; } if (mia || conocido()) { this.host = host; this.leaveTo = () => start('sala', { code }); if (mia) { this.leave(this.leaveTo); return; } show(`${bar('Desafío')}<div class="end road">${K.pixel ? K.wrap(`${host} te desafía`.toUpperCase(), 2).map((row) => px(row, { size: 2, tone: 'oro' })).join('') : `<b class="ask">${host} te desafía</b>`}</div>${dock('entra', 'play', 'Jugar')}`); } else this.leave(() => start('nombre', { code, host })); } catch (error) { if (K.phase == this) this.fail(error.code); } },
+    fail(code) { show(`${bar('Desafío')}<div class="end road"><span class="told">${line(FALLAS[code] || FALLAS.red)}</span></div>${dock(code == 'red' ? 'denuevo' : 'nueva', code == 'red' ? 'again' : 'invitar', code == 'red' ? 'Reintentar' : 'Invitar')}`); },
+    press(what) { if (what == 'vuelve') this.leave(() => start('inicio')); if (what == 'entra') this.leave(this.leaveTo); if (what == 'denuevo') { sound.pop(); show(bar('Desafío')); this.load(); } if (what == 'nueva') this.leave(() => start(conocido() ? 'sala' : 'nombre')); },
+    key(code) { if (code == 'Escape') this.press('vuelve'); if (/Enter|Space/.test(code) && this.host) this.press('entra'); },
+  };
+
+  const sala = {
+    ...menu,
+    enter() { stageUp(this); this.draw(); this.load(); },
+    async load() {
+      try { await presentar(libro.red.name); if (this.code) await pedir('entra', { code: this.code }); else ({ code: this.code } = await pedir('crea', { to: this.to })); }
+      catch (error) { if (K.phase != this) return; if (error.code == 'llena' || error.code == 'sala' || error.code == 'red' || error.status) { this.bad = FALLAS[error.code] || FALLAS.red; this.draw(); } return; }
+      if (K.phase != this) return; open(this.code); this.draw(); if (this.to || D.v) return;
+    },
+    draw() { const host = !!this.code && !this.bad; show(`${bar('Partido')}<div class="end road">${this.bad ? `<span class="told">${line(this.bad)}</span>` : `${K.pixel ? K.wrap((this.foe ? `Esperando a ${this.foe}` : 'Esperando rival').toUpperCase(), 2).map((row) => px(row, { size: 2, tone: 'oro' })).join('') : `<b class="ask">${this.foe ? `Esperando a ${this.foe}` : 'Esperando rival'}</b>`}<span class="told">${line(host ? 'Arranca solo cuando entra' : 'Un segundo')}</span>`}</div>${this.bad ? dock('denuevo', 'again', 'Reintentar') : host ? dock('manda', 'invitar', 'Mandar link') : ''}`); },
+    async send() {
+      const url = `${location.origin}/?sala=${this.code}`, done = (word) => { const node = ui.querySelector('.main'); if (node && K.phase == this) node.outerHTML = main('manda', 'listo', word); };
+      try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: 'Revancha', text: `${libro.red.name} te desafía en Revancha`, url }); done('Mandado'); return; } } catch (error) { if (error.name == 'AbortError') return; }
+      try { await navigator.clipboard.writeText(url); done('Copiado'); } catch { const old = ui.querySelector('.field'); if (old) { old.select(); return; } ui.querySelector('.dock').insertAdjacentHTML('afterbegin', `<input class="field" readonly aria-label="Link del partido" value="${url}">`); ui.querySelector('.field').select(); }
+    },
+    press(what) { if (what == 'vuelve') { if (D) { D.mesa.close(); D = null; } this.leave(() => start('online')); } if (what == 'manda') { sound.pop(); this.send(); } if (what == 'denuevo') { this.bad = null; sound.pop(); this.draw(); this.load(); } },
+    key(code) { if (code == 'Escape') this.press('vuelve'); },
+    turn() { if (D && D.v && D.v.fase != 'espera' && !this.gone) { this.gone = true; arranca(); } },
+  };
+
+  const clasico = {
+    ...menu,
+    enter() { stageUp(this); const { duel, name: who } = this.foe, { won, goals, run } = duel, streak = run > 1 ? `Vas ${run} seguidos` : run < -1 ? `Te ganó ${-run} seguidos` : won[0] == won[1] ? 'Están iguales' : won[0] > won[1] ? 'Vas arriba' : 'Va arriba'; show(`${bar(`Vos y ${who}`)}<div class="end road">${K.pixel ? px(`${won[0]}-${won[1]}`, { size: 5, tone: 'oro', lean: false }) : `<div class="level"><b>${won[0]}-${won[1]}</b></div>`}${line(streak)}${mood(duel)}<div class="chips2">${chip('Goles', `${goals[0]}-${goals[1]}`)}</div></div>${dock('desafia', 'play', 'Desafiar')}`); },
+    press(what) { if (what == 'vuelve') this.leave(() => start('online')); if (what == 'desafia') { const { id, name: who } = this.foe; this.leave(() => start('sala', { to: id, foe: who })); } },
+    key(code) { if (code == 'Escape') this.press('vuelve'); if (/Enter|Space/.test(code)) this.press('desafia'); },
+  };
+
+  const tabla = {
+    ...menu,
+    enter() { stageUp(this); show(bar('Tabla')); this.load(); },
+    async load() {
+      let got; try { got = await pedir('tabla'); } catch { if (K.phase == this) show(`${bar('Tabla')}<div class="end road"><span class="told">${line(FALLAS.red)}</span></div>`); return; } if (K.phase != this) return;
+      const most = Math.max(3, Math.min(10, Math.floor((innerHeight - (K.wide ? 90 : 130)) / 50) - 1)), top = got.tabla.slice(0, most), { yo } = got, all = top.some((one) => one.me) || !yo || !(yo.w + yo.l) ? top : [...top.slice(0, most - 1), { ...yo, me: true }];
+      show(`${bar('Tabla')}${all.length ? `<ol class="table">${all.map((one) => `<li class="${one.me ? 'me' : ''}"><i>${text(String(one.place), one.me ? { tone: 'tinta' } : {})}</i><span>${text(one.name, one.me ? { tone: 'tinta' } : {})}</span><em>${text(`Nivel ${one.level}`, one.me ? { tone: 'tinta' } : {})}</em><b>${text(`${one.pts}`, one.me ? { tone: 'tinta' } : {})}</b></li>`).join('')}</ol>` : `<div class="end road"><span class="told">${line('Todavía no jugó nadie')}</span></div>`}`);
+    },
+    press(what) { if (what == 'vuelve') this.leave(() => start('online')); },
+    key(code) { if (code == 'Escape') this.press('vuelve'); },
+  };
+
+  function open(code) { if (D) D.mesa.close(); D = { v: null, games: -1, turn: -1 }; const my = D; D.mesa = new Mesa(code, (v, was) => { if (D != my) return; if (!v) { D = null; if (!K.phase.gone) wipe(() => start('online'), true); return; } D.v = v; if (K.phase.turn) K.phase.turn(v, was); }); if (location.search.includes('sala=')) history.replaceState(null, '', location.pathname + location.hash); }
+  function arranca() {
+    const { v } = D, foes = visita(v.rival); D.games = v.games; D.turn = -1; D.mesa.ready = -1; Object.assign(game, { us: 0, them: 0, time: 0, solo: 'duelo', watch: false, pens: null, speed: 1, shownGoal: false, drawn: game.drawn, facts: { gol: 0, ataja: 0, quite: 0, tiros: 0 }, duelo: api });
+    const set = () => { if (!D) return; wipe(() => escena(), true); }; if (game.rival && game.rival.key == foes.key) set(); else loading((tell) => K.enlist(foes, tell)).then(set);
+  }
+  const showing = () => (/cruza|patadaRed|vuelo|final/.test(K.phase.name) ? D.v.last : null);
+  const reloj = () => { const { v, mesa } = D, left = mesa.left(); return v.fase == 'fin' ? '' : left != null && !v.chose[0] && !showing() ? String(Math.ceil(left / 1000)) : (showing() || v).set == 'penal' ? 'PEN' : `${(showing() || v).attack + 1}/6`; };
+  const pinta = () => { if (!D || !D.v || D.v.fase == 'espera') return; const min = reloj(), live = D.mesa.left() != null && !D.v.chose[0], hot = D.mesa.left() != null && !D.v.chose[0] && D.mesa.left() < 3000; if (min == game.shown) return; const beep = hot && game.shown && /^[123]$/.test(min); game.shown = min; const node = ui.querySelector('.clock'); if (node) { node.innerHTML = K.pixel ? px(min, { lean: false, rim: false, deep: 0, tone: hot ? 'rojo' : 'blanco' }) : min; node.classList.toggle('hot', hot); node.classList.toggle('live', live); } if (beep) sound.tone(660, 660, 0.05, 0.06); };
+  const waits = () => (D.mesa.fails > 2 ? 'Sin señal, reintentando' : D.v.away ? `${rival().name} se fue. Esperando` : `Esperando a ${rival().name}`);
+  const tell = (phase, words) => { if (phase.told == words) return; phase.told = words; const old = ui.querySelector('.say'); if (old) old.remove(); if (words) ui.insertAdjacentHTML('beforeend', say(words)); };
+  const next = () => { const { v } = D; if (v.fase == 'espera') return false; if (v.games != D.games) { arranca(); return true; } if (v.fase == 'fin' && (v.end == 'abandono' || D.turn >= v.last.turn + 1)) { termina(); return true; } if (v.turn > D.turn) { const { last } = v, seen = last && last.turn == D.turn; D.turn = seen && v.fase == 'fin' ? v.turn : v.turn; if (!seen) { wipe(() => (D.v.fase == 'fin' ? termina(true) : escena()), true); K.phase.gone = true; return true; } start(last.stage == 'pase' ? 'cruza' : 'patadaRed', { last }); return true; } return false; };
+  const termina = (now) => { if (K.phase.name == 'finRed') return; K.phase.gone = true; const go = () => start('finRed'); if (now) go(); else wipe(go, true); };
+
+  function escena() {
+    if (!D) return; const { v } = D; if (v.fase == 'fin') { start('finRed'); return; } if (v.games != D.games) { arranca(); return; } D.turn = v.turn; Object.assign(game, { us: v.score[0], them: v.score[1], wall: null }); reset(); game.duelo = api; game.shown = null; if (v.stage == 'pase') start('cruce'); else start('tiroRed'); cut();
+  }
+  const people2 = () => { const a = side(), d = other(); game.giver = a.giver; game.foe = attacking() ? 'toledo' : a.left; game.back = d.press; return [a, d]; };
+
+  const wide = () => (K.pixel ? K.over(0, 42, K.wide ? 62 : 32) : (() => { const tall = K.wide ? 21 : 25, away = K.wide ? 28 : 34; return { at: new T.Vector3(0, tall, CARRIER[1] + away * 0.62), look: new T.Vector3(0, 0, K.wide ? 38 : 40), fov: K.wide ? 46 : 60 }; })());
+  const pose = (one, face, more = {}) => { one.vx *= 0.8; one.vz *= 0.8; one.face = face; one.state = { alert: 1, brace: 0.35, face: 'grit', ...more }; };
+  const cruce = {
+    enter() {
+      const [a, d] = people2(); this.lead = a.giver; field(a.giver, a.left, a.right, d.marks, d.press, d.gk); place(team[a.giver], CARRIER[0] + 0.4, CARRIER[1] + 1.6); place(team[a.left], -SPOT[0], SPOT[1] + 6); place(team[a.right], SPOT[0], SPOT[1] + 6); place(team[d.marks], 0, SPOT[1] - 5, 0); place(team[d.press], 1.5, CARRIER[1] - 8, 0); place(team[d.gk], 0, 1.2, 0); Object.assign(ball, { x: CARRIER[0], y: K.R, z: CARRIER[1], free: false, last: null }); seat();
+      this.spots = [a.left, a.right]; this.ours = this.spots; see(wide()); name(...this.spots); show(`${score()}<div class="choose"></div>`); shout(attacking() ? 'Atacás' : `Ataca ${rival().name}`, attacking() ? 'oro' : 'blanco'); sound.pop();
+    },
+    step(dt) {
+      if (!D) return; const [a, d] = [side(), other()], t = K.now, giver = team[a.giver]; pose(giver, Math.PI, { brace: 0.2 }); [a.left, a.right].forEach((id, i) => { const one = team[id], x = (i ? 1 : -1) * SPOT[0]; go(one, x + Math.sin(t * 1.4 + i * 2) * 0.9, SPOT[1] + Math.cos(t * 1.1 + i) * 0.7, 7); if (Math.hypot(one.vx, one.vz) < 1.2) one.face = Math.atan2(ball.x - one.x, ball.z - one.z); else one.face = null; one.state = { alert: 1 }; });
+      const mark = team[d.marks], press = team[d.press], to = this.sent != null && !attacking() ? (this.sent ? 1 : -1) * 2.4 : Math.sin(t * 1.3) * 1.4; go(mark, to, SPOT[1] - 5, 5); mark.face = 0; mark.state = { brace: 0.4, alert: 1 }; go(press, Math.sin(t * 1.7) * 1.2, CARRIER[1] - 7.5, 4); press.face = 0; press.state = { brace: 0.4, alert: 1 }; pose(team[d.gk], 0); see(wide(), 4);
+      pinta(); if (K.clock > 0.9) D.mesa.estoy(D.turn); if (K.clock > 0.5 && next()) return; const { v } = D, on = v.left != null && this.sent == null && !v.chose[0] && v.turn == D.turn;
+      if (on && !this.on) { this.on = true; ui.querySelector('.choose').innerHTML = this.spots.map((id, i) => `<button class="spot${attacking() ? '' : ' mark'}" data-do="pase${i}" aria-label="${attacking() ? 'Pasarle a' : 'Marcar a'} ${CAST[id].name}"><i></i></button>`).join(''); hush(); sound.pop(); }
+      tell(this, on ? (attacking() ? 'Pasala sin que te lean' : 'Marcá al que la recibe') : this.sent != null || K.clock > 3 ? waits() : '');
+    },
+    late() { ui.querySelectorAll('.spot').forEach((node) => { const i = +node.dataset.do.slice(4), p = team[this.spots[i]], [x, y] = project(p.x, 3, p.z), low = project(p.x, 0.1, p.z)[1]; node.style.transform = `translate(${clamp(x, 34, innerWidth - 34)}px,${clamp(y, 96, innerHeight - 90)}px)`; node.style.setProperty('--foot', `${low - y}px`); }); },
+    send(i) { if (!this.on || this.sent != null) return; this.sent = i; sound.pop(); K.buzz(10); D.mesa.juega(D.turn, i); ui.querySelectorAll('.spot').forEach((node) => { if (node.dataset.do != `pase${i}`) node.remove(); else { node.classList.add('taken'); node.disabled = true; } }); name(this.spots[i]); },
+    press(what) { if (/^pase/.test(what)) this.send(+what.slice(4)); },
+    down(x, y) { if (!this.on) return; const best = this.spots.map((id, i) => { const p = team[id], [a, b] = project(p.x, 3, p.z); return [Math.hypot(a - x, b - y), i]; }).sort((a, b) => a[0] - b[0])[0]; if (best[0] < 130) this.send(best[1]); },
+    key(code) { const turned = project(team[this.spots[0]].x, 0, SPOT[1])[0] > project(team[this.spots[1]].x, 0, SPOT[1])[0] ? 1 : 0; if (code == 'ArrowLeft') this.send(turned); if (code == 'ArrowRight') this.send(1 - turned); },
+  };
+
+  const cruza = {
+    enter() { const a = SIDES[this.last.mine ? 0 : 1], d = SIDES[this.last.mine ? 1 : 0]; Object.assign(this, { a, d, mate: this.last.to ? a.right : a.left, mark: this.last.mark == null ? null : this.last.mark ? a.right : a.left, s: -1 }); name(this.mate); game.shown = null; show(score()); const one = team[a.giver], goal = this.spot(); one.face = Math.atan2(goal[0] - one.x, goal[1] - one.z); this.tee = [ball.x, ball.z]; one.act = { k: 'kick', w: 0.2, how: 'pass', power: 0.6, left: false, tee: { x: ball.x, y: ball.z } }; one.settled = false; this.lead = this.mate; game.taker = this.mate; },
+    spot() { return [(this.last.to ? 1 : -1) * (SPOT[0] - 0.5), SPOT[1] - 3]; },
+    step(dt) {
+      const { a, d, last } = this, giver = team[a.giver], mate = team[this.mate], marks = team[d.marks], press = team[d.press], off = team[this.mate == a.left ? a.right : a.left], [gx, gz] = this.spot(); giver.vx *= 0.85; giver.vz *= 0.85; if (!giver.act) { giver.face = null; go(giver, giver.x, 46, 8); giver.state = {}; }
+      if (K.clock > 0.2 && this.s < 0) { this.s = 0; this.from = [ball.x, ball.z]; sound.step(); sound.hit(); world().dust(ball.x, ball.z, K.pixel ? 2 : 5, 0.5); }
+      if (this.s >= 0 && this.s < 1) { this.s = Math.min(1, this.s + dt / 0.78); const s = this.s, u = 1 - (1 - s) * (1 - s * 0.35); Object.assign(ball, { free: false, x: lerp(this.from[0], gx, u), z: lerp(this.from[1], gz, u), y: K.R + 1.1 * 4 * s * (1 - s) }); }
+      mate.face = this.s < 1 ? Math.atan2(ball.x - mate.x, ball.z - mate.z) : null; go(mate, gx + (gx > 0 ? 0.7 : -0.7), gz + 0.6, 11); mate.state = { alert: 1 }; go(off, off.x * 0.96, 26, 10); off.face = null; const chase = last.mark == null ? 0 : last.mark ? 1 : -1; go(marks, chase * (SPOT[0] - 2.2), gz - 2.6, last.open ? 13 : 15); marks.face = null; go(press, giver.x, giver.z - 3, 7); press.face = null; pose(team[d.gk], 0); see(wide(), 4);
+      if (this.s >= 1 && !this.told2) { this.told2 = true; mate.body.receive(); sound.step(); const good = last.open == last.mine; shout(last.open ? (last.mine ? '¡Libre!' : 'Se escapó') : last.mine ? 'Te leyó' : '¡La leíste!', good ? 'oro' : 'rojo'); if (good) sound.crowd(0.15, 1.2); }
+      if (this.s >= 1 && !this.gone && K.clock > 1.45) { this.gone = true; const { v } = D; if (v.fase == 'juega' && v.games == D.games && v.stage == 'tiro' && v.turn == last.turn + 1) { D.turn = v.turn; start('tiroRed', { carry: true }); } else wipe(() => escena(), true); }
+    },
+  };
+
+  const world = () => K.world, ellipse = (reach) => [reach, reach * 0.85];
+  const tiroRed = {
+    enter() {
+      const { v } = D, [a, d] = people2(), far = FAR[v.kind], still = v.set != 'jugada', flank = v.x > 0 ? 1 : -1; this.still = still; this.mine = v.mine; this.reach = v.reach; SHOT.far = far; if (!this.carry) { const pool = a.feet, foot = still ? pool[(v.attack >> 1) % (v.set == 'penal' ? 4 : 3)] : v.x > 0 ? a.right : a.left; game.taker = foot; }
+      if (game.giver == game.taker) game.giver = a.feet.find((id) => id != game.taker); game.wall = null; const kicker = team[game.taker], tee = { x: v.x, z: far }; this.spot = tee; this.x = v.x; game.flank = still ? 1 : v.x > 0 ? 1 : -1; this.face = Math.PI + game.flank * 0.6;
+      if (!this.carry) { const wall = d.wall.filter((id) => id != game.taker); if (v.set == 'libre') { const near = lerp(v.x, Math.sign(v.x) * 3.4, 0.42), z = far - 11; game.wall = { men: wall, z }; field(game.taker, game.giver, d.gk, ...wall); wall.forEach((id, i) => place(team[id], near + (i - 1) * 2.05, z, 0)); place(team[game.giver], v.x - 13, far + 3); } else { field(game.taker, game.giver, d.gk); place(team[game.giver], 15, 46); } const run = still ? 6.4 : 2.6; place(kicker, tee.x + Math.sin(0.6) * game.flank * run, tee.z + Math.cos(0.6) * run); kicker.body.face = kicker.body.group.rotation.y = this.face; place(team[d.gk], 0, 0.9, 0); Object.assign(ball, { x: tee.x, y: K.R, z: tee.z, free: false, last: null }); seat(); this.set = true; }
+      game.flip = v.x > 0 ? 1 : -1; this.gk = d.gk; this.aim = this.mine ? [0, 2.6] : [0, 2.7]; this.path = []; this.lost = 0; this.lean = game.flip; this.since = 0; name(); show(score()); see(K.aimView(v.x)); if (!this.carry) shout(v.set == 'penal' ? 'Penales' : v.set == 'libre' ? 'Tiro libre' : this.mine ? 'Pateás' : `Patea ${rival().name}`, this.mine ? 'oro' : 'blanco');
+    },
+    step(dt) {
+      if (!D) return; const kicker = team[game.taker], keeper = team[this.gk]; aside();
+      if (!this.set) { if (charge(kicker, this.spot, this.face, 13, dt, game.flank > 0) || K.clock > 2.6) { this.set = true; const [x, z] = kicker.body.runUp([this.spot.x, this.spot.z], this.face, WIND, game.flank > 0); this.post = [x, z]; } }
+      else { if (this.post) go(kicker, ...this.post, 5); else { kicker.vx *= 0.8; kicker.vz *= 0.8; } kicker.face = this.face; kicker.state = { face: 'grit', brace: 0.25, alert: 1 }; const k = 1 - Math.exp(-dt * 10); Object.assign(ball, { free: false, x: lerp(ball.x, this.spot.x, k), y: K.R, z: lerp(ball.z, this.spot.z, k) }); }
+      keeper.vx = clamp((Math.sin(K.now * 1.3) * 0.7 - keeper.x) * 5, -4, 4); keeper.vz = (0.9 - keeper.z) * 4; keeper.face = 0; keeper.state = { brace: 0.8, alert: 1 }; see(K.aimView(this.spot.x), 5); pinta();
+      if (this.set && K.clock > 0.5) D.mesa.estoy(D.turn); const { v } = D; if (this.on && !this.sent && D.mesa.left() < 180 && this.mine && v.turn == D.turn) { const plan = this.plan(); if (plan) this.fire(plan); } if (this.set && next()) return;
+      const on = v.left != null && !this.sent && !v.chose[0] && v.turn == D.turn; if (on && !this.on) { this.on = true; this.since = K.clock; hush(); sound.pop(); ui.insertAdjacentHTML('beforeend', this.mine ? '<div class="hand"></div>' : `<div class="palm">${sign('atajar')}</div>`); this.hand = ui.querySelector('.hand'); this.palm = ui.querySelector('.palm'); } if (!on && this.on && !this.sent) this.on = false;
+      tell(this, on && ((this.path && this.path.length > 2) || this.held) ? '' : on ? (this.mine ? (v.set == 'libre' ? 'Por arriba o con comba' : 'Arrastrá la pelota al arco') : 'Arrastrá a dónde volás') : this.sent || K.clock > 3 ? waits() : '');
+    },
+    late() {
+      const { world: w } = K; if (this.mine) { if (!this.on && !this.sent) { w.trace(null); w.target.visible = false; if (this.hand) this.hand.style.visibility = 'hidden'; return; } if (this.sent) { if (this.hand) this.hand.style.visibility = 'hidden'; w.trace(null); w.target.visible = true; w.target.position.set(...this.sent.to, 0.7); return; } PHASES.tiro.late.call(this, K.clock - this.since); return; }
+      if (!this.palm) return; const [rx, ry] = ellipse(this.reach), [x, y] = this.aim, a = project(x - rx, y, 0.6), b = project(x + rx, y, 0.6), c = project(x, y + ry, 0.6), e = project(x, y - ry, 0.6); this.palm.style.visibility = this.on || this.sent ? '' : 'hidden'; Object.assign(this.palm.style, { transform: `translate(${(a[0] + b[0]) / 2}px,${(c[1] + e[1]) / 2}px) translate(-50%,-50%)`, width: `${b[0] - a[0]}px`, height: `${e[1] - c[1]}px` }); this.palm.classList.toggle('sent', !!this.sent);
+    },
+    plan() { return PHASES.tiro.plan.call(this); }, hint() { return PHASES.tiro.hint.call(this); }, make(to, bend) { return { from: [this.x, K.R, SHOT.far], to: [...to], bend, arc: game.wall ? 3.4 : 0.7 + SHOT.far * 0.022 }; },
+    help(short) { this.lost = 0; this.helped = true; if (!short) tell(this, 'Arrastrá desde la pelota'); },
+    at(x, y) { const [a, b] = mouthAt(x, y); this.aim = [clamp(a, -7.4, 7.4), clamp(b, 1, 6)]; },
+    down(x, y) { if (!this.on || this.sent) return; if (this.mine) { this.keys = false; this.path = y > project(0, 0, 0)[1] + 30 ? [[x, y]] : []; } else { this.held = true; this.at(x, y); } },
+    move(x, y) { if (!this.on || this.sent) return; if (this.mine) PHASES.tiro.move.call(this, x, y); else if (this.held) this.at(x, y); },
+    up() { if (!this.on || this.sent) return; if (this.mine) PHASES.tiro.up.call(this); else if (this.held) { this.held = false; this.dive(); } },
+    cancel() { this.path = []; this.held = false; },
+    key(code) { const step = { ArrowLeft: [-0.85, 0], ArrowRight: [0.85, 0], ArrowUp: [0, 0.7], ArrowDown: [0, -0.7] }[code]; if (!this.on || this.sent) return; if (this.mine) { PHASES.tiro.key.call(this, code); return; } if (step) this.aim = [clamp(this.aim[0] + step[0], -7.4, 7.4), clamp(this.aim[1] + step[1], 1, 6)]; if (/Enter|Space/.test(code)) this.dive(); },
+    fire(plan) { if (!this.on || this.sent) return; game.drawn = true; this.sent = plan; this.path = []; sound.pop(); K.buzz(10); D.mesa.juega(D.turn, { at: plan.to, bend: plan.bend }); },
+    dive() { this.sent = { to: this.aim }; sound.pop(); K.buzz(10); D.mesa.juega(D.turn, { at: this.aim }); },
+  };
+
+  const NOTES = { gol: ['', 'Voló al otro lado'], ataja: ['Te la leyó', ''], palo: ['Por un pelo', 'Se salvaron'], afuera: ['Se fue larga', 'Se la perdió'], barrera: ['Más alto o con comba', 'La tapó la barrera'] };
+  const patadaRed = {
+    enter() { const { last } = this, { world: w } = K; w.trace(null); w.target.visible = false; name(); game.shown = null; show(score()); this.mine = last.mine; this.lead = game.taker; this.gk = (last.mine ? SIDES[1] : SIDES[0]).gk; this.spot = { x: last.x, z: FAR[last.kind] }; this.face = Math.PI + game.flank * 0.6; this.still = last.set != 'jugada'; this.go = !this.still; this.at = 0; if (this.go) this.hit(); },
+    hit() { this.go = true; this.at = K.clock; Object.assign(ball, { x: this.spot.x, y: K.R, z: this.spot.z }); swing(team[game.taker], this.spot, { left: game.flank > 0 }); sound.wind(300, 900, 0.08, 0.2, 0.4); },
+    step(dt) {
+      const { last } = this, kicker = team[game.taker], keeper = team[this.gk]; aside(); keeper.vx *= 0.8; keeper.vz = 0; keeper.face = 0; keeper.state = { brace: 1, alert: 1 }; see(K.aimView(this.spot.x), 6); kicker.face = this.face; kicker.state = { face: 'grit', coil: 1, open: clamp(last.plan.to[0] / -8, -1, 1) };
+      if (!this.go) { if (charge(kicker, this.spot, this.face, 13, dt, game.flank > 0) || K.clock > 1.6) this.hit(); return; }
+      if (K.clock >= this.at + WIND) { sound.hit(); sound.zap(); K.buzz(40); K.shake(0.3); K.world.dust(ball.x, ball.z, K.pixel ? 6 : 16, 0.9, [0, 3]); if (K.pixel) { K.world.ring(ball.x, ball.z, 1.6); K.world.burst(ball.x, 0.6, ball.z - 1, 0.55); } const k = keeper.x, [tx] = last.plan.to, to = last.out == 'ataja' ? tx : last.dive[0]; start('vuelo', { plan: last.plan, keep: k, side: Math.sign(to - k) || 1, kind: last.out, read: 0, hero: game.taker, gk: this.gk, mine: last.mine, time: SHOT.time, kick: 0, dive: last.idle[last.mine ? 1 : 0] && last.out != 'ataja' ? null : last.dive, note: last.idle[last.mine ? 0 : 1] ? 'Se acabó el tiempo' : NOTES[last.out][last.mine ? 0 : 1] }); }
+    },
+  };
+
+  const finRed = {
+    ...menu,
+    enter() {
+      const { v } = D, { won, season: s, duel } = v, foe = v.rival; hush(); document.body.classList.remove('cine'); K.world.calmNet(); K.world.trace(null); K.world.target.visible = false; reset(); K.tempo(1); game.us = v.score[0]; game.them = v.score[1]; const cast = won ? [team.arce, team.sosa, team.vega] : [team.toledo, team.rios, team.cabrera]; this.joy = true; stageUp(this, cast); K.world.happy = won; if (won) { sound.crowd(0.4, 3); if (K.pixel) K.world.party(0, 6, K.row(), 90); } this.draw(); this.asked = false; back = 'online';
+      if (!v.duel) this.wait = true;
+    },
+    step() { this.cast.forEach((one, i) => { one.face = 0; one.state = { cheer: 1, lead: i ? 0 : 1, face: 'joy' }; }); see(this.view(), 3); },
+    draw() {
+      const { v } = D, { won, season: s, duel, score: goals, end, again } = v, foe = v.rival.name, head = won ? '¡Ganaste!' : 'Perdiste', gain = !s ? '' : s.extra ? 'Hoy ya no suma puntos con este rival' : s.up ? `¡Subís al nivel ${s.to}!` : s.down ? `Bajás al nivel ${s.to}` : s.over ? 'Arranca otra temporada' : won ? `+3 puntos. Vas ${s.pts} de ${s.goal}` : `Vas ${s.pts} de ${s.goal} puntos`;
+      const lead = again[1] ? `${foe} quiere revancha` : again[0] ? `Esperando a ${foe}` : v.away ? `${foe} se fue` : '';
+      show(`<div class="end road">${line(end == 'abandono' ? (won ? `${foe} abandonó` : 'Te fuiste') : `${goals[0]} a ${goals[1]}`)}${K.pixel ? big(head, won ? 'oro' : 'blanco', 4) : `<b>${head}</b>`}${duel ? `<div class="chips2" aria-label="Clásico">${chip('Vos', duel.won[0], 'we')}${chip(foe, duel.won[1], 'they')}</div>${mood(duel)}` : ''}<span class="told">${line(lead || gain || ' ')}</span></div>${again[0] ? `<div class="dock"><div class="go">${main('espera', 'again', 'Esperando', { off: true })}${round('casa', 'casa', 'Salir')}</div></div>` : dock('otra', 'again', 'Revancha', round('casa', 'casa', 'Salir'))}`);
+    },
+    turn(v, was) { if (this.gone) return; if (v.fase == 'juega') { this.gone = true; sound.whistle(); arranca(); return; } const key = [v.again, v.away, !!v.duel].join(); if (key != this.drawn) { if (v.again[1] && this.drawn && !this.rang) { this.rang = true; sound.pop(); K.buzz([30, 40, 30]); } this.drawn = key; this.draw(); } },
+    press(what) { if (this.gone) return; if (what == 'otra') { sound.pop(); D.mesa.otra(); } if (what == 'casa') { this.leave(() => { D && D.mesa.chau(); D = null; game.duelo = null; start('online'); }); } },
+    key(code) { if (/Enter|Space/.test(code)) this.press('otra'); if (code == 'Escape') this.press('casa'); },
+  };
+
+  const api = { sigue() { if (!D) return; const { v } = D; if (v.fase == 'fin') termina(true); else escena(); }, sale() { if (D) { D.mesa.chau(); D = null; } game.duelo = null; game.wall = null; start('online'); }, reloj, get yo() { return (libro.red && libro.red.name) || 'Revancha'; }, get on() { return !!D; }, get estado() { return D; } };
+  const phases = { online, nombre, cita, sala, clasico, tabla, cruce, cruza, tiroRed, patadaRed, finRed };
+  return { phases, api, sondear, red, async aviso() { if (!red.listo || !conocido()) return false; try { const got = await pedir('inicio'); mine = got.yo; call = got.llamada; return !!call; } catch { return false; } }, invitado: () => { const code = new URLSearchParams(location.search).get('sala'); return code && /^[A-Za-z2-9]{5}$/.test(code) ? code.toUpperCase() : null; } };
+};

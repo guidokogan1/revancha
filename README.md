@@ -4,6 +4,8 @@ Fútbol de barrio para la web y el celular. Partidos de 40 segundos que se decid
 
 Dos modos con la misma partida: **Plastilina** y **Retro**. Se cambia arriba a la izquierda.
 
+**Online:** uno contra uno con un link, con niveles, historial contra cada rival y tabla global. Está en `docs/online.md`. Aparece solo si el proyecto tiene la base Redis conectada.
+
 - `/` es el juego nuevo (`potrero/`).
 - `/clasico` es el anterior, con ligas, estadio y eventos (`src/`).
 

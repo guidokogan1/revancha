@@ -1,34 +1,56 @@
-# Online: 1v1 to 4v4 (idea, nothing built)
+# Online
+
+1v1 is built (29/12). 2v2 to 4v4 is still an idea, at the end.
 
 Guido, 25/12: "poder jugar online un partido de uno contra uno, dos contra dos, tres contra tres o cuatro contra cuatro, con arquero automático pero que el que toma decisiones del arquero cuando le patean sea el capitán del equipo, osea uno de los jugadores".
 
-## What the request fixes
+Guido, 29/12: "Dale, ahora armemos el online uno contra uno". "también tiene que existir como una tabla global [...] o entre amigos [...] tener un historial quizás con alguien y ver cómo le vas ganando a lo largo del tiempo [...] Habría que armar un universo atrás de eso. Puedes fijarte en el Ultimate Team del FIFA, pero del FIFA 13, 14, porque hoy en día es muy de sobres y cartas".
 
-- Sizes: 1v1, 2v2, 3v3 and 4v4, one person per outfield player.
-- The keeper moves alone. When a rival shoots, the captain, who is one of the players, picks the dive.
+## The match
 
-## What has to change in the match
+- Someone makes a room and sends the link. The match starts when the other person opens it.
+- Six attacks, three each. Attacks 1, 2, 5 and 6 are a pass and a shot. Attacks 3 and 4 are free kicks with a wall. A draw goes to penalties, in pairs, until one wins.
+- Both choose at the same time and neither sees the other's choice. The attacker picks who receives and the defender picks whom to mark. The shooter drags the ball and the keeper drags a ring over the goal. A shot inside the ring is saved.
+- A pass that beats the mark gives a closer shot against a smaller ring. A pass that is read gives a far shot against a bigger one.
+- 7 seconds for a pass, 9 for a shot. When the clock ends, the referee chooses for you.
+- Leaving, or 30 seconds without signal, loses the match.
 
-Today the play stops with no limit until you choose. With several people, nobody can wait forever, so every choice needs a clock. Proposal, not decided:
+## The universe
 
-- **The carrier chooses** (run, pass or shoot) with about 4 seconds. When the time ends, the player keeps the ball and runs on.
-- **The mates** tap the grass during that time to say where they run. This keeps the people without the ball playing.
-- **The defenders** tap where they go or whom they mark.
-- **A shot:** the shooter picks the spot and the captain picks the side at the same time, and neither sees the other's choice. With people, the right side should still save, so the side is the duel.
+Taken from the Seasons of FIFA 13 and 14, without packs, cards or better players: everyone plays with the same strength.
 
-## What it needs
+- **Level.** A season is 10 matches: 3 points for a win. Reach the goal (10 + 2 per level, up to 24) and you go up. A bad season takes you down.
+- **Clásico.** Every rival you met has a page with the total, the streak, the last matches and the goals. From there you challenge them again and they see it when they open the game.
+- **Global table.** By level and then points. Only the first 5 matches a day against the same rival count for the table, so two friends cannot farm it. The clásico counts them all.
 
-- One computer that decides the match and sends the result to all, so nobody sees a different game: a small server, or the phone of the person who creates the room.
-- Rooms with a link to share, and what happens when someone leaves (the machine takes the player over).
-- Personal accounts only for any service.
+## How it is built
 
-## Order
+- `online/arbitro.js`: the rules, with no network. `online/servidor.js`: the requests. `online/banco.js`: the store. `api/online.js`: the Vercel function.
+- `potrero/red.js`: the client. `potrero/duelo.js`: the screens and the plays.
+- The server decides everything. A phone sends its choice and gets the result, never the rival's choice before time.
+- No sockets: the phone asks again while it waits. The store is Redis over HTTPS (`KV_REST_API_URL` and `KV_REST_API_TOKEN`). Without them the game hides the Online button and the rest works the same.
+- No accounts: a random key lives in the phone. Clearing the browser loses the profile.
 
-1. 1v1 with a link.
-2. 2v2 to 4v4, with a captain per team.
-3. Finding strangers to play with, only if the first two are fun.
+## Tests
 
-## Open
+```bash
+node tools/online.mjs 3100
+```
 
-- Turns with a clock, as above, or a continuous match with a joystick.
-- Where the match is decided: a server or the phone of the host.
+```bash
+node online/prueba.mjs
+```
+
+```bash
+node potrero/duelo.robot.mjs potrero "" http://127.0.0.1:3100 390x844 partido
+```
+
+`partido` plays a match between two browsers, `corte` cuts the signal and closes the app, `nadie` leaves both without touching.
+
+## Not checked
+
+Two real phones on a mobile network, and how many matches a day the free store holds (the estimate is about 1,200 a month).
+
+## Next
+
+2v2 to 4v4, with a captain per team who picks the dive. Strangers only if the first is fun.
