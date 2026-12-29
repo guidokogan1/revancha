@@ -13,7 +13,7 @@ import { olvidar } from './barrio.js';
 import { Partido, PITCH } from './partido.js';
 import { sound } from './sonido.js';
 import { pix, widthOf, stamp } from './pixel.js';
-import { ICONS as BASE } from '../muneco/iconos.js';
+import { ICONS as BASE } from './base.js';
 import { MORE } from './iconos.js';
 import { clamp, lerp, calm } from '../src/gfx/core.js';
 
