@@ -50,11 +50,11 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
     tones.uFace.value = faceSheet({ mouth, skew, skin: look.skin });
     tones.uIris.value.set(iris); { const { thick = 0.09, long = 0.25 } = look.shape || {}; if (LOOK.pixel) tones.uMark.value.set(thick, long); else tones.uMark.value.set((look.face3 || {}).tilt || 0, (look.face3 || {}).skewBrow || 0); }
     tones.uEyes.value.set(wide / (LOOK.pixel ? 47 : 43), tall / (LOOK.pixel ? 56 : 48), (gap - 62) * 0.004); this.wide = mouth || 1; tones.uLips.value = (look.face3 || {}).lips || 1;
-    if (!LOOK.pixel) { tones.uMuzzle.value.fromArray(muzzleOf({ ...look, beard3: (look.face3 || {}).beard || 0 })); tones.uTone.value[REGION.lips].copy(skin).multiply(lash ? new T.Color(0.86, 0.42, 0.42) : new T.Color(0.86, 0.6, 0.55)); }
+    if (!LOOK.pixel) { tones.uMuzzle.value.fromArray(muzzleOf({ ...look, beard3: (look.face3 || {}).beard || 0 })); tones.uTone.value[REGION.lips].copy(skin).multiply(lash ? new T.Color(0.86, 0.42, 0.42) : new T.Color(0.82, 0.5, 0.47)); }
     tones.uFace3.value.set(blush, freckles, stubble);
     tones.uAccent.value.set(kit.sole || '#ffffff');
     tones.uShort.value = kindOf(look.style);
-    tones.uTone.value[REGION.lid].copy(skin).multiply(new T.Color(0.95, 0.84, 0.82));
+    tones.uTone.value[REGION.lid].copy(skin).multiply(new T.Color(1, 0.94, 0.92));
     tones.uTone.value[REGION.gum].set(lash ? '#120a12' : '#22141a');
     this.droop = lid;
   }
@@ -84,7 +84,7 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
   wear(pose, now) {
     const step = Math.min(0.05, Math.max(0, now - (this.then ?? now)));
     if (this.party && pose.armLz != null) { pose.armLz = Math.max(pose.armLz, 1.1); pose.armRz = Math.min(pose.armRz, -1.1); if (pose.hipsy == 0.7) { pose.hipsy = 0.2; pose.heady += 0.42; } }
-    if (!LOOK.pixel && this.move && this.move.k == 'dive' && this.move.save) { const open = T.MathUtils.smoothstep(phaseOf(this.move), 1.1, 1.7) * 0.75; pose.armLz += open; pose.armRz -= open; }
+    if (!LOOK.pixel && this.move && this.move.k == 'dive' && this.move.save) { const open = T.MathUtils.smoothstep(phaseOf(this.move), 1.02, 1.4) * 0.95; pose.armLz += open; pose.armRz -= open; }
     super.wear(pose, now);
     this.land(step);
   }
@@ -99,6 +99,7 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
     const angle = this.leaned.length();
     if (angle > 0.001) this.tilt.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(this.leaned.clone().divideScalar(angle), angle));
     const low = Math.min(1.4, Math.max(-0.4, Math.min(...this.lowest().map((end) => end.y)))) * part;
+    if (this.watch && phase > 1) { const { head } = this.bones, base = head.parent.getWorldQuaternion(new T.Quaternion()), at = head.getWorldPosition(new T.Vector3()), up = new T.Vector3(0, 1, 0).applyQuaternion(base), want = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(this.watch, at, up)), local = base.invert().multiply(want), k = Math.min(1, (phase - 1) / 0.35) * part, turn = new T.Quaternion().angleTo(local), most = Math.min(1, 1.25 / Math.max(0.01, turn)); head.quaternion.slerp(new T.Quaternion().slerp(local, most), k); }
     this.sunk += (low - this.sunk) * ease;
     this.tilt.position.y -= this.sunk / this.group.scale.y;
   }
@@ -122,7 +123,7 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
     group.updateMatrixWorld(true);
     const skull = bones.head.localToWorld(new T.Vector3(0, 0.52, 0)), gap = skull.clone().sub(ball), room = 0.84 + radius;
     if (ok && gap.length() < room) { gap.y = Math.min(gap.y, 0.25); if (gap.lengthSq() < 0.01) gap.set(-Math.sin(this.face), 0, -Math.cos(this.face)); const push = gap.clone().setLength(room - Math.min(room, skull.distanceTo(ball))).multiplyScalar(weight * 1.1); push.y = Math.max(push.y, -0.5); group.position.add(push); group.updateMatrixWorld(true); }
-    this.grip(ball, radius, weight, ok ? 1.5 : 0.95);
+    const free = LOOK.pixel || !this.move ? 1 : 1 - T.MathUtils.smoothstep(phaseOf(this.move), 1.04, 1.3); this.grip(ball, radius, weight * free, ok ? 1.5 : 0.95);
   }
   glare() { this.settle('grit'); this.bones.head.rotation.x += 0.08; }
   emote(face) {

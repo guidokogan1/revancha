@@ -50,7 +50,8 @@ export class Partido {
   }
   step(dt) {
     this.time += dt; this.fresh += dt; if (this.pause > 0) { this.pause -= dt; this.men.forEach((one) => { one.vx *= 0.8; one.vz *= 0.8; }); this.seat(dt); return; }
-    const { ball, men } = this, { owner } = ball, has = owner ? owner.t : ball.to ? ball.to.t : ball.last;
+    const { ball, men } = this, { owner } = ball, loose = !owner && !ball.shot && !ball.dead && !ball.corner && !ball.goal, slow = Math.hypot(ball.vx, ball.vz) < 8;
+    if (loose && ball.to && !ball.sure && slow && ball.y < 1.6) ball.to = ball.spot = null; const has = owner ? owner.t : ball.to ? ball.to.t : loose && slow ? -1 : ball.last;
     men.forEach((one) => { one.cool -= dt; one.stun -= dt; if (one.wind) { one.wind.t -= dt; if (one.wind.t <= 0) this.release(one); } if (one.act && one.act.left != null) { one.act.left -= dt; if (one.act.left <= 0) one.act = null; } });
     this.plan(has); men.forEach((one) => this.steer(one, dt)); this.apart(dt); this.flight(dt); this.seat(dt); if (ball.owner) this.decide(ball.owner, dt); this.duel(dt);
   }
@@ -61,7 +62,7 @@ export class Partido {
       const keeper = this.side(t).find((one) => one.gk); this.guard(keeper, own);
       if (has == t) {
         mine.forEach((one) => {
-          if (one == owner) return; if (one == ball.to) { const go = ball.spot, late = ball.y < 1.6 && gap(one, ball) < 9; one.goal = late ? { x: ball.x + ball.vx * 0.12, z: ball.z + ball.vz * 0.12 } : go; one.fast = PACE.sprint; return; }
+          if (one == owner) return; if (one == ball.to) { const go = ball.spot, late = ball.y < 1.6 && (gap(one, ball) < 9 || Math.hypot(ball.vx, ball.vz) < 14); one.goal = late ? { x: ball.x + ball.vx * 0.12, z: ball.z + ball.vz * 0.12 } : go; one.fast = PACE.sprint; return; }
           const { x, deep, width } = ROLE[one.role], wave = Math.sin(this.time * 0.9 + one.phase), run = Math.sin(this.time * 0.55 + one.phase * 1.7) > 0.35 ? 9 : 0; let gx = x * (0.82 + 0.18 * wave) + (width == 1 ? 0 : -at.x * 0.45 + wave * 6), gz = at.z - way * deep + way * (one.role == 'fondo' ? 0 : run);
           if (width == 1 && Math.sign(x) == Math.sign(at.x) && Math.abs(at.x) > 12 && owner) { gx *= 0.45; gz += way * 9; }
           gz = t ? hold(gz, 18, L - 11) : hold(gz, 11, L - 18); const [foe, d] = this.near(foes, { x: gx, z: gz }); if (d < 5) { gx += Math.sign(gx - foe.x || 1) * (5 - d); gz += way * 2; }

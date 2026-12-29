@@ -52,3 +52,19 @@ Guido: "Insisto que me gustan ambas eh, probamos un partido entero en cada uno?"
 - First-person cameras look up the pitch, so screen right is negative x there: phases say so with `turned: -1`.
 - In the second half the keeper's sway is mirrored too. Before, the example drawn by the hand aimed at the post he was covering.
 - `robot.mjs LOOK SHOTS gana|pierde|partes0|partes1|pantallas|ataque`: one or two groups at a time.
+
+## Forty seconds, both looks, nine critics (29/12, fourth round)
+
+Guido: "armemos en ambos un partido entero de 40 segundos como para probar", with "un par de agentes que sean como usuarios [...] que todos quieran criticarlo y hacerlo mierda para resolver todos los problemas". This replaces the fixed list of nine moments above.
+
+- **Match:** a 5v5 plays by itself on a 40 second clock shown as 0 to 90'. It stops only for you: pass, shot, save, tackle, corner. With replays and cuts a whole match lasts about a minute. The eye button lets you only watch.
+- **Never a wait:** after four seconds with nothing to decide, the play is hurried. The last seconds announce one last play and the match ends with it.
+- **One signal:** the target ring is always green and a white ring closes on it. The caption changes to "¡Ahora!" inside the window. Missing says why ("Te leyó el tiro: más rápido").
+- **It answers back:** streaks and a lead make the keeper and the rivals harder.
+- **Pixel:** "la cámara esté más lejos, que se sienta más un juego de los 90". Every camera is far away, from above; only the kick has a big drawn cut.
+- **Clay faces:** "parecen como un plano 2D las caras, cuando todo es 3D". Rebuilt as sculpture: eye sockets, lids, brows, nose, lips and a mouth that opens. Ten people with different skulls, brows and hairlines. Skin keeps fingerprints and pores ("menos liso todo").
+- **Faster start:** `mundos/sculpt.js` skips empty blocks and `figura.js` reads fewer samples per point. In a machine with no graphics card the clay opens in 17 s instead of 23, pixel in 8 instead of 12.
+- **Persona robots:** `node potrero/jugar.mjs OUT look who 0.5` plays a whole match with that person's reflexes and takes a picture every half second. People: reddit, equis, senor, pibe, cuarenta, treinta, disenador, tresde, experto.
+- `node potrero/medir.mjs LOOK N` plays N matches and prints length, score and any stretch longer than 9 s with nothing to do.
+
+Not measured: a real phone, real frame rate, the sound by ear.
