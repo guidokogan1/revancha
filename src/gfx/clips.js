@@ -1,6 +1,7 @@
 import { Euler, Quaternion } from 'three';
 import { clamp, lerp } from './core.js';
 import { CLIPS, CLIP_DATA } from './moves.js';
+import { SPRINT } from './sprint.js';
 
 export const JOINTS = ['hips', 'spine', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'];
 const LEGS = 2.07, SWAP = JOINTS.map((name) => JOINTS.indexOf(name.replace(/([LR])$/, (side) => (side == 'L' ? 'R' : 'L')))), angles = new Euler(), a = new Quaternion(), b = new Quaternion();
@@ -50,3 +51,15 @@ export function wearClip(out, { place, turns }) {
 }
 
 export function turnOf(out, name, into = new Quaternion()) { return into.setFromEuler(angles.set(out[`${name}x`], out[`${name}y`], out[`${name}z`], 'XYZ')); }
+
+let laps;
+export const SPRINT_STRIDE = SPRINT.stride;
+export function sprintAt(turn) {
+  const { steps } = SPRINT;
+  if (!laps) { const text = atob(SPRINT.data), raw = Uint8Array.from(text, (c) => c.charCodeAt(0)), whole = new Int16Array(raw.buffer), split = steps * 52; laps = { turns: Float32Array.from(whole.subarray(0, split), (v) => v / 32767), places: Float32Array.from(whole.subarray(split), (v) => v / 3000) }; }
+  const f = (turn - Math.floor(turn)) * steps, i = Math.floor(f) % steps, j = (i + 1) % steps, k = f - Math.floor(f);
+  return {
+    place: [0, 1, 2].map((axis) => lerp(laps.places[i * 3 + axis], laps.places[j * 3 + axis], k)),
+    turns: JOINTS.map((_, n) => new Quaternion().fromArray(laps.turns, (i * 13 + n) * 4).slerp(b.fromArray(laps.turns, (j * 13 + n) * 4), k)),
+  };
+}

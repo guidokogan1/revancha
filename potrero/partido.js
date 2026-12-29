@@ -2,7 +2,7 @@ export const PITCH = { half: 30, long: 104, goal: 8.6 };
 const { half: X, long: L, goal: G } = PITCH, FAR = 1e9;
 const hold = (v, a, b) => Math.min(b, Math.max(a, v)), blend = (a, b, t) => a + (b - a) * t, gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const ROLE = { fondo: { x: 0, deep: 24, width: 0 }, izq: { x: -19, deep: 4, width: 1 }, der: { x: 19, deep: 4, width: 1 }, punta: { x: 0, deep: -17, width: 0.4 } };
-const PACE = { jog: 8.5, run: 14.5, sprint: 18, push: 46, turn: 62 };
+const PACE = { jog: 9.5, run: 16.5, sprint: 20.5, push: 46, turn: 62 };
 export const SPOTS = { fondo: [0, 30], izq: [-17, 12], der: [17, 12], punta: [0, 3.2] };
 
 export class Partido {

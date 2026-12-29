@@ -2,6 +2,7 @@ import * as T from 'three';
 import { Potrero, sunlit } from './potrero.js';
 import { Noche } from './noche.js';
 import { GOAL } from './escena.js';
+import { strideOf } from '../src/gfx/motion.js';
 import { Muneco } from './muneco.js';
 import { LOOK } from './figura.js';
 import { KITS, NIGHT, CAST, SIDES } from './gente.js';
@@ -119,6 +120,15 @@ const label = () => named.forEach((who, i) => { const { x: a, z: b } = team[who]
 const start = (next, data = {}) => { const lead = phase && phase.lead; phase = { lead, ...PHASES[next], name: next, ...data }; clock = 0; body.dataset.fase = next; if (phase.enter) phase.enter(); };
 const wipe = (done) => { if (calm) { done(); return; } const far = Math.hypot(W, H) / 2 + 20, hole = [{ width: `${far * 2}px`, height: `${far * 2}px`, margin: `${-far}px`, opacity: 1 }, { width: '0px', height: '0px', margin: '0px', opacity: 1 }]; const shut = curtain.animate(hole, { duration: 260, easing: pixel ? 'steps(9)' : 'ease-in', fill: 'forwards' }); shut.onfinish = () => { done(); const open = curtain.animate([...hole].reverse(), { duration: 330, easing: pixel ? 'steps(11)' : 'ease-out', delay: 60, fill: 'backwards' }); open.onfinish = () => { shut.cancel(); open.cancel(); }; }; };
 const dribble = (one, close = 1.5) => { const { body: figure } = one, a = figure.face, far = close + 0.45 * (0.5 - 0.5 * Math.cos(figure.cycle * Math.PI * 4)) * clamp(Math.hypot(one.vx, one.vz) / 9, 0, 1); ball.free = false; ball.x = lerp(ball.x, one.x + Math.sin(a) * far - Math.cos(a) * 0.75, 0.5); ball.z = lerp(ball.z, one.z + Math.cos(a) * far + Math.sin(a) * 0.75, 0.5); ball.y = lerp(ball.y, R, 0.4); };
+const charge = (one, tee, face, pace, dt, left) => {
+  const { body: figure } = one, [sx, sz] = figure.runUp([tee.x, tee.z], face, WIND, left), d = Math.hypot(sx - one.x, sz - one.z), back = Math.min(d * 0.45, 5), dx = sx - Math.sin(face) * back - one.x, dz = sz - Math.cos(face) * back - one.z, far = Math.hypot(dx, dz) || 1, rest = Math.max(d / pace, 0.05), turns = figure.cycle + d / 1.2 / strideOf(pace / 1.2, true) - (left ? 0.25 : 0.75);
+  one.vx = lerp(one.vx, (dx / far) * pace, 1 - Math.exp(-dt * 10)); one.vz = lerp(one.vz, (dz / far) * pace, 1 - Math.exp(-dt * 10)); one.face = d < 2.5 ? face : null; figure.cycle -= (turns - Math.round(turns)) * Math.min(1, dt / rest);
+  if (d > 5) dribble(one, 1.5); else { const k = Math.min(1, (dt / rest) * 1.5); Object.assign(ball, { free: false, x: lerp(ball.x, tee.x, k), y: R, z: lerp(ball.z, tee.z, k) }); }
+  return d < 0.6;
+};
+const WIND = 0.42, HELD = 0.3;
+const swing = (one, tee, more) => { one.vx = one.vz = 0; one.settled = false; one.act = { k: 'kick', w: WIND, how: 'shot', power: 1, left: false, tee: { x: tee.x, y: tee.z }, ...more }; };
+const sideOf = (one, tee) => (one.x > tee.x + 0.5 ? 1 : -1), lineTo = (one, tee, flank) => Math.PI + flank * clamp(Math.abs(Math.atan2(one.x - tee.x, one.z - tee.z)), 0.52, 0.75);
 const keep = () => { const { muro } = team; go(muro, Math.sin(now * 1.3) * 1.6, 1.2, 4); muro.face = 0; muro.state = { brace: 0.4 }; };
 const flight = ({ from, to, bend, arc }, s) => [lerp(from[0], to[0], s) + bend * Math.sin(Math.PI * s) * (1 - s * 0.35), lerp(from[1], to[1], s) + arc * 4 * s * (1 - s), lerp(from[2], 0, s)];
 const chaseView = (f0, plan, s, k, x) => { if (pixel) { const near = ease(0.2, 1, s) * 0.16; return { at: f0.at.clone().lerp(new T.Vector3(x * 0.4, 8, 14), near), look: f0.look.clone().lerp(new T.Vector3(x * 0.4, 2, 6), near * 1.4), fov: f0.fov }; } const chase = ease(0.1, 0.95, s), gap = f0.at.z, zoom = Math.min(W * (wide ? 0.56 : 1), H * 1.1) * (gap / 19), last = { at: new T.Vector3((wide ? -4.4 : -5.4) + lerp(x, k, 0.4) * 0.3, 9.4, gap), look: new T.Vector3(lerp(x, k, 0.4) * 0.5 - 0.6, wide ? 4 : 2.6, 0), fov: (Math.atan(H / 2 / zoom) * 360) / Math.PI }; return { at: f0.at.clone().lerp(last.at, chase), look: f0.look.clone().lerp(last.look, chase), fov: lerp(f0.fov, last.fov, chase) }; };
@@ -204,23 +214,23 @@ const PHASES = {
     step(dt) {
       wantTempo = 1.15; const { one } = this, b = sim.ball; if (!b.owner && b.to == one.mate) { b.sure = one.mate; if (!this.far) { this.far = true; b.spot = one.to; const dx = one.to.x - b.x, dz = one.to.z - b.z, d = Math.hypot(dx, dz), v = Math.hypot(b.vx, b.vz); b.vx = (dx / d) * v; b.vz = (dz / d) * v; } if (clock > 0.6) { const dx = one.mate.x - b.x, dz = one.mate.z - b.z, d = Math.hypot(dx, dz) || 1, v = Math.max(20, Math.hypot(b.vx, b.vz)), k = 1 - Math.exp(-dt * 7); b.vx = lerp(b.vx, (dx / d) * v, k); b.vz = lerp(b.vz, (dz / d) * v, k); } } sim.side(1).forEach((man) => { if (!man.gk && Math.min(Math.hypot(man.x - one.mate.x, man.z - one.mate.z), Math.hypot(man.x - b.x, man.z - b.z)) < 4.5) man.stun = Math.max(man.stun, 0.2); }); sim.tick(dt); live();
       if (pixel && !b.owner && Math.random() < 0.5) world.puff(ball.x, ball.y, ball.z, 0.4, { hex: '#ffffff', vy: 0, life: 0.3 });
-      if (b.owner == one.mate || clock > 3.4) { const { x, z } = one.mate; team[one.mate.id].body.receive(); sound.step(); SHOT.far = clamp(z - 5, 25, 35); this.tee = clamp(x * 0.45, -7, 7); crew().forEach((man) => { man.live = false; man.act = null; man.post = null; }); start('planta', { tee: this.tee, lead: one.mate.id }); }
+      if (b.owner == one.mate || clock > 3.4) { const { x, z } = one.mate; team[one.mate.id].body.receive(); sound.step(); SHOT.far = clamp(z - 9, 24, 34); this.tee = clamp(x * 0.55 + 1, -7, 7); crew().forEach((man) => { man.live = false; man.act = null; man.post = null; }); start('planta', { tee: this.tee, lead: one.mate.id }); }
     },
   },
 
   planta: {
-    enter() { this.lead = shooter().name; show(score()); shooter().state = {}; },
-    step() { const sosa = shooter(), { far } = SHOT, x = this.tee; keep(); aside(); const near = go(sosa, x + 0.4, far + 2.6, 16); dribble(sosa, 1.5); sosa.face = null; see(aimView(x), 5); if (near || clock > 2.2) { Object.assign(ball, { x, y: R, z: far }); hush(); start('tiro'); game.flip = x > 0 ? 1 : -1; } },
+    enter() { this.lead = shooter().name; show(score()); shooter().state = { face: 'grit', coil: 0 }; tape = []; this.spot = { x: this.tee, z: SHOT.far }; game.flank = sideOf(shooter(), this.spot); this.face = lineTo(shooter(), this.spot, game.flank); },
+    step(dt) { const sosa = shooter(), { far } = SHOT, x = this.tee; keep(); aside(); const near = charge(sosa, this.spot, this.face, 15.5, dt, game.flank > 0); see(aimView(x), 5); if (near || clock > 2.2) { Object.assign(ball, { x, y: R, z: far }); hush(); start('tiro', { face: this.face }); game.flip = x > 0 ? 1 : -1; } },
   },
 
   tiro: {
-    enter() { name(); this.lead = shooter().name; this.x = ball.x; this.aim = [0, 2.6]; this.path = []; this.read = 0; this.back = pixel ? [this.x - 2.2, SHOT.far + 1.1] : [this.x - 2.7 - Math.max(0, -this.x) * 0.12, SHOT.far + 1.9]; this.begin = now; this.lost = game.drawn ? 2.4 : 0; sound.crowd(0.05, 4); show(score() + say(game.drawn ? '' : 'Arrastrá la pelota al arco') + '<div class="hand"></div>'); this.hand = ui.querySelector('.hand'); },
+    enter() { name(); this.lead = shooter().name; this.x = ball.x; this.aim = [0, 2.6]; this.path = []; this.read = 0; swing(shooter(), { x: this.x, z: SHOT.far }, { hold: HELD, left: game.flank > 0 }); this.begin = now; this.lost = game.drawn ? 2.4 : 0; sound.crowd(0.05, 4); show(score() + say(game.drawn ? '' : 'Arrastrá la pelota al arco') + '<div class="hand"></div>'); this.hand = ui.querySelector('.hand'); },
     step(dt) {
       const { muro } = team, sosa = shooter(), { far, sway } = SHOT, drawn = this.keys || this.hint(); aside(); Object.assign(ball, { x: this.x, y: R, z: far, free: false });
-      if (go(sosa, ...this.back, 7)) { sosa.vx = sosa.vz = 0; } sosa.face = Math.atan2(this.x - sosa.x, -4); sosa.state = { alert: 0.7, face: drawn ? 'grit' : 'calm' };
+      const { move: m } = sosa.body, loaded = m && m.t > HELD - 0.05; this.full = loaded && m.t >= HELD - 0.001; wantTempo = loaded ? 0.22 : 1; sosa.vx = sosa.vz = 0; sosa.face = this.face; this.coil = lerp(this.coil || 0, drawn ? 1 : 0.35 + Math.sin(now * 2.2) * 0.15, 1 - Math.exp(-0.016 * 8)); sosa.state = { face: 'grit', coil: this.coil, open: drawn ? clamp((this.keys ? this.aim[0] : drawn[0]) / -8, -1, 1) : 0 };
       this.read = drawn ? (this.keys ? 0.25 : Math.min(0.85, this.read + dt * 0.36)) : Math.max(0, this.read - dt * 2);
       const free = Math.sin((now - this.begin) * 1.15 + 0.6) * sway * game.flip, want = lerp(free, drawn ? clamp(this.keys ? this.aim[0] : drawn[0], -7, 7) : 0, this.read);
-      muro.vx = clamp((want - muro.x) * 9, -9, 9); muro.vz = (0.9 - muro.z) * 4; muro.face = 0; muro.state = { brace: 1, alert: 1 }; see(aimView(this.x), 6);
+      muro.vx = clamp((want - muro.x) * 9, -9, 9) / tempo; muro.vz = (0.9 - muro.z) * 4; muro.face = 0; muro.state = { brace: 1, alert: 1 }; see(aimView(this.x), 6);
     },
     late(t) {
       const hint = this.path.length > 1 && this.hint(), plan = this.plan() || (hint && this.make([clamp(hint[0], -14, 14), clamp(hint[1], R, 7)], 0)), on = plan && Math.abs(plan.to[0]) < 40;
@@ -252,18 +262,18 @@ const PHASES = {
     fire(plan) {
       game.drawn = true;
       const { kind, side, keep: keepX } = judge(plan, SHOT.reach + level() * 0.25);
-      tally.shots++; world.target.visible = false; world.trace(null); buzz(10); start('patada', { plan, keep: keepX, side, kind, read: this.read });
+      tally.shots++; world.target.visible = false; world.trace(null); buzz(10); start('patada', { plan, keep: keepX, side, kind, read: this.read, face: this.face, coil: this.coil, open: clamp(plan.to[0] / -8, -1, 1) });
     },
   },
 
   patada: {
-    enter() { const sosa = shooter(), w = 0.42; name(); show(score()); sosa.vx = sosa.vz = 0; sosa.settled = false; sosa.act = { k: 'kick', w, how: 'shot', power: 1, tee: { x: ball.x, y: ball.z } }; this.w = w; this.real = 0; tape = []; sound.wind(300, 900, 0.08, 0.2, 0.4); },
+    enter() { const sosa = shooter(), { move: m } = sosa.body; name(); show(score()); sosa.act.hold = null; this.w = WIND - (m ? m.t : 0); wantTempo = tempo = 1; this.real = 0; sound.wind(300, 900, 0.08, 0.2, 0.4); },
     step(dt, real) {
-      aside(); const { muro } = team, sosa = shooter(); muro.vx *= 0.8; muro.vz = 0; muro.face = 0; sosa.state = { face: 'grit' }; see(aimView(this.plan.from[0]), 6);
+      aside(); const { muro } = team, sosa = shooter(); muro.vx *= 0.8; muro.vz = 0; muro.face = 0; sosa.face = this.face; sosa.state = { face: 'grit', coil: this.coil, open: this.open }; see(aimView(this.plan.from[0]), 6);
       if (pixel && !calm && clock > this.w - 0.09 && !this.over && (game.last || !game.smashed || (Math.abs(this.plan.to[0]) > 5.4 && Math.abs(this.plan.to[0]) < GOAL.half))) { game.smashed = true;
         const p = sosa.body.group.position; if (smash(this, real, sosa, { at: new T.Vector3(p.x - 9, 2.2, p.z - 7.5), look: new T.Vector3(p.x + 0.3, 3.1, p.z - 0.4), fov: wide ? 36 : 62 })) { see(aimView(this.plan.from[0]), 6); clock = this.w; }
       }
-      if (clock >= this.w) { if (!this.boom) { sound.hit(); buzz(40); } sound.zap(); shake = 0.3; world.dust(ball.x, ball.z, pixel ? 6 : 16, 0.9, [0, 3]); if (pixel) { world.ring(ball.x, ball.z, 1.6); world.burst(ball.x, 0.6, ball.z - 1, 0.55); } const { plan, keep: k, side, kind, read } = this; start('vuelo', { plan, keep: k, side, kind, read, hero: shooter().name, gk: 'muro', mine: true, time: SHOT.time, kick: 0.42 }); }
+      if (clock >= this.w) { if (!this.boom) { sound.hit(); buzz(40); } sound.zap(); shake = 0.3; world.dust(ball.x, ball.z, pixel ? 6 : 16, 0.9, [0, 3]); if (pixel) { world.ring(ball.x, ball.z, 1.6); world.burst(ball.x, 0.6, ball.z - 1, 0.55); } const { plan, keep: k, side, kind, read } = this; start('vuelo', { plan, keep: k, side, kind, read, hero: shooter().name, gk: 'muro', mine: true, time: SHOT.time, kick: tape.t }); }
     },
   },
 
@@ -286,7 +296,7 @@ const PHASES = {
   },
 
   replay: {
-    enter() { this.reel = tape; this.at = this.tackle ? 0 : this.mine ? Math.max(0, this.kick - 0.42) : Math.max(this.kick, tape[Math.min(tape.hit, tape.length - 1)].t - 0.6); body.classList.add('cine'); hush(); eye.who = null; show(`<p class="replay">${pixel ? `<i></i>${px('REPETICIÓN', { size: 2, deep: 2 })}` : 'Repetición'}</p><button class="skip" data-do="salta" aria-label="Saltar repetición"></button>`); world.calmNet(); world.happy = false; this.shotAt = -1; sound.wind(200, 400, 0.05, 0.4, 3); },
+    enter() { this.reel = tape; this.at = this.tackle ? 0 : this.mine ? Math.max(0, this.kick - 0.75) : Math.max(this.kick, tape[Math.min(tape.hit, tape.length - 1)].t - 0.6); body.classList.add('cine'); hush(); eye.who = null; show(`<p class="replay">${pixel ? `<i></i>${px('REPETICIÓN', { size: 2, deep: 2 })}` : 'Repetición'}</p><button class="skip" data-do="salta" aria-label="Saltar repetición"></button>`); world.calmNet(); world.happy = false; this.shotAt = -1; sound.wind(200, 400, 0.05, 0.4, 3); },
     step() {},
     play(real) {
       const { reel, kick, mine } = this, hit = reel[Math.min(reel.hit, reel.length - 1)].t, end = Math.min(reel[reel.length - 1].t, hit + (this.tackle ? 0.95 : 1.35)), t = this.at, pace = t < kick - 0.12 ? 0.8 : t < kick + 0.12 ? 0.2 : t < hit - 0.2 ? 0.55 : t < hit + 0.3 ? 0.3 : 0.7; this.at += real * pace;
@@ -309,12 +319,12 @@ const PHASES = {
 
   remate: {
     reel: true, get turned() { return pixel ? 1 : -1; },
-    enter() { this.lead = game.foe; const side = Math.random() < 0.5 ? -1 : 1; this.x = ball.x; this.side = side; this.plan = { from: [ball.x, R, ball.z], to: [side * (4.6 + Math.random() * 2.2), 1 + Math.random() * 4.6], bend: -side * 1.6, arc: 1.3 }; this.s = 0; this.time = (game.time > 20 && !game.solo ? 0.74 : 0.85) - level() * 0.04; this.path = null; show(score() + say(this.second ? 'Quedás vos, Vega' : 'Atajás vos, Vega')); if (pixel) name('vega'); },
+    enter() { this.lead = game.foe; const side = Math.random() < 0.5 ? -1 : 1; this.x = ball.x; this.side = side; this.spot = { x: ball.x, z: ball.z }; this.flank = sideOf(foe(), this.spot); this.turn = lineTo(foe(), this.spot, this.flank); { const one = foe(), away = Math.atan2(this.spot.x - one.x, this.spot.z - one.z); one.vx = Math.sin(away) * 12; one.vz = Math.cos(away) * 12; Object.assign(ball, { x: one.x + Math.sin(away) * 1.7, z: one.z + Math.cos(away) * 1.7 }); } this.plan = { from: [this.spot.x, R, this.spot.z], to: [side * (4.6 + Math.random() * 2.2), 1 + Math.random() * 4.6], bend: -side * 1.6, arc: 1.3 }; this.s = 0; this.time = (game.time > 20 && !game.solo ? 0.74 : 0.85) - level() * 0.04; this.path = null; show(score() + say(this.second ? 'Quedás vos, Vega' : 'Atajás vos, Vega')); if (pixel) name('vega'); },
     step(dt) {
-      const { vega } = team, toledo = foe(), arce = back(), w = 0.42, at = 1.2; if (this.wound) toledo.vx = toledo.vz = 0; else { go(toledo, this.x - 2.6 + Math.sin(clock * 6) * 0.5, 28.2, 6.5); toledo.face = Math.atan2(2.6, -4); } coast(arce); toledo.state = { face: 'grit', alert: 0.7 }; arce.state = { alert: 0.6 };
+      const { vega } = team, toledo = foe(), arce = back(), w = WIND; if (this.wound) { toledo.vx = toledo.vz = 0; toledo.face = this.turn; } else if (charge(toledo, this.spot, this.turn, pixel ? 10.5 : 14.5, dt, this.flank > 0) || clock > 2) this.near = true; coast(arce); toledo.state = { face: 'grit', coil: 1 }; arce.state = { alert: 0.6 };
       if (!vega.act) { vega.vx = clamp((Math.sin(now * 1.2) * 0.5 - vega.x) * 6, -4, 4); vega.vz = 0; vega.face = 0; vega.state = { brace: 0.5, alert: 1, face: 'grit' }; } else { vega.vx = vega.vz = 0; vega.face = 0; vega.state = {}; } this.crowd();
-      if (clock > at && !this.wound) { this.wound = true; tape = []; toledo.settled = false; toledo.act = { k: 'kick', w, how: 'shot', power: 1, tee: { x: ball.x, y: ball.z } }; sound.wind(300, 900, 0.08, 0.2, 0.4); show(score() + say('Deslizá hacia la pelota')); }
-      if (clock > at + w && !this.hit) { this.hit = true; sound.hit(); sound.zap(); buzz(20); world.dust(ball.x, ball.z, pixel ? 6 : 16, 0.9, [0, 3]); if (pixel) { world.ring(ball.x, ball.z, 1.6); world.burst(ball.x, 0.6, ball.z - 1, 0.55); } tempo = 0.45; }
+      if (this.near && !this.wound) { this.wound = true; this.at = clock; tape = []; Object.assign(ball, { x: this.spot.x, y: R, z: this.spot.z }); swing(toledo, this.spot, { left: this.flank > 0 }); sound.wind(300, 900, 0.08, 0.2, 0.4); show(score() + say('Deslizá hacia la pelota')); }
+      if (this.wound && clock > this.at + w && !this.hit) { this.hit = true; sound.hit(); sound.zap(); buzz(20); world.dust(ball.x, ball.z, pixel ? 6 : 16, 0.9, [0, 3]); if (pixel) { world.ring(ball.x, ball.z, 1.6); world.burst(ball.x, 0.6, ball.z - 1, 0.55); } tempo = 0.45; }
       if (!this.hit) { see(pixel ? saveView() : stand(new T.Vector3(this.x * 0.4, 2.9, 24)), 7); return; }
       this.s = Math.min(1, this.s + dt / this.time); wantTempo = this.out ? (vega.act && this.s > 0.72 ? 0.3 : 0.5) : 0.26; const { plan, s } = this, [x, y, z] = flight(plan, s); Object.assign(ball, { x, y, z }); trail(); if (this.want && !vega.act && s > 0.08 && this.time * (1 - s) < 0.5) this.dive();
       if (!this.out && ((this.want && s > 0.1) || s > 0.6)) { this.out = true; if (!pixel) { see(beside(this.want || this.side)); cut(); } }
@@ -440,12 +450,12 @@ function smash(me, real, one, view) {
   if (first) { me.kept = [eye.at.clone(), eye.look.clone(), eye.fov]; cut(); sound.zap(); } if (world.mode == 2 && !me.boom) { me.boom = true; sound.hit(); buzz(40); }
   if (me.real <= 0.48) return false; me.over = true; world.mode = 0; wantTempo = tempo = 1; [eye.at, eye.look].forEach((v, i) => v.copy(me.kept[i])); eye.fov = me.kept[2]; return true;
 }
-const aimView = (x) => { if (pixel) return far90(x * 0.6, SHOT.far); const back = wide ? 20 : 21, mid = x - (wide ? 3.6 : 0.8); return rig(mid, SHOT.far, { ...SHOT, size: wide ? 0.86 : 0.76 }, { back, high: wide ? 8.4 : 9.6, low: wide ? 0.8 : 0.77, side: (mid * back) / SHOT.far }); };
+const aimView = (x) => { const flank = game.flank || -1; if (pixel) return far90(x * 0.6, SHOT.far); const back = wide ? 20 : 21, mid = x + flank * (wide ? 3.6 : 0.8); return rig(mid, SHOT.far, { ...SHOT, size: wide ? 0.86 : 0.76 }, { back, high: wide ? 8.4 : 9.6, low: wide ? 0.8 : 0.77, side: (mid * back) / SHOT.far - flank * 2.6 }); };
 const carry = ({ kind, read, plan, x, hero, gk, mine, kick, shot, side, note, foot, why }) => ({ kind, read, plan, x: plan ? plan.to[0] : x, hero, gk, mine, kick, shot, side, note, foot, why });
 const saveView = (s = 0) => rig(0, 26, { size: wide ? 1.05 : 0.86 }, { back: (wide ? 27 : 25) - s * 1.5, high: wide ? 24 : 34, low: wide ? 0.9 : 0.8 });
 const others = (t, not) => SIDES[t].map(([id]) => id).filter((id) => !CAST[id].keeper && !not.includes(id));
 const SET = {
-  remate() { const { vega } = team, toledo = foe(), arce = back(), x = [3.2, -3.2, 0.4][Math.floor(Math.random() * 3)], [m1, m2] = others(0, [game.back]), [f1, f2] = others(1, [game.foe]); field(game.foe, 'vega', game.back, m1, m2, f1, f2); place(toledo, x - 4.4, 33.6); place(vega, 0, 0.9, 0); place(arce, x > 0 ? -13 : 13, 24, 0); [[m1, 14, 17], [f1, 16.5, 21], [f2, -15, 14], [m2, -17.5, 19]].forEach(([id, a, z]) => place(team[id], a, z, 0)); arce.face = 0.5; toledo.face = Math.atan2(2.6, -4); toledo.body.face = toledo.body.group.rotation.y = toledo.face; Object.assign(ball, { x, y: R, z: 26 }); see(pixel ? saveView() : stand(new T.Vector3(x * 0.4, 2.9, 24))); },
+  remate() { const { vega } = team, toledo = foe(), arce = back(), x = [3.2, -3.2, 0.4][Math.floor(Math.random() * 3)], [m1, m2] = others(0, [game.back]), [f1, f2] = others(1, [game.foe]); field(game.foe, 'vega', game.back, m1, m2, f1, f2); place(toledo, x + (x > 0 ? 1 : -1) * (pixel ? 4.5 : 7), pixel ? 34 : 38); place(vega, 0, 0.9, 0); place(arce, x > 0 ? -13 : 13, 24, 0); [[m1, 14, 17], [f1, 16.5, 21], [f2, -15, 14], [m2, -17.5, 19]].forEach(([id, a, z]) => place(team[id], a, z, 0)); arce.face = 0.5; toledo.face = Math.atan2(x - toledo.x, 26 - toledo.z); toledo.body.face = toledo.body.group.rotation.y = toledo.face; Object.assign(ball, { x, y: R, z: 26 }); see(pixel ? saveView() : stand(new T.Vector3(x * 0.4, 2.9, 24))); },
   quita() { const { vega } = team, toledo = foe(), arce = back(), [m1, m2] = others(0, [game.back]), [f1, f2] = others(1, [game.foe]); field(game.foe, 'vega', game.back, m1, m2, f1, f2); place(toledo, 0, 66); place(arce, 0, 36, 0); place(vega, 0, 1, 0); [[f1, -15, 62], [m1, -12, 67], [f2, 17, 69], [m2, 8, 78]].forEach(([id, a, z]) => place(team[id], a, z)); Object.assign(ball, { x: 0.7, y: R, z: 64 }); see(pixel ? over(0, 50, wide ? 62 : 34) : eyes(arce, new T.Vector3(0, 3, 60))); },
   corner() { const { arce, sosa, cabrera, muro, rios, luna, ledesma } = team; field('arce', 'sosa', 'cabrera', 'muro', 'rios', 'luna', 'ledesma'); Object.assign(ball, { x: -29.3, y: R, z: 0.9 }); place(sosa, -30.5, -2.3, 1.23); sosa.face = 1.23; place(arce, 2.4, 19, Math.PI); place(cabrera, -5, 15, Math.PI); place(muro, 0, 1, 0); place(rios, 9.5, 9); place(luna, 12, 12); place(ledesma, -11, 9); see(pixel ? PHASES.corner.flag() : { at: new T.Vector3(wide ? -20 : -22, 3.2, 9.5), look: new T.Vector3(-30, 2.9, -0.6), fov: wide ? 34 : 52, blur: 0.5, focus: new T.Vector3(-30, 3, -1) }); },
 };
@@ -483,7 +493,7 @@ function tick(real) {
   now += real; veil(false); tempo += (wantTempo - tempo) * (1 - Math.exp(-real * (wantTempo < tempo ? 16 : 9))); let dt = real * tempo;
   if (phase.play) { phase.play(real); } else {
     clock += phase.name == 'inicio' || phase.name == 'tiro' ? real : dt; phase.step(dt, real); dt = real * tempo; crew().forEach((one) => move(one, dt, real)); roll(dt);
-    if (tape && (phase.reel || /patada|vuelo|final/.test(phase.name)) && tape.length < 900) { const t = (tape.t = (tape.t ?? -dt) + dt); tape.push({ t, ball: [ball.x, ball.y, ball.z], turn: ball.turn.clone(), who: crew().map((one) => ({ pose: one.seen, at: one.body.group.position.clone() })) }); }
+    if (tape && (phase.reel || /planta|patada|vuelo|final/.test(phase.name) || (phase.name == 'tiro' && !phase.full)) && tape.length < 900) { const t = (tape.t = (tape.t ?? -dt) + dt); tape.push({ t, ball: [ball.x, ball.y, ball.z], turn: ball.turn.clone(), who: crew().map((one) => ({ pose: one.seen, at: one.body.group.position.clone() })) }); }
   }
   if (/planta|tiro|patada|vuelo|remate|quita|corner|pasa/.test(phase.name) && !game.solo) game.time = Math.min(LAST, game.time + dt); if (phase.name != 'inicio' && phase.name != 'fin') ticktock();
   film(real); veil(true); world.tick(real, now, { all: /juego|elige|pasa/.test(phase.name), x: ball.x * 0.5, z: phase.name == 'inicio' ? 78 : phase.star ? phase.star.z : clamp(ball.z - 5, 0, 80) }); if (phase.late) phase.late(clock); label();

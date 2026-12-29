@@ -1,7 +1,7 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { ROUND as SPHERE, clamp, lerp, calm } from './core.js';
 import { saving, solveArm } from './keeper.js';
-import { JOINTS, mix, readTurn, sample, turnOf, wearClip } from './clips.js';
+import { JOINTS, SPRINT_STRIDE, mix, readTurn, sample, sprintAt, turnOf, wearClip } from './clips.js';
 
 const aim = new Matrix4(), part = new Matrix4(), angles = new Euler();
 
@@ -69,7 +69,8 @@ export const GAIT = {
   drop: knots([[0, -0.045], [2, -0.07], [5.5, -0.13], [9, -0.13], [13, -0.14], [20, -0.16]]),
   bob: knots([[0, 0], [2, -0.03], [3.4, 0.05], [5.5, 0.085], [9, 0.1], [13, 0.08]]),
 };
-export const strideOf = GAIT.stride;
+const ATHLETE = { stride: knots([[0, 1.2], [2, 2.05], [3.4, 2.7], [5.5, 3.7], [9, 4.9], [13, 6.1], [18, 7.1]]), lean: knots([[5, -0.1], [10, -0.08], [16, -0.02]]) };
+export const strideOf = (speed, athlete) => (athlete ? ATHLETE : GAIT).stride(speed);
 
 const HEEL = 0.1;
 const roll = (pitch) => {
@@ -102,7 +103,7 @@ function step(u, gait, side) {
 function locomotion(out, state, idle) {
   const { speed, cycle: turn, local, keeper } = state, at = Object.fromEntries(Object.entries(GAIT).map(([name, read]) => [name, read(speed)]));
   const moving = smooth(0.3, 1.4, speed), { run, duty } = at, dash = smooth(8.5, 13, speed), jog = run * (1 - smooth(4.5, 8, speed));
-  const gait = { duty, cycle: at.stride, lift: at.lift, dir: local, run, dash };
+  const gait = { duty, cycle: strideOf(speed, state.athlete), lift: at.lift, dir: local, run, dash };
   const left = wrap(turn), right = wrap(turn + 0.5), mid = Math.cos(2 * TAU * (left - duty / 2));
   const beat = Math.cos(TAU * (left - 0.93)), forward = Math.max(local[1], 0), back = Math.max(-local[1], 0), crab = Math.abs(local[0]);
   const go = blank();
@@ -137,6 +138,25 @@ function locomotion(out, state, idle) {
     const { at: foot, pitch } = step(u, gait, side), rest = side > 0 ? idle.feet[0] : idle.feet[1];
     solveLeg(out, side, foot.map((v, i) => lerp(rest[i], v, moving)), lerp(rest[3] || 0, pitch, moving), lerp(rest[4] ?? 0.16, 0.03, moving));
   });
+}
+
+const legs = new Vector3(), from = new Quaternion(), into = new Quaternion();
+function sprinting(out, state) {
+  const { speed, local, cycle } = state, k = smooth(3.6, 6.4, speed) * smooth(0.35, 0.8, local[1]);
+  if (k < 0.01) return;
+  const run = wearClip(blank(), sprintAt(cycle)), reach = ATHLETE.stride(speed) / SPRINT_STRIDE, lean = ATHLETE.lean(speed) + clamp(state.push || 0, -0.8, 1) * 0.16, bank = clamp(state.bank || 0, -1, 1);
+  const feet = ['L', 'R'].map((s) => { const spot = footAt(run, s, [0, 0, 0], legs); return [spot.x, spot.y + Math.max(0, spot.z - run.hipZ + 0.25) * Math.min(1, Math.max(0, spot.y - 0.3) * 2.2) * 0.34, (spot.z - run.hipZ) * lerp(1, reach, 0.85), run.hipsx + run[`leg${s}x`] + run[`shin${s}x`] + run[`foot${s}x`]]; });
+  run.hipZ *= 0.5;
+  ['armLx', 'armRx'].forEach((key) => { run[key] = 0.1 + (run[key] - 0.1) * 1.18; });
+  run.hipX = run.hipX * 0.7 + bank * 0.18;
+  run.hipsx += lean * 0.4;
+  run.spinex += lean * 0.6;
+  run.headx -= lean * 0.8;
+  run.spinez -= bank * 0.26;
+  run.headz += bank * 0.16;
+  feet.forEach(([x, y, z, pitch], i) => solveLeg(run, i ? -1 : 1, [x * 0.8, y, z], pitch, 0.03));
+  JOINTS.forEach((name) => { turnOf(out, name, from).slerp(turnOf(run, name, into), k); readTurn(out, name, from); });
+  ['hipX', 'hipY', 'hipZ'].forEach((key) => { out[key] = lerp(out[key], run[key], k); });
 }
 
 function standing(state) {
@@ -402,6 +422,7 @@ export function compose(state) {
     saving(out, move, !!state.carry);
   } else {
     locomotion(out, state.carry ? { ...state, keeper: false } : state, idle);
+    if (state.athlete) sprinting(out, state);
     if (state.hold) Object.assign(out, { armLx: -2.7, armLy: 0, armLz: 0.2, foreLx: -1.1, foreLz: -0.56, armRx: -2.7, armRy: 0, armRz: -0.2, foreRx: -1.1, foreRz: 0.56, spinex: -0.05 });
     else if (state.carry) Object.assign(out, HUG);
   }

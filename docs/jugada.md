@@ -69,9 +69,9 @@ Guido: "armemos en ambos un partido entero de 40 segundos como para probar", wit
 
 Not measured: a real phone, real frame rate, the sound by ear.
 
-## Number 9 rebuilt from the art direction (29/12, waiting for his word)
+## Number 9 rebuilt from the art direction (29/12, validated)
 
-Guido sent four sheets and a guide: "Empecemos exclusivamente por el jugador número 9. [...] Una vez que validemos el resultado, vamos a extender el sistema al resto de los personajes." Only Arce, only in the clay look. The other nine are untouched until he validates.
+Guido sent four sheets and a guide: "Empecemos exclusivamente por el jugador número 9. [...] Una vez que validemos el resultado, vamos a extender el sistema al resto de los personajes." Only Arce, only in the clay look. He validated him the same day ("está todo perfecto"), except for how he ran. Next: the 7 and the keeper, then the rest.
 
 - **System:** `potrero/barrio.js`. The face width without ears or hair is the unit. `cuerpo()` builds the body, `GESTOS` holds the poses, `materia()` the surface. `look.cara` and `look.ropa` are the hooks to vary the others; `DIGITS` only has the 9.
 - **Face:** one rounded mass. The mouth is a groove cut in the skin, so it never floats. Eyes and brows follow the curve of the face. Each brow moves on its own.
@@ -82,3 +82,15 @@ Guido sent four sheets and a guide: "Empecemos exclusivamente por el jugador nú
 - `robot.mjs` read a minute field the match stopped using, so "partido entero" always failed. It now reads the match clock.
 - **Cost:** 76k vertices for one player with both detail levels. Measure on a phone before making ten.
 - **Known gap:** in full profile, celebrating, a speck of teeth shows at the lip.
+
+## The run and the shot in open play (29/12)
+
+Guido: "Corre medio pete, como medio tosco, medio lentito [...] Debería tener movimientos más de un futbolista, más de un deportista de élite". And on the shot: "Que tome carrera está bien para un penal, para un tiro libre, pero para el medio del partido no le pegan con carrera los jugadores."
+
+- **Run:** it was the only movement made with formulas. It is now a recorded sprint, looped (`tools/figure/run.py` writes `src/gfx/sprint.js`; `sprinting()` in `motion.js` fits the stride to the speed). Only figures with `athlete` use it, so the live game keeps its own run. Walking, shuffles and going backwards stay as they were.
+- **Pace:** jog 9.5, run 16.5, sprint 20.5. A match still lasts about a minute.
+- **Slip:** speed of the resting foot, old and new, at the same pace: 5.0 to 3.1 at 9.5, 4.9 to 4.0 at 15, 5.7 to 4.4 at 19.5. Better, not zero.
+- **Shot:** no stop and no step back. `charge()` brings him in at an angle with the ball, landing on the right step. While you aim, time slows and he holds the wind-up: support foot down, kicking leg up behind. Letting go finishes the same kick.
+- **Foot:** right when he comes from the left, left when he comes from the right. That keeps the ball in sight.
+- **Wind-up:** the kick clip is a recording; `load()` in `players.js` exaggerates the leg and arms on top of it.
+- **A run-up** is only for a penalty or a free kick. The rival who shoots at Vega also arrives running now (`remate`).

@@ -6,7 +6,7 @@ import sys
 import bpy
 import numpy as np
 
-SOURCE, OUT = sys.argv[1], sys.argv[2]
+SOURCE = sys.argv[1]
 CLIPS = {
     'strike': ('Strike_Foward_Jog', 0, 39), 'placed': ('Soccer_Penalty_Kick', 0, 45), 'pass': ('Soccer_Pass', 2, 40), 'punt': ('Goalkeeper_Drop_Kick', 36, 90),
     'dive': ('Goalkeeper_Diving_Save', 4, 97), 'block': ('Goalkeeper_Body_Block', 2, 74), 'above': ('Goalkeeper_Catch', 4, 60),
@@ -98,11 +98,12 @@ def convert(name, first, last):
     return turns, np.array(places)
 
 
-table, blob = {}, b''
-for key, (name, first, last) in CLIPS.items():
-    turns, places = convert(name, first, last)
-    table[key] = [len(turns), len(blob) // 2]
-    blob += np.round(turns * 32767).astype('<i2').tobytes() + np.round(places * 3000).astype('<i2').tobytes()
-    print(key, len(turns), places[0].round(2), places[len(places) // 2].round(2), places[-1].round(2), flush=True)
-open(OUT, 'w').write(f'export const CLIPS = {json.dumps(table)};\nexport const CLIP_DATA = "{base64.b64encode(blob).decode()}";\n')
-print(len(blob))
+if __name__ == '__main__':
+    table, blob = {}, b''
+    for key, (name, first, last) in CLIPS.items():
+        turns, places = convert(name, first, last)
+        table[key] = [len(turns), len(blob) // 2]
+        blob += np.round(turns * 32767).astype('<i2').tobytes() + np.round(places * 3000).astype('<i2').tobytes()
+        print(key, len(turns), places[0].round(2), places[len(places) // 2].round(2), places[-1].round(2), flush=True)
+    open(sys.argv[2], 'w').write(f'export const CLIPS = {json.dumps(table)};\nexport const CLIP_DATA = "{base64.b64encode(blob).decode()}";\n')
+    print(len(blob))

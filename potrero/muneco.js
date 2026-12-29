@@ -40,6 +40,7 @@ export class Muneco extends Player {
     this.group.scale.setScalar(1.2);
     this.body.material.transparent = false;
     this.lazy = 0;
+    this.athlete = true;
     this.sunk = 0;
     this.squash = { v: 0, x: 0 };
   }
