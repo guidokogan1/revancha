@@ -72,7 +72,7 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
     if (LOOK.pixel) { this.bones.head.scale.setScalar(0.66); this.bones.footL.scale.setScalar(0.8); this.bones.footR.scale.setScalar(0.8); }
     const s = this.squash; s.v += (-s.x * 420 - s.v * 17) * Math.min(dt, 0.03); s.x += s.v * Math.min(dt, 0.03);
     const size = 1.2 * (this.big || 1);
-    this.group.scale.set(size * (1 - s.x * 0.5), size * (1 + s.x), size * (1 - s.x * 0.5));
+    const slim = LOOK.pixel ? 0.92 : 1, tall = LOOK.pixel ? 1.05 : 1; this.group.scale.set(size * slim * (1 - s.x * 0.5), size * tall * (1 + s.x), size * slim * (1 - s.x * 0.5));
   }
   bump(power) { this.squash.v -= power; }
   settle(face) { for (let i = 0; i < 9; i++) this.emote(face); }

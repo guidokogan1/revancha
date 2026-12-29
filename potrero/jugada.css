@@ -79,3 +79,7 @@ body::before{top:0}body::after{bottom:0}
 [data-estilo=pixel].cine::before,[data-estilo=pixel].cine::after{height:0}
 @media (max-height:480px){.end{gap:4px}[data-fase=fin] .score{top:calc(var(--t) + 14px)}[data-fase=fin] .end{top:calc(var(--t) + 62px)}[data-estilo=potrero] .end b{font-size:44px}.main{bottom:calc(var(--b) + 16px);min-height:50px}}
 @media (orientation:landscape){body:not([data-fase=fin]) .score{left:calc(var(--l,0px) + 16px);translate:none}}
+[data-estilo=potrero] .logo{padding-inline:26px}
+[data-estilo=potrero] .logo::before,[data-estilo=potrero] .logo::after{content:'';position:absolute;inset-block:9px;width:7px;background:radial-gradient(circle at 50% 3.5px,#c9ced8 0 3px,#0000 3.4px) top/7px 7px no-repeat,radial-gradient(circle at 50% 3.5px,#c9ced8 0 3px,#0000 3.4px) bottom/7px 7px no-repeat}
+[data-estilo=potrero] .logo::before{left:9px}
+[data-estilo=potrero] .logo::after{right:9px}

@@ -13,6 +13,12 @@ runs in two looks, with a switch, so the choice is made by playing. Nothing in `
 
 Only the qualities are taken. Players, kits, boards and words are ours.
 
+> "Puli ambos, el de pixel tiene demasiado detalle en las caras y no debería, y el otro puede mejorar mas"
+
+- Píxel: a face is flat skin, one shade and two dark dots. Hair is one block. No mouth, no lids, no fingers.
+- Potrero: green grass and grey earth, warm only where the sun lands, deep shadow, little haze.
+- The replay stops 1.9 s after the ball arrives, however long the recording is.
+
 - `jugada.js` the play, shared. `potrero.js` and `noche.js` the two worlds. `figura.js`, `muneco.js`, `gente.js` the players.
 - Build: `node potrero/junta.mjs` writes `dist/potrero.html`, one file.
 - Check: `node potrero/robot.mjs potrero` and `node potrero/robot.mjs pixel` play ten shots each, plus keyboard,

@@ -211,7 +211,7 @@ const PHASES = {
         const [tx, ty] = plan.to, saved = kind == 'ataja', far = Math.abs(tx - k), short = saved ? [tx, ty, 0.75] : [k + side * clamp(far - 1.9, 1.4, SHOT.reach + 1.2), clamp(ty - 0.5, 0.8, 6.2), 0.75];
         muro.settled = false; muro.act = { k: 'dive', dx: side, dy: 0, at: SHOT.time * (1 - this.s) * (saved ? 1 : 0.94), ok: saved, hit: short, past: saved ? null : [tx, ty, 0.6], face: 0 };
       }
-      const chase = ease(0.1, 0.95, this.s), f0 = aimView(plan.from[0]), gap = f0.at.z, zoom = Math.min(W * (wide ? 0.6 : 1.12), H * 1.15) * (gap / 19), last = { at: new T.Vector3(-2.4 + lerp(x, k, 0.4) * 0.35, pixel ? 13 : 8.5, gap - 2), look: new T.Vector3(lerp(x, k, 0.4) * 0.6, wide ? 4 : 2.6, 0), fov: (Math.atan(H / 2 / zoom) * 360) / Math.PI };
+      const chase = ease(0.1, 0.95, this.s), f0 = aimView(plan.from[0]), gap = f0.at.z, zoom = Math.min(W * (wide ? 0.6 : 1.12), H * 1.15) * (gap / 19), last = { at: new T.Vector3((wide ? -2.4 : -3.6) + lerp(x, k, 0.4) * 0.35, pixel ? 13 : 8.5, gap - 2), look: new T.Vector3(lerp(x, k, 0.4) * 0.6, wide ? 4 : 2.6, 0), fov: (Math.atan(H / 2 / zoom) * 360) / Math.PI };
       see({ at: f0.at.lerp(last.at, chase), look: f0.look.lerp(last.look, chase), fov: lerp(f0.fov, last.fov, chase) }, 14); if (this.s >= 1) this.land();
     },
     land() {
@@ -234,7 +234,7 @@ const PHASES = {
     enter() { this.at = 0; this.reel = tape; body.classList.add('cine'); hush(); show(`<p class="replay">${pixel ? `<i></i>${px('REPETICIÓN', { size: 2, deep: 2 })}` : 'Repetición'}</p><button class="skip" data-do="salta" aria-label="Saltar repetición"></button>`); world.calmNet(); world.happy = false; this.shotAt = -1; sound.wind(200, 400, 0.05, 0.4, 3); },
     step() {},
     play(real) {
-      const { reel } = this, kick = 0.42, hit = reel[Math.min(reel.hit, reel.length - 1)].t, end = reel[reel.length - 1].t, t = this.at, pace = t < kick - 0.12 ? 0.8 : t < kick + 0.12 ? 0.2 : t < hit - 0.2 ? 0.55 : t < hit + 0.3 ? 0.3 : 0.7; this.at += real * pace;
+      const { reel } = this, kick = 0.42, hit = reel[Math.min(reel.hit, reel.length - 1)].t, end = Math.min(reel[reel.length - 1].t, hit + 1.9), t = this.at, pace = t < kick - 0.12 ? 0.8 : t < kick + 0.12 ? 0.2 : t < hit - 0.2 ? 0.55 : t < hit + 0.3 ? 0.3 : 0.7; this.at += real * pace;
       while ((this.i || 0) < reel.length - 1 && reel[(this.i || 0) + 1].t <= this.at) this.i = (this.i || 0) + 1; const frame = reel[this.i || 0], next = reel[Math.min((this.i || 0) + 1, reel.length - 1)], mix = next.t > frame.t ? clamp((this.at - frame.t) / (next.t - frame.t), 0, 1) : 0;
       Object.values(team).forEach((one, n) => { thaw(one, frame.who[n].pose); one.body.group.position.lerpVectors(frame.who[n].at, next.who[n].at, mix); shadow(one); }); [ball.x, ball.y, ball.z] = frame.ball.map((v, i) => lerp(v, next.ball[i], mix)); ball.turn.copy(frame.turn).slerp(next.turn, mix); seat();
       if (t < kick && this.at >= kick) { sound.hit(); world.dust(ball.x, ball.z, pixel ? 6 : 18, 1, [0, 3]); if (pixel) world.burst(ball.x, 0.9, ball.z, 0.7); }
@@ -245,7 +245,7 @@ const PHASES = {
       else { const s = ease(kick, hit, this.at), away = Math.sign(m.x - this.x) || 1; want = { at: new T.Vector3(clamp(this.x, -7, 7) * 0.35 + away * 2.6, 2.4 + s * 0.8, -10.5), look: new T.Vector3(b.x * 1.12 - away * 0.2, lerp(2.6, clamp(b.y, 1, 7) * 0.7 + 1.1, s), lerp(12, 1, s)), fov: lerp(wide ? 34 : 50, wide ? 46 : 66, s), blur: 0.45, focus: this.at < hit ? b : m.clone().setY(2) }; }
       see(want, 9); if (scene != this.shotAt) { this.shotAt = scene; cut(); } if (this.at >= end) this.leave();
     },
-    leave() { if (this.done) return; this.done = true; const { kind, read } = this; wipe(() => { const last = this.reel[this.reel.length - 1]; Object.values(team).forEach((one, n) => { thaw(one, last.who[n].pose); one.body.group.position.copy(last.who[n].at); }); [ball.x, ball.y, ball.z] = last.ball; body.classList.remove('cine'); start('fin', { kind, read, after: kind == 'gol' }); }); },
+    leave() { if (this.done) return; this.done = true; const { kind, read } = this; wipe(() => { const last = this.reel[this.i || 0]; Object.values(team).forEach((one, n) => { thaw(one, last.who[n].pose); one.body.group.position.copy(last.who[n].at); }); [ball.x, ball.y, ball.z] = last.ball; body.classList.remove('cine'); start('fin', { kind, read, after: kind == 'gol' }); }); },
     press() { this.leave(); }, down() { this.leave(); }, key(code) { if (/Enter|Space|Escape/.test(code)) this.leave(); },
   },
 
