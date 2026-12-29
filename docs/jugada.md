@@ -126,7 +126,7 @@ Both looks stay alive. Guido, 29/12: "seguiría explorando a ambos estilos eh, s
 |---|---|
 | If the target ring shows, letting go shoots there | Two of ten thought the shot was broken |
 | The keeper never starts on a known side | One corner scored 38 of 38 |
-| Rings closing late never leave less than 0.34 s | Below that a save is a coin flip |
+| Early on, a save never leaves less than 0.34 s | Below that a beginner is flipping a coin |
 | A blind tap can be sent the wrong way by a feint | Tapping always chose the right side |
 | After a dive, look from the front | From the side the keeper looks buried to the chest |
 | While aiming, the arm stays off the ball | It read as a handball |
@@ -135,3 +135,12 @@ Both looks stay alive. Guido, 29/12: "seguiría explorando a ambos estilos eh, s
 | A curtain never fires for a phase that already left | Exit could throw you back into the match |
 
 Measured with `bots.mjs` (it plays the real engine; it does not get tired or confused, so people win less).
+
+| Matches won | Tournament 1 | 12 | 30 | 120 |
+|---|---|---|---|---|
+| Beginner | 80% | 25% | 0% | 0% |
+| Casual | 100% | 76% | 27% | 19% |
+| Good | 100% | 100% | 81% | 40% |
+| Expert | 100% | 100% | 100% | 94% |
+
+15 to 18 matches per cell, training after each one. Two floors keep it readable: after the last feint there are 0.36 s to answer, and a save ring never closes in under 0.25 s.

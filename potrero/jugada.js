@@ -293,7 +293,7 @@ Object.assign(PHASES, M, {
     },
     fire(plan) {
       game.drawn = true;
-      const { kind, side, keep: keepX } = judge(plan, SHOT.reach - 0.2 - (game.pens ? Math.max(0, game.pens.n - 5) * 0.5 : 0) + Math.min(1.7, hard('atk', game.taker) * 1.2) - (SHOT.far < 18 ? 0.7 : 0) + (game.wall || SHOT.far < 18 ? 0 : clamp((SHOT.far - 29) * 0.08, -0.5, 0.6)));
+      const { kind, side, keep: keepX } = judge(plan, SHOT.reach - 0.2 - (game.pens ? Math.max(0, game.pens.n - 5) * 0.5 : 0) + Math.min(1.4, hard('atk', game.taker) * 1.1) - (SHOT.far < 18 ? 0.7 : 0) + (game.wall || SHOT.far < 18 ? 0 : clamp((SHOT.far - 29) * 0.08, -0.5, 0.6)));
       tally.shots++; world.target.visible = false; world.trace(null); buzz(10); start('patada', { plan, keep: keepX, side, kind, read: this.read, face: this.face, coil: this.coil, open: clamp(plan.to[0] / -8, -1, 1) });
     },
   },
@@ -358,7 +358,7 @@ Object.assign(PHASES, M, {
       if (this.near && !this.wound) { this.wound = true; this.at = clock; tape = []; Object.assign(ball, { x: this.spot.x, y: R, z: this.spot.z }); swing(toledo, this.spot, { left: this.flank > 0 }); sound.wind(300, 900, 0.08, 0.2, 0.4); show(score() + say('Deslizá hacia el aro')); }
       if (this.wound && clock > this.at + w && !this.hit) { this.hit = true; sound.hit(); sound.zap(); buzz(20); world.dust(ball.x, ball.z, pixel ? 6 : 16, 0.9, [0, 3]); if (pixel) { world.ring(ball.x, ball.z, 1.6); world.burst(ball.x, 0.6, ball.z - 1, 0.55); } tempo = 0.45; }
       if (!this.hit) { see(pixel ? saveView() : stand(new T.Vector3(this.x * 0.4, 2.9, 24)), 7); return; }
-      this.s = Math.min(1, this.s + dt / this.time); wantTempo = this.out ? (vega.act && this.s > 0.72 ? 0.3 : 0.5) : Math.min(0.25 + this.h * 0.62, (this.time * (0.95 - this.h * 0.32 - this.late0)) / lerp(0.52, 0.34, clamp(this.h / 1.6, 0, 1))); const { plan, s } = this, [x, y, z] = flight(plan, s); Object.assign(ball, { x, y, z }); if (pixel || s < 0.6) trail(); if (this.want && !vega.act && s > 0.08 && this.time * (1 - s) < 0.5) this.dive();
+      this.s = Math.min(1, this.s + dt / this.time); wantTempo = this.out ? (vega.act && this.s > 0.72 ? 0.3 : 0.5) : Math.min(0.25 + this.h * 0.62, (this.time * (0.95 - Math.min(1.5, this.h) * 0.32 - this.late0)) / Math.max(0.25, 0.52 - this.h * 0.125)); const { plan, s } = this, [x, y, z] = flight(plan, s); Object.assign(ball, { x, y, z }); if (pixel || s < 0.6) trail(); if (this.want && !vega.act && s > 0.08 && this.time * (1 - s) < 0.5) this.dive();
       if (!this.out && ((this.want && s > 0.1) || s > 0.6)) { this.out = true; if (!pixel) { see(beside(this.want || this.side)); cut(); } }
       if (pixel) see(saveView(s), 6); else if (this.out) see(beside(this.want || this.side), 7); else see(stand(new T.Vector3(lerp(this.x * 0.4, x * 0.5, s), lerp(2.9, y, s * 0.5), 24)), 9);
       if (s >= 1) { world.target.visible = false; const { side, saved, time } = this; land({ plan, side, keep: vega.x, kind: saved ? 'ataja' : 'gol', note: saved ? '' : this.want ? (this.late0 ? 'La pelota dobló' : 'Era al otro palo') : 'Deslizá hacia el aro', hero: game.foe, gk: 'vega', mine: false, time, kick: 0.42 }); }
@@ -384,7 +384,7 @@ Object.assign(PHASES, M, {
       if (this.want == null) {
         const gap = ball.z - arce.z; toledo.vz = lerp(toledo.vz, -pace, 0.09); toledo.state = { face: 'grit' }; arce.vx = arce.vz = 0; arce.face = 0; arce.state = { brace: 0.5, alert: 1, face: 'grit' };
         if (!this.asked) { toledo.vx = Math.sin(clock * 5) * 2.4 - toledo.x * 0.8; dribble(toledo, 1.6); if (gap < 17) { this.asked = true; wantTempo = 0.5 + this.h * 0.16; sound.pop(); name(); this.ask = game.slid ? 'Aros juntos: deslizá' : 'Aros juntos: deslizá a la pelota'; this.ready = false; show(score() + say(this.ask)); } }
-        else { if (this.fakes && gap < (this.fakes > 1 ? 15 : 12.9) - this.h * 2) { this.fakes--; this.side = -side; this.old = side; this.since = now; sound.step(); toledo.face = null; } toledo.vx = (arce.x + this.side * 1.7 - toledo.x) * (3.4 + this.h * 2); const k = 1 - Math.exp(-dt * 12); ball.x = lerp(ball.x, toledo.x + this.side * 1.15, k); ball.z = toledo.z - 1.75; ball.y = R; }
+        else { if (this.fakes && gap < Math.max((this.fakes > 1 ? 15 : 12.9) - this.h * 2, this.reach + pace * wantTempo * 0.36)) { this.fakes--; this.side = -side; this.old = side; this.since = now; sound.step(); toledo.face = null; } toledo.vx = (arce.x + this.side * 1.7 - toledo.x) * (3.4 + this.h * 2); const k = 1 - Math.exp(-dt * 12); ball.x = lerp(ball.x, toledo.x + this.side * 1.15, k); ball.z = toledo.z - 1.75; ball.y = R; }
         if (this.early() < -0.3) this.go(0);
       } else this.duel(dt);
       crew().forEach((one) => { if (one.keeper || one == toledo || one == arce) return; const mate = CAST[one.name].kit == CAST[game.foe].kit; one.vz = lerp(one.vz, -pace * (this.want == null ? (mate ? 1 : 1.04) : 0.5), 0.08); one.vx *= 0.9; one.state = { gaze: 0 }; });
@@ -393,9 +393,9 @@ Object.assign(PHASES, M, {
       const low = this.want ? ease(0, 0.24, this.t) : 0, look = this.hit ? new T.Vector3(lerp(toledo.x, ball.x, 0.35), 2, lerp(toledo.z, ball.z, 0.35) + 2) : new T.Vector3(lerp(toledo.x, ball.x, 0.5), lerp(2.9, 1.4, low), toledo.z + 2); if (this.lost) look.z = Math.max(look.z, arce.z + 3);
       see(eyes(arce, look, { up: lerp(0.62, 0.9, low), back: -0.25 * low, fov: wide ? 54 : 74, roll: this.want && !this.hit ? this.want * 0.1 : 0 }), this.want == null ? 8 : 12);
     },
-    late() { const on = this.asked && this.want == null; cue(on && new T.Vector3(ball.x, ball.y, ball.z), on ? this.early() * 1.1 : 0, (game.slid ? 0.11 * Math.max(0.42, 1.35 - this.h * 0.8) : 0.17) * 1.1); },
+    late() { const on = this.asked && this.want == null; cue(on && new T.Vector3(ball.x, ball.y, ball.z), on ? this.early() * 1.1 : 0, (game.slid ? 0.11 * Math.max(0.55, 1.35 - this.h * 0.7) : 0.17) * 1.1); },
     go(side) {
-      if (!this.asked || this.want != null) return; const arce = back(), early = this.early(), easy = game.slid ? Math.max(0.42, 1.35 - this.h * 0.8) : 1.5, mark = side ? grade(early, 0.11 * easy, 0.26 * easy, 0.17 * easy) : 'tarde', right = side == this.side; game.slid = true; this.want = side; this.note = NOTE[mark]; this.why = side && !right ? 'lado' : mark; this.won = right && /justo|antes|despues/.test(mark); this.t = 0; this.met = 0.26; tape = []; tempo = wantTempo = 0.7; world.mark.visible = false; buzz(10); show(score()); sound.cut();
+      if (!this.asked || this.want != null) return; const arce = back(), early = this.early(), easy = game.slid ? Math.max(0.55, 1.35 - this.h * 0.7) : 1.5, mark = side ? grade(early, 0.11 * easy, 0.26 * easy, 0.17 * easy) : 'tarde', right = side == this.side; game.slid = true; this.want = side; this.note = NOTE[mark]; this.why = side && !right ? 'lado' : mark; this.won = right && /justo|antes|despues/.test(mark); this.t = 0; this.met = 0.26; tape = []; tempo = wantTempo = 0.7; world.mark.visible = false; buzz(10); show(score()); sound.cut();
       if (side) { const to = this.won ? [ball.x + side * 0.2, ball.z - this.pace * this.met - 1.7] : [arce.x + side * 3, arce.z + 4]; arce.act = { k: 'slide' }; this.rush = [(to[0] - arce.x) / this.met, (to[1] - arce.z) / this.met]; arce.face = Math.atan2(...this.rush); arce.body.face = lerp(arce.body.face, arce.face, 0.6); }
     },
     duel(dt) {
