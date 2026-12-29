@@ -97,3 +97,10 @@ body::before{top:0}body::after{bottom:0}
 [data-estilo=pixel] .picks button{width:auto;min-width:64px}
 [data-estilo=pixel] .picks i{width:auto;height:auto;min-width:50px;min-height:50px;padding:6px}
 [data-estilo=potrero] #grito b{max-width:90vw}
+.speeds{position:absolute;left:0;right:0;bottom:calc(var(--b) + 22px);display:flex;justify-content:center;gap:10px}
+.speeds button{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:inherit;background:none}
+[data-estilo=potrero] .speeds button{background:#17120ed9;font-size:21px}
+[data-estilo=potrero] .speeds button[aria-pressed=true]{background:#ffcf1f;color:#1a1710}
+[data-estilo=pixel] .speeds button{border-radius:0;background:#12153d;border:2px solid #0b0a1c}
+[data-estilo=pixel] .speeds button[aria-pressed=true]{background:#5ff0ff}
+[data-estilo=pixel] .score .clock{text-decoration:none;background:#12153d;height:34px;padding:0 8px;display:grid;place-items:center}

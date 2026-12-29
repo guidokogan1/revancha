@@ -10,6 +10,7 @@ export class Escena {
     this.renderer = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance', ...options });
     this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(40, 1, 0.5, 420); this.lens = { focus: 30, reach: 0 };
   }
+  twin(build) { const n = this.scene.children.length; build(); const far = new T.Group(); this.scene.children.slice(n).forEach((part) => far.add(part.clone())); far.rotation.y = Math.PI; far.position.z = 104; this.scene.add(far); }
   many(n, shape, material) { const mesh = new T.InstancedMesh(shape, material, n); mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); for (let i = 0; i < n; i++) { mesh.setMatrixAt(i, zero); mesh.setColorAt(i, new T.Color('#fff')); } this.scene.add(mesh); return { mesh, list: Array(n).fill(null), at: 0 }; }
   effects({ puff, paper, dot, hues }) {
     this.puffs = this.many(70, puff[0], puff[1]); this.paper = this.many(180, paper[0], paper[1]); this.dots = this.many(30, dot[0], dot[1]); this.dots.mesh.renderOrder = 8; this.hues = hues;
