@@ -235,3 +235,5 @@ h2{display:grid;justify-items:center;gap:6px}
 [data-estilo=potrero] .end.tale b{display:inline;background:#23222ed9;box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:14px;padding:2px 14px;line-height:1.32;text-shadow:none}
 [data-estilo=potrero] .end.tale{display:block;text-align:center}
 @media (max-width:370px){[data-estilo=potrero] .logo{padding-inline:0}[data-estilo=potrero] .logo u{font-size:18px}}
+@media (max-width:340px){#ui[class] .dock .go,.dock .go{gap:5px}.dock .main{padding:0 13px}}
+.end img.px{max-width:94vw;object-fit:contain}

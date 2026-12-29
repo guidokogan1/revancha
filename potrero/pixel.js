@@ -12,11 +12,11 @@ export function pix(text, { size = 1, tone = 'blanco', lean = true, deep = 2, ri
     const [high, base] = TONES[tone]; on((x, y, row) => { c.fillStyle = row <= capTop + 1 ? high : base; c.fillRect(x, y, size, 1); });
     store.set(key, { src: sheet.toDataURL(), w: sheet.width, h: sheet.height });
   }
-  const { src, w, h } = store.get(key); return `<img class="px" alt="${text}" src="${src}" style="width:${w * block}px;height:${h * block}px">`;
+  const { src, w, h } = store.get(key); return `<img class="px" alt="${text}" src="${src}" style="width:calc(${w * block}px * var(--zoom,1));height:calc(${h * block}px * var(--zoom,1))">`;
 }
 const ruler = document.createElement('canvas').getContext('2d');
 export function widthOf(text, size) { ruler.font = '700 8px Silkscreen'; return Math.ceil(ruler.measureText(text).width) * size + Math.ceil(size * 4) + 4; }
 export function stamp(path, block, size = 15) {
   const key = `${size}${path}`; if (!store.has(key)) { const c = document.createElement('canvas'), d = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = size; d.scale(size / 236, size / 236); d.translate(-10, -10); d.fill(new Path2D(path)); const image = d.getImageData(0, 0, size, size); for (let i = 0; i < image.data.length; i += 4) { const on = image.data[i + 3] > 120; image.data.set(on ? [255, 255, 255, 255] : [0, 0, 0, 0], i); } d.putImageData(image, 0, 0); store.set(key, { src: c.toDataURL() }); }
-  return `<img class="px" alt="" src="${store.get(key).src}" style="width:${size * block}px;height:${size * block}px">`;
+  return `<img class="px" alt="" src="${store.get(key).src}" style="width:calc(${size * block}px * var(--zoom,1));height:calc(${size * block}px * var(--zoom,1))">`;
 }

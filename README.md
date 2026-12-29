@@ -46,3 +46,7 @@ Los jugadores, las canchas, el barrio y la hinchada son esculturas propias hecha
 La patada, el pase y las atajadas usan animaciones grabadas de [Mixamo](https://www.mixamo.com), de Adobe, pasadas a nuestro esqueleto con `tools/figure/moves.py`.
 
 Los sonidos son grabaciones: la hinchada es de Gregor Quendel (CC BY 4.0); los golpes, el vidrio y los botones vienen de OpenGameArt y Kenney (CC0).
+
+## Canchas
+
+Hay cinco, en los dos estilos, y cambian al subir de torneo: El Potrero, Club Social, Municipal, La Caja y El Coloso. Para ver una sin llegar hasta ahí, agregá `?cancha=1` a `?cancha=5` a la dirección.

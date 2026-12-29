@@ -9,7 +9,8 @@ export const menus = (K) => {
   const fine = (text, more) => px(text.toUpperCase(), { lean: false, deep: 1, size: K.wide ? 2 : 1, ...more });
   const line = (text) => (K.pixel ? wrap(text.toUpperCase(), K.wide ? 2 : 1).map((row) => fine(row)).join('') : `<em>${text}</em>`);
   const sign = (name) => (K.pixel ? stamp(ICONS[name], block()) : icon(name));
-  const purse = () => `<div class="purse" aria-label="${libro.coins} monedas"><i class="coin"></i>${K.pixel ? px(String(libro.coins), { lean: false, rim: false, deep: 0, tone: 'oro' }) : `<b>${libro.coins}</b>`}</div>`;
+  const few = (n) => (n < 10000 ? String(n) : `${Math.floor(n / 1000)}K`);
+  const purse = () => `<div class="purse" aria-label="${libro.coins} monedas"><i class="coin"></i>${K.pixel ? px(few(libro.coins), { lean: false, rim: false, deep: 0, tone: 'oro' }) : `<b>${few(libro.coins)}</b>`}</div>`;
   const lineup = (cast, z = K.row()) => { field(...cast.map((one) => one.name)); cast.forEach((one, i) => place(one, [0, 3.6, -3.7][i], z - i * 1.6, 0)); Object.assign(ball, { x: 1.9, y: K.R, z: z + 2, free: false, last: null }); seat(); };
   const loading = async (work) => { K.busy = true; const load = $('#carga'), bar = load.querySelector('i'); load.className = 'on'; bar.style.transform = 'scaleX(.1)'; await work((k) => { bar.style.transform = `scaleX(${k})`; return new Promise((done) => setTimeout(done, 20)); }); load.className = ''; K.busy = false; };
   const fresh = () => rivalOf(libro.level, libro.step);
