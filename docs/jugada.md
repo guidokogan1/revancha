@@ -108,3 +108,30 @@ Same head, face controls and gestures as the 9; only the look entry in `potrero/
 - Pixel keeps its own flat bodies and faces; the keeper wears the yellow beanie there too, with the orange shirt because green is lost on the night grass.
 
 Both looks stay alive. Guido, 29/12: "seguiría explorando a ambos estilos eh, son dos experiencias muy diferentes y me gustan ambas".
+
+## The whole game (29/12, jury of ten)
+
+> "profesionalizar el juego para poder compartírselo a alguien y que lo pruebe y juegue"
+> "arrancás en torneo nivel 1 y vas subiendo y pueden haber torneo nivel 500"
+
+- **Tournaments** are numbered and never end. 3 matches at first, up to 6. Rivals are generated from the number, so tournament 500 exists. Halcones returns every 5.
+- **Difficulty** grows with the logarithm of the tournament, plus the strength gap, minus a little pity after each loss (`hardness` in `liga.js`). Training helps; hands decide.
+- **Save:** one, shared by both looks. A damaged save is repaired field by field.
+- **Chance:** the order of moments follows the rival's trait; the keeper starts on either side; fouls, penalties and corners are drawn per match; one attack per match can take two passes.
+- **Vote:** after playing both looks, once. It only offers to share a text; nothing is sent anywhere.
+
+### What ten players taught
+
+| Rule | Why |
+|---|---|
+| If the target ring shows, letting go shoots there | Two of ten thought the shot was broken |
+| The keeper never starts on a known side | One corner scored 38 of 38 |
+| Rings closing late never leave less than 0.34 s | Below that a save is a coin flip |
+| A blind tap can be sent the wrong way by a feint | Tapping always chose the right side |
+| After a dive, look from the front | From the side the keeper looks buried to the chest |
+| While aiming, the arm stays off the ball | It read as a handball |
+| Small text over the scene sits on a dark plate | Contrast was 1.6 |
+| The last play runs the clock to 90 | Ending at 79' felt like robbery |
+| A curtain never fires for a phase that already left | Exit could throw you back into the match |
+
+Measured with `bots.mjs` (it plays the real engine; it does not get tired or confused, so people win less).

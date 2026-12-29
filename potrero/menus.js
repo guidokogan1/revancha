@@ -55,7 +55,7 @@ export const menus = (K) => {
     view() { return this.star ? PHASES.fin.view.call({ ...this, cast: [1], solo: true }) : K.eye.want; },
     step(dt) { this.since += dt; if (!this.star) return; if (!this.drag) this.turn *= Math.exp(-dt * 2); this.star.face = null; this.star.body.face = this.star.body.group.rotation.y = this.turn; this.star.state = this.mood == 'joy' && this.since < 1.3 ? { cheer: 1, face: 'joy' } : { face: this.since % 6 > 4 ? 'grit' : 'smile' }; see(this.view(), 6); },
     press(what) {
-      if (this.gone || (/entrena|pone|ficha|vende/.test(what) && what != this.last && performance.now() - (this.done || -1e4) < 450)) return; const { one } = this; if (/^(entrena|pone|ficha|vende)$/.test(what)) { if (what != 'entrena' && performance.now() - (this.done || -1e4) < 450) return; this.last = what; this.done = performance.now(); }
+      if (this.gone || (/^(entrena|pone|ficha|vende)$/.test(what) && what != this.last && performance.now() - (this.done || -1e4) < 450)) return; const { one } = this; if (/^(entrena|pone|ficha|vende)$/.test(what)) { if (what != 'entrena' && performance.now() - (this.done || -1e4) < 450) return; this.last = what; this.done = performance.now(); }
       if (what == 'vuelve') { this.gone = true; sound.pop(); wipe(() => { K.guest(null); start(this.from || 'inicio'); }); return; }
       if (what == 'izq' || what == 'der') { sound.pop(); const n = this.list().length; this.i = (this.i + (what == 'der' ? 1 : n - 1)) % n; this.draw(); }
       if (/^ver/.test(what)) { sound.pop(); this.i = +what.slice(3); this.draw(); }

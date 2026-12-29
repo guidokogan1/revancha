@@ -112,6 +112,7 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
     const step = Math.min(0.05, Math.max(0, now - (this.then ?? now)));
     if (this.party && pose.armLz != null) { pose.armLz = Math.max(pose.armLz, 1.1); pose.armRz = Math.min(pose.armRz, -1.1); if (pose.hipsy == 0.7) { pose.hipsy = 0.2; pose.heady += 0.42; } }
     if (!LOOK.pixel && this.move && this.move.k == 'dive' && this.move.save) { const open = T.MathUtils.smoothstep(phaseOf(this.move), 1.02, 1.4) * 0.95; pose.armLz += open; pose.armRz -= open; }
+    if (this.holds) Object.assign(pose, { armRx: -0.25, armRy: 0, armRz: -2.05, foreRx: -0.1, foreRz: -0.35, armLx: -0.3, armLy: 0, armLz: 2.3, foreLx: -0.2, foreLz: 0.2 });
     super.wear(pose, now);
     this.land(step);
   }

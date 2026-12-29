@@ -40,7 +40,7 @@ const match = async (w, h, good) => {
     if (name == 'fin') break; pieces++;
     if (name == 'remate') await save(p, good); if (name == 'quita') await defend(p, good); if (name == 'corner') await cross(p, good ? 7.4 : -1.4, 1.6);
     if (name == 'tiro') { await p.step(0.9); const [flip, wall] = await p.evaluate(() => [Math.sign(JUGADA.team().muro.x) || 1, !!JUGADA.game.wall]); if (good) await p.draw(-0.86 * flip, wall ? 0.88 : 0.6); else { await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); } }
-    if (name == 'elige') { await p.step(0.3); await see('opciones'); await p.click('.spot', { force: true }); await p.until('tiro'); await p.evaluate(() => (JUGADA.phase().robot = true)); await p.step(0.9); await see('tiro'); await p.draw(good ? -0.85 * (await p.evaluate(() => JUGADA.game.flip)) : 0, 0.5); }
+    if (name == 'elige') { await p.step(0.3); await see('opciones'); await p.click('.spot', { force: true }); await p.until('tiro'); await p.evaluate(() => (JUGADA.phase().robot = true)); await p.step(0.9); await see('tiro'); await p.draw(good ? -0.85 * (await p.evaluate(() => Math.sign(JUGADA.team().muro.x) || 1)) : 0, 0.5); }
   }
   await p.step(0.4); await see('fin'); const { us, them, text } = await p.evaluate(() => ({ us: JUGADA.game.us, them: JUGADA.game.them, text: (document.querySelector('.end') || document.body).textContent + [...document.querySelectorAll('.end img')].map((i) => i.alt).join(' ') }));
   check("partido entero", pieces >= 5 && last == 90, seen.join(' | ')); check('resultado', good ? us >= 2 && them == 0 && /ganamos/i.test(text) : us == 0 && them >= 1 && /perdimos/i.test(text), `${us}-${them} ${text}`); console.log(look, good ? 'gana' : 'pierde', seen.join(' | '), `${us}-${them}`);

@@ -1,8 +1,15 @@
 # Revancha
 
-Juego de fútbol 5 para la web y el celular. Armás un club de barrio y lo llevás de la Liga del Barrio a Primera en diez divisiones, con ligas a dos ruedas, copas, mercado, estadio y eventos al azar. Los partidos se juegan en tiempo real o se simulan.
+Fútbol de barrio para la web y el celular. Partidos de 40 segundos que se deciden con el dedo: elegís el pase, dibujás el tiro, vas al quite y volás al palo. Torneos numerados que no terminan nunca, cada vez más difíciles, con fichajes y entrenamiento.
 
-## Jugar en tu compu
+Dos modos con la misma partida: **Plastilina** y **Retro**. Se cambia arriba a la izquierda.
+
+- `/` es el juego nuevo (`potrero/`).
+- `/clasico` es el anterior, con ligas, estadio y eventos (`src/`).
+
+`npm run site` arma los dos en `dist/`; es lo que publica Vercel. El detalle del juego nuevo está en `docs/jugada.md`.
+
+## El clásico en tu compu
 
 ```sh
 npm run serve
@@ -15,6 +22,10 @@ Abrí http://127.0.0.1:3000/. El juego guarda la partida en el navegador.
 `npm run build` junta `src/` en `dist/index.html`, que abre sin servidor y es lo que se sube al artifact privado.
 
 ## Pruebas
+
+Juego nuevo, desde `potrero/`: `node junta.mjs` lo arma, `node robot.mjs potrero SALIDA` y `node robot.mjs pixel SALIDA` lo juegan entero, `node bots.mjs novato,casual,bueno,experto 60 1 60` mide la dificultad.
+
+El clásico:
 
 Con Playwright instalado (`npm install --no-save playwright`):
 
