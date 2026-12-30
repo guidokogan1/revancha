@@ -364,3 +364,9 @@ Near post, far post and the edge of the box (`CORNER.runs`), about 11 m apart, e
 
 **R56. A rival attack ends in something you did.**
 A defending play may not die by itself: it used to start with the ball up to 63 m out and end as soon as it was past 58, so 37% of them vanished before any choice (now `PLAY.back` counts from where it started, 10%). Your side rarely steals alone (`GUARD` and the tackle odds in `mode=='def'`); the better the rival, the fewer warnings, the firmer the ball and the earlier the shot (`GUARD.bold`, `grip`, `early`). When you win it, the nearest rival faces you from about 5 m (`STAND.jockey`) and does not hang on you. More to defend is paid with a longer pause between plays (`PLAY.gap`), so the match stays near 24 choices. *Why:* Guido, 28/12, asked to go on with the defence; earlier: "juego un partido y termino agotado". *Check:* `node qa/plays-qa.mjs 60` three times, not once: the squad changes on each page load and one run can pass or fail by luck.
+
+**R57. You teach a gesture twice, then get out of the way.**
+Guido, 30/12: "la guía de a dónde pegarle solo aparezca en el primero o segundo tiro, después ya uno sabe". Any aim line, target, hand or advice shows the first two times a person does it, ever, and is saved. A keeper's save needs no explanation.
+
+**R58. In attack you play, you do not choose from a menu.**
+The person drives the carrier and passes or shoots when they want. A defender's tackle is announced and beaten by reading it, never by luck, and the carrier never leaves the frame.

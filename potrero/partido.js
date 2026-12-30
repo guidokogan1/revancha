@@ -5,6 +5,8 @@ const ROLE = { fondo: { x: 0, deep: 24, width: 0 }, izq: { x: -19, deep: 4, widt
 const PACE = { jog: 9.5, run: 16.5, sprint: 20.5, push: 46, turn: 62 };
 export const SPOTS = { fondo: [0, 30], izq: [-17, 12], der: [17, 12], punta: [0, 3.2] };
 
+const DRIVE = { turn: 1.3, quick: 2, hug: 0.8, tight: 2.3, stun: 1, wait: 0.5, reach: 6.5 };
+
 export class Partido {
   constructor(sides, { random = Math.random, on = () => {} } = {}) {
     this.random = random; this.on = on; this.want = null; this.auto = false; this.time = 0; this.pause = 0; this.score = [0, 0];
@@ -83,22 +85,23 @@ export class Partido {
   }
   steer(one, dt) {
     const { ball } = this, { owner } = ball; let wx, wz;
-    if (one.stun > 0 || (one.act && one.act.k == 'dive')) { const k = Math.exp(-dt * 5); one.vx *= k; one.vz *= k; } else {
+    if (one.stun > 0 || (one.act && one.act.k == 'dive')) { const k = Math.exp(-dt * 5); one.vx *= k; one.vz *= k; } else if (one.dive) { one.vx = one.dive.x * 24; one.vz = one.dive.z * 24; } else {
       if (one == owner && !one.gk) [wx, wz] = this.carry(one);
       else { const dx = one.goal.x - one.x, dz = one.goal.z - one.z, d = Math.hypot(dx, dz), v = Math.min(one.fast * this.rate(one), d * 2.6); wx = d > 0.4 ? (dx / d) * v : 0; wz = d > 0.4 ? (dz / d) * v : 0; }
-      if (one.wind) { wx *= 0.55; wz *= 0.55; }
-      const ax = wx - one.vx, az = wz - one.vz, a = Math.hypot(ax, az), most = (Math.hypot(wx, wz) < Math.hypot(one.vx, one.vz) ? PACE.turn : PACE.push) * dt, k = a > most ? most / a : 1; one.vx += ax * k; one.vz += az * k;
+      if (one.wind || one.tell != null) { wx *= 0.55; wz *= 0.55; }
+      const ax = wx - one.vx, az = wz - one.vz, a = Math.hypot(ax, az), most = (Math.hypot(wx, wz) < Math.hypot(one.vx, one.vz) ? PACE.turn : PACE.push) * (this.pilot && one == owner && one.t == 0 ? (this.pilot.quick ? DRIVE.quick : DRIVE.turn) : 1) * dt, k = a > most ? most / a : 1; one.vx += ax * k; one.vz += az * k;
     }
     one.x = hold(one.x + one.vx * dt, -X - 1, X + 1); one.z = hold(one.z + one.vz * dt, -0.6, L + 0.6);
     const speed = Math.hypot(one.vx, one.vz); if (one.wind) { const to = one.wind.shot || one.wind.to; one.face = Math.atan2(to.x - one.x, to.z - one.z); } else if (speed > 3.2) one.face = Math.atan2(one.vx, one.vz); else one.face = Math.atan2(ball.x - one.x, ball.z - one.z);
   }
   carry(one) {
+    if (this.pilot && one.t == 0 && this.pilot.dir) { const [dx, dz] = this.pilot.dir, v = (this.pilot.quick ? 17.2 : 16.4) * (this.burst > 0 ? 1.28 : 1); return [dx * v, dz * v]; }
     const foes = this.side(1 - one.t).filter((foe) => !foe.gk), way = one.t ? 1 : -1, goal = { x: one.x * (this.ahead(1 - one.t, one.z) < 40 ? 0.35 : 0.8), z: one.t ? L : 0 }, base = Math.atan2(goal.x - one.x, goal.z - one.z); let best = base, top = -FAR;
     for (let i = -4; i <= 4; i++) { const a = base + i * 0.3, dx = Math.sin(a), dz = Math.cos(a); let worth = Math.cos(i * 0.3) * 5 + Math.cos(a - one.face) * 1.3; foes.forEach((foe) => { for (const far of [3.5, 7]) { const d = Math.hypot(one.x + dx * far + one.vx * 0.08 - foe.x - foe.vx * 0.2, one.z + dz * far - foe.z - foe.vz * 0.2); if (d < 5.5) worth -= (5.5 - d) * (far < 5 ? 1.5 : 0.8); } }); if (Math.abs(one.x + dx * 5) > X - 2) worth -= 6; if (way * dz < -0.2) worth -= 3; if (worth > top) { top = worth; best = a; } }
     const v = 14.2 * this.rate(one) * (one.held < 0.25 ? 0.75 : 1); return [Math.sin(best) * v, Math.cos(best) * v];
   }
   decide(one, dt) {
-    one.held += dt; one.think -= dt; if (one.wind || one.think > 0) return; one.think = 0.12;
+    one.held += dt; if (this.pilot && one.t == 0) return; one.think -= dt; if (one.wind || one.think > 0) return; one.think = 0.12;
     const list = this.passes(one), [best] = list, foes = this.side(1 - one.t).filter((foe) => !foe.gk); if (one.gk) { if (one.held > 0.5) this.pass(one, best); return; }
     const goal = { x: 0, z: one.t ? L : 0 }, far = gap(one, goal), [, press] = this.near(foes.filter((foe) => (foe.z - one.z) * (one.t ? 1 : -1) > -2), one);
     if (this.auto && far < 44 && (far < 26 || this.lane(one, goal, foes) > 1.5) && this.random() < (far < 32 ? 0.7 : 0.22)) { this.shoot(one); return; }
@@ -106,14 +109,25 @@ export class Partido {
     const tight = press < 5.5, patience = this.want == 'atk' && one.t == 0 && one.z < 66 ? 2.2 : 1.5, back = best && best.gain < -3 && !tight;
     if (best && !back && best.worth > (tight ? 9 : one.held > patience ? 11 : 17.5) && (one.held > 0.45 || press < 3.5)) this.pass(one, best); else if (tight && one.held > 1.6 && best) this.pass(one, best, 'alto');
   }
-  duel() {
-    const { ball } = this, { owner } = ball; if (!owner || owner.gk) return; const helped = (this.want == 'def' && owner.t == 1) || ((this.want == 'atk' || this.want == 'corner') && owner.t == 0), lose = this.loses(owner.t) && this.fresh > 0.9;
+  duel(dt) {
+    const { ball } = this, { owner } = ball; if (this.pilot) { this.tackle(dt); return; } if (!owner || owner.gk) return; const helped = (this.want == 'def' && owner.t == 1) || ((this.want == 'atk' || this.want == 'corner') && owner.t == 0), lose = this.loses(owner.t) && this.fresh > 0.9;
     for (const foe of this.men) {
       if (foe.t == owner.t || foe.gk || foe.cool > 0 || foe.stun > 0 || owner.wind) continue; const d = gap(foe, { x: owner.x + Math.sin(owner.face) * 1.6, z: owner.z + Math.cos(owner.face) * 1.6 }); if (d > 2.6) continue; foe.cool = 0.75; const chance = helped ? 0.05 : lose ? 0.9 : 0.34;
       if (this.random() < chance) { const slide = this.random() < 0.4; if (slide) foe.act = { k: 'slide', left: 0.8 }; owner.stun = 0.55; this.give(foe); foe.held = 0; foe.think = 0.3; this.on('robo', { one: foe, from: owner, slide }); } else { foe.stun = 0.4; if (this.random() < 0.45) { foe.act = { k: 'slide', left: 0.8 }; foe.stun = 0.85; } this.on('gambeta', { one: owner, foe }); } return;
     }
   }
-  apart(dt) { const { men } = this; for (let i = 0; i < men.length; i++) for (let j = i + 1; j < men.length; j++) { const a = men[i], b = men[j], d = gap(a, b), room = a.t == b.t ? 4 : 2.3; if (d < room && d > 0.01) { const k = ((room - d) * Math.min(1, dt * (d < 2 ? 14 : 5))) / 2 / d, x = (b.x - a.x) * k, z = (b.z - a.z) * k; a.x -= x; a.z -= z; b.x += x; b.z += z; } } }
+  suelta() { this.pilot = null; this.men.forEach((one) => { one.tell = null; one.dive = null; }); }
+  tackle(dt) {
+    const { ball, pilot } = this; this.wait = (this.wait || 0) - dt; this.burst = (this.burst || 0) - dt;
+    const man = ball.owner; if (man && man.t == 0 && !man.gk) { const [thief, room] = this.near(this.side(1).filter((one) => !one.gk && !one.dive && !(one.stun > 0)), man); this.squeeze = Math.max(0, (this.squeeze || 0) + (thief && room < DRIVE.tight ? dt : -dt * 1.5)); if (this.squeeze > DRIVE.hug * (pilot.quick ? 1.25 : 1)) { this.squeeze = 0; man.wind = null; man.stun = 0.7; this.give(thief); thief.think = 0.7; this.on('robo', { one: thief, from: man }); return; } }
+    for (const foe of this.side(1)) {
+      const { owner } = ball, mine = owner && owner.t == 0 && !owner.gk; if (foe.gk) continue;
+      if (foe.dive) { foe.dive.left -= dt; if (mine && Math.min(gap(foe, ball), gap(foe, owner)) < 1.5) { foe.dive = null; owner.wind = null; owner.stun = 0.9; this.give(foe); foe.think = 0.7; this.on('robo', { one: foe, from: owner, slide: true }); return; } if (foe.dive.left <= 0) { foe.dive = null; foe.stun = DRIVE.stun; foe.cool = 1.6; if (mine) { this.burst = 0.9; this.squeeze = 0; this.on('gambeta', { one: owner, foe }); } } continue; }
+      if (foe.tell != null) { foe.tell -= dt; if (!mine) foe.tell = null; else if (foe.tell <= 0) { foe.tell = null; const dx = foe.mark[0] - foe.x, dz = foe.mark[1] - foe.z, d = Math.hypot(dx, dz) || 1; foe.dive = { x: dx / d, z: dz / d, left: hold(d / 24 + 0.1, 0.18, 0.36) }; foe.act = { k: 'slide', left: 1 }; this.on('barrida', { one: foe }); } continue; }
+      if (!mine || foe.cool > 0 || foe.stun > 0 || this.wait > 0 || gap(foe, owner) > DRIVE.reach) continue; const lead = pilot.tell + 0.16; foe.tell = pilot.tell; foe.mark = [owner.x + owner.vx * lead + Math.sin(owner.face) * 0.8, owner.z + owner.vz * lead + Math.cos(owner.face) * 0.8]; this.wait = DRIVE.wait;
+    }
+  }
+  apart(dt) { const { men } = this; for (let i = 0; i < men.length; i++) for (let j = i + 1; j < men.length; j++) { const a = men[i], b = men[j]; if (a.dive || b.dive) continue; const d = gap(a, b), room = a.t == b.t ? 4 : 2.3; if (d < room && d > 0.01) { const k = ((room - d) * Math.min(1, dt * (d < 2 ? 14 : 5))) / 2 / d, x = (b.x - a.x) * k, z = (b.z - a.z) * k; a.x -= x; a.z -= z; b.x += x; b.z += z; } } }
   flight(dt) {
     const { ball } = this, { shot } = ball; if (ball.owner) return;
     if (shot) { this.strike(shot, dt); return; }
@@ -122,7 +136,7 @@ export class Partido {
     if (ball.dead) { ball.dead -= dt; if (ball.dead <= 0) { ball.dead = 0; const { keeper } = ball; this.restart('saque', keeper.id); } return; }
     const out = Math.abs(ball.x) > X + 1.5 || ball.z < -1 || ball.z > L + 1; if (out) { const [one] = this.near(this.side(1 - ball.last).filter((man) => !man.gk), ball); this.put(one, hold(ball.x, -X + 0.5, X - 0.5), hold(ball.z, 4, L - 4)); this.give(one); one.think = 0.4; this.pause = 0.25; this.on('lateral', { one }); return; }
     if (ball.sure ? ball.y > 3.6 : ball.free > 0 || ball.y > 3.2) return; let pick = null, close = FAR; this.men.forEach((one) => { if (ball.sure && one != ball.sure) return; if (one.stun > 0 || one == ball.from && ball.free > -0.4) return; const helped = ball.to && ((this.want && this.want != 'def' && ball.to.t == 0) || (this.want == 'def' && ball.to.t == 1)), d = gap(one, ball), reach = one == ball.to ? 2.5 : one.t == ball.last ? 1.9 : helped ? 0.5 : ball.to ? 1.35 : 2.1; if (d < reach && d < close) { close = d; pick = one; } });
-    if (pick) { const cut = ball.to && pick.t != ball.last; this.give(pick); this.on(cut ? 'corte' : 'control', { one: pick }); }
+    if (pick) { const cut = ball.to && pick.t != ball.last; this.give(pick); if (cut) this.cut = true; this.on(cut ? 'corte' : 'control', { one: pick }); }
   }
   strike(shot, dt) {
     const { ball } = this, { keeper, from, to, time, side, k } = shot, out = to[2] ? -1 : 1; shot.t += dt; const s = Math.min(1, shot.t / time); ball.x = blend(from[0], to[0], s); ball.y = blend(from[1], to[1], s) + 1.3 * 4 * s * (1 - s); ball.z = blend(from[2], to[2], s); keeper.vx = keeper.vz = 0;

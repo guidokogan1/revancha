@@ -183,7 +183,7 @@ body::before{top:0}body::after{bottom:0}
 [data-estilo=pixel] .dots i{border-radius:0}
 #alto{position:fixed;right:14px;top:calc(var(--t) + 12px);width:44px;height:44px;display:none;place-items:center;border:0;border-radius:50%;background:#23222e99;color:#f6f0e2;cursor:pointer}
 [data-estilo=pixel] #alto{border-radius:0;background:#12153d;border:2px solid #0b0a1c}
-:is([data-fase=juego],[data-fase=elige],[data-fase=pasa],[data-fase=planta],[data-fase=tiro],[data-fase=remate],[data-fase=quita],[data-fase=corner],[data-fase=cruce],[data-fase=tiroRed]) #alto{display:grid}
+:is([data-fase=juego],[data-fase=lleva],[data-fase=planta],[data-fase=tiro],[data-fase=remate],[data-fase=quita],[data-fase=corner],[data-fase=cruce],[data-fase=tiroRed]) #alto{display:grid}
 #pausa{position:fixed;inset:0;display:none;place-content:center;justify-items:center;gap:20px;background:#17120ee6;z-index:4}
 #pausa.on{display:grid}
 #pausa h2{font-size:52px;font-weight:700;line-height:1}
@@ -279,3 +279,14 @@ h2{display:grid;justify-items:center;gap:6px}
 [data-estilo=pixel] .corre{border-radius:0;background:#12153d;border-color:#5ff0ff}
 [data-estilo=pixel] .corre.bueno{background:#ffd21f;border-color:#0b0a1c}
 [data-estilo=pixel] .corre img{min-width:32px;min-height:32px;image-rendering:pixelated}
+[data-fase=lleva] .spot{pointer-events:auto;touch-action:none}
+.spot.tapado i{border-color:#fff6e4;border-style:dashed;opacity:.55;animation:none}
+.patea{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;background:#ffcf1f;color:#23222e;display:grid;place-items:center;z-index:2}
+.patea svg{width:42px;height:42px}
+[data-estilo=pixel] .patea{border-radius:0;background:#ffd21f;border:3px solid #0b0a1c}
+[data-estilo=pixel] .patea img{filter:brightness(0);min-width:40px;min-height:40px;image-rendering:pixelated}
+[data-fase=lleva] .say{pointer-events:none}
+@media (orientation:portrait){[data-fase=lleva] .say{bottom:calc(var(--b) + 122px)}}
+.ojo{position:absolute;left:0;top:0;font:700 44px/1 Chapa,sans-serif;color:#ff4b3a;-webkit-text-stroke:7px #fff6e4;paint-order:stroke fill;pointer-events:none;z-index:1}
+[data-estilo=pixel] .ojo{font-family:Silkscreen,monospace;-webkit-text-stroke:8px #0b0a1c;color:#ff5a4d}
+.corriendo[data-fase=lleva] .tag :is(b,span){visibility:hidden}

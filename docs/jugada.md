@@ -162,12 +162,16 @@ Measured with `bots.mjs` (it plays the real engine; it does not get tired or con
 
 Add `?cancha=1` to `?cancha=5` to the address to try any of them.
 
-## Running at a defender (30/12)
+## Running with the ball (30/12)
 
-Guido: "No falta el elegir moverte solamente tipo, correr? Onda eludir jugadores si tenes jnk habilidoso?"
+Guido: "que se pueda correr, que puedas hacer tus propias jugadas, que la guía de a dónde pegarle solo aparezca en el primero o segundo tiro, después ya uno sabe [...] y si te lo ataja el arquero, te lo ataja".
 
-- **Choice:** when the match stops for a pass, a round button joined to the carrier by a dotted line lets you run at the nearest defender. It hides within 30 units of the goal, where there is no room.
-- **The play:** the camera goes behind the carrier, time slows and the defender leans to one side. Swipe to the other. The right side always gets past and leaves a close shot. The wrong side, or waiting, loses the ball and the match goes on from there.
-- **Skilful players:** Sosa and about 45% of wingers and forwards you sign ("hábil" next to the position in the squad). The button is yellow, there is more time, the defender never changes side, and the free side is always drawn. For anyone else it is drawn only the first time.
-- `potrero/regate.js` has the play for both the match and the online. `robot.mjs LOOK SHOTS encarar` tests it.
-- A computer that reacts like a new player gets past about two times in three; a casual one, more than four in five. Small sample, no real people yet.
+- **You drive.** In every open attack you carry the ball: drag anywhere to run, tap a mate to pass (also with a second finger while running), tap the goal or the yellow button to shoot. Arrows or WASD, Enter and Space on a keyboard. Lift the finger and time almost stops, then slowly picks up after 2.5 s.
+- **Tackles are read, not rolled.** A defender crouches with a "!" and commits to where you were heading. Change side and they slide past, and you get a short burst. Keep going and you lose it. Someone on top of you for 0.8 s also takes it. Numbers in `DRIVE`, `potrero/partido.js`.
+- **Skilful players** turn quicker, run a bit faster and hold off a marker longer.
+- **The shot is taken from where you are**, 15 to 40 units out. Under 15 it shoots by itself.
+- **The carrier never leaves the frame:** `encuadra` moves the camera just enough; the robot measures it running to every side.
+- **Aim guide** (hand, dotted line, target, text and advice after a miss): first two shots ever, saved in `libro.seen.tiros`. After that only the keyboard still shows a target, because it has no gesture. Corners keep their timing rings, and lose the target after two.
+- **When you lead, they push:** `hard()` rises 0.16 at one goal up and 0.34 at two.
+- `potrero/lleva.js` is the phase. `node potrero/corridas.mjs` plays hundreds of runs without a screen: at the easiest warning an ordinary player going straight arrives about 1 in 5, dodging about half; a skilful one who dodges nearly always. `robot.mjs LOOK SHOTS correr` tests it.
+- The frozen choice of pass and the one-on-one stop are gone from the solo match. Online still uses the one-on-one (`regate`), since both choose hidden at once.
