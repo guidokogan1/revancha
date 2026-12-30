@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const port = +(process.argv[2] || 3100), store = port + 1, base = port + 2, token = 'local', redis = spawn('redis-server', ['--port', String(base), '--bind', '127.0.0.1', '--save', '', '--appendonly', 'no', '--dir', mkdtempSync(join(tmpdir(), 'revancha-'))], { stdio: 'ignore' });
+const port = +(process.argv[2] || 3100), store = port + 1, base = port + 2, token = 'local', redis = spawn('redis-server', ['--port', String(base), '--bind', '127.0.0.1', '--save', '', '--appendonly', 'no', '--dir', mkdtempSync(join(tmpdir(), 'bola-'))], { stdio: 'ignore' });
 process.on('exit', () => redis.kill()); ['SIGINT', 'SIGTERM'].forEach((name) => process.on(name, () => process.exit()));
 await new Promise((done) => setTimeout(done, 500));
 let held = Buffer.alloc(0); const waits = [], line = connect(base, '127.0.0.1');

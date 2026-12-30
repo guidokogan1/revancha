@@ -264,7 +264,7 @@ export function stadium(st, grass, fans, kit, quality, stamp) {
     root.add(cables(posts));
     back.box(50, 1.6, -7.4, 118, 3.2, 0.6, '#ead9bb').box(50, 3.35, -7.4, 118.8, 0.34, 1, '#b8553f');
     for (let i = 0; i < 13; i++) back.box(-8.5 + i * 9.75, 1.75, -7.4, 0.9, 3.5, 0.9, '#d9c39c');
-    [['ACÁ NACIÓ TODO', 14.7, 16, kit.c1, '#ffffff'], [(kit.name || 'REVANCHA FC').toUpperCase(), 44.8, 26, '#ffffff', kit.c1], ['EL BARRIO NO SE RINDE', 84, 26, '#2a6fb8', '#ffd23f']].forEach(([text, sx, w, bg, ink]) => {
+    [['ACÁ NACIÓ TODO', 14.7, 16, kit.c1, '#ffffff'], [(kit.name || 'BOLA FC').toUpperCase(), 44.8, 26, '#ffffff', kit.c1], ['EL BARRIO NO SE RINDE', 84, 26, '#2a6fb8', '#ffd23f']].forEach(([text, sx, w, bg, ink]) => {
       const mural = sign(text, bg, ink, w, 2.6, { worn: true, shadow: 'rgba(20,14,24,.35)', sharp: 1024 });
       mural.position.set(sx, 1.68, -6.88);
       root.add(mural);

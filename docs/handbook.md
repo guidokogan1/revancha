@@ -1,9 +1,9 @@
 ---
 status: active
 ---
-# Revancha UI handbook
+# Bola Fútbol UI handbook
 
-This file rules every screen. When the code and a rule disagree, the rule wins. It is the Zoorito handbook's method carried over to Revancha (`guidokogan1/zoorito`, `docs/ui-handbook.md`), started on 23/12/2026.
+This file rules every screen. When the code and a rule disagree, the rule wins. It is the Zoorito handbook's method carried over to Bola Fútbol (`guidokogan1/zoorito`, `docs/ui-handbook.md`), started on 23/12/2026.
 
 Each rule has three parts:
 - **Why:** the reason, so it can be argued.

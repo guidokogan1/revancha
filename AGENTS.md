@@ -1,4 +1,4 @@
-# Revancha
+# Bola Fútbol
 
 Five-a-side football career game. Plain HTML, CSS and one classic script, no build step for development. Player-facing text and docs are Spanish; code identifiers mix both.
 

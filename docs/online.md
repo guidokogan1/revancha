@@ -55,5 +55,5 @@ Two real phones on a mobile network, and how many matches a day the free store h
 ## Next
 
 2v2 to 4v4, with a captain per team who picks the dive. Strangers only if the first is fun.
-- **Deleting yourself:** `baja` removes the caller's own player, table row, rivals and head-to-heads. The robots call it at the end, so a check against the live site (`node potrero/duelo.robot.mjs pixel '' https://revancha-mu.vercel.app 390x844 partido`) leaves nothing in the global table. There is no button for it yet.
+- **Deleting yourself:** `baja` removes the caller's own player, table row, rivals and head-to-heads. The robots call it at the end, so a check against the live site (`node potrero/duelo.robot.mjs pixel '' https://bola-futbol.vercel.app 390x844 partido`) leaves nothing in the global table. There is no button for it yet.
 - **Live since 30/12/2026** with the free Upstash Redis on the personal Vercel.

@@ -204,7 +204,7 @@ function trail(points, wideAt) {
   bolt(points.filter((_, i) => i % 4 == 0 || i == points.length - 1), Math.max(1.2, wideAt(points.length - 1) * 0.1), '#9fe9ff', 17);
 }
 
-const bar = () => `<div class="bar"><div class="a"><span>Revancha</span></div><em>${scene.after ? 2 : 1}</em><i><span>89'</span></i><em>1</em><div class="z"><span>Halcones</span></div></div>`;
+const bar = () => `<div class="bar"><div class="a"><span>Bola Fútbol</span></div><em>${scene.after ? 2 : 1}</em><i><span>89'</span></i><em>1</em><div class="z"><span>Halcones</span></div></div>`;
 const say = (title, note = '', kind = '', tone = '') => `<div class="say ${kind}" ${tone ? `style="--tone:${tone}"` : ''} role="status">${note ? `<span>${note}</span>` : ''}<b>${title}</b></div>`;
 const show = (html) => { ui.innerHTML = html; };
 
@@ -217,7 +217,7 @@ const chain = (list, end) => { const [first, ...rest] = list; if (!first) { end(
 
 const SCENES = {
   inicio: {
-    enter() { show(`<div class="brand"><b>Revancha</b><span>Minuto 89, van 1 a 1</span></div><button class="main" data-do="jugar">${icon('play')}<span>Jugar</span></button>`); },
+    enter() { show(`<div class="brand"><b>Bola Fútbol</b><span>Minuto 89, van 1 a 1</span></div><button class="main" data-do="jugar">${icon('play')}<span>Jugar</span></button>`); },
     draw(t) {
       picture('v', { at: [0.55, 0.3 + (calm ? 0 : Math.sin(t * 0.5) * 0.01)], zoom: 1.04 + (calm ? 0 : Math.sin(t * 0.7) * 0.015) });
       const veil = ctx.createLinearGradient(0, H * 0.55, 0, H); veil.addColorStop(0, 'rgba(7,10,28,0)'); veil.addColorStop(1, INK); ctx.fillStyle = veil; ctx.fillRect(0, 0, W, H);

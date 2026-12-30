@@ -18,4 +18,4 @@ const gate = `<div id="pickStyle"><style>
 let html = bundle();
 const at = html.indexOf('<script>');
 html = html.slice(0, at) + html.slice(at).replaceAll('<script>', '<script type="text/later">').replace('</body>', () => `${gate}\n</body>`);
-writeFileSync(out, html.replace('<title>Revancha</title>', '<title>Revancha: tres estéticas</title>'));
+writeFileSync(out, html.replace('<title>Bola Fútbol</title>', '<title>Bola Fútbol: tres estéticas</title>'));

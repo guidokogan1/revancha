@@ -131,7 +131,7 @@ export function stadium(st, grass, fans, kit, quality) {
     panel.position.set(x + 0.2, top + 5, 32);
     panel.rotation.y = -Math.PI / 2;
     root.add(panel);
-    ['REVANCHA FC', 'SODA IRIS', '', 'FERRETERÍA TITO', 'REVANCHA FC'].forEach((text, i) => { const bg = i == 2 ? '#2b2550' : i % 2 ? '#ffffff' : c1, board = sign(text, bg, pale(bg) ? '#2b2550' : '#ffffff', 19, 2.3), z = -8 + i * 20; stands.push(brick(0.8, 2.9, 19.6, bg, 112.6, 1.45, z, 0.3)); board.position.set(112.15, 1.5, z); board.rotation.y = -Math.PI / 2; root.add(board); });
+    ['BOLA FC', 'SODA IRIS', '', 'FERRETERÍA TITO', 'BOLA FC'].forEach((text, i) => { const bg = i == 2 ? '#2b2550' : i % 2 ? '#ffffff' : c1, board = sign(text, bg, pale(bg) ? '#2b2550' : '#ffffff', 19, 2.3), z = -8 + i * 20; stands.push(brick(0.8, 2.9, 19.6, bg, 112.6, 1.45, z, 0.3)); board.position.set(112.15, 1.5, z); board.rotation.y = -Math.PI / 2; root.add(board); });
   };
   const row = (n, from, to, z, make) => { for (let i = 0; i < n; i++) make(lerp(from, to, n > 1 ? i / (n - 1) : 0.5) + (random() - 0.5) * 3, z + (random() - 0.5) * 3, i); };
   const WALLS = ['#fff1da', '#ffd98a', '#ff9f8a', '#9fd8ff', '#ffffff', '#b8e6b0'], ROOFS = ['#ff6a4c', '#3f8cff', '#7a5cff', '#2fae8a'];
@@ -161,7 +161,7 @@ export function stadium(st, grass, fans, kit, quality) {
   if (id == 'municipal' || id == 'caja') {
     const big = id == 'caja', rows = big ? 9 : 6, side = big ? 8 : 4, tones = big ? [c1, c1, seat[1]] : ['#ff9f6a', '#ffffff', '#ff9f6a'], wall = big ? '#ffc93c' : '#7a5cff';
     const top = stand(50, -9, 104, 0, rows, tones, { rise: big ? 2.6 : 2, wall }); stand(-12, 32, 66, Math.PI / 2, side, tones, { rise: big ? 2.6 : 2, wall }); far1(big ? 10 : 8, tones, { rise: big ? 2.5 : 2.1, wall }, big ? 'LA CAJA' : 'MUNICIPAL'); stand(50, 73, 100, Math.PI, big ? 6 : 4, tones, { list: front, spots: close, wall });
-    boards(-6.4, big ? ['PUERTO NUEVO', 'LA CAJA', 'SODA IRIS', 'REVANCHA FC'] : ['MUNICIPAL', 'SODA IRIS', 'FERRETERÍA TITO', 'RADIO 9']);
+    boards(-6.4, big ? ['PUERTO NUEVO', 'LA CAJA', 'SODA IRIS', 'BOLA FC'] : ['MUNICIPAL', 'SODA IRIS', 'FERRETERÍA TITO', 'RADIO 9']);
     if (big) { roof(50, -30, 112, 14, top + 8, '#3f8cff'); row(12, -56, 156, -52, (x, z, i) => { for (let k = 0; k < 1 + (i % 3); k++) scenery.push(brick(15, 6, 7, ['#ff6a4c', '#3f8cff', '#2fc477', '#ffc93c', '#7a5cff'][(i + k) % 5], x, 3 + k * 6.1, z, 0.35)); }); }
     else { roof(50, -21, 60, 16, top + 7, c1); row(11, -50, 150, -48, (x, z, i) => (i % 3 == 2 ? tree(scenery, x, z, 2.2, pick(TREES)) : block(scenery, x, z, 15, 15 + (i % 4) * 7, 12, WALLS[i % 6], true, random))); }
     [[-18, -20], [118, -20], [-20, 82], [120, 82]].forEach(([x, z], i) => lamp(i < 2 ? stands : front, x, z, big ? 36 : 28));
@@ -170,7 +170,7 @@ export function stadium(st, grass, fans, kit, quality) {
     const giant = id == 'coloso', rows = giant ? 11 : 8, tones = giant ? [c1, c1, '#ffc93c'] : ['#2fc4b2', '#ffffff', '#2fc4b2'], wall = giant ? '#ffc93c' : '#ff7a5a', look = { rise: giant ? 2.9 : 2.5, wall };
     const top = stand(50, -9, 86, 0, rows, tones, look); stand(-13, 32, 46, Math.PI / 2, rows, tones, look); far1(rows + 1, tones, look, giant ? 'EL COLOSO' : 'EL TAMBOR'); stand(50, 73, 86, Math.PI, rows - 3, tones, { ...look, list: front, spots: close });
     [[-2.5, -1.5, 0.785]].forEach(([x, z, turn]) => stand(x - Math.sin(turn) * 7, z - Math.cos(turn) * 7, 23, turn, rows, tones, look));
-    boards(-6.4, giant ? ['EL COLOSO', 'LA FINAL', 'REVANCHA FC', 'EL COLOSO'] : ['EL TAMBOR', 'RADIO 9', 'SODA IRIS', 'EL TAMBOR']);
+    boards(-6.4, giant ? ['EL COLOSO', 'LA FINAL', 'BOLA FC', 'EL COLOSO'] : ['EL TAMBOR', 'RADIO 9', 'SODA IRIS', 'EL TAMBOR']);
     const screen = sign(giant ? 'EL COLOSO' : 'EL TAMBOR', '#2b2550', '#ffd23f', 34, 9); stands.push(brick(37, 12, 2, '#ffffff', 50, top + 8, -10 - rows * 3, 0.5)); screen.position.set(50, top + 8, -8.9 - rows * 3); root.add(screen);
     if (!giant) [[-40, -40], [140, -44]].forEach(([x, z]) => { for (let k = 0; k < 7; k++) scenery.push(tint(new T.CylinderGeometry(5.4 - k * 0.3, 5.6 - k * 0.3, 7, 14).translate(x, 3.5 + k * 7, z), k % 2 ? '#ffffff' : '#ff7a5a')); });
     [[-14, -14], [114, -14], [-20, 80], [120, 80]].forEach(([x, z], i) => lamp(i < 2 ? stands : front, x, z, giant ? 46 : 40));

@@ -666,7 +666,7 @@ const metrics = {
   msPerStep: average(results.runs, 'msPerStep'),
 };
 const format = (value) => (Math.abs(value) < 1 && value !== 0 ? value.toFixed(2) : value.toFixed(1));
-const lines = ['# Revancha gameplay QA', '', `Bot plays as the user, ${botRuns.length} matches at three stadiums, plus AI-only matches and scripted scenarios.`, '', '| Metric | Value | Target | Result |', '|---|---|---|---|'];
+const lines = ['# Bola Fútbol gameplay QA', '', `Bot plays as the user, ${botRuns.length} matches at three stadiums, plus AI-only matches and scripted scenarios.`, '', '| Metric | Value | Target | Result |', '|---|---|---|---|'];
 Object.entries(TARGETS).forEach(([key, [low, high]]) => {
   const value = metrics[key];
   lines.push(`| ${key} | ${format(value)} | ${low} to ${high} | ${value >= low && value <= high ? 'pass' : 'FAIL'} |`);

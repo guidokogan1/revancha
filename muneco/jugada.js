@@ -77,7 +77,7 @@ function film(dt) {
 const project = (x, y, z) => { const q = new T.Vector3(x, y, z).project(world.camera); return [((q.x + 1) / 2) * W, ((1 - q.y) / 2) * H, q.z]; };
 const mouthAt = (px, py) => { const { camera } = world, ray = new T.Vector3((px / W) * 2 - 1, 1 - (py / H) * 2, 0.5).unproject(camera).sub(camera.position), k = -camera.position.z / ray.z; return k > 0 ? [camera.position.x + ray.x * k, camera.position.y + ray.y * k] : [0, 99]; };
 
-const score = () => `<div class="score" role="img" aria-label="Revancha ${phase.after ? 2 : 1}, Halcones 1, minuto 89"><i>R</i>${phase.after ? 2 : 1}<span>89'</span>1<i class="b">H</i></div>`;
+const score = () => `<div class="score" role="img" aria-label="Bola Fútbol ${phase.after ? 2 : 1}, Halcones 1, minuto 89"><i>R</i>${phase.after ? 2 : 1}<span>89'</span>1<i class="b">H</i></div>`;
 const say = (text, kind = '') => `<div class="say ${kind}" role="status"><b>${text}</b></div>`, show = (html) => { ui.innerHTML = html; };
 let named = [];
 const name = (...list) => { named = list.map(([one, kind]) => ({ one: team[one], kind })); tags.innerHTML = named.map(({ one, kind }) => `<div class="tag ${kind}"><b>${CAST[one.name].name}</b></div>`).join(''); };
@@ -99,7 +99,7 @@ function reset() {
 const PHASES = {
   inicio: {
     lead: 'arce',
-    enter() { reset(); show(`<div class="logo">Revancha</div><button class="main" data-do="jugar">${icon('play')}Jugar</button>`); see(this.view()); cut(); },
+    enter() { reset(); show(`<div class="logo">Bola Fútbol</div><button class="main" data-do="jugar">${icon('play')}Jugar</button>`); see(this.view()); cut(); },
     view() { const f = Math.min(H * 0.98, W * (wide ? 1 : 2.15)); return { at: new T.Vector3(wide ? -1.5 : 0, 4.6, 95), look: new T.Vector3(wide ? -1.5 : 0, wide ? 4.6 : 5.1, 80), fov: (Math.atan(H / 2 / f) * 360) / Math.PI }; },
     step() { keep(); const { arce, sosa, cabrera } = team; arce.face = 0; arce.state = { face: clock % 5 > 3.4 ? 'joy' : 'smile', gaze: Math.sin(clock * 0.8) * 0.3 }; sosa.face = Math.PI * 0.1; cabrera.face = 0; see(this.view()); },
     press(what) { if (what == 'jugar') { sound.wake(); sound.pop(); sound.crowd(0.07, 3); start('carrera'); } },

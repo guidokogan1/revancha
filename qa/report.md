@@ -1,4 +1,4 @@
-# Revancha gameplay QA
+# Bola Fútbol gameplay QA
 
 Bot plays as the user, 18 matches at three stadiums, plus AI-only matches and scripted scenarios.
 

@@ -20,7 +20,7 @@ const ST=[
 const bowl={tambor:{rx:71,ry:46,m:20},coloso:{rx:70,ry:45,m:27}};
 const BOUNDS={potrero:[-11,-12,111,74],barrio:[-12,-9,112,78],municipal:[-15,-15,115,79],caja:[-16,-16,116,80],tambor:[50-91,32-66,50+91,32+66],coloso:[50-97,32-72,50+97,32+72]};
 
-const HOME={name:'Revancha FC',short:'REV',c1:'#e8322b',c2:'#ffffff'};
+const HOME={name:'Bola FC',short:'BOL',c1:'#e8322b',c2:'#ffffff'};
 const RIVSTR=[.95,1,1.02,1.05,1.08,1.1,1.12];
 const RIV=[['Halcones del Sur','HAL','#f4efe2','#1f4fd1'],['Unión Ferroviaria','UFE','#1f7a3c','#ffd23f'],['Atlético Riberas','ATR','#222222','#ffffff'],['Deportivo Lomas','DLO','#6a2c91','#ffffff'],['Juventud Unida','JUV','#ffd23f','#1b3a8c'],['Sportivo Barracas','SPB','#7ec8f2','#ffffff'],['Estrella del Plata','EDP','#ff8a1f','#1b1b1b']];
 const NOM=['Lucas','Matías','Nico','Bruno','Santi','Tomás','Facu','Joaquín','Franco','Thiago','Lauti','Gonza','Ramiro','Ezequiel','Kevin','Brian','Maxi','Agus'];
@@ -38,10 +38,10 @@ const genP=(R,pos,n,lo,hi,age)=>{const s=()=>Math.round(lerp(lo,hi,R()));const p
 const genTeam=(seed,lo,hi)=>{const R=mk(seed);return POS.map((p,i)=>genP(R,p,NUMS[i],lo,hi))};
 
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const KEY='revancha.v1';
+const KEY='bola-futbol.v1';
 const fresh=()=>({money:2000,st:0,grass:.3,fans:.45,form:[],squad:genTeam(7,21,33),youth:[],rival:0,seed:11,car:{d:0,fx:0}});
 let S;
-try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+try{S=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('revancha.v1'))||fresh()}catch(e){S=fresh()}
 if(!S.squad)S=fresh();
 if(!S.car)S.car={d:0,fx:0};
 if(S.season==null)S.season=0;
@@ -1722,7 +1722,7 @@ const nd=won&&d<9?d+1:pos==6&&d>0?d-1:d;if(nd>d)S.fans=Math.max(.08,S.fans*.5);c
 S.tro=S.tro||[];if(won)S.tro.push(`${DIVN[d]} ${(S.season||0)+1}`);
 if(won&&d<9){CERE={t:'¡Campeón!',from:DIVN[d],to:DIVN[nd],prize:PRIZE[d]};head=`¡Campeón! Ascendiste a ${DIVN[nd]}`;sub=`Los rivales de ${DIVN[nd]} tienen media ${Math.round(AVG(nd))}. Mirá el mercado.`;mail('Presidente',`Ascenso a ${DIVN[nd]}`,`Salimos campeones de ${DIVN[d]} y cobramos ${fmt(PRIZE[d])}. En ${DIVN[nd]} los rivales tienen media ${Math.round(AVG(nd))}. Va a venir más gente, pero a la hinchada de esta categoría hay que ganarla de nuevo.`,['Ver el camino','carrera'],1)}
 else if(won){CERE={t:'¡Campeón de Primera!',to:'Lo más alto del país',prize:PRIZE[d]};head='¡Campeón de Primera!';sub='Lo más alto del país.'+cupTxt;mail('Presidente','¡Campeones de Primera!',`${HOME.name} es campeón de Primera. Cobramos ${fmt(PRIZE[d])}.${cupTxt}`,['Ver el camino','carrera'],1)}
-else if(nd<d){CERE={k:'down',t:'Descenso',from:DIVN[d],to:DIVN[nd]};head=`Descendiste a ${DIVN[nd]}`;sub='Último de seis. Ganá la liga de abajo y volvés.';mail('Presidente',`Descendimos a ${DIVN[nd]}`,'Fue una temporada para olvidar. La comisión te banca: hay revancha. Ganando la liga de abajo volvemos enseguida.',['Ver el camino','carrera'],1)}
+else if(nd<d){CERE={k:'down',t:'Descenso',from:DIVN[d],to:DIVN[nd]};head=`Descendiste a ${DIVN[nd]}`;sub='Último de seis. Ganá la liga de abajo y volvés.';mail('Presidente',`Descendimos a ${DIVN[nd]}`,'Fue una temporada para olvidar. La comisión te banca: hay otra. Ganando la liga de abajo volvemos enseguida.',['Ver el camino','carrera'],1)}
 else{head=`Terminaste ${pos}º de 6`;sub=(d<9?`Para ascender hay que salir primero. Otra temporada en ${DIVN[d]}.`:'Otra temporada en Primera.')+cupTxt;mail('Presidente',`Terminamos ${pos}º`,`${d<9?'No alcanzó para ascender':'Seguimos en Primera'}.${cupTxt} Arranca otra temporada en ${DIVN[nd]}.`,['Ver el camino','carrera'],1)}
 S.season=(S.season||0)+1;const[old,young]=ageUp();mail('Preparador físico',`Arranca la temporada ${S.season+1}`,`Todos cumplieron un año más. ${young.length?'Crecieron los pibes: '+young.map(p=>lastN(p.n)).join(', ')+'. ':''}${old.length?'Les pesan los años a '+old.map(p=>lastN(p.n)).join(', ')+'. Mirá el mercado.':'Nadie está para el retiro todavía.'}`,['Ver el mercado','mercado']);
 if(S.sp){mail('Tesorero',`Terminó el contrato con ${spName(S.sp.id)}`,'Con la temporada nueva hay que elegir sponsor otra vez. Ya llegaron ofertas.',['Ver las ofertas','jugar'],1);S.sp=null}
@@ -1780,7 +1780,7 @@ const C=S.cups||[];$('#cupsBox').innerHTML=(C.length?C.map(c=>{const D=CUPS[c.id
 function showOnb(){const box=$('#onbBox');let kit=0;
 kitTry=0;box.innerHTML=`<h2>Armá tu club</h2><p>Del potrero a Primera hay diez divisiones.</p><div class="opt"><label class="sheetlbl" for="onbName">Nombre</label><input id="onbName" maxlength="20" value="${HOME.name}" autocomplete="off" spellcheck="false"></div><div class="opt"><label class="sheetlbl">Camiseta</label><div class="kits">${KITS.map((k,i)=>`<button data-k="${i}" aria-label="Camiseta ${i+1}" aria-pressed="${i==0}" style="--a:${k[0]};--b:${k[1]}"><i></i><i></i><i></i></button>`).join('')}</div></div>${touchDev()?`<div class="opt"><label class="sheetlbl">Control</label>${seg('onbScheme',SCHEMES(),schemeNow())}</div>`:''}<div class="acts">${rb('onbSkip','next','Saltar práctica')}${main('onbGo','ball','Practicar')}</div>`;
 wireSeg(box,'onbScheme',v=>{S.opt.scheme=v;save()});box.querySelectorAll('.kits button').forEach(b=>b.onclick=()=>{kit=kitTry=+b.dataset.k;sfx('tick');box.querySelectorAll('.kits button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-const commit=()=>{const n=$('#onbName').value.trim()||'Revancha FC';S.club={name:n,c1:KITS[kit][0],c2:KITS[kit][1]};S.onb=1;applyClub();ensureInbox();save();$('#onb').classList.remove('on');renderHome();backdrop()};
+const commit=()=>{const n=$('#onbName').value.trim()||'Bola FC';S.club={name:n,c1:KITS[kit][0],c2:KITS[kit][1]};S.onb=1;applyClub();ensureInbox();save();$('#onb').classList.remove('on');renderHome();backdrop()};
 $('#onbGo').onclick=()=>{commit();startMatch({st:ST[0],grass:S.grass,crowd:.35,away:pibes(),practice:true,friendly:true,len:90})};
 $('#onbSkip').onclick=commit;
 $('#onb').classList.add('on')}
@@ -1923,7 +1923,7 @@ else if(o.mode=='ch'){const c=CH.find(x=>x.id==o.ch);const n=c.judge(m);const pr
 else if(o.mode=='streak'){let pass=r=='W',pen=null;if(r=='D'){pen=penalties();pass=pen[0]>pen[1];rows.push(['Penales',`${pen[0]} a ${pen[1]}`])}const n=o.n+(pass?1:0);if(n>S.best){S.best=n;save()}rows.push(['Racha',n+(n==1?' victoria':' victorias')],['Récord',String(S.best)]);
 good=pass;word=pass?'¡Pasaste!':'Afuera';if(pass){head=pen?'¡Pasaste por penales!':'¡Ganaste! Sigue la racha';const nx=streakOpts(n);sub=`Ahora: ${nx.away.name}`+(n%3==0?`, en ${nx.st.name}.`:'.');acts=rb('back','home','Cortar')+main('snext','play','Siguiente rival');window.__sn=nx}
 else{head='Se cortó la racha';sub=n>=S.best&&n>0?'¡Es tu récord!':`Tu récord es ${S.best}.`;acts=rb('back','exit','Salir')+main('sagain','again','Otra racha')}}
-else if(o.friendly){head=o.mode=='friend'?'Terminó la ida':`Contra ${esc(m.T[1].name)}`;if(o.mode=='friend')sub='Copiá el desafío y mandáselo: tu amigo juega la vuelta.';acts=o.mode=='friend'?rb('back','exit','Salir')+main('copyC','send','Copiar el desafío'):rb('back','exit','Salir')+(o.mode=='quick'?rb('qch','swap','Cambiar rival'):'')+main('again','again',r=='L'?'Revancha':'Otro partido')}
+else if(o.friendly){head=o.mode=='friend'?'Terminó la ida':`Contra ${esc(m.T[1].name)}`;if(o.mode=='friend')sub='Copiá el desafío y mandáselo: tu amigo juega la vuelta.';acts=o.mode=='friend'?rb('back','exit','Salir')+main('copyC','send','Copiar el desafío'):rb('back','exit','Salir')+(o.mode=='quick'?rb('qch','swap','Cambiar rival'):'')+main('again','again',r=='L'?'Otra vez':'Otro partido')}
 else{const home=!o.leg;const gate=home?gateOf(st,m.crowd):Math.round(st.base*.6);S.money+=gate;S.lastGate=gate;S.day=(S.day||1)+(home?4:3);S.fans=clamp(S.fans+(r=='W'?.04:r=='D'?.005:-.04),.08,1);const g0=S.grass;if(home)S.grass=clamp(S.grass-.06,.05,1);S.form.push(r);S.form=S.form.slice(-10);S.squad.concat(S.youth).forEach(p=>{if(p.inj>0)p.inj--});const[tUp]=train(r);rollCnd();const rp=resPay(r,a);S.money+=rp;const sp=S.sp?S.sp.fee+(r=='W'?S.sp.win:0):0;S.money+=sp;const wb=wageBill();S.money-=wb;if(S.money<0&&!S.redTold){S.redTold=1;mail('Tesorero','Estamos en rojo',`La caja quedó en ${fmt(S.money)}. Los sueldos son ${fmt(wb)} por partido. Mientras estemos en rojo no se puede fichar: vendé a alguien del banco desde su ficha en Plantel o bajá sueldos.`,['Ver el plantel','plantel'],1)}if(S.money>=0)S.redTold=0;
 rows=[[home?'Entradas':'Premio de visitante','+'+fmt(gate)],['Premio por resultado',rp?'+'+fmt(rp):'—'],...(S.sp?[[spName(S.sp.id),'+'+fmt(sp)]]:[]),['Sueldos','-'+fmt(wb)],...(tUp.length?[['Mejoraron',tUp.map(p=>lastN(p.n)).join(', ')]]:[]),['Hinchada',r=='W'?'Sube':r=='L'?'Baja':'Igual']];if(home)rows.push(['Pasto',Math.round(S.grass*100)+'%']);
 const c=S.car;if(o.sim)rows.unshift(['Partido','simulado']);const rv=m.T[1].name;const sc=m.goals.filter(g=>g.t==0&&g.p&&g.p.st&&g.p.st.n).map(g=>lastN(g.p.st.n));const scl=sc.length?` Goles de ${[...new Set(sc)].join(', ')}.`:'';
@@ -1937,7 +1937,7 @@ acts=rb('back','home','Club')+rb('tbl','table','Tabla')+rb('copyC','send','Desaf
 const nst2=ST[S.st+1];S.told=S.told||{};if(nst2&&S.money>=nst2.cost&&demandOf(S.grass,S.fans)>ST[S.st].cap&&!S.told['mv'+S.st]){S.told['mv'+S.st]=1;mail('Tesorero',`Ya alcanza para ${nst2.name}`,`Tenemos ${fmt(S.money)} y la mudanza cuesta ${fmt(nst2.cost)}. Hoy queda gente afuera: más lugares, más entradas.`,['Ver el estadio','estadios'])}
 rollEvent();
 scoutReport();save()}
-const txt=o.mode=='friend'?`Jugué la ida en Revancha: ${HOME.name} ${a} - ${b} ${m.T[1].name}. Te toca la vuelta: ${a>b?`ganá por ${a-b+1} para pasar`:a==b?'ganá y pasás':`te alcanza con perder por menos de ${b-a}`}. ¿Te animás?`:`${HOME.name} ${a} - ${b} ${m.T[1].name}. ¿Te animás a la revancha?`;
+const txt=o.mode=='friend'?`Jugué la ida en Bola Fútbol: ${HOME.name} ${a} - ${b} ${m.T[1].name}. Te toca la vuelta: ${a>b?`ganá por ${a-b+1} para pasar`:a==b?'ganá y pasás':`te alcanza con perder por menos de ${b-a}`}. ¿Te animás?`:`${HOME.name} ${a} - ${b} ${m.T[1].name}. ¿Te animás a otra?`;
 const net=S.money-money0,badge=t=>`<span class="crest">${crestSvg(t.c1,t.c2,t.short||abbr(t.name))}</span>`;
 rows=rows.filter(([k,v])=>k!='Pasto'&&!['—','igual'].includes(v)).map(([k,v])=>k=='Mejoraron'&&!v.includes(',')?['Mejoró',v]:[k,v]);
 const cash=rows.filter(([,v])=>/^[+-]/.test(v)),feats=rows.filter(row=>!cash.includes(row)).slice(0,3);

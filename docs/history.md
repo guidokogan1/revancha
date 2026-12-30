@@ -1,7 +1,7 @@
 ---
 status: active
 ---
-# Revancha (working name) — async football challenge game
+# Bola Fútbol (called Revancha until 30/12/2026) — async football challenge game
 
 Original social football game for web and mobile, in the genre of the 2010 Facebook game Bola (Three Melons / Playdom). Genre mechanics only: no Bola name, art or brand.
 
