@@ -80,7 +80,8 @@ function roll(dt) {
 }
 function seat() { const b = ball; b.mesh.position.set(b.x, b.y, b.z); b.mesh.children[0].quaternion.copy(b.turn); b.shade.position.set(b.x, 0.06, b.z); b.shade.scale.setScalar(clamp(1.05 - b.y * 0.05, 0.4, 1)); }
 
-const lensFor = (shot, far, back) => (Math.min(W * shot.size, H * (wide ? 0.62 : 9) * shot.size) * (far + back)) / (GOAL.half * 2 + 1.5);
+const roomy = () => pixel && wide && H >= 600, reach = () => (pixel ? (wide ? (roomy() ? 88 : 62) : 32) : wide ? 50 : 27);
+const lensFor = (shot, far, back) => ((roomy() ? 0.72 : 1) * Math.min(W * shot.size, H * (wide ? 0.62 : 9) * shot.size) * (far + back)) / (GOAL.half * 2 + 1.5);
 function rig(x, z, shot, { back = wide ? 18 : 14.5, high = pixel ? (wide ? 13 : 12) : wide ? 7.6 : 8.2, low = wide ? 0.8 : 0.79, far = z, side = 0 } = {}) {
   const f = lensFor(shot, far, back), fall = Math.atan2(high - R, back), pitch = fall - Math.atan(((low - 0.5) * H) / f);
   return { at: new T.Vector3(x + side, high, z + back), look: new T.Vector3(x + side * (1 - 20 / back), high - Math.tan(pitch) * 20, z + back - 20), fov: (Math.atan(H / 2 / f) * 360) / Math.PI };
@@ -88,7 +89,7 @@ function rig(x, z, shot, { back = wide ? 18 : 14.5, high = pixel ? (wide ? 13 : 
 const slant = (x, z) => { const span = wide ? 36 : 25, turn = 0.5, away = 62, fall = 0.6, at = new T.Vector3(x - Math.sin(turn) * Math.cos(fall) * away, Math.sin(fall) * away, z + Math.cos(turn) * Math.cos(fall) * away); return { at, look: new T.Vector3(x, 0, z), fov: (Math.atan(span / 2 / away / (wide ? W / H : W / H)) * 360) / Math.PI * (wide ? 1.25 : 1) }; };
 const run = (x, z, shot, far) => (pixel ? slant(x + 1.5, z - (wide ? 3 : 6)) : rig(x, z, shot, { far, back: wide ? 24 : 24, high: wide ? 9 : 11, low: 0.68 }));
 const tele = (x, z, near = 1) => {
-  if (pixel) { const span = (wide ? 62 : 32) * near, turn = 0.42, away = 90, fall = 0.74, at = new T.Vector3(x - Math.sin(turn) * Math.cos(fall) * away, Math.sin(fall) * away, z + Math.cos(turn) * Math.cos(fall) * away); return { at, look: new T.Vector3(x, 0, z), fov: (Math.atan((span / 2 / away) * (H / W)) * 360) / Math.PI }; }
+  if (pixel) { const span = reach() * near, turn = 0.42, away = 90, fall = 0.74, at = new T.Vector3(x - Math.sin(turn) * Math.cos(fall) * away, Math.sin(fall) * away, z + Math.cos(turn) * Math.cos(fall) * away); return { at, look: new T.Vector3(x, 0, z), fov: (Math.atan((span / 2 / away) * (H / W)) * 360) / Math.PI }; }
   const span = (wide ? 50 : 27) * near, away = wide ? 46 : 52, fall = wide ? 0.5 : 0.64, at = new T.Vector3(x * 0.8, Math.sin(fall) * away, z + Math.cos(fall) * away); return { at, look: new T.Vector3(x * 0.9, wide ? 2 : 0, z), fov: (Math.atan((span / 2 / away) * (H / W)) * 360) / Math.PI };
 };
 const lente = new T.PerspectiveCamera(), encuadra = (view, x, z) => {
@@ -97,8 +98,8 @@ const lente = new T.PerspectiveCamera(), encuadra = (view, x, z) => {
   return view;
 };
 const follow = (x, z, near) => tele(clamp(x, -30, 30) * (wide ? 0.5 : 0.86), clamp(z, wide ? 22 : 24, wide ? 84 : 82), near);
-const over = (x, z, span) => { const away = 70, fall = 0.62, turn = 0.3; return { at: new T.Vector3(x + Math.sin(turn) * Math.cos(fall) * away, Math.sin(fall) * away, z - Math.cos(turn) * Math.cos(fall) * away), look: new T.Vector3(x, 1.5, z), fov: (Math.atan((span / 2 / away) * (H / W)) * 360) / Math.PI }; };
-const far90 = (x, far, more = {}) => rig(x, far, { size: wide ? 0.84 : 0.64 }, { back: wide ? 27 : 25, high: wide ? 27 : 38, low: wide ? 0.88 : 0.76, ...more });
+const over = (x, z, span) => { const away = 70, fall = 0.62, turn = 0.3; if (roomy()) span *= 1.35; return { at: new T.Vector3(x + Math.sin(turn) * Math.cos(fall) * away, Math.sin(fall) * away, z - Math.cos(turn) * Math.cos(fall) * away), look: new T.Vector3(x, 1.5, z), fov: (Math.atan((span / 2 / away) * (H / W)) * 360) / Math.PI }; };
+const far90 = (x, far, more = {}) => rig(x, far, { size: wide ? 0.84 : 0.64 }, { back: wide ? 27 : 25, high: wide ? 27 : 38, low: wide ? 0.88 : 0.76, ...more, ...(roomy() ? { low: 0.8 } : {}) });
 const see = (want, speed = 5) => { eye.want = want; eye.speed = speed; eye.who = want.who || null; }, cut = () => { eye.at.copy(eye.want.at); eye.look.copy(eye.want.look); eye.fov = eye.want.fov; eye.roll = 0; world.lens.reach = eye.want.blur || 0; world.lens.focus = eye.want.focus ? eye.at.distanceTo(eye.want.focus) : 30; };
 function film(dt) {
   const { want, speed } = eye, k = 1 - Math.exp(-dt * speed), { camera, lens } = world;
@@ -177,7 +178,7 @@ const live = () => {
   });
   if (owner) dribble(team[owner.id], owner.gk ? 1.2 : 1.5); else { ball.free = false; Object.assign(ball, { x: b.x, y: b.y, z: b.z }); if (b.shot) { trail(); } }
   if (game.tagged != has && phase.name == 'juego') { game.tagged = has; if (has) name(has); else name(); }
-  const lead = owner ? (owner.t ? 5 : -7) : 0, view = eye.track || (eye.track = { x: ball.x, z: ball.z }); view.x += (ball.x - view.x) * 0.1; view.z += (ball.z + lead - view.z) * 0.08; if (phase.name == 'lleva') { const at = owner && owner.t == 0 ? owner : b, all = [at, ...sim.side(0).filter((one) => !one.gk && one != at && Math.abs(one.z - at.z) < 34 && one.z < at.z + 9)], x = all.map((one) => one.x), x0 = Math.min(...x), x1 = Math.max(...x), near = clamp((x1 - x0 + 14) / (pixel ? (wide ? 62 : 32) : wide ? 50 : 27), wide ? (pixel ? 1.15 : 1.25) : 1.25, wide ? (pixel ? 1.35 : 1.5) : 1.6), half = (pixel ? (wide ? 62 : 32) : wide ? 50 : 27) * near * 0.5 - (wide ? 14 : pixel ? 10 : 8.5); view.near = lerp(view.near || near, near, 0.04); const goal = clamp((x0 + x1) / 2, at.x - half, at.x + half); view.mid = clamp(lerp(view.mid ?? at.x, goal, 0.07), at.x - half - 1.5, at.x + half + 1.5); see(encuadra(tele(view.mid, clamp(view.z - (wide ? (pixel ? 13 : 3) : 6), pixel && wide ? 14 : 20, 86), view.near), at.x, at.z), 9); return; } view.near = null; view.mid = null; see(follow(view.x, view.z, phase.name == 'inicio' ? 1.15 : 1), 6);
+  const lead = owner ? (owner.t ? 5 : -7) : 0, view = eye.track || (eye.track = { x: ball.x, z: ball.z }); view.x += (ball.x - view.x) * 0.1; view.z += (ball.z + lead - view.z) * 0.08; if (phase.name == 'lleva') { const at = owner && owner.t == 0 ? owner : b, all = [at, ...sim.side(0).filter((one) => !one.gk && one != at && Math.abs(one.z - at.z) < 34 && one.z < at.z + 9)], x = all.map((one) => one.x), x0 = Math.min(...x), x1 = Math.max(...x), near = clamp((x1 - x0 + 14) / reach(), wide ? (roomy() ? 1 : pixel ? 1.15 : 1.25) : 1.25, wide ? (roomy() ? 1.15 : pixel ? 1.35 : 1.5) : 1.6), half = reach() * near * 0.5 - (wide ? 14 : pixel ? 10 : 8.5); view.near = lerp(view.near || near, near, 0.04); const goal = clamp((x0 + x1) / 2, at.x - half, at.x + half); view.mid = clamp(lerp(view.mid ?? at.x, goal, 0.07), at.x - half - 1.5, at.x + half + 1.5); see(encuadra(tele(view.mid, clamp(view.z - (wide ? (pixel ? 13 : 3) : 6), pixel && wide ? 14 : 20, 86), view.near), at.x, at.z), 9); return; } view.near = null; view.mid = null; see(follow(view.x, view.z, phase.name == 'inicio' ? 1.15 : 1), 6);
 };
 const tied = () => !game.solo && !game.watch && game.us == game.them && !game.pens;
 const TURNS = [['arce', 'sosa', 'luna', 'paz'], ['toledo', 'rios', 'ledesma', 'cabrera']];
@@ -483,7 +484,7 @@ function smash(me, real, one, view) {
 }
 const aimView = (x) => { const flank = game.flank || -1; if (pixel) return far90(x * 0.6, SHOT.far); const back = wide ? 20 : 21, mid = x + flank * (wide ? 3.6 : 0.8); return rig(mid, SHOT.far, { ...SHOT, size: wide ? 0.86 : 0.76 }, { back, high: (wide ? 8.4 : 9.6) + (game.wall || (game.duelo && wide) ? 3.4 : 0), low: wide ? 0.8 : 0.77, side: (mid * back) / SHOT.far - flank * 2.6 }); };
 const carry = ({ kind, read, plan, x, hero, gk, mine, kick, shot, side, note, foot, why }) => ({ kind, read, plan, x: plan ? plan.to[0] : x, hero, gk, mine, kick, shot, side, note, foot, why });
-const saveView = (s = 0) => rig(0, 26, { size: wide ? 1.05 : 0.86 }, { back: (wide ? 27 : 25) - s * 1.5, high: wide ? 24 : 34, low: wide ? 0.9 : 0.8 });
+const saveView = (s = 0) => rig(0, 26, { size: wide ? 1.05 : 0.86 }, { back: (wide ? 27 : 25) - s * 1.5, high: wide ? 24 : 34, low: roomy() ? 0.8 : wide ? 0.9 : 0.8 });
 const others = (t, not) => SIDES[t].map(([id]) => id).filter((id) => !CAST[id].keeper && !not.includes(id));
 const SET = {
   remate() { const { vega } = team, toledo = foe(), arce = back(), x = [3.2, -3.2, 0.4][Math.floor(Math.random() * 3)], [m1, m2] = others(0, [game.back]), [f1, f2] = others(1, [game.foe]); field(game.foe, 'vega', game.back, m1, m2, f1, f2); place(toledo, x + (x > 0 ? 1 : -1) * (pixel ? 4.5 : 7), pixel ? 34 : 38); place(vega, 0, 0.9, 0); place(arce, x > 0 ? -13 : 13, 24, 0); [[m1, 14, 17], [f1, 16.5, 21], [f2, -15, 14], [m2, -17.5, 19]].forEach(([id, a, z]) => place(team[id], a, z, 0)); arce.face = 0.5; toledo.face = Math.atan2(x - toledo.x, 26 - toledo.z); toledo.body.face = toledo.body.group.rotation.y = toledo.face; Object.assign(ball, { x, y: R, z: 26 }); see(pixel ? saveView() : stand(new T.Vector3(x * 0.4, 2.9, 24))); },
