@@ -169,6 +169,7 @@ Guido: "que se pueda correr, que puedas hacer tus propias jugadas, que la guía 
 - **You drive.** In every open attack you carry the ball: drag anywhere to run, tap a mate to pass (also with a second finger while running), tap the goal or the yellow button to shoot. Arrows or WASD, Enter and Space on a keyboard. Lift the finger and time almost stops, then slowly picks up after 2.5 s.
 - **Tackles are read, not rolled.** A defender crouches with a "!" and commits to where you were heading. Change side and they slide past, and you get a short burst. Keep going and you lose it. Someone on top of you for 0.8 s also takes it. Numbers in `DRIVE`, `potrero/partido.js`.
 - **Skilful players** turn quicker, run a bit faster and hold off a marker longer.
+- **Counter:** if your side wins the ball back while the rival should be attacking, it is yours to drive, up to twice a match, and the rival attack comes after.
 - **The shot is taken from where you are**, 15 to 40 units out. Under 15 it shoots by itself.
 - **The carrier never leaves the frame:** `encuadra` moves the camera just enough; the robot measures it running to every side.
 - **Aim guide** (hand, dotted line, target, text and advice after a miss): first two shots ever, saved in `libro.seen.tiros`. After that only the keyboard still shows a target, because it has no gesture. Corners keep their timing rings, and lose the target after two.
