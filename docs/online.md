@@ -57,3 +57,5 @@ Two real phones on a mobile network, and how many matches a day the free store h
 2v2 to 4v4, with a captain per team who picks the dive. Strangers only if the first is fun.
 - **Deleting yourself:** `baja` removes the caller's own player, table row, rivals and head-to-heads. The robots call it at the end, so a check against the live site (`node potrero/duelo.robot.mjs pixel '' https://bola-futbol.vercel.app 390x844 partido`) leaves nothing in the global table. There is no button for it yet.
 - **Live since 30/12/2026** with the free Upstash Redis on the personal Vercel.
+
+- **Moving the saves (30/12):** `tools/mudanza.js` goes first in both pages. On `revancha-mu.vercel.app` it jumps to the new address with the save in the hash; the new page takes it only when it comes from the old address and is further along than what is there, and keeps the replaced one as `.antes`. It needs the redirect of the old domain switched off in Vercel. Check: `node tools/mudanza.robot.mjs` after `npm run site`.
