@@ -161,3 +161,13 @@ Measured with `bots.mjs` (it plays the real engine; it does not get tired or con
 | 11 on | Rotates, and every 5 Halcones waits back at El Potrero |
 
 Add `?cancha=1` to `?cancha=5` to the address to try any of them.
+
+## Running at a defender (30/12)
+
+Guido: "No falta el elegir moverte solamente tipo, correr? Onda eludir jugadores si tenes jnk habilidoso?"
+
+- **Choice:** when the match stops for a pass, a round button joined to the carrier by a dotted line lets you run at the nearest defender. It hides within 30 units of the goal, where there is no room.
+- **The play:** the camera goes behind the carrier, time slows and the defender leans to one side. Swipe to the other. The right side always gets past and leaves a close shot. The wrong side, or waiting, loses the ball and the match goes on from there.
+- **Skilful players:** Sosa and about 45% of wingers and forwards you sign ("hábil" next to the position in the squad). The button is yellow, there is more time, the defender never changes side, and the free side is always drawn. For anyone else it is drawn only the first time.
+- `potrero/regate.js` has the play for both the match and the online. `robot.mjs LOOK SHOTS encarar` tests it.
+- A computer that reacts like a new player gets past about two times in three; a casual one, more than four in five. Small sample, no real people yet.

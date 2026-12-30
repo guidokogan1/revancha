@@ -12,6 +12,7 @@ Guido, 29/12: "Dale, ahora armemos el online uno contra uno". "también tiene qu
 - Six attacks, three each. Attacks 1, 2, 5 and 6 are a pass and a shot. Attacks 3 and 4 are free kicks with a wall. A draw goes to penalties, in pairs, until one wins.
 - Both choose at the same time and neither sees the other's choice. The attacker picks who receives and the defender picks whom to mark. The shooter drags the ball and the keeper drags a ring over the goal. A shot inside the ring is saved.
 - A pass that beats the mark gives a closer shot against a smaller ring. A pass that is read gives a far shot against a bigger one.
+- Running at the marker is the third hidden choice (30/12). If the defender stayed on the passes, the carrier gets past and shoots from the closest spot against the smallest ring. If the defender came out, the ball is lost without a shot. The most to win and the most to lose.
 - 7 seconds for a pass, 9 for a shot. When the clock ends, the referee chooses for you.
 - Leaving, or 30 seconds without signal, loses the match.
 

@@ -79,6 +79,7 @@ const stock = new Map();
 export const shownBody = (one, slot) => { const key = `${one.id}@${slot}`; if (!stock.has(key)) stock.set(key, bodyOf(one, slot)); return stock.get(key); };
 export const regreso = () => { const away = (5 - (libro.level % 5)) % 5; return libro.level < 2 || !away ? 'Halcones espera en la final' : away == 1 ? 'Halcones vuelve en el próximo' : `Halcones vuelve en ${away} torneos`; };
 
+export const habil = (one) => /banda|ataque/.test(JOB[one.slot]) && (one.s ? dice(one.s + 77)() < 0.45 : one.id == 'sosa');
 export const cinco = () => OURS.map((slot) => { const one = starter(slot); return one.s || 1 + Math.max(0, OURS.indexOf(one.id)); });
 export function visita({ id, name, five }) {
   const seed = parseInt(id.slice(0, 6), 16) || 1, cloth = [2, 3, 4, 5, 6, 7].map((i) => WOOL[i])[seed % 6], glove = [0, 1, 3].map((i) => GLOVES[i] || GLOVES[0])[seed % 3], side = { wool: cloth.wool, tela: kit(...cloth.kit) }, gk = { wool: glove.wool, tela: kit(...glove.kit) }, list = five || [1, 2, 3, 4, 5], taken = [];

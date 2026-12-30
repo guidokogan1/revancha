@@ -18,9 +18,9 @@ const seen = new Set(), snap = async (p, name) => { const key = p.tag + name; if
 const act = async (p, idle = false) => {
   await p.flow(); const now = await p.evaluate(() => { const { name, on, sent, mine, gone, last } = JUGADA.phase(); return { name: JUGADA.busy() ? 'carga' : name, on: !!on, sent: sent != null, mine, gone: !!gone, set: JUGADA.duelo().estado && JUGADA.duelo().estado.v && JUGADA.duelo().estado.v.set, atk: JUGADA.duelo().estado && JUGADA.duelo().estado.v && JUGADA.duelo().estado.v.mine }; });
   if (now.on && !now.sent && !now.gone && !idle) {
-    if (now.name == 'cruce') { await snap(p, now.atk ? 'pase' : 'marca'); await p.evaluate((i) => JUGADA.phase().send(i), Math.random() < 0.5 ? 0 : 1); await p.step(0.1); await snap(p, 'espera'); }
+    if (now.name == 'cruce') { await snap(p, now.atk ? 'pase' : 'marca'); await p.evaluate((i) => JUGADA.phase().send(i), Math.floor(Math.random() * 3)); await p.step(0.1); await snap(p, 'espera'); }
     if (now.name == 'tiroRed') { const x = (Math.random() * 2 - 1) * 7.5, y = 1.2 + Math.random() * 4.5; await draw(p, now.mine ? x : x * 0.8, y); await p.step(0.15); await snap(p, `${now.mine ? 'tiro' : 'vuela'}-${now.set}`); await p.mouse.up(); }
-  } else if (/cruza|patadaRed|vuelo|final/.test(now.name) && shots) await snap(p, `${now.name}-${now.atk ? 'a' : 'd'}`);
+  } else if (/cruza|regate|patadaRed|vuelo|final/.test(now.name) && shots) await snap(p, `${now.name}-${now.atk ? 'a' : 'd'}`);
   return now.name;
 };
 const play = async (a, b, rest = 1200) => { const from = Date.now(); for (let i = 0; i < rest; i++) { const names = await Promise.all([act(a), act(b)]); if (names.every((name) => name == 'finRed')) return Math.round((Date.now() - from) / 1000); await a.waitForTimeout(15); } return 0; };

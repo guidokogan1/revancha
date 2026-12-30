@@ -272,3 +272,10 @@ h2{display:grid;justify-items:center;gap:6px}
 @media (min-aspect-ratio:11/10){.table{left:5%;translate:none;width:min(40vw,440px)}}
 .score .clock.live{font-size:25px}
 [data-estilo=potrero] .score .clock.live{font-size:25px}
+.corre{position:absolute;left:0;top:0;width:60px;height:60px;border-radius:50%;background:#23222ee6;color:#fff6e4;display:grid;place-items:center;border:3px solid #fff6e4;z-index:2}
+.corre svg{width:32px;height:32px}
+.corre.bueno{background:#ffcf1f;color:#23222e;border-color:#23222e}
+.corre.taken{opacity:1}
+[data-estilo=pixel] .corre{border-radius:0;background:#12153d;border-color:#5ff0ff}
+[data-estilo=pixel] .corre.bueno{background:#ffd21f;border-color:#0b0a1c}
+[data-estilo=pixel] .corre img{min-width:32px;min-height:32px;image-rendering:pixelated}

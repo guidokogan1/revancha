@@ -1,6 +1,6 @@
 export const GOAL = { half: 8.6, high: 7.2 }, BALL = 0.52, ATTACKS = 6, SEASON = 10, PER_DAY = 5;
 export const TIME = { pase: 7000, tiro: 9000 }, LATE = 1500, READY = 25000, GONE = 30000;
-export const REACH = { solo: 2.9, presion: 4, libre: 3.8, penal: 3.4 };
+export const REACH = { solo: 2.9, mano: 2.5, presion: 4, libre: 3.8, penal: 3.4 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k;
 
 export const nuevaSala = (code, host) => ({ v: 1, code, men: [host, null], fase: 'espera', first: 0, again: [false, false], games: 0 });
@@ -17,11 +17,11 @@ export const alcance = (room) => REACH[room.kind] - (room.set == 'penal' ? Math.
 
 const punto = (value, limits) => Array.isArray(value) && value.length == 2 && value.every(Number.isFinite) ? [clamp(value[0], -limits[0], limits[0]), clamp(value[1], BALL, limits[1])] : null;
 export function leer(room, who, value) {
-  if (room.stage == 'pase') return value === 0 || value === 1 ? value : null;
+  if (room.stage == 'pase') return value === 0 || value === 1 || value === 2 ? value : null;
   if (!value || typeof value != 'object') return null; const at = punto(value.at, ataca(room) == who ? [14, 12] : [7.4, 6]);
   return at && { at, bend: ataca(room) == who && Number.isFinite(value.bend) ? clamp(value.bend, -5.4, 5.4) : 0 };
 }
-export const FAR = { solo: 24, presion: 31, libre: 26, penal: 17.5 };
+export const FAR = { solo: 24, mano: 20, presion: 31, libre: 26, penal: 17.5 };
 export const muralla = (room) => ({ x: lerp(room.x, Math.sign(room.x) * 3.4, 0.42), z: FAR.libre - 11 });
 export const tiroDe = (room, { at, bend }) => ({ from: [room.x, BALL, FAR[room.kind]], to: [...at], bend, arc: room.kind == 'libre' ? 3.4 : 0.7 + FAR[room.kind] * 0.022 });
 const vuelo = ({ from, to, bend, arc }, s) => [lerp(from[0], to[0], s) + bend * Math.sin(Math.PI * s) * (1 - s * 0.35), lerp(from[1], to[1], s) + arc * 4 * s * (1 - s)];
@@ -31,13 +31,15 @@ export function juzgar(room, shot, dive) {
   if (post || bar) return { kind: 'palo', plan }; if (wide > GOAL.half || y > GOAL.high) return { kind: 'afuera', plan };
   const reach = alcance(room), dx = (x - dive.at[0]) / reach, dy = (y - dive.at[1]) / (reach * 0.85); return { kind: dx * dx + dy * dy <= 1 ? 'ataja' : 'gol', plan };
 }
+function cerrar(room, random) { room.attack++; if (room.attack >= ATTACKS && room.attack % 2 == 0 && room.score[0] != room.score[1]) terminar(room, room.score[0] > room.score[1] ? 0 : 1, 'juego'); else plantar(room, random); }
 export function resolver(room, now, random) {
   const a = ataca(room), d = 1 - a, result = { turn: room.turn, stage: room.stage, set: room.set, kind: room.kind, x: room.x, side: room.side, attack: room.attack, by: a };
   if (room.stage == 'pase') {
-    const to = room.pick[a] ?? (random() < 0.5 ? 0 : 1), mark = room.pick[d]; Object.assign(result, { to, mark, open: to !== mark }); room.kind = result.open ? 'solo' : 'presion'; room.stage = 'tiro'; room.x = (to ? 1 : -1) * (2 + random() * 3.5);
+    const to = room.pick[a] ?? (random() < 0.5 ? 0 : 1), mark = room.pick[d]; Object.assign(result, { to, mark, open: to !== mark });
+    if (to == 2 && !result.open) { result.out = 'robada'; cerrar(room, random); } else { room.kind = to == 2 ? 'mano' : result.open ? 'solo' : 'presion'; room.stage = 'tiro'; room.x = to == 2 ? room.side * (0.5 + random() * 2.5) : (to ? 1 : -1) * (2 + random() * 3.5); }
   } else {
     const shot = room.pick[a] || { at: [0, 1.6], bend: 0 }, dive = room.pick[d] || { at: [0, 2.4], bend: 0 }; Object.assign(result, juzgar(room, shot, dive), { dive: dive.at, reach: alcance(room) });
-    if (result.kind == 'gol') room.score[a]++; room.attack++; result.out = result.kind; result.kind = room.kind; const even = room.attack % 2 == 0; if (room.attack >= ATTACKS && even && room.score[0] != room.score[1]) terminar(room, room.score[0] > room.score[1] ? 0 : 1, 'juego'); else plantar(room, random);
+    if (result.kind == 'gol') room.score[a]++; result.out = result.kind; result.kind = room.kind; cerrar(room, random);
   }
   result.idle = [room.pick[0] == null, room.pick[1] == null]; room.last = result; room.turn++; room.ready = [false, false]; room.pick = [null, null]; room.open = null; room.since = now;
 }
