@@ -3,7 +3,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const [look = 'potrero', shots = '', base = 'http://127.0.0.1:3100', size = '390x844', wants = 'partido'] = process.argv.slice(2), [w, h] = size.split('x').map(Number), browser = await chromium.launch(), bad = []; let good = 0;
 const check = (name, ok, more = '') => { ok ? good++ : bad.push(`${name} ${more}`); if (!ok) console.log('  mal', name, more); };
 const open = async (tag, path = '/') => {
-  const context = await browser.newContext({ viewport: { width: w, height: h }, extraHTTPHeaders: { 'x-real-ip': String(Math.random()) } }), page = await context.newPage(); page.setDefaultTimeout(60000); page.tag = tag; page.n = 0; page.on('pageerror', (e) => check(`${tag} sin errores`, false, e.stack.slice(0, 400)));
+  const context = await browser.newContext({ viewport: { width: w, height: h }, extraHTTPHeaders: { 'x-real-ip': String(Math.random()) } }), page = await context.newPage(); page.setDefaultTimeout(60000); page.tag = tag; page.n = 0; page.on('request', (one) => { try { const { secret } = JSON.parse(one.postData() || '{}'); if (secret && !keys.has(secret)) { keys.add(secret); if (base.startsWith('https')) console.log('  clave de prueba', secret); } } catch { return; } }); page.on('pageerror', (e) => check(`${tag} sin errores`, false, e.stack.slice(0, 400)));
   page.ready = () => page.waitForFunction(() => window.JUGADA && !JUGADA.busy() && JUGADA.phase(), null, { timeout: 90000 }); await page.goto(`${base}${path}#${look}`); await page.ready(); await page.evaluate(() => JUGADA.hold(true));
   page.step = (s) => page.evaluate((s) => { for (let i = 0; i < Math.round(s * 30); i++) JUGADA.tick(1 / 30); }, s); page.at = () => page.evaluate(() => (JUGADA.busy() ? 'carga' : JUGADA.phase().name));
   page.flow = async () => { await page.step(0.2); await page.evaluate(() => { const c = document.querySelector('#telon'); c.getAnimations().forEach((a) => { try { a.finish(); } catch { a.cancel(); } }); }); };
@@ -14,6 +14,7 @@ const open = async (tag, path = '/') => {
 };
 const is = (name) => `JUGADA.phase().name == '${name}' && !JUGADA.busy() && !JUGADA.phase().gone`;
 const draw = async (p, x, y) => { const [from, to] = await p.evaluate(([x, y]) => [JUGADA.project(JUGADA.ball.x, 0.5, JUGADA.ball.z), JUGADA.project(x, y, 0)], [x, y]); await p.mouse.move(...from); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(from[0] + ((to[0] - from[0]) * i) / 8, from[1] + ((to[1] - from[1]) * i) / 8); };
+const keys = new Set();
 const seen = new Set(), snap = async (p, name) => { const key = p.tag + name; if (seen.has(key)) return; seen.add(key); await p.shot(name); };
 const act = async (p, idle = false) => {
   await p.flow(); const now = await p.evaluate(() => { const { name, on, sent, mine, gone, last } = JUGADA.phase(); return { name: JUGADA.busy() ? 'carga' : name, on: !!on, sent: sent != null, mine, gone: !!gone, set: JUGADA.duelo().estado && JUGADA.duelo().estado.v && JUGADA.duelo().estado.v.set, atk: JUGADA.duelo().estado && JUGADA.duelo().estado.v && JUGADA.duelo().estado.v.mine }; });
@@ -43,4 +44,5 @@ if (wants == 'corte') {
   if (secs) { const [x, y] = [await state(a), await state(b)]; check('mismo resultado', x.score.join() == [...y.score].reverse().join()); await a.press('otra'); await b.press('otra'); for (let i = 0; i < 400 && !(await a.evaluate(() => JUGADA.phase().name == 'cruce' && JUGADA.phase().on)); i++) await Promise.all([a.flow(), b.flow()]); await b.close(); await a.evaluate(() => JUGADA.phase().send(0)); const from = Date.now(); let gone = false; while (Date.now() - from < 60000 && !gone) { await a.flow(); gone = (await a.at()) == 'finRed'; await a.waitForTimeout(100); } check('cierra la app y gana el otro', gone && (await state(a)).end == 'abandono', `${await a.at()} ${Math.round((Date.now() - from) / 1000)}s`); }
 }
 if (wants == 'nadie') { let n = 0; const from = Date.now(); while (Date.now() - from < 100000 && n < 3) { await Promise.all([act(a, true), act(b, true)]); n = await a.evaluate(() => (JUGADA.duelo().estado && JUGADA.duelo().estado.v.turn) || 0); await a.waitForTimeout(30); } check('sin tocar nada avanza', n >= 3, String(n)); }
+for (const secret of keys) { const reply = await fetch(`${base}/api/online`, { method: 'POST', body: JSON.stringify({ do: 'baja', secret }) }); check('se borra', reply.ok || reply.status == 401, String(reply.status)); }
 console.log(`${look} ${size} ${wants}: ${good} bien, ${bad.length} mal`); await browser.close(); process.exit(bad.length ? 1 : 0);

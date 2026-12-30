@@ -42,6 +42,10 @@ export async function atender(db, body, ip) {
     let llamada = null; if (call) { const [sala] = await db.read(room(call)); if (sala && sala.fase == 'espera') llamada = { code: call, name: sala.men[0].name }; }
     return { yo: { ...carne(man), place: place == null ? null : place + 1, all: five }, llamada, rivales: ids.map((id, i) => ({ id, name: rows[i * 2] ? rows[i * 2].name : 'Alguien', duel: dueloDe(rows[i * 2 + 1], me) })) };
   }
+  if (body.do == 'baja') {
+    await self(); const ids = await db.one('ZRANGE', `r:${me}`, 0, -1);
+    await db.all([['DEL', `p:${me}`, `r:${me}`, `i:${me}`, ...ids.map((id) => claveDuelo(me, id))], ['ZREM', 'tabla', me], ...ids.map((id) => ['ZREM', `r:${id}`, me])]); return { yo: null };
+  }
   if (body.do == 'tabla') { const [ids, place] = await db.all([['ZREVRANGE', 'tabla', 0, 49], ['ZREVRANK', 'tabla', me]]), men = ids.length ? await db.read(...ids.map((id) => `p:${id}`)) : [], [mine] = await db.read(`p:${me}`); return { tabla: men.flatMap((man, i) => (man && man.w + man.l > 0 ? [{ place: i + 1, name: man.name, level: man.level, pts: man.pts, w: man.w, l: man.l, me: man.id == me }] : [])), yo: mine && { place: place + 1, ...carne(mine) } }; }
   if (body.do == 'crea') {
     await limit('crea', 200); const man = await self(); let code; for (let i = 0; i < 5 && !code; i++) { const maybe = Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); if (await db.one('SET', room(maybe), JSON.stringify(nuevaSala(maybe, ficha(man))), 'EX', ROOM, 'NX')) code = maybe; } if (!code) throw fail(503, 'sala');
