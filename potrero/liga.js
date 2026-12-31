@@ -49,7 +49,7 @@ export const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(li
 export const borrar = () => { const { sound, last, first, vote, why, red, potrero, pixel } = libro; Object.assign(libro, blank(), { sound, last, first, vote, why, red, potrero, pixel }); guardar(); };
 export const LOOKS = { potrero: 'Plastilina', pixel: 'Retro' };
 export const WHY = ['Los jugadores', 'La cancha', 'Cómo se mueve', 'Cómo se juega'];
-export const carta = () => { const mins = (look) => { const m = Math.round(libro[look].time / 60); return m < 1 ? 'menos de 1 min' : `${m} min`; }, games = (look) => `${libro[look].played} ${libro[look].played == 1 ? 'partido' : 'partidos'}`; return [`Bola Fútbol, mi voto: ${LOOKS[libro.vote] || 'me gustan los dos'}`, libro.why.length ? `Por: ${libro.why.join(', ').toLowerCase()}` : '', `Plastilina: ${mins('potrero')}, ${games('potrero')}`, `Retro: ${mins('pixel')}, ${games('pixel')}`, libro.first ? `Empecé por ${LOOKS[libro.first]}` : '', `Llegué al torneo ${libro.best}`].filter(Boolean).join('\n'); };
+export const carta = () => { const mins = (look) => { const m = Math.round(libro[look].time / 60); return m < 1 ? 'menos de 1 min' : `${m} min`; }, games = (look) => `${libro[look].played} ${libro[look].played == 1 ? 'partido' : 'partidos'}`; return [`Bola Fútbol, mi voto: ${LOOKS[libro.vote] || 'me gustan los dos'}`, libro.why.length ? `Por: ${libro.why.join(', ').toLowerCase()}` : '', `Plastilina: ${mins('potrero')}, ${games('potrero')}`, `Retro: ${mins('pixel')}, ${games('pixel')}`, libro.first ? `Empecé por ${LOOKS[libro.first]}` : '', `Llegué al nivel ${libro.best}`].filter(Boolean).join('\n'); };
 
 export const owned = (id) => libro.squad.find((one) => one.id == id), starter = (slot) => owned(libro.five[slot]), plays = (id) => OURS.find((slot) => libro.five[slot] == id);
 export const bodyOf = (one, slot = one.slot) => (ORIGINAL[one.id] && one.id == slot ? ORIGINAL[one.id] : dress(one.who || person(one.s, JOB[one.slot]), slot));
@@ -78,7 +78,7 @@ export const TRAITS = { rapidos: ['Rápidos', 'quita'], amagan: ['Amagan', 'quit
 export const traitOf = ({ key }) => { const seed = [...key].reduce((sum, c) => sum * 31 + c.charCodeAt(0), 7); return Object.keys(TRAITS)[Math.floor(dice(seed % 99991)() * 4)]; };
 const stock = new Map();
 export const shownBody = (one, slot) => { const key = `${one.id}@${slot}`; if (!stock.has(key)) stock.set(key, bodyOf(one, slot)); return stock.get(key); };
-export const regreso = () => { const away = (5 - (libro.level % 5)) % 5; return libro.level < 2 || !away ? 'Halcones espera en la final' : away == 1 ? 'Halcones vuelve en el próximo' : `Halcones vuelve en ${away} torneos`; };
+export const regreso = () => { const away = (5 - (libro.level % 5)) % 5; return libro.level < 2 || !away ? 'Halcones espera en la final' : away == 1 ? 'Halcones vuelve en el próximo nivel' : `Halcones vuelve en ${away} niveles`; };
 
 export const habil = (one) => /banda|ataque/.test(JOB[one.slot]) && (one.s ? dice(one.s + 77)() < 0.45 : one.id == 'sosa');
 export const cinco = () => OURS.map((slot) => { const one = starter(slot); return one.s || 1 + Math.max(0, OURS.indexOf(one.id)); });

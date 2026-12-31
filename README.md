@@ -1,10 +1,10 @@
 # Bola Fútbol
 
-Fútbol de barrio para la web y el celular. Partidos de 40 segundos que se deciden con el dedo: elegís el pase, dibujás el tiro, vas al quite y volás al palo. Torneos numerados que no terminan nunca, cada vez más difíciles, con fichajes y entrenamiento.
+Fútbol de barrio para la web y el celular. Partidos de 40 segundos que se deciden con el dedo: elegís el pase, dibujás el tiro, vas al quite y volás al palo. Niveles numerados que no terminan nunca, cada vez más difíciles, con fichajes y entrenamiento.
 
 Dos modos con la misma partida: **Plastilina** y **Retro**. Se cambia arriba a la izquierda.
 
-**Online:** uno contra uno con un link, con niveles, historial contra cada rival y tabla global. Está en `docs/online.md`. Aparece solo si el proyecto tiene la base Redis conectada.
+**Online:** uno contra uno con un link, con divisiones, historial contra cada rival y tabla global. Está en `docs/online.md`. Aparece solo si el proyecto tiene la base Redis conectada.
 
 - `/` es el juego nuevo (`potrero/`).
 - `/clasico` es el anterior, con ligas, estadio y eventos (`src/`).
@@ -51,4 +51,4 @@ Los sonidos son grabaciones: la hinchada es de Gregor Quendel (CC BY 4.0); los g
 
 ## Canchas
 
-Hay cinco, en los dos estilos, y cambian al subir de torneo: El Potrero, Club Social, Municipal, La Caja y El Coloso. Para ver una sin llegar hasta ahí, agregá `?cancha=1` a `?cancha=5` a la dirección.
+Hay cinco, en los dos estilos, y cambian al subir de nivel: El Potrero, Club Social, Municipal, La Caja y El Coloso. Para ver una sin llegar hasta ahí, agregá `?cancha=1` a `?cancha=5` a la dirección.

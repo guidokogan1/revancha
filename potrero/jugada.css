@@ -291,3 +291,22 @@ h2{display:grid;justify-items:center;gap:6px}
 .ojo{position:absolute;left:0;top:0;font:700 44px/1 Chapa,sans-serif;color:#ff4b3a;-webkit-text-stroke:7px #fff6e4;paint-order:stroke fill;pointer-events:none;z-index:1}
 [data-estilo=pixel] .ojo{font-family:Silkscreen,monospace;-webkit-text-stroke:8px #0b0a1c;color:#ff5a4d}
 .corriendo[data-fase=lleva] .tag :is(b,span){visibility:hidden}
+
+.doors{display:grid;gap:10px;justify-content:center;grid-template-columns:min(86vw,340px)}
+#ui .door{position:relative;min-height:56px;padding:0 20px;display:flex;align-items:center;gap:14px;text-align:left;border-radius:28px;color:#f6f0e2;background:#23222ed9;font-size:22px}
+#ui .door:active{transform:translateY(2px)}
+.door .ic{width:26px;height:26px}.door span{display:grid;gap:3px}.door b{font-weight:600}
+.door small{font-size:18px;font-weight:600}
+#ui .gold{min-height:78px;border-radius:39px;padding:0 26px;background:#ffb52e;color:#1a1710;box-shadow:0 3px 10px #0007}
+.gold b{font-size:29px;font-weight:700;text-transform:uppercase}.gold .ic{width:32px;height:32px}
+[data-estilo=pixel] #ui .door{border-radius:0;background:#12153d;border:2px solid #0b0a1c;padding:0 14px}
+[data-estilo=pixel] #ui .gold{background:#ffd21f;border:4px solid #0b0a1c;box-shadow:0 6px 0 #0b0a1c;margin-bottom:6px}
+[data-estilo=pixel] .gold>img{filter:brightness(0)}
+.other{position:relative}
+@media (max-height:620px) and (orientation:portrait){.doors{gap:7px}#ui .door{min-height:48px}#ui .gold{min-height:66px}}
+@media (max-height:480px){.doors{left:calc(var(--l,0px) + 16px);right:auto;grid-template-columns:repeat(2,230px);gap:10px}.doors .gold:nth-last-child(3){grid-column:span 2}#ui .doors .door{min-height:64px;padding:0 16px}.gold b{font-size:25px}.door small{font-size:16px}}
+@media (min-aspect-ratio:11/10) and (min-height:481px){[data-fase] .doors{left:max(6%,24px);right:auto;bottom:20%;gap:14px;grid-template-columns:min(40vw,440px)}#ui .doors .door{min-height:68px;border-radius:34px;font-size:27px;padding:0 28px}#ui .doors .gold{min-height:104px;border-radius:52px}.gold b{font-size:42px}.door small{font-size:23px}[data-fase=practica] .dock{right:46%;bottom:20%}}
+.bar h1.head{height:44px;padding:0 18px;display:grid;place-items:center;border-radius:22px;background:#23222ecc;color:#f6f0e2;text-shadow:none}
+[data-estilo=pixel] .bar h1.head{border-radius:0;background:#12153d;border:2px solid #0b0a1c;padding:0 12px}
+[data-estilo=pixel] #ui .doors .door,[data-estilo=pixel] #ui .doors .gold{border-radius:0}
+@media (min-aspect-ratio:11/10) and (min-height:481px){[data-fase=practica] .picks{gap:14px}[data-fase=practica] .picks button{width:84px}[data-fase=practica] .picks i{width:76px;height:76px}[data-fase=practica] .picks .ic{width:38px;height:38px}[data-estilo=potrero][data-fase=practica] .picks span{font-size:21px}}

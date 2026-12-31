@@ -102,9 +102,12 @@ Every step ships alone, leaves the game working and is balanced with only what i
 - Whether the start has the right difficulty. The dial is `base(nivel)`.
 - Nothing was tried on two real phones.
 
-## Questions for Guido
+## Decided by Guido (31/12/2026)
 
-1. Swap players (one in, one out) or keep a bench and collect a squad?
-2. Copa del Finde with equal teams or with your club's strength?
-3. Rewind: you asked for 10 a day and selling more. One per match, free, never sold?
-4. Start with step 1?
+"Dale con las tres":
+
+1. **Rewind:** one per match, Historia only, free, never sold.
+2. **Players:** swap, one in and one out. No bench to collect.
+3. **Copa del Finde:** equal teams.
+
+Step 1 (menus) is built; see `docs/jugada.md`, "Menus".

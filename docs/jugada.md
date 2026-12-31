@@ -149,9 +149,9 @@ Measured with `bots.mjs` (it plays the real engine; it does not get tired or con
 
 > "Los diferentes estadios y eso están en el juego?"
 
-`potrero/sedes.js` says which ground each tournament uses; `gradas.js` builds the clay ones (stands, crowd, light) and `noche.js` the Retro ones. Light, haze, grass and mowing pattern change with the ground.
+`potrero/sedes.js` says which ground each level uses; `gradas.js` builds the clay ones (stands, crowd, light) and `noche.js` the Retro ones. Light, haze, grass and mowing pattern change with the ground.
 
-| Tournament | Ground |
+| Level | Ground |
 |---|---|
 | 1 | El Potrero |
 | 2 | Club Social |
@@ -179,3 +179,21 @@ Guido: "que se pueda correr, que puedas hacer tus propias jugadas, que la guía 
 
 - **Retro on a desktop (30/12):** at 600 px of height or more the camera shows about 40% more field (`roomy()` in `jugada.js`) and the pixel block gets finer, never under 2 CSS px so text stays readable. Phones keep their framing. Guido: "En desktop se siente enorme el retro, podria tenr mas zoom out".
 - **Quick match (31/12):** "Partido rápido" on the home plays a whole match against a random rival near your level, in any of the five stadiums. `game.rapido` holds `{ level, step, sede }`; the result touches neither coins nor the tournament. Won: "Otro rival". Lost: "Otra vez", same rival. `robot.mjs LOOK SHOTS rapido` tests it. Guido: "Me falta el modo probar un partido rápido no?"
+
+## Menus (31/12)
+
+Step 1 of `docs/plan/plan.md`. No new rules, only where things live.
+
+| Screen (phase) | What it offers | Back |
+|---|---|---|
+| Inicio (`inicio`) | Jugar, Mi club; Seguir Historia once a career has started; look and sound | none |
+| Jugar (`modos`) | Historia (main, names the next rival), Partido rápido, Online if there is a server, Práctica | Inicio |
+| Práctica (`practica`) | Atajar, Quitar, Atacar, Córner, Tiro libre | Jugar |
+| Mi club (`equipo`) | Equipo, Fichajes, coins | where you came from |
+
+- The three first screens share `LOBBY`: moving between them keeps the scene alive, without curtain or reload.
+- `fit()` measures the logo and the buttons, and the camera frames the player between them, so nothing covers the face.
+- Names: a career climbs **niveles**, online climbs **divisiones**. Online division shown = `max(1, 11 - level)`; the server still stores levels.
+- The first Historia goes from the story straight to the match. "Mirar" left the menu; `JUGADA.begin('mirar')` still works for robots.
+- Leaving a quick match returns to Jugar, leaving a practice returns to Práctica.
+- Enter moves the focus to the next screen without pressing its button too. `robot.mjs LOOK SHOTS menus` walks every route.

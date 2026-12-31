@@ -11,6 +11,7 @@ const FAR = { solo: 24, mano: 20, presion: 31, libre: 26, penal: 17.5 }, WIND = 
 export const duelo = (K) => {
   const { $, ui, px, big, icon, stamp, show, main, round, dock, start, wipe, reset, hush, field, place, see, cut, seat, ball, game, sound, ICONS, block, PHASES, shout, title, say, score, go, charge, swing, project, mouthAt, SHOT, name, aside, coast, crew, team, loading, line } = K;
   let D = null, back = 'inicio', mine = null, call = null;
+  const division = (level) => `División ${Math.max(1, 11 - level)}`;
   const text = (words, more) => (K.pixel ? px(words.toUpperCase(), { lean: false, rim: false, deep: 0, ...more }) : words), sign = (id) => (K.pixel ? stamp(ICONS[id], block()) : icon(id));
   const rival = () => D.v.rival, attacking = () => D.v.mine, side = () => SIDES[attacking() ? 0 : 1], other = () => SIDES[attacking() ? 1 : 0];
   const bar = (label, right = '<i class="gap"></i>') => `<div class="bar">${round('vuelve', 'izq', 'Volver')}<b class="head">${text(label)}</b>${right}</div>`;
@@ -30,10 +31,10 @@ export const duelo = (K) => {
       if (this.bad) { show(`${bar('Online')}<div class="end road"><span class="told">${line(this.bad)}</span></div>${dock('denuevo', 'again', 'Reintentar')}`); return; }
       if (!mine) { show(bar('Online')); return; } const list = (this.rivals || []).slice(0, K.wide && innerHeight < 481 ? 2 : innerHeight < 621 ? 2 : 3);
       const rows = list.map(({ id, name: who, duel }, i) => `<button class="row" data-do="con${i}" aria-label="${who}: ganaste ${duel.won[0]}, perdiste ${duel.won[1]}"><span>${text(who)}</span><b>${text(`${duel.won[0]}-${duel.won[1]}`, { tone: duel.won[0] > duel.won[1] ? 'oro' : 'blanco' })}</b></button>`).join('');
-      show(`${bar(mine.name, round('tabla', 'tabla', 'Tabla'))}<div class="end road">${K.pixel ? big(`Nivel ${mine.level}`, 'oro', 4) : `<b>Nivel ${mine.level}</b>`}${season(mine)}</div>${call ? dock('acepta', 'play', `Jugar con ${call.name}`, '', K.wide && innerHeight < 481 ? '' : `<div class="rows">${rows}</div>`) : dock('invita', 'invitar', 'Invitar', '', rows && `<div class="rows">${rows}</div>`)}`);
+      show(`${bar(mine.name, round('tabla', 'tabla', 'Tabla'))}<div class="end road">${K.pixel ? big(division(mine.level), 'oro', 4) : `<b>${division(mine.level)}</b>`}${season(mine)}</div>${call ? dock('acepta', 'play', `Jugar con ${call.name}`, '', K.wide && innerHeight < 481 ? '' : `<div class="rows">${rows}</div>`) : dock('invita', 'invitar', 'Invitar', '', rows && `<div class="rows">${rows}</div>`)}`);
     },
     press(what) {
-      if (what == 'vuelve') this.leave(() => start('inicio')); if (what == 'denuevo') { this.bad = null; sound.pop(); this.draw(); this.load(); } if (what == 'tabla') this.leave(() => start('tabla')); if (what == 'invita') this.leave(() => start('sala')); if (what == 'acepta') { const { code } = call; this.leave(() => start('sala', { code })); }
+      if (what == 'vuelve') this.leave(() => start('modos')); if (what == 'denuevo') { this.bad = null; sound.pop(); this.draw(); this.load(); } if (what == 'tabla') this.leave(() => start('tabla')); if (what == 'invita') this.leave(() => start('sala')); if (what == 'acepta') { const { code } = call; this.leave(() => start('sala', { code })); }
       if (/^con/.test(what)) { const foe = this.rivals[+what.slice(3)]; this.leave(() => start('clasico', { foe })); }
     },
     key(code) { if (code == 'Escape') this.press('vuelve'); },
@@ -43,7 +44,7 @@ export const duelo = (K) => {
     ...menu,
     enter() { stageUp(this); show(`${bar(this.host ? 'Desafío' : 'Online')}<div class="end road">${K.pixel ? K.wrap((this.host ? `${this.host} te desafía` : '¿Cómo te llamás?').toUpperCase(), 2).map((row) => px(row, { size: 2, tone: 'oro' })).join('') : `<b class="ask">${this.host ? `${this.host} te desafía` : '¿Cómo te llamás?'}</b>`}<span class="told"></span></div><form class="dock"><input class="field" name="nombre" maxlength="12" autocomplete="nickname" enterkeyhint="go" spellcheck="false" placeholder="Tu nombre" aria-label="Tu nombre"><div class="go">${main('dale', 'play', this.host ? 'Jugar' : 'Entrar')}</div></form>`); const form = ui.querySelector('form'); form.addEventListener('submit', (e) => { e.preventDefault(); this.send(); }); if (!matchMedia('(pointer:coarse)').matches) form.nombre.focus({ preventScroll: true }); },
     async send() { if (this.busy || this.gone) return; const field = ui.querySelector('.field'); if (field.value.trim().length < 2) { deny('Al menos 2 letras'); field.focus(); return; } this.busy = true; try { mine = await presentar(field.value); if (K.phase != this) return; const { code } = this; field.blur(); this.leave(() => start(code ? 'sala' : 'online', { code })); } catch (error) { if (K.phase == this) deny(FALLAS[error.code] || FALLAS.red); } finally { this.busy = false; } },
-    press(what) { if (what == 'vuelve') this.leave(() => start('inicio')); if (what == 'dale') this.send(); },
+    press(what) { if (what == 'vuelve') this.leave(() => start(this.code ? 'inicio' : 'modos')); if (what == 'dale') this.send(); },
     key(code) { if (code == 'Escape') this.press('vuelve'); },
   };
 
@@ -88,7 +89,7 @@ export const duelo = (K) => {
     async load() {
       let got; try { got = await pedir('tabla'); } catch { if (K.phase == this) show(`${bar('Tabla')}<div class="end road"><span class="told">${line(FALLAS.red)}</span></div>`); return; } if (K.phase != this) return;
       const most = Math.max(3, Math.min(10, Math.floor((innerHeight - (K.wide ? 90 : 130)) / 50) - 1)), top = got.tabla.slice(0, most), { yo } = got, all = top.some((one) => one.me) || !yo || !(yo.w + yo.l) ? top : [...top.slice(0, most - 1), { ...yo, me: true }];
-      show(`${bar('Tabla')}${all.length ? `<ol class="table">${all.map((one) => `<li class="${one.me ? 'me' : ''}"><i>${text(String(one.place), one.me ? { tone: 'tinta' } : {})}</i><span>${text(one.name, one.me ? { tone: 'tinta' } : {})}</span><em>${text(`Nivel ${one.level}`, one.me ? { tone: 'tinta' } : {})}</em><b>${text(`${one.pts}`, one.me ? { tone: 'tinta' } : {})}</b></li>`).join('')}</ol>` : `<div class="end road"><span class="told">${line('Todavía no jugó nadie')}</span></div>`}`);
+      show(`${bar('Tabla')}${all.length ? `<ol class="table">${all.map((one) => `<li class="${one.me ? 'me' : ''}"><i>${text(String(one.place), one.me ? { tone: 'tinta' } : {})}</i><span>${text(one.name, one.me ? { tone: 'tinta' } : {})}</span><em>${text(division(one.level), one.me ? { tone: 'tinta' } : {})}</em><b>${text(`${one.pts}`, one.me ? { tone: 'tinta' } : {})}</b></li>`).join('')}</ol>` : `<div class="end road"><span class="told">${line('Todavía no jugó nadie')}</span></div>`}`);
     },
     press(what) { if (what == 'vuelve') this.leave(() => start('online')); },
     key(code) { if (code == 'Escape') this.press('vuelve'); },
@@ -208,7 +209,7 @@ export const duelo = (K) => {
     },
     step() { this.cast.forEach((one, i) => { one.face = 0; one.state = { cheer: 1, lead: i ? 0 : 1, face: 'joy' }; }); see(this.view(), 3); },
     draw() {
-      const { v } = D, { won, season: s, duel, score: goals, end, again } = v, foe = v.rival.name, head = won ? '¡Ganaste!' : 'Perdiste', gain = !s ? '' : s.extra ? 'Hoy ya no suma puntos con este rival' : s.up ? `¡Subís al nivel ${s.to}!` : s.down ? `Bajás al nivel ${s.to}` : s.over ? 'Arranca otra temporada' : won ? `+3 puntos. Vas ${s.pts} de ${s.goal}` : `Vas ${s.pts} de ${s.goal} puntos`;
+      const { v } = D, { won, season: s, duel, score: goals, end, again } = v, foe = v.rival.name, head = won ? '¡Ganaste!' : 'Perdiste', gain = !s ? '' : s.extra ? 'Hoy ya no suma puntos con este rival' : s.up ? (s.to > 10 ? '¡Ganaste la División 1!' : `¡Subís a la ${division(s.to)}!`) : s.down ? (s.to > 9 ? 'Arranca otra temporada' : `Bajás a la ${division(s.to)}`) : s.over ? 'Arranca otra temporada' : won ? `+3 puntos. Vas ${s.pts} de ${s.goal}` : `Vas ${s.pts} de ${s.goal} puntos`;
       const lead = again[1] ? `${foe} quiere otra` : again[0] ? `Esperando a ${foe}` : v.away ? `${foe} se fue` : '';
       show(`<div class="end road">${line(end == 'abandono' ? (won ? `${foe} abandonó` : 'Te fuiste') : `${goals[0]} a ${goals[1]}`)}${K.pixel ? big(head, won ? 'oro' : 'blanco', 4) : `<b>${head}</b>`}${duel ? `<div class="chips2" aria-label="Clásico">${chip('Vos', duel.won[0], 'we')}${chip(foe, duel.won[1], 'they')}</div>${mood(duel)}` : ''}<span class="told">${line(lead || gain || ' ')}</span></div>${again[0] ? `<div class="dock"><div class="go">${main('espera', 'again', 'Esperando', { off: true })}${round('casa', 'casa', 'Salir')}</div></div>` : dock('otra', 'again', 'Otra vez', round('casa', 'casa', 'Salir'))}`);
     },
