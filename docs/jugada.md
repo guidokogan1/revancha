@@ -115,7 +115,7 @@ Both looks stay alive. Guido, 29/12: "seguiría explorando a ambos estilos eh, s
 > "arrancás en torneo nivel 1 y vas subiendo y pueden haber torneo nivel 500"
 
 - **Tournaments** are numbered and never end. 3 matches at first, up to 6. Rivals are generated from the number, so tournament 500 exists. Halcones returns every 5.
-- **Difficulty** grows with the logarithm of the tournament, plus the strength gap, minus a little pity after each loss (`hardness` in `liga.js`). Training helps; hands decide.
+- **Difficulty** grows with the logarithm of the tournament, plus the strength gap, minus some help after losing (`hardness` in `liga.js`). Training helps; hands decide.
 - **Save:** one, shared by both looks. A damaged save is repaired field by field.
 - **Chance:** the order of moments follows the rival's trait; the keeper starts on either side; fouls, penalties and corners are drawn per match; one attack per match can take two passes.
 - **Vote:** after playing both looks, once. It only offers to share a text; nothing is sent anywhere.
@@ -149,7 +149,7 @@ Measured with `bots.mjs` (it plays the real engine; it does not get tired or con
 
 > "Los diferentes estadios y eso están en el juego?"
 
-`potrero/sedes.js` says which ground each level uses; `gradas.js` builds the clay ones (stands, crowd, light) and `noche.js` the Retro ones. Light, haze, grass and mowing pattern change with the ground.
+`potrero/sedes.js` holds the 14 works and which ground each one belongs to (see "Historia and Estadio"); `gradas.js` builds the clay ones (stands, crowd, light) and `noche.js` the Retro ones. Light, haze, grass and mowing pattern change with the ground.
 
 | Level | Ground |
 |---|---|
@@ -198,3 +198,24 @@ Step 1 of `docs/plan/plan.md`. No new rules, only where things live.
 - The first Historia goes from the story straight to the match. "Mirar" left the menu; `JUGADA.begin('mirar')` still works for robots.
 - Leaving a quick match returns to Jugar, leaving a practice returns to Práctica.
 - Enter moves the focus to the next screen without pressing its button too. `robot.mjs LOOK SHOTS menus` walks every route.
+
+## Historia and Estadio (31/12)
+
+One level is a season: win 3 before losing 3, then the final. All of it lives in `potrero/liga.js`; the works and grounds in `potrero/sedes.js`.
+
+- **Save, version 2:** `w`, `l` (wins and losses of the season), `racha` (losses in a row), `anio` (seasons repeated in this level), `obras` (works built), `espina` (who knocked you out). `step` is derived: `w + l`, or 5 in the final. Losing the final starts the next season with one win. Losing never takes coins, players or works away.
+- **Strength:** a level's average is `50 + 2 (level - 1)`. Rivals go from -2 to +2 along the season, the final is +5. A player trains 5 points at a time up to 15 over the average; past 5 over it, the price doubles every 5 points.
+- **Coins:** `M = 20 + 5 (level - 1)`. A win pays 0.9 M, a loss 0.4 M, each goal 0.1 M (five at most), a promotion 2 M, plus the gate: M times how full the ground is, 20% less for each work you are behind your level.
+- **Works:** 4 M each, 7 M to move to the next ground, never above your level. Each one must show in both looks from the phone camera, in the stadium screen and in a match. `?cancha=1..5` still forces a ground. The final is played one ground up.
+- **Players:** someone in, someone out, no bench. The market only offers players who improve you, and asks once before an original one leaves.
+- **Help after losing:** hidden, 0.07 less difficulty per loss in a row (up to 0.21) and 0.1 per repeated season (up to 0.7). It never applies to a quick match.
+- **Old saves:** `convertir` keeps level, coins and each player's distance to the average, gives one work per level already passed, and shows "Cambió la escala. Tu equipo vale lo mismo." once.
+
+**Balance.** `node docs/plan/eco/viva.mjs` plays 120 careers per style with the real functions. A normal player who spends on both wins 80% of matches 11 to 30 and buys every 2.5 matches; one who never spends wins 67%.
+`bots.mjs` plays the real game. Runs are short (10 to 17 matches each), so read them as a slope, not a number:
+
+| Bot | From level 1 | From 4 | From 10 | From 20 |
+|---|---|---|---|---|
+| Novato | 80% | | 21% | |
+| Casual | 100% | 93% | 82% | 53% |
+| Bueno | 100% | 100% | | 94% |

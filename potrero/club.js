@@ -1,4 +1,4 @@
-import { libro, guardar } from './liga.js';
+import { libro, guardar, abrir } from './liga.js';
 import { pedir, red, FALLAS } from './red.js';
 import { copia, subir, adoptar, enlace, traer, empezado } from './copia.js';
 
@@ -20,7 +20,7 @@ export const club = (K, { menu, stageUp, deny, bar, compartir }) => {
       const { state } = this, off = state != 'bien'; if (!empezado()) { page('Todavía no hay nada para guardar', 'Jugá un partido y se guarda solo', `<div class="dock">${extra('trae', 'Traer mi club')}</div>`); return; }
       page(state == 'bien' ? 'Tu club está guardado' : state == 'mal' ? 'Sin señal' : 'Guardando', state == 'mal' ? 'Tu club sigue en este teléfono' : 'El link abre tu club. Mandátelo a vos.', dock(state == 'mal' ? 'denuevo' : 'manda', state == 'mal' ? 'again' : 'invitar', state == 'mal' ? 'Reintentar' : 'Mandar link', '', `<div class="go">${extra('codigo', 'Dar código')}${extra('trae', 'Traer otro')}</div>`)); ui.querySelectorAll('[data-do=manda],[data-do=codigo]').forEach((node) => { node.disabled = off; });
     },
-    press(what) { if (what == 'vuelve') this.leave(() => start('equipo', { from: 'inicio' })); if (what == 'denuevo') { sound.pop(); this.enter(); } if (what == 'manda' && this.state == 'bien') { sound.pop(); compartir(this, { text: 'Mi club de Bola Fútbol', url: enlace(), label: 'Link de tu club' }); } if (what == 'codigo' && this.state == 'bien') this.leave(() => start('codigo')); if (what == 'trae') this.leave(() => start('trae', { from: 'guarda' })); },
+    press(what) { if (what == 'vuelve') this.leave(() => start('miclub')); if (what == 'denuevo') { sound.pop(); this.enter(); } if (what == 'manda' && this.state == 'bien') { sound.pop(); compartir(this, { text: 'Mi club de Bola Fútbol', url: enlace(), label: 'Link de tu club' }); } if (what == 'codigo' && this.state == 'bien') this.leave(() => start('codigo')); if (what == 'trae') this.leave(() => start('trae', { from: 'guarda' })); },
   };
 
   const codigo = {
@@ -40,7 +40,7 @@ export const club = (K, { menu, stageUp, deny, bar, compartir }) => {
   const elige = {
     ...base,
     enter() {
-      stageUp(this); if (this.choque) this.copia = copia.choque; const { copia: got } = this; if (!got) { start('inicio'); return; } const mine = empezado(), there = got.libro;
+      stageUp(this); if (this.choque) this.copia = copia.choque; const { copia: got } = this; if (!got) { start('inicio'); return; } const mine = empezado(), there = abrir(got.libro);
       if (!mine) { page(this.vuelve ? 'Encontramos tu club' : 'Este es tu club', `${level(there)}, ${coins(there)}`, dock('otro', 'play', 'Seguir', '', this.vuelve ? extra('cero', 'Empezar de cero') : '')); return; }
       const ahead = there.level * 100 + there.step >= libro.level * 100 + libro.step; show(`${bar('')}<div class="end road salvo">${ask(this.choque ? 'Jugaste en dos lugares' : '¿Con cuál seguís?')}<span class="told">${line('El otro se pierde')}</span></div><div class="dock doors">${door('otro', this.choque ? 'telefono' : 'bajar', level(there), { sub: `${this.choque ? 'El otro' : 'El que llega'}, ${hace(got.at)}`, gold: ahead })}${door('este', 'casa', level(libro), { sub: 'El de acá', gold: !ahead })}</div>`);
     },

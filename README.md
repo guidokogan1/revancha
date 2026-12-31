@@ -51,4 +51,4 @@ Los sonidos son grabaciones: la hinchada es de Gregor Quendel (CC BY 4.0); los g
 
 ## Canchas
 
-Hay cinco, en los dos estilos, y cambian al subir de nivel: El Potrero, Club Social, Municipal, La Caja y El Coloso. Para ver una sin llegar hasta ahí, agregá `?cancha=1` a `?cancha=5` a la dirección.
+Hay cinco, en los dos estilos: El Potrero, Club Social, Municipal, La Caja y El Coloso. Se construyen por partes con las monedas del club, en 14 obras. Para ver una sin llegar hasta ahí, agregá `?cancha=1` a `?cancha=5` a la dirección.

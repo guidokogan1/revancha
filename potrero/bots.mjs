@@ -7,7 +7,7 @@ await Promise.all(names.split(',').map(async (name) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }); page.on('pageerror', (e) => console.log(name, 'ERROR', e.stack.slice(0, 300))); await page.goto(url); await page.waitForFunction(() => window.JUGADA && !JUGADA.busy(), null, { timeout: 90000 });
   const out = await page.evaluate(async ([who, most, level, budget]) => {
     const J = JUGADA, L = J.libro, F = 1 / 60, norm = (s) => s * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random()), rest = () => new Promise((done) => setTimeout(done, 0)), began = performance.now(), log = [], parts = {}; J.hold(true); L.seen.cuento = true;
-    if (level > 1) { L.level = level; L.squad.forEach((one) => { one.n = 48 + (level - 1) * 5; }); }
+    if (level > 1) { L.level = level; L.obras = Math.min(14, level - 1); L.squad.forEach((one) => { one.n = J.liga.media(level); }); }
     const note = (part, ok) => { const key = `${part}`; (parts[key] ||= [0, 0])[ok ? 0 : 1]++; };
     const play = async () => {
       J.begin(); let seen = null, plan = null, wait = 0, n = 0;
@@ -23,7 +23,7 @@ await Promise.all(names.split(',').map(async (name) => {
       return J.game.us > J.game.them;
     };
     const { train, starter, OURS, trainCost } = J.liga;
-    for (let i = 0; i < most && performance.now() - began < budget * 1000; i++) { const at = `${L.level}.${L.step + 1}`, won = await play(); log.push([at, won, `${J.game.us}-${J.game.them}`]); for (;;) { const low = OURS.map(starter).sort((a, b) => a.n - b.n)[0]; if (!train(low)) break; } const foes = J.rivalOf(L.level, L.step); J.game.rival = foes; if (who.poor) L.coins = 0; }
+    for (let i = 0; i < most && performance.now() - began < budget * 1000; i++) { const at = `${L.level}.${L.step + 1}`, won = await play(); log.push([at, won, `${J.game.us}-${J.game.them}`]); for (;;) { const low = OURS.map(starter).sort((a, b) => a.n - b.n)[0]; if (J.liga.abierta() && J.liga.obraCost() <= trainCost(low) ? !J.liga.construir() : !train(low)) break; } const foes = J.rivalOf(L.level, L.step); J.game.rival = foes; if (who.poor) L.coins = 0; }
     return { log, parts, level: L.level, step: L.step, force: J.liga.force() };
   }, [WHO[name], +most, +level, +budget]);
   const won = out.log.filter((one) => one[1]).length, tries = {}; out.log.forEach(([at]) => { tries[at.split('.')[0]] = (tries[at.split('.')[0]] || 0) + 1; });

@@ -89,7 +89,7 @@ Every step ships alone, leaves the game working and is balanced with only what i
 |---|---|---|
 | 1 | **Menus.** Inicio, Jugar, Mi club with Equipo and Fichajes, Seguir. Nivel in Historia, División in Online | Everything hangs from it. No new rules |
 | 2 (done, 31/12) | **Do not lose the club.** Private link, six letters to change phones, a copy on the server with a version; two phones: ask which one stays | On iPhone, Safari can delete the save after seven days of use without visiting |
-| 3 | **Historia and Estadio together.** Named levels, 3 wins and a final, new prices and ceilings, the road of works. Old saves convert, with one notice: "Cambió la escala. Tu equipo vale lo mismo." | The heart. Separated, the money does not balance: without works a weak player buys every 7 matches. Together, without sponsors or looks, every 2 to 3 |
+| 3 (done, 31/12) | **Historia and Estadio together.** Named levels, 3 wins and a final, new prices and ceilings, the road of works. Old saves convert, with one notice: "Cambió la escala. Tu equipo vale lo mismo." | The heart. Separated, the money does not balance: without works a weak player buys every 7 matches. Together, without sponsors or looks, every 2 to 3 |
 | 4 | **Sponsors, Vestuario, Partido rápido** with pitch, ball and players. Partido del día | The second destination for the coins |
 | 5 | **Online:** divisions and Buscar rival, still with equal teams | Half of what Guido asked. Needs no crowd |
 | 6 | **Práctica** in six groups; then help leaves the matches; Repetir la jugada; 2 and 3 minutes | First a place to learn, then demand |

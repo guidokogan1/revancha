@@ -1,10 +1,10 @@
 import { sano } from '../online/sano.js';
-import { libro, KEY, blank, cerrar, avisar } from './liga.js';
+import { libro, KEY, abrir, cerrar, avisar } from './liga.js';
 import { red, pedir, ID } from './red.js';
 
 const WAIT = 5000, GAP = 20000, BIG = 58000, hex = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('');
-const firma = (one) => [one.level, one.step, one.coins, one.won, one.round, one.best, one.squad.reduce((sum, man) => sum + man.n, one.squad.length * 1000), Object.values(one.five).join('.')].join('|');
-export const empezado = (one = libro) => one.level > 1 || one.step > 0 || one.won > 0 || one.coins > 0;
+const firma = (one) => [one.level, one.step, one.w, one.l, one.obras, one.coins, one.won, one.round, one.best, one.squad.reduce((sum, man) => sum + man.n, one.squad.length * 1000), Object.values(one.five).join('.')].join('|');
+export const empezado = (one = libro) => one.level > 1 || one.step > 0 || one.won > 0 || one.round > 0 || one.step > 0;
 export const copia = { choque: null, get hecha() { return !!(libro.copia && libro.copia.v); }, get sucia() { return empezado() && (!libro.copia || libro.copia.sum != firma(libro)); } };
 const mark = () => (libro.copia ||= { v: 0, de: hex(), sum: '' });
 const bare = () => { const { red: a, copia: b, lost, sound, ...rest } = libro; return rest; };
@@ -19,7 +19,7 @@ export const subir = async ({ fuerza, urgente } = {}) => {
 };
 const pronto = () => { if (timer || !red.listo || copia.choque || !copia.sucia) return; timer = setTimeout(() => { timer = 0; subir(); }, Math.max(WAIT, last + GAP - performance.now())); };
 export const adoptar = ({ secret, alias, copia: got }) => {
-  if (!sano(got.libro)) return false; const { sound, last: look, copia: old } = libro, next = { ...blank(), ...got.libro, sound, last: look || got.libro.last, red: { key: secret || libro.red.key, name: alias || (secret ? '' : libro.red.name) }, copia: { v: got.v, de: (old && old.de) || hex(), sum: '' } }; next.copia.sum = firma(next);
+  if (!sano(got.libro)) return false; const { sound, last: look, copia: old } = libro, next = { ...abrir(got.libro), sound, last: look || got.libro.last, red: { key: secret || libro.red.key, name: alias || (secret ? '' : libro.red.name) }, copia: { v: got.v, de: (old && old.de) || hex(), sum: '' } }; next.copia.sum = firma(next);
   try { if (empezado()) localStorage.setItem(`${KEY}.antes`, JSON.stringify(libro)); localStorage.setItem(KEY, JSON.stringify(next)); } catch { return false; } cerrar(); history.replaceState(null, '', `${location.pathname}#${next.last || 'potrero'}`); location.reload(); return true;
 };
 export const mirar = async (quiet) => {

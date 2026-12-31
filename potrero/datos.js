@@ -37,7 +37,7 @@ export const LINES = {
 };
 export const STORY = ['El año pasado Halcones nos ganó la final.', 'Cinco a cero. Se rieron hasta marzo.', 'Nos esperan en la final. Hoy se gana.'];
 export const BEATS = {
-  2: 'Halcones quiere otra. Primero, Titanes.', 3: 'Titanes también cayó. Ya nos conocen.', 4: 'Ahora todos entrenan para ganarnos.', 5: 'Halcones volvió. Nos espera en la final.', 6: 'Halcones ya no se ríe en marzo.', 7: 'Titanes quiere su copa. Que la gane.', 8: 'En el barrio todos quieren ser nosotros.', 9: 'Halcones mandó un espía. Vino con la camiseta.', 10: 'Diez niveles. ¿Quién espera en la final? Halcones.',
+  2: 'Halcones quiere otra. Primero, Titanes.', 3: 'Titanes también cayó. Ya nos conocen.', 4: 'Ahora todos entrenan para ganarnos.', 5: 'Halcones volvió. Nos espera en la final.', 6: 'Halcones ya no se ríe en marzo.', 7: 'Titanes quiere su copa. Que la gane.', 8: 'En el barrio todos quieren ser nosotros.', 9: 'Halcones mandó un espía. Vino con la camiseta.', 10: 'La final del mundo. ¿Contra quién? Halcones.',
   halcones: ['Halcones otra vez. No aprenden más.', 'Otro año, otra final, otra vez Halcones.'], titanes: ['Titanes volvió. Más grandes, igual de lentos.'],
   any: ['Otra copa. Ya no entran en el estante.', 'Hay equipos nuevos. La cancha es la misma.', 'Nos quieren ganar todos. Que hagan fila.', 'La copa duerme en casa. Hay que cuidarla.'],
 };
