@@ -1,7 +1,7 @@
 import { createHash, randomInt } from 'node:crypto';
 import { sano } from './sano.js';
 
-const TEN = 600, SOFT = 'BCDFGHJKMNPQRSTVWXYZ', fail = (status, error) => Object.assign(new Error(error), { status, error });
+const TEN = 600, ALL = 2000, SOFT = 'BCDFGHJKMNPQRSTVWXYZ', fail = (status, error) => Object.assign(new Error(error), { status, error });
 const hash = (text) => createHash('sha256').update(text).digest('hex'), whole = (n) => Number.isInteger(n) && n >= 0 && n < 1e9;
 const show = (one) => one && { v: one.v, at: one.at, libro: one.libro };
 export const COPIA = /^(guarda|estado|trae|pasa|recibe|vuelve)$/;
@@ -24,7 +24,7 @@ export async function copia(db, body, { me, year, limit, cookie }) {
     throw fail(503, 'servidor');
   }
   if (body.do == 'recibe') {
-    const code = String(body.codigo ?? '').toUpperCase(); if (!new RegExp(`^[${SOFT}]{6}$`).test(code)) throw fail(404, 'codigo'); await limit('recibe', 10, TEN);
+    const code = String(body.codigo ?? '').toUpperCase(); if (!new RegExp(`^[${SOFT}]{6}$`).test(code)) throw fail(404, 'codigo'); await limit('recibe', 10, TEN); const [tries] = await db.all([['INCR', 'l:recibe:todos'], ['EXPIRE', 'l:recibe:todos', TEN, 'NX']]); if (tries > ALL) throw fail(429, 'pausa');
     const secret = await db.one('GETDEL', `t:${hash(code)}`); if (!secret) throw fail(404, 'codigo'); const got = await read(hash(secret).slice(0, 14)); if (!got) throw fail(404, 'club'); return { secret, ...got };
   }
   if (!cookie || !/^[0-9a-f]{32}$/.test(cookie)) return { copia: null }; const got = await read(hash(cookie).slice(0, 14)); return got ? { secret: cookie, ...got } : { copia: null };
