@@ -219,3 +219,13 @@ One level is a season: win 3 before losing 3, then the final. All of it lives in
 | Novato | 80% | | 21% | |
 | Casual | 100% | 93% | 82% | 53% |
 | Bueno | 100% | 100% | | 94% |
+
+## Sponsors, Vestuario, Partido rápido and Partido del día (31/12)
+
+- **Sponsors** (`potrero/sponsors.js`): from level 2, each level offers two invented brands with a different deal: 0.4 M per match, 0.7 M per win, or 4 M on promotion. Copa sends you to choose when there is none. You can change it until the first match of the try is played. The brand shows on the boards of your ground.
+- **Vestuario** (`potrero/ropa.js`): 11 shirts and 7 balls. The ones for sale cost 60 coins plus 30 for each thing already owned; three shirts and one ball are only earned. They never change how you play. If your shirt looks like the rival's, the rival changes (`visten` in `liga.js`), never you.
+- **Partido rápido**: pitch, ball and players (Los míos, Flojos, Buenos, Cracks) and Jugar. The last choice is remembered. No coins and no effect on Historia.
+- **Partido del día**: one rival, ground, ball and set of chances for everybody, seeded by the local date. It appears after the first Historia story. One try, spent only when the match ends. Compartir sends the score; on a computer it copies it.
+- **Difficulty of `NIVEL`**: 0.25 Cracks, 0.65 Buenos, 0.95 Flojos. The first values (0.12, 0.3, 0.5) let bots win 100% with any of them. Now, over 13 to 16 matches each: novato 93%, 92%, 6%; casual 100%, 100%, 87%. An earlier run of 10 matches at 0.6 gave novato 40%, so read these as a slope.
+- **Economy**: `viva.mjs RUNS MATCHES no|azar|fijo|triunfo|ascenso ropa` signs a deal and buys clothes. A normal player wins 68% in the long run with sponsors and 64% without; the three deals end within a few points of each other.
+- **Robots**: `robot.mjs LOOK '' club` (shop, sponsor, pay) and `dia` (one try, share, changing the look inside a quick match).

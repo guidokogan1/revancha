@@ -1,4 +1,6 @@
 import { CAST, KITS, NIGHT } from './gente.js';
+import { REMERAS, PELOTAS, remera, pelota, choca, lejos } from './ropa.js';
+import { TRATOS, marca, ofertas } from './sponsors.js';
 import { TOPE, obra, cancha } from './sedes.js';
 import { SKIN, CHEEK, HAIR, FACE, SHAPE, BODY, STYLE, NAMES, CLUBS, WOOL, GLOVES, LINES, BEATS } from './datos.js';
 
@@ -43,10 +45,12 @@ export function rivalOf(level, step) {
   return { key, id, name: base.name, code: base.code, hue: base.hue, ink: base.ink, men, force, said, last, sky: level == 1 ? step % 4 : Math.floor(roll() * 4) };
 }
 
+export const NIVEL = { mios: { name: 'Los míos' }, flojos: { name: 'Flojos', hard: 0.95, brio: 0.95 }, buenos: { name: 'Buenos', hard: 0.65, brio: 1 }, cracks: { name: 'Cracks', hard: 0.25, brio: 1.08 } };
+const mio = (one, book) => (one.gana ? one.listo(book) : one == REMERAS[0] || one == PELOTAS[0] || book.tiene.includes(one.id));
 export const KEY = 'bola-futbol';
 const START = OURS.map((slot) => ({ id: slot, slot, n: 50 }));
-const VACIO = { level: 1, step: 0, w: 0, l: 0, racha: 0, anio: 0, obras: 0, coins: 60, won: 0, best: 1, espina: null };
-export const blank = () => ({ v: 2, ...VACIO, squad: START.map((one) => ({ ...one })), five: Object.fromEntries(OURS.map((slot) => [slot, slot])), market: null, round: 0, seen: {}, sound: true, last: null, first: null, vote: null, why: [], red: null, copia: null, potrero: { played: 0, time: 0 }, pixel: { played: 0, time: 0 } });
+const VACIO = { level: 1, step: 0, w: 0, l: 0, racha: 0, anio: 0, obras: 0, coins: 60, won: 0, best: 1, espina: null, remera: 'siempre', pelota: 'clasica', tiene: [], sponsor: null, dia: null, quick: { sede: -1, pelota: '', men: 'mios' } };
+export const blank = () => ({ v: 2, ...VACIO, tiene: [], quick: { ...VACIO.quick }, squad: START.map((one) => ({ ...one })), five: Object.fromEntries(OURS.map((slot) => [slot, slot])), market: null, round: 0, seen: {}, sound: true, last: null, first: null, vote: null, why: [], red: null, copia: null, potrero: { played: 0, time: 0 }, pixel: { played: 0, time: 0 } });
 const VIEJO = { all: (level) => Math.min(6, 2 + level), mean: (level) => 46 + (level - 1) * 5 + Math.min(6, 2 + level) - 1, worth: (one) => Math.round((12 + Math.max(0, one.n - 48) * 2.2) * 0.5) };
 export const convertir = (old) => {
   if (old.v == 2) return old; const { beat, market, ...rest } = old, level = Math.max(1, Math.floor(old.level)), step = Math.floor(old.step || 0), w = step >= VIEJO.all(level) - 1 ? NEED : Math.min(NEED - 1, step), played = level > 1 || step > 0 || old.coins > 0 || old.won > 0, starts = OURS.map((slot) => old.squad.find((one) => one.id == old.five[slot])), spare = old.squad.filter((one) => !starts.includes(one));
@@ -56,7 +60,9 @@ export const convertir = (old) => {
 export const abrir = (raw) => {
   const libro = blank(); if (!raw || ![1, 2].includes(raw.v) || !Array.isArray(raw.squad) || !raw.five || !OURS.every((slot) => raw.squad.some((one) => one && one.n > 0 && one.slot && one.id == raw.five[slot]))) return libro;
   Object.entries(convertir({ ...raw, squad: raw.squad.filter((one) => one && one.id && one.n > 0 && one.slot) })).forEach(([key, value]) => { const base = libro[key], same = base == null || (value != null && typeof value == typeof base && Array.isArray(value) == Array.isArray(base)); if (same && !(typeof base == 'number' && !(value >= 0))) libro[key] = value; });
-  libro.level = Math.max(1, Math.floor(libro.level)); libro.w = Math.min(NEED, Math.floor(libro.w)); libro.l = Math.min(NEED - 1, Math.floor(libro.l)); libro.step = libro.w == NEED ? FINAL : libro.w + libro.l; libro.obras = Math.min(libro.level, Math.floor(libro.obras)); return libro;
+  libro.level = Math.max(1, Math.floor(libro.level)); libro.w = Math.min(NEED, Math.floor(libro.w)); libro.l = Math.min(NEED - 1, Math.floor(libro.l)); libro.step = libro.w == NEED ? FINAL : libro.w + libro.l; libro.obras = Math.min(libro.level, Math.floor(libro.obras));
+  libro.tiene = [...new Set(libro.tiene.filter((id) => [...REMERAS, ...PELOTAS].some((one) => one.id == id && !one.gana)))]; if (!mio(remera(libro.remera), libro)) libro.remera = 'siempre'; if (!mio(pelota(libro.pelota), libro)) libro.pelota = 'clasica'; libro.remera = remera(libro.remera).id; libro.pelota = pelota(libro.pelota).id;
+  const { sponsor: deal, quick, dia } = libro; if (!deal || !TRATOS[deal.kind] || !(deal.marca >= 0 && deal.marca < 12) || !(deal.level >= 2)) libro.sponsor = null; libro.quick = { sede: [0, 1, 2, 3, 4].includes(quick.sede) ? quick.sede : -1, pelota: PELOTAS.some((one) => one.id == quick.pelota) ? quick.pelota : '', men: NIVEL[quick.men] ? quick.men : 'mios' }; if (!dia || typeof dia.key != 'string' || !(dia.us >= 0) || !(dia.them >= 0)) libro.dia = null; return libro;
 };
 export const libro = blank();
 try { Object.assign(libro, abrir(JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('revancha-liga') || 'null'))); } catch { libro.lost = true; }
@@ -89,16 +95,25 @@ export function market() {
 }
 export const buy = (one) => { const price = precio(one), slot = weaker(JOB[one.slot]), out = starter(slot); if (libro.coins < price || one.n <= out.n) return null; libro.coins -= price; const { luck, ...mine } = one; libro.squad = libro.squad.map((other) => (other == out ? { ...mine, slot } : other)); libro.five[slot] = one.id; libro.market.list = libro.market.list.filter((other) => other.id != one.id); guardar(); return slot; };
 export const lleno = (works = libro.obras, level = libro.level) => Math.max(0.15, Math.min(1, 0.8 ** (level - works)));
+export const tengo = (one) => mio(one, libro), ropaCost = () => 60 + 30 * libro.tiene.length;
+export const comprar = (one) => { const cost = ropaCost(); if (one.gana || tengo(one) || libro.coins < cost) return false; libro.coins -= cost; libro.tiene.push(one.id); usar(one); return true; };
+export const usar = (one) => { if (!tengo(one)) return false; libro[REMERAS.includes(one) ? 'remera' : 'pelota'] = one.id; guardar(); return true; };
+const paga = ({ kind }, level = libro.level) => Math.round(TRATOS[kind].k * base(level));
+const cuenta = (deal, level) => ({ ...deal, ...marca(deal.marca), pic: TRATOS[deal.kind].pic, paga: paga(deal, level), dice: TRATOS[deal.kind].dice(paga(deal, level)) });
+export const tratos = (level = libro.level) => ofertas(level, dice).map((one) => cuenta(one, level));
+export const sponsor = () => (libro.sponsor && libro.sponsor.level == libro.level ? cuenta(libro.sponsor, libro.level) : null), faltaSponsor = () => libro.level > 1 && !sponsor(), cambiable = () => libro.level > 1 && (!sponsor() || !!libro.sponsor.libre);
+export const firmar = ({ kind, marca: n }) => { if (!cambiable()) return false; libro.sponsor = { level: libro.level, kind, marca: n, libre: true }; guardar(); return true; };
+export const cartel = () => (sponsor() ? sponsor().corto.toUpperCase() : null);
 export const obraCost = (n = libro.obras + 1) => five5((n % 3 == 0 && n <= 12 ? 7 : 4) * base(n));
 export const abierta = () => libro.obras < libro.level;
 export const construir = () => { const cost = obraCost(); if (!abierta() || libro.coins < cost) return false; libro.coins -= cost; libro.obras++; guardar(); return true; };
 export const donde = () => cancha(libro.obras, libro.step == FINAL), propia = () => cancha(libro.obras);
 export const proximo = () => { const next = abierta() ? { obra: true, cost: obraCost(), what: obra(libro.obras + 1).de } : null, low = OURS.map(starter).filter((one) => !figura(one)).sort((a, b) => trainCost(a) - trainCost(b))[0], team = low && { cost: trainCost(low), what: `entrenar a ${bodyOf(low, plays(low.id)).name}` }, one = next && (!team || next.cost <= team.cost * 1.6) ? next : team; return one && { ...one, left: Math.max(0, one.cost - libro.coins) }; };
 export function settle(won, goals, foes) {
-  const { level, step } = libro, last = step == FINAL, M = base(level), gate = Math.round(M * lleno()), up = won && last, coins = Math.round((won ? 0.9 : 0.4) * M) + Math.round(Math.min(goals, 5) * 0.1 * M) + gate + (up ? 2 * M : 0); libro.coins += coins; libro.round++; let end = null;
+  const { level, step } = libro, last = step == FINAL, M = base(level), gate = Math.round(M * lleno()), up = won && last, deal = sponsor(), puso = deal && (deal.kind == 'fijo' || (deal.kind == 'triunfo' ? won : up)) ? deal.paga : 0, coins = puso + Math.round((won ? 0.9 : 0.4) * M) + Math.round(Math.min(goals, 5) * 0.1 * M) + gate + (up ? 2 * M : 0); libro.coins += coins; libro.round++; let end = null;
   if (won) { libro.racha = 0; if (foes && libro.espina && libro.espina.key == foes.key) libro.espina = null; if (last) { end = 'sube'; libro.won++; libro.level++; libro.best = Math.max(libro.best, libro.level); libro.w = libro.l = libro.anio = 0; libro.espina = null; } else libro.w++; }
   else { libro.racha++; if (last) { end = 'final'; libro.w = 1; libro.l = 0; } else if (++libro.l >= NEED) { end = 'afuera'; libro.w = libro.l = 0; } if (end) { libro.anio++; libro.espina = foes ? { key: foes.key, us: foes.us, them: foes.them } : null; } }
-  libro.step = libro.w == NEED ? FINAL : libro.w + libro.l; guardar(); return { coins, gate, cup: up, level, end };
+  libro.step = libro.w == NEED ? FINAL : libro.w + libro.l; if (libro.sponsor) libro.sponsor.libre = !!end; guardar(); return { coins, gate, puso, marca: deal && deal.corto, cup: up, level, end };
 }
 const PART = { atk: ['arce', 'sosa', 'luna'], save: ['vega'], quita: ['paz'], corner: ['sosa', 'arce'] };
 export const hardness = (part, taker, tie) => {
@@ -110,7 +125,16 @@ export const amistoso = (last) => { const rest = [last, rivalOf(libro.level, lib
 export const TRAITS = { rapidos: ['Rápidos', 'quita'], amagan: ['Amagan', 'quita'], arquero: ['Buen arquero', 'atk'], pegan: ['Pegan fuerte', 'save'] };
 export const traitOf = ({ key }) => { const seed = [...key].reduce((sum, c) => sum * 31 + c.charCodeAt(0), 7); return Object.keys(TRAITS)[Math.floor(dice(seed % 99991)() * 4)]; };
 const stock = new Map();
-export const shownBody = (one, slot) => { const key = `${one.id}@${slot}`; if (!stock.has(key)) stock.set(key, bodyOf(one, slot)); return stock.get(key); };
+const vestido = (body, id) => { const { wool, tela } = remera(id); if (body.keeper || id == 'siempre') return body; const { ropa = {} } = body.look; return { ...body, tela, look: { ...body.look, ropa: { ...ropa, ...wool, ...(ropa.cap && { cap: wool.knit }) } } }; };
+export const shownBody = (one, slot, id = libro.remera) => { const key = `${one.id}@${slot}@${id}`; if (!stock.has(key)) stock.set(key, vestido(bodyOf(one, slot), id)); return stock.get(key); };
+export const visten = (foes) => {
+  const vs = libro.remera, { knit } = foes.men[THEIRS[1]].look.ropa; if (!choca(vs, knit)) return { ...foes, vs }; const cloth = lejos(vs, WOOL), { felt, digit, raya } = cloth.wool;
+  const men = Object.fromEntries(Object.entries(foes.men).map(([slot, one]) => { if (one.keeper) return [slot, one]; const { felt: a, digit: b, ...ropa } = one.look.ropa; return [slot, { ...one, tela: kit(...cloth.kit), look: { ...one.look, ropa: { ...ropa, knit: cloth.wool.knit, raya: raya || cloth.wool.knit, ...(felt && { felt }), ...(digit && { digit }), ...(ropa.cap && { cap: cloth.wool.knit }) } } }]; }));
+  return { ...foes, men, hue: cloth.hue, ink: cloth.ink, vs };
+};
+export const hoy = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+export const delDia = (key = hoy()) => { const seed = [...key].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 999983, 7), roll = dice(seed), level = 6 + Math.floor(roll() * 60), step = Math.floor(roll() * 5); return { key, seed, level, step, sede: Math.floor(roll() * 5), pelota: pick(PELOTAS, roll).id, men: 'buenos', dia: true }; };
+export const tirada = (seed) => dice(seed);
 export const regreso = () => { const away = (5 - (libro.level % 5)) % 5; return libro.level < 2 || !away ? 'Halcones espera en la final' : away == 1 ? 'Halcones vuelve en el próximo nivel' : `Halcones vuelve en ${away} niveles`; };
 
 export const habil = (one) => /banda|ataque/.test(JOB[one.slot]) && (one.s ? dice(one.s + 77)() < 0.45 : one.id == 'sosa');

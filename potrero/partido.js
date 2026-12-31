@@ -26,7 +26,7 @@ export class Partido {
     if (kind == 'robo') { const one = this.man(id), t = one.t; this.form(t, 0.5); this.form(1 - t, 0.44); this.side(t).forEach((mate) => { if (!mate.gk) mate.vz = t ? 9 : -9; }); this.put(one, 2, t ? 40 : L - 40); this.give(one); one.vz = t ? 12 : -12; this.pause = 0; }
     this.fresh = 0;
   }
-  rate(one) { return (one.gk ? 0.85 : 1) * (one.t ? this.fast || 1 : 1) * (this.want && this.want != 'def' && one.t == 0 ? 1.04 : 1) * (this.want == 'def' && one.t == 1 ? 1.05 : 1); }
+  rate(one) { return (this.brio || 1) * (one.gk ? 0.85 : 1) * (one.t ? this.fast || 1 : 1) * (this.want && this.want != 'def' && one.t == 0 ? 1.04 : 1) * (this.want == 'def' && one.t == 1 ? 1.05 : 1); }
   near(list, at) { let best = null, far = FAR; list.forEach((one) => { const d = gap(one, at); if (d < far) { far = d; best = one; } }); return [best, far]; }
   lane(from, to, foes) { const dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz) || 1; let room = 9; foes.forEach((foe) => { const k = hold(((foe.x - from.x) * dx + (foe.z - from.z) * dz) / (d * d), 0, 1), off = Math.hypot(from.x + dx * k - foe.x, from.z + dz * k - foe.z); room = Math.min(room, off / (0.35 + k * 0.65)); }); return room; }
   lead(from, mate) { const d = gap(from, mate), t = hold(d / 34, 0.25, 0.95); return { x: hold(mate.x + mate.vx * t, -X + 2, X - 2), z: hold(mate.z + mate.vz * t, 6, L - 6) }; }

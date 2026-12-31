@@ -73,11 +73,15 @@ const { iris = '#7a4a22', wide = 47, tall = 56, gap = 62, lid = 0.1, lash = 0, f
     const size = 1.2 * (this.big || 1);
     const slim = LOOK.pixel ? 0.92 : 1, tall = LOOK.pixel ? 1.05 : 1; this.group.scale.set(size * slim * (1 - s.x * 0.5), size * tall * (1 + s.x), size * slim * (1 - s.x * 0.5));
   }
+  viste(look, kit, number) { if (this.barrio) this.tinte(look); else this.dress(look, kit, number); }
+  tinte(look) {
+    const { tones } = this.body.material; Object.entries({ skin: '#d68b59', hair: '#4a3026', knit: '#b8362c', rib: '#f0e0c4', digit: '#f6e8ce', felt: '#262b40', sock: '#ecdcc0', boot: '#4a2c20', sole: '#33201a', stud: '#7a4a30', lace: '#e2cda6', eye: '#120d0c', arc: '#120d0c', brow: '#422b22', maw: '#5e1512', teeth: '#f6ead2', cap: '#e3a72b', glove: '#efe3c8', strap: '#2b2a38', ...look.ropa }).forEach(([name, hex]) => PART[name] != null && tones.uTone.value[PART[name]].set(hex));
+    tones.uSecond.value.set((look.ropa || {}).raya || '#b3271f'); tones.uDraw.value = (look.ropa || {}).dibujo || 0; tones.uDye.value.set((look.ropa || {}).tinte || '#ffffff');
+  }
   model(look) {
     this.barrio = true; this.body.material.dispose(); this.shell.material.dispose();
     const material = (this.body.material = materia()), { tones } = material, shell = (this.shell.material = materia(tones)); Object.assign(shell, { transparent: true, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 6 });
-    Object.entries({ skin: '#d68b59', hair: '#4a3026', knit: '#b8362c', rib: '#f0e0c4', digit: '#f6e8ce', felt: '#262b40', sock: '#ecdcc0', boot: '#4a2c20', sole: '#33201a', stud: '#7a4a30', lace: '#e2cda6', eye: '#120d0c', arc: '#120d0c', brow: '#422b22', maw: '#5e1512', teeth: '#f6ead2', cap: '#e3a72b', glove: '#efe3c8', strap: '#2b2a38', ...look.ropa }).forEach(([name, hex]) => PART[name] != null && tones.uTone.value[PART[name]].set(hex));
-    tones.uSecond.value.set((look.ropa || {}).raya || '#b3271f'); tones.uCheek.value.set((look.ropa || {}).cachete || '#c45f35'); tones.uFreckle.value = look.pecas || 0; this.lips3 = (look.cara || {}).boca || 1; tones.uFit.value = this.body.geometry.userData.fit;
+    this.tinte(look); tones.uCheek.value.set((look.ropa || {}).cachete || '#c45f35'); tones.uFreckle.value = look.pecas || 0; this.lips3 = (look.cara || {}).boca || 1; tones.uFit.value = this.body.geometry.userData.fit;
     const { skeleton } = this.body; [['arm', 'arm fore'], ['leg', 'leg shin foot']].forEach(([key, list]) => [['L', 1], ['R', -1]].forEach(([n, s]) => { const [x, y] = SHIFT[key]; this.bones[key + n].position.x += x * s; this.bones[key + n].position.y += y; list.split(' ').forEach((name) => skeleton.boneInverses[skeleton.bones.indexOf(this.bones[name + n])].multiply(new T.Matrix4().makeTranslation(-x * s, -y, 0))); }));
     this.mienNow = null; this.droop = 0;
   }

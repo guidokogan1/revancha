@@ -3,7 +3,7 @@ import { libro, KEY, abrir, cerrar, avisar } from './liga.js';
 import { red, pedir, ID } from './red.js';
 
 const WAIT = 5000, GAP = 20000, BIG = 58000, hex = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('');
-const firma = (one) => [one.level, one.step, one.w, one.l, one.obras, one.coins, one.won, one.round, one.best, one.squad.reduce((sum, man) => sum + man.n, one.squad.length * 1000), Object.values(one.five).join('.')].join('|');
+const firma = (one) => [one.level, one.step, one.w, one.l, one.obras, one.coins, one.won, one.round, one.best, one.remera, one.pelota, (one.tiene || []).join('.'), one.sponsor ? `${one.sponsor.level}${one.sponsor.kind}${one.sponsor.marca}` : '', one.dia ? one.dia.key : '', one.squad.reduce((sum, man) => sum + man.n, one.squad.length * 1000), Object.values(one.five).join('.')].join('|');
 export const empezado = (one = libro) => one.level > 1 || one.step > 0 || one.won > 0 || one.round > 0 || one.step > 0;
 export const copia = { choque: null, get hecha() { return !!(libro.copia && libro.copia.v); }, get sucia() { return empezado() && (!libro.copia || libro.copia.sum != firma(libro)); } };
 const mark = () => (libro.copia ||= { v: 0, de: hex(), sum: '' });

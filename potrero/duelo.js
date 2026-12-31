@@ -100,7 +100,7 @@ export const duelo = (K) => {
   function open(code) { if (D) D.mesa.close(); D = { v: null, games: -1, turn: -1 }; const my = D; D.mesa = new Mesa(code, (v, was) => { if (D != my) return; if (!v) { D = null; if (!K.phase.gone) wipe(() => start('online'), true); return; } D.v = v; if (K.phase.turn) K.phase.turn(v, was); }); if (location.search.includes('sala=')) history.replaceState(null, '', location.pathname + location.hash); }
   function arranca() {
     const { v } = D, foes = visita(v.rival); D.games = v.games; D.turn = -1; D.mesa.ready = -1; Object.assign(game, { us: 0, them: 0, time: 0, solo: 'duelo', watch: false, pens: null, speed: 1, shownGoal: false, drawn: game.drawn, facts: { gol: 0, ataja: 0, quite: 0, tiros: 0 }, duelo: api });
-    const set = () => { if (!D) return; wipe(() => escena(), true); }; if (game.rival && game.rival.key == foes.key) set(); else loading((tell) => K.enlist(foes, tell)).then(set);
+    const set = () => { if (!D) return; wipe(() => escena(), true); }; if (game.rival && game.rival.key == foes.key && game.rival.vs == libro.remera) set(); else loading((tell) => K.enlist(foes, tell)).then(set);
   }
   const showing = () => (/cruza|regate|patadaRed|vuelo|final/.test(K.phase.name) ? D.v.last : null);
   const reloj = () => { const { v, mesa } = D, left = mesa.left(); return v.fase == 'fin' ? '' : left != null && !v.chose[0] && !showing() ? String(Math.ceil(left / 1000)) : (showing() || v).set == 'penal' ? 'PEN' : `${(showing() || v).attack + 1}/6`; };

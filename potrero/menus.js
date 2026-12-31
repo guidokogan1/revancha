@@ -4,8 +4,9 @@ import { STORY } from './datos.js';
 import { TAPAS } from './tapas.js';
 import { red } from './red.js';
 import { empezado } from './copia.js';
-import { SEDES, obra, sedeOf, TOPE } from './sedes.js';
-import { OURS, habil, JOB, TITLE, GIVES, TRAITS, libro, guardar, rivalOf, starter, plays, force, beatOf, train, trainCost, figura, market, buy, sale, precio, obraCost, abierta, construir, donde, propia, nombre, NEED, FINAL, shownBody, traitOf, LOOKS, WHY, carta } from './liga.js';
+import { SEDES, obra, sedeOf, llena } from './sedes.js';
+import { OURS, habil, JOB, TITLE, GIVES, TRAITS, libro, guardar, rivalOf, starter, plays, force, beatOf, train, trainCost, figura, market, buy, sale, precio, obraCost, abierta, construir, donde, propia, nombre, NEED, FINAL, shownBody, traitOf, LOOKS, WHY, carta, visten, tengo, comprar, usar, ropaCost, tratos, sponsor, faltaSponsor, cambiable, firmar, NIVEL, hoy, delDia } from './liga.js';
+import { REMERAS, PELOTAS, remera, pelota } from './ropa.js';
 
 export const menus = (K) => {
   const { $, wrap, ui, px, big, icon, stamp, show, main, round, dock, start, wipe, reset, hush, field, place, see, cut, seat, ball, game, team, sound, ICONS, block, PHASES, shout } = K;
@@ -16,9 +17,10 @@ export const menus = (K) => {
   const purse = () => `<div class="purse" aria-label="${libro.coins} monedas"><i class="coin"></i>${K.pixel ? px(few(libro.coins), { lean: false, rim: false, deep: 0, tone: 'oro' }) : `<b>${few(libro.coins)}</b>`}</div>`;
   const lineup = (cast, z = K.row()) => { field(...cast.map((one) => one.name)); cast.forEach((one, i) => place(one, [0, 3.6, -3.7][i], z - i * 1.6, 0)); Object.assign(ball, { x: 1.9, y: K.R, z: z + 2, free: false, last: null }); seat(); };
   const loading = async (work) => { K.busy = true; const load = $('#carga'), bar = load.querySelector('i'); load.className = 'on'; bar.style.transform = 'scaleX(.1)'; await work((k) => { bar.style.transform = `scaleX(${k})`; return new Promise((done) => setTimeout(done, 20)); }); load.className = ''; K.busy = false; };
-  const fresh = () => rivalOf(libro.level, libro.step);
+  const fresh = () => visten(rivalOf(libro.level, libro.step));
+  const says = (text, tone = 'blanco') => (K.pixel ? px(text.toUpperCase(), { lean: false, rim: false, deep: 0, tone }) : text), head = (text) => `<div class="bar">${round('vuelve', 'izq', 'Volver')}<h1 class="head">${says(text)}</h1>${purse()}</div>`;
   const canGrow = () => OURS.some((slot) => !figura(starter(slot)) && trainCost(starter(slot)) <= libro.coins), canBuild = () => abierta() && obraCost() <= libro.coins;
-  const hub = () => `<div class="bar">${round('vuelve', 'izq', 'Volver')}<h1 class="head">${K.pixel ? px('MI CLUB', { lean: false, rim: false, deep: 0 }) : 'Mi club'}</h1>${purse()}</div>${red.listo ? `<div class="salva">${round('guarda', 'nube', 'Guardar mi club', !libro.seen.guarda && empezado())}</div>` : ''}<div class="dock doors">${K.door('equipo', 'plantel', 'Equipo', { gold: true, sub: `Fuerza ${force()}`, news: canGrow() })}${K.door('estadio', 'estadio', 'Estadio', { sub: SEDES[sedeOf(libro.obras)], news: canBuild() })}</div>`;
+  const hub = () => `<div class="bar">${round('vuelve', 'izq', 'Volver')}<h1 class="head">${K.pixel ? px('MI CLUB', { lean: false, rim: false, deep: 0 }) : 'Mi club'}</h1>${purse()}</div>${red.listo ? `<div class="salva">${round('guarda', 'nube', 'Guardar mi club', !libro.seen.guarda && empezado())}</div>` : ''}<div class="dock doors">${K.door('equipo', 'plantel', 'Equipo', { gold: true, sub: `Fuerza ${force()}`, news: canGrow() })}${K.door('estadio', 'estadio', 'Estadio', { sub: SEDES[sedeOf(libro.obras)], news: canBuild() })}${K.door('vestuario', 'remera', 'Vestuario', { sub: remera(libro.remera).name })}</div>`;
 
   const cuento = {
     enter() { this.i = -1; this.aviso = libro.seen.escala === 1; this.later = this.aviso || libro.level > 1; this.tale = this.aviso ? ['Cambió la escala. Tu equipo vale lo mismo.', 'Y ahora tenés estadio propio.'] : this.later ? [beatOf(libro.level)] : STORY; reset(); hush(); this.next(); cut(); },
@@ -34,8 +36,8 @@ export const menus = (K) => {
 
   const copa = {
     enter() {
-      Object.assign(game, { us: 0, them: 0, solo: null, pens: null, watch: false }); if (libro.seen.escala === 1 || (libro.level > 1 && !libro.step && libro.seen.torneo != libro.level)) { start('cuento'); return; } if (!libro.obras && libro.round && canBuild() && !libro.seen.obra) { start('estadio', { from: 'copa' }); return; }
-      reset(); hush(); K.paint(); const foes = fresh(); if (!game.rival || game.rival.key != foes.key) { loading((tell) => K.enlist(foes, tell)).then(() => { if (!this.straight) { start('copa'); return; } K.begin(); shout(foes.name); }); return; }
+      Object.assign(game, { us: 0, them: 0, solo: null, pens: null, watch: false }); if (libro.seen.escala === 1 || (libro.level > 1 && !libro.step && libro.seen.torneo != libro.level)) { start('cuento'); return; } if (faltaSponsor()) { start('sponsor', { from: 'copa' }); return; } if (!libro.obras && libro.round && canBuild() && !libro.seen.obra) { start('estadio', { from: 'copa' }); return; }
+      reset(); hush(); K.paint(); const foes = fresh(); if (!game.rival || game.rival.key != foes.key || game.rival.vs != foes.vs) { loading((tell) => K.enlist(foes, tell)).then(() => { if (!this.straight) { start('copa'); return; } K.begin(); shout(foes.name); }); return; }
       this.cast = [team.toledo, team.cabrera, team.rios]; this.star = this.cast[0]; lineup(this.cast); const { level, w, l, espina } = libro, trait = traitOf(foes), dark = foes.ink == '#23222e', letter = K.pixel ? px(foes.name[0], { lean: false, rim: false, deep: 0, size: 2, tone: dark ? 'tinta' : 'blanco' }) : foes.name[0];
       const steps = Array.from({ length: NEED + 1 }, (_, i) => { const what = i < w ? 'won' : i == w ? 'now' : 'far', cup = i == NEED; return `<li class="${what}${cup ? ' cup' : ''}" style="--hue:${i == w ? foes.hue : '#23222e'};--on:${i == w ? foes.ink : '#f6f0e2'}"><i>${i < w ? sign('listo') : cup ? sign('copa') : i == w ? letter : ''}</i></li>`; }).join(''), falls = Array.from({ length: NEED }, (_, i) => `<i class="${i < l ? 'on' : ''}">${sign('cruz')}</i>`).join('');
       const head = foes.last ? `Final, ${SEDES[sedeOf(donde())]}` : `Nivel ${level}, ${nombre(level)}`, ours = force(), chip = (label, n, cls) => `<span class="chip ${cls}">${K.pixel ? px(`${label} ${n}`.toUpperCase(), { lean: false, rim: false, deep: 0, tone: cls == 'they' && dark ? 'tinta' : 'blanco' }) : `${label} <b>${n}</b>`}</span>`;
@@ -82,18 +84,96 @@ export const menus = (K) => {
     enter() { reset(); hush(); K.wantTempo(1); K.paint(true); this.t = 0; this.first = !libro.seen.obra; libro.seen.obra = true; guardar(); field(); this.draw(); see(this.view()); cut(); },
     draw() {
       const next = obra(libro.obras + 1), now = obra(libro.obras), open = abierta(), cost = obraCost(), left = cost - libro.coins, bar = `<div class="bar">${round('vuelve', 'izq', 'Volver')}<h1 class="head">${K.pixel ? px(SEDES[sedeOf(libro.obras)].toUpperCase(), { lean: false, rim: false, deep: 0 }) : SEDES[sedeOf(libro.obras)]}</h1>${purse()}</div>`, many = (n) => n.toLocaleString('es-AR'); this.built = 0;
-      const note = !open ? `Se abre en el nivel ${libro.level + 1}` : left > 0 ? (left == 1 ? 'Te falta 1 moneda' : `Te faltan ${left} monedas`) : this.first ? 'Más gente, más monedas' : '';
-      show(`${bar}<div class="end road">${K.pixel ? big(next.name, 'oro', 3) : `<b>${next.name}</b>`}<span class="told">${line(`Entran ${many(next.gente - now.gente)} más`)}${note ? line(note) : ''}</span></div>${open ? `<div class="dock"><div class="go">${main('construye', 'construir', 'Construir', { cost, off: left > 0 })}</div></div>` : dock('juega', 'play', 'Jugar')}`);
+      const deal = libro.level > 1 ? round('sponsor', 'sponsor', 'Sponsor', faltaSponsor()) : ''; const note = !open ? `Se abre en el nivel ${libro.level + 1}` : left > 0 ? (left == 1 ? 'Te falta 1 moneda' : `Te faltan ${left} monedas`) : this.first ? 'Más gente, más monedas' : '';
+      show(`${bar}<div class="end road">${K.pixel ? big(next.name, 'oro', 3) : `<b>${next.name}</b>`}<span class="told">${line(`Entran ${many(next.gente - now.gente)} más`)}${note ? line(note) : ''}</span></div>${open ? `<div class="dock"><div class="go">${main('construye', 'construir', 'Construir', { cost, off: left > 0 })}${deal}</div></div>` : dock('juega', 'play', 'Jugar', deal)}`);
     },
     view() { const a = Math.sin(this.t * 0.16) * 4; return K.pixel ? { at: new T.Vector3((K.wide ? 46 : 42) + a, K.wide ? 44 : 56, K.wide ? 84 : 100), look: new T.Vector3(K.wide ? -4 : -7, K.wide ? 6 : 8, 8), fov: K.wide ? 40 : 58 } : { at: new T.Vector3((K.wide ? 17 : 19) + a, K.wide ? 9 : 10, K.wide ? 36 : 40), look: new T.Vector3(K.wide ? -13 : -10, K.wide ? 8 : 9, -8), fov: K.wide ? 50 : 72, blur: 0, focus: new T.Vector3(0, 4, 0) }; },
     step(dt) { this.t += dt; K.world.happy = this.built > 0; if (this.built > 0) { this.built -= dt; if (this.built <= 0) { K.world.happy = false; this.draw(); } } see(this.view(), 3); },
     press(what) {
-      if (this.gone) return; if (what == 'vuelve' || what == 'juega') { this.gone = true; K.world.happy = false; sound.pop(); wipe(() => start(what == 'juega' ? 'copa' : this.from || 'miclub')); return; }
+      if (this.gone) return; if (what == 'sponsor') { this.gone = true; sound.pop(); wipe(() => start('sponsor', { from: 'estadio', luego: this.from })); return; } if (what == 'vuelve' || what == 'juega') { this.gone = true; K.world.happy = false; sound.pop(); wipe(() => start(what == 'juega' ? 'copa' : this.from || 'miclub')); return; }
       if (what != 'construye' || this.built > 0) return; if (!construir()) { equipo.deny(); return; } const done = obra(libro.obras); this.first = false; this.built = 2.4; sound.pop(); K.buzz(30);
       show(''); wipe(() => { if (K.phase != this) return; K.paint(true); sound.crowd(0.35, 2.4); shout(done.muda ? `¡${done.name}!` : done.name, 'oro'); this.built = 2.4; });
     },
     key(code) { if (/Enter|Space/.test(code)) { const node = ui.querySelector('.main'); if (node) this.press(node.dataset.do); } if (code == 'Escape') this.press('vuelve'); },
   };
+
+  const manda = async (phase, text) => {
+    const done = (word) => { const node = ui.querySelector('.main'); if (node && K.phase == phase) node.outerHTML = main('comparte', 'listo', word); };
+    try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ text }); done('Listo'); return; } } catch (e) { if (e.name == 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text); done('Copiado'); } catch { if (ui.querySelector('.field')) return; ui.querySelector('.dock').insertAdjacentHTML('afterbegin', `<input class="field" readonly aria-label="Tu resultado para copiar" value="${text.replace(/\n/g, ' ')}">`); ui.querySelector('.field').select(); }
+  };
+
+  const sponsor1 = {
+    enter() { reset(); hush(); K.paint(true); this.cast = [team.arce, team.sosa, team.vega]; this.star = this.cast[0]; lineup(this.cast); this.draw(); see(this.view()); cut(); },
+    draw() {
+      const now = sponsor(), open = cambiable(), first = !libro.seen.sponsor; this.list = tratos();
+      if (!open) { show(`${head('Sponsor')}<div class="end road">${K.pixel ? big(now.name, 'oro', 3) : `<b>${now.name}</b>`}<span class="told">${line(now.dice)}${line('Firmado por este nivel')}</span></div>${dock('vuelve', 'listo', 'Listo')}`); return; }
+      show(`${this.from == 'copa' ? `<div class="bar"><h1 class="head">${says('Sponsor')}</h1><i class="gap"></i>${purse()}</div>` : head('Sponsor')}<div class="end road"><span class="told">${line(first ? 'Dos marcas quieren tu cartel' : '¿Quién te banca este nivel?')}</span></div><div class="dock doors">${this.list.map((one, i) => K.door(`firma${i}`, now && now.kind == one.kind ? 'listo' : one.pic, one.name, { sub: one.dice, gold: now ? now.kind == one.kind : false })).join('')}</div>`);
+    },
+    view() { return PHASES.fin.view.call(this); },
+    step() { this.cast.forEach((one, i) => { one.face = 0.1 - i * 0.2; one.state = this.done ? { cheer: 1, face: 'joy' } : { face: 'smile' }; }); see(this.view(), 3); },
+    leave() { if (this.gone) return; this.gone = true; const { from = 'miclub', luego } = this; wipe(() => start(from, from == 'estadio' ? { from: luego } : {})); },
+    press(what) {
+      if (this.gone || this.done) return; if (what == 'vuelve') { sound.pop(); this.leave(); return; } if (!/^firma/.test(what) || !firmar(this.list[+what[5]])) return;
+      libro.seen.sponsor = true; guardar(); this.done = true; sound.pop(); sound.crowd(0.2, 1.6); K.buzz(20); shout('¡Firmado!', 'oro'); K.paint(true); ui.querySelectorAll('.door').forEach((node) => { node.disabled = true; node.classList.toggle('gold', node.dataset.do == what); }); setTimeout(() => K.phase == this && this.leave(), K.calm ? 500 : 1100);
+    },
+    key(code) { if (code == 'Escape' && this.from != 'copa') this.press('vuelve'); if (code == 'Escape' && !cambiable()) this.press('vuelve'); },
+  };
+
+  const vestuario = {
+    enter() { reset(); hush(); K.paint(true); this.turn = 0; this.tab = 'remera'; this.i = REMERAS.indexOf(remera(libro.remera)); this.first = !libro.seen.vestuario; libro.seen.vestuario = true; guardar(); K.wantTempo(1); this.draw(); cut(); },
+    list() { return this.tab == 'remera' ? REMERAS : PELOTAS; },
+    draw(mood = 'smile') {
+      const list = this.list(), one = (this.one = list[this.i]), shirt = this.tab == 'remera', { arce } = team; this.since = 0; this.mood = mood; this.star = arce;
+      if (shirt) { K.viste('arce', one.id); field('arce'); } else { field(); K.world.pelota(one); } place(arce, 0, K.row(), 0); ball.mesh.scale.setScalar(shirt ? 1 : K.pixel ? 2.6 : 3.1); Object.assign(ball, shirt ? { x: 2, y: K.R, z: K.row() + 1.4 } : { x: 0, y: 3.4, z: K.row() }, { free: false, last: null }); if (shirt) seat();
+      const mine = tengo(one), on = libro[this.tab] == one.id, cost = mine || one.gana ? 0 : ropaCost(), left = cost - libro.coins, poor = left > 0, note = on ? (this.first ? 'Cambia cómo se ve, no cómo juega' : shirt ? 'La que usan hoy' : 'La que usás hoy') : mine ? 'Ya es tuya' : one.gana || (poor ? (left == 1 ? 'Te falta 1 moneda' : `Te faltan ${left} monedas`) : shirt ? 'Para todo el equipo' : 'Para todos tus partidos');
+      const tabs = `<div class="tabs" role="group" aria-label="Ver">${[['remera', 'Camiseta'], ['pelota', 'Pelota']].map(([id, text]) => `<button data-do="${id}" aria-pressed="${this.tab == id}">${says(text, this.tab == id ? 'tinta' : 'blanco')}</button>`).join('')}</div>`, act = on ? main('usa', 'listo', shirt ? 'Puesta' : 'En juego', { off: true }) : mine ? main('usa', 'listo', 'Usar') : one.gana ? main('usa', 'cerrado', 'Cerrada', { off: true }) : main('compra', this.tab, 'Comprar', { cost, off: poor });
+      show(`<div class="bar">${round('vuelve', 'izq', 'Volver')}${tabs}${purse()}</div><div class="end road">${K.pixel ? big(one.name, 'oro', 3) : `<b>${one.name}</b>`}<span class="told">${line(note)}</span></div><div class="dock"><div class="dots" role="img" aria-label="${this.i + 1} de ${list.length}">${list.map((other, i) => `<i class="${i == this.i ? 'on' : ''}${tengo(other) ? ' mia' : ''}"></i>`).join('')}</div><div class="go">${round('izq', 'izq', 'Anterior')}${act}${round('der', 'der', 'Siguiente')}</div></div>`); see(this.view(), 6);
+    },
+    view() { return PHASES.fin.view.call({ ...this, cast: [1], solo: true }); },
+    step(dt) { this.since += dt; if (this.tab == 'remera') equipo.step.call(this, 0); else { if (!this.drag) this.turn += dt * 0.9; ball.y = 3.4 + (K.calm ? 0 : Math.sin(this.since * 1.6) * 0.12); ball.turn.setFromEuler(new T.Euler(0.45, this.turn, 0.2)); see(this.view(), 6); } },
+    press(what) {
+      if (this.gone) return; const { one } = this, n = this.list().length; if (what == 'vuelve') { this.gone = true; sound.pop(); wipe(() => { OURS.forEach((slot) => K.viste(slot)); K.paint(true); start(this.from || 'miclub'); }); return; }
+      if (what == 'izq' || what == 'der') { sound.pop(); this.i = (this.i + (what == 'der' ? 1 : n - 1)) % n; this.draw(); }
+      if (what == 'remera' || what == 'pelota') { sound.pop(); this.tab = what; this.turn = 0; this.i = this.list().findIndex((other) => other.id == libro[what]); this.draw(); }
+      if (what == 'usa') { if (libro[this.tab] == one.id || !usar(one)) { equipo.deny(); return; } sound.pop(); K.buzz(12); this.draw('joy'); }
+      if (what == 'compra') { if (!comprar(one)) { equipo.deny(); return; } sound.pop(); sound.crowd(0.15, 1.2); K.buzz(20); this.draw('joy'); }
+      const next = ui.querySelector(`[data-do=${what}]`) || ui.querySelector('.main'); if (next && K.keyed()) next.focus({ preventScroll: true });
+    },
+    down: equipo.down, move: equipo.move, up: equipo.up, cancel: equipo.cancel, key: equipo.key,
+  };
+
+  const ROWS = [['sede', 'Cancha', [[-1, 'Sorpresa'], ...SEDES.map((name, i) => [i, name])]], ['pelota', 'Pelota', PELOTAS.map(({ id, name }) => [id, name])], ['men', 'Jugadores', Object.entries(NIVEL).map(([id, { name }]) => [id, name])]];
+  const rapido = {
+    enter() { reset(); hush(); K.wantTempo(1); game.rapido = null; field(); this.t = 0; this.pick = { ...libro.quick, pelota: libro.quick.pelota || libro.pelota }; this.look(); this.draw(); see(this.view()); cut(); },
+    look() { const { sede } = this.pick; K.world.place(sede < 0 ? propia() : llena(sede), null); K.world.pelota(pelota(this.pick.pelota)); ball.mesh.scale.setScalar(K.pixel ? 2.4 : 2); },
+    draw() {
+      const rows = ROWS.map(([key, name, list]) => { const [, now] = list.find(([id]) => id === this.pick[key]) || list[0]; return `<div class="fila" role="group" aria-label="${name}"><small>${says(name)}</small>${round(`${key}-`, 'izq', `${name}, anterior`)}<b aria-live="polite">${says(now)}</b>${round(`${key}+`, 'der', `${name}, siguiente`)}</div>`; }).join('');
+      show(`${K.top('Partido rápido')}<div class="dock elige"><div class="filas">${rows}</div><div class="go">${main('juega', 'play', 'Jugar')}</div></div>`); this.fit();
+    },
+    fit() { const node = ui.querySelector('.dock'); this.low = node ? K.H - node.getBoundingClientRect().top : 300; },
+    view() { return estadio.view.call(this); },
+    step(dt) { this.t += dt; const shot = this.view(), way = shot.look.clone().sub(shot.at).normalize(), side = new T.Vector3(-way.z, 0, way.x).normalize(), up = new T.Vector3().crossVectors(side, way), far = K.pixel ? 26 : 13, tall = Math.tan((shot.fov * Math.PI) / 360) * far, open = K.wide ? 0 : this.low / K.H, spot = shot.at.clone().addScaledVector(way, far).addScaledVector(up, tall * (K.wide ? -0.45 : 2 * open - 0.8)).addScaledVector(side, (tall * K.W) / K.H * (K.wide ? 0.55 : -0.48)); Object.assign(ball, { x: spot.x, y: spot.y, z: spot.z, free: false }); ball.turn.setFromEuler(new T.Euler(0.4, this.t * 0.9, 0.2)); see(shot, 3); },
+    press(what) {
+      if (this.gone) return; sound.wake(); sound.pop(); if (what == 'vuelve') { this.gone = true; wipe(() => { start('modos'); }); return; }
+      if (what == 'juega') { this.gone = true; Object.assign(libro.quick, this.pick); libro.quick.pelota = this.pick.pelota == libro.pelota ? '' : this.pick.pelota; guardar(); wipe(() => start('largada', { pick: { ...this.pick } })); return; }
+      const [, key, way] = what.match(/^(\w+)([+-])$/) || [], row = ROWS.find(([id]) => id == key); if (!row) return; const ids = row[2].map(([id]) => id), at = ids.indexOf(this.pick[key]); this.pick[key] = ids[(at + (way == '+' ? 1 : ids.length - 1)) % ids.length]; if (key != 'men') this.look(); this.draw(); if (K.keyed()) ui.querySelector(`[data-do="${what}"]`).focus({ preventScroll: true });
+    },
+    key(code) { if (code == 'Escape') this.press('vuelve'); if (code == 'Enter') this.press('juega'); },
+  };
+
+  const dia = {
+    enter() {
+      reset(); hush(); this.plan = delDia(); game.rapido = this.plan; const foes = visten(rivalOf(this.plan.level, this.plan.step)); K.paint(); if (!game.rival || game.rival.key != foes.key || game.rival.vs != foes.vs) { loading((tell) => K.enlist(foes, tell)).then(() => start('dia')); return; }
+      const got = libro.dia && libro.dia.key == this.plan.key ? libro.dia : null; this.got = got; this.win = got && got.us > got.them; this.cast = this.win ? [team.arce, team.sosa, team.vega] : [team.toledo, team.cabrera, team.rios]; this.star = this.cast[0]; lineup(this.cast); const day = Number(this.plan.key.slice(8)), month = Number(this.plan.key.slice(5, 7));
+      show(`<div class="bar">${round('vuelve', 'izq', 'Volver')}<h1 class="head">${says(`Partido del ${day}/${month}`)}</h1><i class="gap"></i></div><div class="end road">${K.pixel ? big(got ? `${got.us} a ${got.them}` : foes.name, 'oro', 5) : `<b>${got ? `${got.us} a ${got.them}` : foes.name}</b>`}<span class="told">${line(got ? `Contra ${foes.name}` : 'El mismo rival para todos')}${line(got ? 'Mañana hay otro' : 'Un solo intento')}</span></div>${got ? dock('comparte', 'mandar', 'Compartir') : dock('juega', 'play', 'Jugar')}`); see(this.view()); cut();
+    },
+    view() { return this.star ? PHASES.fin.view.call(this) : K.eye.want; },
+    step() { if (!this.cast) return; this.cast.forEach((one, i) => { one.face = 0.1 - i * 0.2; one.state = this.win ? { cheer: 1, face: 'joy' } : { face: i ? 'grit' : 'smile' }; }); see(this.view(), 3); },
+    press(what) { if (this.gone) return; sound.wake(); sound.pop(); if (what == 'comparte') { manda(this, parte()); return; } this.gone = true; wipe(() => (what == 'juega' ? start('largada', { pick: this.plan }) : start('modos'))); },
+    key(code) { if (code == 'Escape') this.press('vuelve'); if (code == 'Enter' || code == 'Space') this.press(ui.querySelector('.main').dataset.do); },
+  };
+  const parte = () => { const { key, us, them, rival, pens } = libro.dia, [, month, day] = key.split('-').map(Number); return `Bola Fútbol, partido del ${day}/${month}\n${us > them ? 'Le gané' : 'Perdí'} ${us} a ${them} ${us > them ? 'a' : 'con'} ${rival}${pens ? ', por penales' : ''}\n¿Vos cuánto hacés?\nhttps://bola-futbol.vercel.app`; };
 
   const voto = {
     enter() { hush(); libro.seen.voto = true; guardar(); this.ask(); },
@@ -109,5 +189,5 @@ export const menus = (K) => {
     key(code) { if (code == 'Escape') this.press('seguir'); },
     async send() { const text = carta(), done = (word) => { const node = ui.querySelector('.main'); if (node && K.phase == this) node.outerHTML = main('mandar', 'listo', word); }; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ text }); done('Listo'); return; } } catch (e) { if (e.name == 'AbortError') return; } try { await navigator.clipboard.writeText(text); done('Copiado'); } catch { if (ui.querySelector('textarea')) return; ui.querySelector('.ballot').insertAdjacentHTML('beforeend', '<textarea readonly rows="6" aria-label="Tu voto para copiar"></textarea>'); const box = ui.querySelector('textarea'); box.value = text; box.select(); } },
   };
-  return { cuento, copa, equipo, estadio, voto, hub, canBuild, canGrow, fresh, purse, lineup, loading, line };
+  return { cuento, copa, equipo, estadio, sponsor: sponsor1, vestuario, rapido, dia, voto, manda, parte, hub, canBuild, canGrow, fresh, purse, lineup, loading, line };
 };
