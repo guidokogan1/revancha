@@ -1,4 +1,5 @@
 import { createHash, randomInt } from 'node:crypto';
+import { COPIA, copia } from './copia.js';
 import { nuevaSala, arrancar, avanzar, leer, terminar, ataca, alcance, TIME, jugadorNuevo, temporada, puntaje, claveDuelo, dueloDe, anotar, meta, SEASON, PER_DAY } from './arbitro.js';
 
 const HOURS = 3600, ROOM = 6 * HOURS, YEAR = 400 * 24 * HOURS, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', RUDE = /put[ao]|mierda|pija|concha|nazi|hitler|fuck|nigg|cunt|porn|sexo/i;
@@ -10,7 +11,7 @@ const codeOf = (text) => { const code = String(text ?? '').toUpperCase(); if (!/
 const today = () => new Date(Date.now() - 3 * HOURS * 1000).toISOString().slice(0, 10);
 const ficha = ({ id, name, five }) => ({ id, name, five }), carne = (man) => ({ id: man.id, name: man.name, w: man.w, l: man.l, gf: man.gf, gc: man.gc, level: man.level, best: man.best, played: man.played, pts: man.pts, goal: meta(man.level), of: SEASON });
 
-export async function atender(db, body, ip) {
+export async function atender(db, body, ip, cookie) {
   const me = idOf(body.secret), now = Date.now(), room = (code) => `s:${code}`;
   const self = async () => { const [man] = await db.read(`p:${me}`); if (!man) throw fail(401, 'registro'); return man; };
   const limit = async (what, most, seconds = HOURS) => { const key = `l:${what}:${createHash('sha256').update(ip).digest('hex').slice(0, 12)}`, [n] = await db.all([['INCR', key], ['EXPIRE', key, seconds, 'NX']]); if (n > most) throw fail(429, 'pausa'); };
@@ -36,6 +37,7 @@ export async function atender(db, body, ip) {
   const who = (sala) => { const i = sala.men.findIndex((man) => man && man.id == me); if (i < 0) throw fail(403, 'sala'); return i; };
   const beat = (sala, i) => { if (sala.fase == 'espera' || now - sala.seen[i] < 5000) return false; sala.seen[i] = now; return true; };
 
+  if (COPIA.test(body.do)) return copia(db, body, { me, year: YEAR, limit, cookie });
   if (body.do == 'alta') { const name = nombre(body.name), [old] = await db.read(`p:${me}`); if (!old) await limit('alta', 120); const man = old || jugadorNuevo(me, name); man.name = name; man.five = plantel(body.five); await db.one('SET', `p:${me}`, JSON.stringify(man), 'EX', YEAR); return { yo: carne(man) }; }
   if (body.do == 'inicio') {
     const [man] = await db.read(`p:${me}`); if (!man) return { yo: null }; const [ids, call, place, five] = await db.all([['ZREVRANGE', `r:${me}`, 0, 19], ['GET', `i:${me}`], ['ZREVRANK', 'tabla', me], ['ZCARD', 'tabla']]), rows = ids.length ? await db.read(...ids.flatMap((id) => [`p:${id}`, claveDuelo(me, id)])) : [];
@@ -43,8 +45,8 @@ export async function atender(db, body, ip) {
     return { yo: { ...carne(man), place: place == null ? null : place + 1, all: five }, llamada, rivales: ids.map((id, i) => ({ id, name: rows[i * 2] ? rows[i * 2].name : 'Alguien', duel: dueloDe(rows[i * 2 + 1], me) })) };
   }
   if (body.do == 'baja') {
-    await self(); const ids = await db.one('ZRANGE', `r:${me}`, 0, -1);
-    await db.all([['DEL', `p:${me}`, `r:${me}`, `i:${me}`, ...ids.map((id) => claveDuelo(me, id))], ['ZREM', 'tabla', me], ...ids.map((id) => ['ZREM', `r:${id}`, me])]); return { yo: null };
+    const [man, kept] = await db.read(`p:${me}`, `c:${me}`); if (!man && !kept) throw fail(401, 'registro'); const ids = await db.one('ZRANGE', `r:${me}`, 0, -1);
+    await db.all([['DEL', `c:${me}`, `p:${me}`, `r:${me}`, `i:${me}`, ...ids.map((id) => claveDuelo(me, id))], ['ZREM', 'tabla', me], ...ids.map((id) => ['ZREM', `r:${id}`, me])]); return { yo: null };
   }
   if (body.do == 'tabla') { const [ids, place] = await db.all([['ZREVRANGE', 'tabla', 0, 49], ['ZREVRANK', 'tabla', me]]), men = ids.length ? await db.read(...ids.map((id) => `p:${id}`)) : [], [mine] = await db.read(`p:${me}`); return { tabla: men.flatMap((man, i) => (man && man.w + man.l > 0 ? [{ place: i + 1, name: man.name, level: man.level, pts: man.pts, w: man.w, l: man.l, me: man.id == me }] : [])), yo: mine && { place: place + 1, ...carne(mine) } }; }
   if (body.do == 'crea') {

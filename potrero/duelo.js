@@ -21,7 +21,13 @@ export const duelo = (K) => {
   const people = () => { reset(); hush(); const { arce, sosa, vega } = team; field('arce', 'sosa', 'vega'); return [arce, sosa, vega]; };
   const stageUp = (phase, cast = people()) => { phase.cast = cast; phase.star = cast[0]; K.lineup(cast); see(PHASES.fin.view.call(phase)); cut(); };
   const menu = { fase: 'copa', view() { return this.star ? PHASES.fin.view.call(this) : K.eye.want; }, step() { if (!this.cast) return; this.cast.forEach((one, i) => { one.face = 0.1 - i * 0.2; one.state = { face: i ? 'grit' : 'smile' }; }); see(this.view(), 3); }, leave(next) { if (this.gone) return; this.gone = true; sound.pop(); wipe(next); } };
-  const deny = (words) => { sound.tone(240, 150, 0.1, 0.16); const node = ui.querySelector('.told'); if (node) node.innerHTML = line(words); };
+  const deny = (words) => { sound.tone(240, 150, 0.1, 0.16); const node = ui.querySelector('.told'); if (node) { node.innerHTML = line(words); node.setAttribute('role', 'status'); node.setAttribute('aria-label', words); } };
+
+  const compartir = async (phase, { text: words, url, label }) => {
+    const done = (word) => { const node = ui.querySelector('.main'); if (node && K.phase == phase) node.outerHTML = main('manda', 'listo', word); };
+    try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: 'Bola Fútbol', text: words, url }); done('Mandado'); return; } } catch (error) { if (error.name == 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); done('Copiado'); } catch { const old = ui.querySelector('.field'); if (old) { old.select(); return; } ui.querySelector('.dock').insertAdjacentHTML('afterbegin', `<input class="field" readonly aria-label="${label}" value="${url}">`); ui.querySelector('.field').select(); }
+  };
 
   const online = {
     ...menu,
@@ -66,11 +72,7 @@ export const duelo = (K) => {
       if (K.phase != this) return; open(this.code); this.draw(); if (this.to || D.v) return;
     },
     draw() { const host = !!this.code && !this.bad; show(`${bar('Partido')}<div class="end road">${this.bad ? `<span class="told">${line(this.bad)}</span>` : `${K.pixel ? K.wrap((this.foe ? `Esperando a ${this.foe}` : 'Esperando rival').toUpperCase(), 2).map((row) => px(row, { size: 2, tone: 'oro' })).join('') : `<b class="ask">${this.foe ? `Esperando a ${this.foe}` : 'Esperando rival'}</b>`}<span class="told">${line(host ? 'Arranca solo cuando entra' : 'Un segundo')}</span>`}</div>${this.bad ? dock('denuevo', 'again', 'Reintentar') : host ? dock('manda', 'invitar', 'Mandar link') : ''}`); },
-    async send() {
-      const url = `${location.origin}/?sala=${this.code}`, done = (word) => { const node = ui.querySelector('.main'); if (node && K.phase == this) node.outerHTML = main('manda', 'listo', word); };
-      try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: 'Bola Fútbol', text: `${libro.red.name} te desafía en Bola Fútbol`, url }); done('Mandado'); return; } } catch (error) { if (error.name == 'AbortError') return; }
-      try { await navigator.clipboard.writeText(url); done('Copiado'); } catch { const old = ui.querySelector('.field'); if (old) { old.select(); return; } ui.querySelector('.dock').insertAdjacentHTML('afterbegin', `<input class="field" readonly aria-label="Link del partido" value="${url}">`); ui.querySelector('.field').select(); }
-    },
+    send() { return compartir(this, { text: `${libro.red.name} te desafía en Bola Fútbol`, url: `${location.origin}/?sala=${this.code}`, label: 'Link del partido' }); },
     press(what) { if (what == 'vuelve') { if (D) { D.mesa.close(); D = null; } this.leave(() => start('online')); } if (what == 'manda') { sound.pop(); this.send(); } if (what == 'denuevo') { this.bad = null; sound.pop(); this.draw(); this.load(); } },
     key(code) { if (code == 'Escape') this.press('vuelve'); },
     turn() { if (D && D.v && D.v.fase != 'espera' && !this.gone) { this.gone = true; arranca(); } },
@@ -220,5 +222,5 @@ export const duelo = (K) => {
 
   const api = { sigue() { if (!D) return; const { v } = D; if (v.fase == 'fin') termina(true); else escena(); }, sale() { if (D) { D.mesa.chau(); D = null; } game.duelo = null; game.wall = null; start('online'); }, reloj, get yo() { return (libro.red && libro.red.name) || 'Bola'; }, get on() { return !!D; }, get estado() { return D; } };
   const phases = { online, nombre, cita, sala, clasico, tabla, cruce, cruza, regate, tiroRed, patadaRed, finRed };
-  return { phases, api, sondear, red, async aviso() { if (!red.listo || !conocido()) return false; try { const got = await pedir('inicio'); mine = got.yo; call = got.llamada; return !!call; } catch { return false; } }, invitado: () => { const code = new URLSearchParams(location.search).get('sala'); return code && /^[A-Za-z2-9]{5}$/.test(code) ? code.toUpperCase() : null; } };
+  return { phases, api, kit: { menu, stageUp, deny, bar, compartir }, sondear, red, async aviso() { if (!red.listo || !conocido()) return false; try { const got = await pedir('inicio'); mine = got.yo; call = got.llamada; return !!call; } catch { return false; } }, invitado: () => { const code = new URLSearchParams(location.search).get('sala'); return code && /^[A-Za-z2-9]{5}$/.test(code) ? code.toUpperCase() : null; } };
 };

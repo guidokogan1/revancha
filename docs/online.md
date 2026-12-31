@@ -32,6 +32,19 @@ Taken from the Seasons of FIFA 13 and 14, without packs, cards or better players
 - No sockets: the phone asks again while it waits. The store is Redis over HTTPS (`KV_REST_API_URL` and `KV_REST_API_TOKEN`). Without them the game hides the Online button and the rest works the same.
 - No accounts: a random key lives in the phone. Clearing the browser loses the profile.
 
+## The club copy (31/12)
+
+Step 2 of the plan: a club that cannot be lost. It needs no account, no email and no password.
+
+- **It saves itself.** `potrero/copia.js` sends the club to the server about 5 s after something changes, at most every 20 s, and when the page is hidden. With no signal the game plays the same and sends it later.
+- **What identifies a club is its 32 hex secret** (`libro.red.key`). The link `/#club=SECRET` carries it after the `#`, so it never reaches a server log, and it is wiped from the address bar on arrival. Whoever has the link has the club: the screen says so.
+- **Six letters** move it to another phone: consonants only, one use, 10 minutes, stored hashed, 10 tries every 10 minutes per address.
+- **Safari can delete the save** after seven days of use without a visit. The server sets a cookie the page cannot read (`HttpOnly`, `Secure`, `SameSite=Strict`, 400 days). If the save is gone, `vuelve` finds the club through it and asks before using it.
+- **Two phones:** each copy has a version. If only one side moved, the other catches up by itself in the menu. If both moved, "Jugaste en dos lugares" shows both and the person picks. The replaced one stays in `localStorage` under `bola-futbol.antes`; no screen restores it yet.
+- **A copy is checked** in the browser and on the server with the same `online/sano.js`: shape, sizes, no markup in any text.
+- Verbs in `online/copia.js`: `guarda`, `estado`, `trae`, `pasa`, `recibe`, `vuelve`. `baja` also deletes the copy and the cookie.
+- Tests: `online/prueba.mjs`, and `node potrero/club.robot.mjs LOOK SHOTS http://127.0.0.1:3100 390x844`, which plays three phones: link, letters, catching up, a clash, a broken link, no signal and a wiped save.
+
 ## Tests
 
 ```bash

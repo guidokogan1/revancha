@@ -2,10 +2,11 @@ import { libro, guardar, cinco } from './liga.js';
 
 const URL0 = '/api/online', web = /^https?:$/.test(location.protocol), hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
 export const red = { listo: false, sala: null };
+export const ID = () => key();
 const key = () => { if (!libro.red || !/^[0-9a-f]{32}$/.test(libro.red.key || '')) { libro.red = { key: hex(16), name: '' }; guardar(); } return libro.red.key; };
-export const pedir = (what, data) => mandar(what, data).catch((error) => { if (error.code != 'red' || !/mira|inicio|tabla/.test(what)) throw error; return mandar(what, data); });
-async function mandar(what, data = {}) {
-  let reply; try { reply = await fetch(URL0, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ secret: key(), do: what, ...data }), signal: AbortSignal.timeout(8000), cache: 'no-store' }); } catch { throw Object.assign(new Error('red'), { code: 'red', status: 0 }); }
+export const pedir = (what, data, how) => mandar(what, data, how).catch((error) => { if (error.code != 'red' || !/mira|inicio|tabla|estado|trae|vuelve/.test(what)) throw error; return mandar(what, data, how); });
+async function mandar(what, data = {}, { secret, keepalive = false } = {}) {
+  let reply; try { reply = await fetch(URL0, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ secret: secret || key(), do: what, ...data }), keepalive, signal: AbortSignal.timeout(8000), cache: 'no-store' }); } catch { throw Object.assign(new Error('red'), { code: 'red', status: 0 }); }
   const value = await reply.json().catch(() => null); if (!value) throw Object.assign(new Error('red'), { code: 'red', status: reply.ok ? 0 : reply.status }); if (!reply.ok) throw Object.assign(new Error(value.error || 'red'), { code: value.error || 'red', status: reply.status }); return value;
 }
 export const conocido = () => !!(libro.red && libro.red.name);

@@ -1,6 +1,8 @@
 import { CAST } from './gente.js';
 import { STORY } from './datos.js';
 import { TAPAS } from './tapas.js';
+import { red } from './red.js';
+import { empezado } from './copia.js';
 import { SEDES, sedeOf } from './sedes.js';
 import { OURS, habil, JOB, TITLE, GIVES, TRAITS, libro, guardar, rivalOf, matches, power, starter, plays, force, beatOf, train, trainCost, worth, market, enter, buy, sell, shownBody, traitOf, LOOKS, WHY, carta } from './liga.js';
 
@@ -48,7 +50,7 @@ export const menus = (K) => {
     five(list) { return list.length < 9 ? `<div class="five" role="group" aria-label="Jugadores">${list.map((one, i) => { const { name } = shownBody(one, plays(one.id) || one.slot), spare = this.tab == 'mio' && !plays(one.id); return `<button data-do="ver${i}" class="${spare ? 'spare' : ''}" aria-pressed="${i == this.i}" aria-label="${name}, ${TITLE[JOB[one.slot]]}, ${one.n}">${K.pixel ? px(String(one.n), { lean: false, rim: false, deep: 0, tone: i == this.i ? 'tinta' : 'blanco' }) : one.n}</button>`; }).join('')}</div>` : ''; },
     draw(mood = 'smile') {
       const list = this.list(); this.i = Math.min(this.i, Math.max(0, list.length - 1)); const one = (this.one = list[this.i]); this.since = 0; this.mood = mood;
-      const tabs = `<div class="tabs" role="group" aria-label="Ver">${[['mio', 'Equipo'], ['fichajes', 'Fichajes']].map(([id, text]) => `<button data-do="${id}" aria-pressed="${this.tab == id}">${K.pixel ? px(text.toUpperCase(), { lean: false, rim: false, deep: 0, tone: this.tab == id ? 'tinta' : 'blanco' }) : text}</button>`).join('')}</div>`, bar = `<div class="bar">${round('vuelve', 'izq', 'Volver')}${tabs}${purse()}</div>`;
+      const tabs = `<div class="tabs" role="group" aria-label="Ver">${[['mio', 'Equipo'], ['fichajes', 'Fichajes']].map(([id, text]) => `<button data-do="${id}" aria-pressed="${this.tab == id}">${K.pixel ? px(text.toUpperCase(), { lean: false, rim: false, deep: 0, tone: this.tab == id ? 'tinta' : 'blanco' }) : text}</button>`).join('')}</div>`, bar = `<div class="bar">${round('vuelve', 'izq', 'Volver')}${tabs}${purse()}</div>${red.listo && this.from == 'inicio' ? `<div class="salva">${round('guarda', 'nube', 'Guardar mi club', !libro.seen.guarda && empezado())}</div>` : ''}`;
       if (!one) { show(`${bar}<div class="end road">${line('Ya los fichaste. Jugá y vienen más.')}</div>`); return; }
       const slot = plays(one.id), who = slot || 'prueba', job = JOB[one.slot]; if (!slot) K.guest(shownBody(one, one.slot)); this.star = team[who]; if (this.shown != who + one.id) { this.shown = who + one.id; field(who); place(this.star, 0, K.row(), 0); Object.assign(ball, { x: 2, y: K.R, z: K.row() + 1.4, free: false, last: null }); seat(); } const { name } = CAST[who];
       const cost = this.tab == 'mio' ? (slot ? trainCost(one) : 0) : one.price, poor = libro.coins < cost, act = this.tab == 'mio' ? (slot ? ['entrena', 'subir', 'Entrenar'] : ['pone', 'poner', 'Poner']) : ['ficha', 'fichar', 'Fichar'], weak = !slot && starter(OURS.filter((other) => JOB[other] == job).sort((a, b) => starter(a).n - starter(b).n)[0]), note = poor ? (cost - libro.coins == 1 ? 'Te falta 1 moneda' : `Te faltan ${cost - libro.coins} monedas`) : slot ? GIVES[job] : `Titular: ${shownBody(weak, plays(weak.id)).name}, ${weak.n}`;
@@ -59,6 +61,7 @@ export const menus = (K) => {
     press(what) {
       if (this.gone || (/^(entrena|pone|ficha|vende)$/.test(what) && what != this.last && performance.now() - (this.done || -1e4) < 450)) return; const { one } = this; if (/^(entrena|pone|ficha|vende)$/.test(what)) { if (what != 'entrena' && performance.now() - (this.done || -1e4) < 450) return; this.last = what; this.done = performance.now(); }
       if (what == 'vuelve') { this.gone = true; sound.pop(); wipe(() => { K.guest(null); start(this.from || 'inicio'); }); return; }
+      if (what == 'guarda') { this.gone = true; sound.pop(); wipe(() => { K.guest(null); start('guarda'); }); return; }
       if (what == 'izq' || what == 'der') { sound.pop(); const n = this.list().length; this.i = (this.i + (what == 'der' ? 1 : n - 1)) % n; this.draw(); }
       if (/^ver/.test(what)) { sound.pop(); this.i = +what.slice(3); this.draw(); }
       if (what == 'mio' || what == 'fichajes') { sound.pop(); this.tab = what; this.i = 0; this.draw(); }
