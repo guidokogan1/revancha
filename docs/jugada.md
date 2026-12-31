@@ -178,3 +178,4 @@ Guido: "que se pueda correr, que puedas hacer tus propias jugadas, que la guía 
 - The frozen choice of pass and the one-on-one stop are gone from the solo match. Online still uses the one-on-one (`regate`), since both choose hidden at once.
 
 - **Retro on a desktop (30/12):** at 600 px of height or more the camera shows about 40% more field (`roomy()` in `jugada.js`) and the pixel block gets finer, never under 2 CSS px so text stays readable. Phones keep their framing. Guido: "En desktop se siente enorme el retro, podria tenr mas zoom out".
+- **Quick match (31/12):** "Partido rápido" on the home plays a whole match against a random rival near your level, in any of the five stadiums. `game.rapido` holds `{ level, step, sede }`; the result touches neither coins nor the tournament. Won: "Otro rival". Lost: "Otra vez", same rival. `robot.mjs LOOK SHOTS rapido` tests it. Guido: "Me falta el modo probar un partido rápido no?"
