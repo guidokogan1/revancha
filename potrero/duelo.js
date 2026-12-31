@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { CAST } from './gente.js';
-import { OURS, libro, visita } from './liga.js';
+import { OURS, libro, visita, cobrar } from './liga.js';
 import { clamp, lerp, calm } from '../src/gfx/core.js';
 import { lugar, senda, quiebre } from './regate.js';
 import { red, pedir, conocido, sondear, presentar, FALLAS, Mesa } from './red.js';
@@ -11,13 +11,15 @@ const FAR = { solo: 24, mano: 20, presion: 31, libre: 26, penal: 17.5 }, WIND = 
 export const duelo = (K) => {
   const { $, ui, px, big, icon, stamp, show, main, round, dock, start, wipe, reset, hush, field, place, see, cut, seat, ball, game, sound, ICONS, block, PHASES, shout, title, say, score, go, charge, swing, project, mouthAt, SHOT, name, aside, coast, crew, team, loading, line } = K;
   let D = null, back = 'inicio', mine = null, call = null;
-  const division = (level) => `División ${Math.max(1, 11 - level)}`;
+  const division = (level) => `División ${11 - level}`, titulos = (n) => (n ? `${n} ${n == 1 ? 'título' : 'títulos'}` : ''), FUERA = { repite: 'Hoy ya no suma con este rival', maquina: 'La máquina ya no suma en tu división', arriba: 'Perder contra uno de más arriba no resta' };
+  const pregunta = (words) => (K.pixel ? K.wrap(words.toUpperCase(), 2).map((row) => px(row, { size: 2, tone: 'oro' })).join('') : `<b class="ask">${words}</b>`);
   const text = (words, more) => (K.pixel ? px(words.toUpperCase(), { lean: false, rim: false, deep: 0, ...more }) : words), sign = (id) => (K.pixel ? stamp(ICONS[id], block()) : icon(id));
   const rival = () => D.v.rival, attacking = () => D.v.mine, side = () => SIDES[attacking() ? 0 : 1], other = () => SIDES[attacking() ? 1 : 0];
   const bar = (label, right = '<i class="gap"></i>') => `<div class="bar">${round('vuelve', 'izq', 'Volver')}<b class="head">${text(label)}</b>${right}</div>`;
   const chip = (label, n, cls = '') => `<span class="chip ${cls}">${K.pixel ? text(`${label} ${n}`, cls == 'they' && game.rival && game.rival.ink == '#23222e' ? { tone: 'tinta' } : {}) : `${label} <b>${n}</b>`}</span>`;
   const mood = (duel) => `<span class="last" role="img" aria-label="Últimos partidos: ${duel.last.map(([won, a, b]) => `${won ? 'ganado' : 'perdido'} ${a} a ${b}`).join(', ')}">${duel.last.slice(0, 10).reverse().map(([won]) => `<i class="${won ? 'yes' : ''}"></i>`).join('')}</span>`;
-  const season = (yo) => `<div class="season"><span class="meter" role="img" aria-label="${yo.pts} de ${yo.goal} puntos"><i style="width:${Math.min(100, Math.round((yo.pts / yo.goal) * 100))}%"></i></span>${K.pixel ? line(`${yo.pts} de ${yo.goal} puntos`) + line(`Partido ${Math.min(10, yo.played + 1)}/10`) : line(`${yo.pts} de ${yo.goal} puntos · Partido ${Math.min(10, yo.played + 1)} de 10`)}</div>`;
+  const paso = (yo) => `${yo.won} de ${yo.goal} para ${yo.level == 10 ? 'salir campeón' : 'subir'}`;
+  const season = (yo) => { const turn = `Partido ${yo.played + 1} de 10`, safe = yo.keep > yo.won && yo.played > 3 ? `Con ${yo.keep} te quedás` : ''; return `<div class="season"><span class="meter" role="img" aria-label="${paso(yo)}"><i style="width:${Math.min(100, Math.round((yo.won / yo.goal) * 100))}%"></i></span>${line(paso(yo))}${line(turn)}${safe ? line(safe) : ''}</div>`; };
   const people = () => { reset(); hush(); const { arce, sosa, vega } = team; field('arce', 'sosa', 'vega'); return [arce, sosa, vega]; };
   const stageUp = (phase, cast = people()) => { phase.cast = cast; phase.star = cast[0]; K.lineup(cast); see(PHASES.fin.view.call(phase)); cut(); };
   const menu = { fase: 'copa', view() { return this.star ? PHASES.fin.view.call(this) : K.eye.want; }, step() { if (!this.cast) return; this.cast.forEach((one, i) => { one.face = 0.1 - i * 0.2; one.state = { face: i ? 'grit' : 'smile' }; }); see(this.view(), 3); }, leave(next) { if (this.gone) return; this.gone = true; sound.pop(); wipe(next); } };
@@ -34,13 +36,13 @@ export const duelo = (K) => {
     enter() { game.solo = null; D = null; stageUp(this); this.draw(); this.load(); },
     async load() { try { const got = await pedir('inicio'); if (K.phase != this) return; mine = got.yo; this.rivals = got.rivales || []; call = got.llamada; if (!mine) { this.leave(() => start('nombre')); return; } this.draw(); } catch (error) { if (K.phase == this) { this.bad = FALLAS[error.code] || FALLAS.red; this.draw(); } } },
     draw() {
-      if (this.bad) { show(`${bar('Online')}<div class="end road"><span class="told">${line(this.bad)}</span></div>${dock('denuevo', 'again', 'Reintentar')}`); return; }
-      if (!mine) { show(bar('Online')); return; } const list = (this.rivals || []).slice(0, K.wide && innerHeight < 481 ? 2 : innerHeight < 621 ? 2 : 3);
+      if (this.bad) { show(`${bar('')}<div class="end road">${pregunta('No se pudo')}<span class="told">${line(this.bad)}</span></div>${dock('denuevo', 'again', 'Reintentar')}`); return; }
+      if (!mine) { show(bar('Online')); return; } const low = K.wide && innerHeight < 481, list = (this.rivals || []).slice(0, K.wide && innerHeight < 481 ? 2 : innerHeight < 621 ? 2 : 3);
       const rows = list.map(({ id, name: who, duel }, i) => `<button class="row" data-do="con${i}" aria-label="${who}: ganaste ${duel.won[0]}, perdiste ${duel.won[1]}"><span>${text(who)}</span><b>${text(`${duel.won[0]}-${duel.won[1]}`, { tone: duel.won[0] > duel.won[1] ? 'oro' : 'blanco' })}</b></button>`).join('');
-      show(`${bar(mine.name, round('tabla', 'tabla', 'Tabla'))}<div class="end road">${K.pixel ? big(division(mine.level), 'oro', 4) : `<b>${division(mine.level)}</b>`}${season(mine)}</div>${call ? dock('acepta', 'play', `Jugar con ${call.name}`, '', K.wide && innerHeight < 481 ? '' : `<div class="rows">${rows}</div>`) : dock('invita', 'invitar', 'Invitar', '', rows && `<div class="rows">${rows}</div>`)}`);
+      show(`${bar(mine.name, round('tabla', 'tabla', 'Tabla'))}<div class="end road">${K.pixel ? big(division(mine.level), 'oro', 4) : `<b>${division(mine.level)}</b>`}${mine.stars ? line(titulos(mine.stars)) : ''}${season(mine)}</div>${call ? dock('acepta', 'play', `Jugar con ${call.name}`, round('busca', 'mundo', 'Buscar rival'), low || !rows ? '' : `<div class="rows">${rows}</div>`) : dock('busca', 'mundo', 'Buscar rival', round('invita', 'invitar', 'Invitar a un amigo'), rows && `<div class="rows">${rows}</div>`)}`);
     },
     press(what) {
-      if (what == 'vuelve') this.leave(() => start('modos')); if (what == 'denuevo') { this.bad = null; sound.pop(); this.draw(); this.load(); } if (what == 'tabla') this.leave(() => start('tabla')); if (what == 'invita') this.leave(() => start('sala')); if (what == 'acepta') { const { code } = call; this.leave(() => start('sala', { code })); }
+      if (what == 'vuelve') this.leave(() => start('modos')); if (what == 'denuevo') { this.bad = null; sound.pop(); this.draw(); this.load(); } if (what == 'tabla') this.leave(() => start('tabla')); if (what == 'busca') this.leave(() => start('busca')); if (what == 'invita') this.leave(() => start('sala')); if (what == 'acepta') { const { code } = call; this.leave(() => start('sala', { code })); }
       if (/^con/.test(what)) { const foe = this.rivals[+what.slice(3)]; this.leave(() => start('clasico', { foe })); }
     },
     key(code) { if (code == 'Escape') this.press('vuelve'); },
@@ -78,6 +80,36 @@ export const duelo = (K) => {
     turn() { if (D && D.v && D.v.fase != 'espera' && !this.gone) { this.gone = true; arranca(); } },
   };
 
+  const busca = {
+    ...menu,
+    enter() { stageUp(this); Object.assign(this, { t: this.maquina ? 15 : 0, found: null, shown: -1, turned: null }); this.draw(); if (this.maquina) this.contra(); else this.seek(true); },
+    segundos() { const n = String(Math.floor(this.t)); return K.pixel ? px(n, { size: 3, lean: false }) : n; },
+    sola() { return !!this.pausa || this.t >= 15; },
+    pista() { return this.note || ['Equipos iguales', mine ? `Sos ${mine.club}` : 'Equipos iguales', 'Paga la mitad que Historia'][Math.min(2, Math.floor(this.t / 5))]; },
+    draw() {
+      const { bad, pausa, quiet, found } = this; this.stood = this.sola(); this.shown = Math.floor(this.t);
+      const head = found ? '¡Hay rival!' : pausa ? 'Saliste de 3 partidos' : quiet ? 'No hay nadie' : 'Buscando rival', more = found ? '' : pausa ? 'Hasta mañana jugás contra la máquina' : this.sola() ? mine && mine.level > 4 ? 'La máquina acá no suma' : 'La máquina también suma' : this.pista(); this.told = more;
+      show(`${bar('')}<div class="end road">${bad ? `${pregunta('No se pudo')}<span class="told">${line(bad)}</span>` : `${pregunta(head)}${found || pausa || quiet ? '' : `<span class="count" aria-hidden="true">${this.segundos()}</span>`}<span class="told" role="status">${line(more || ' ')}</span>`}</div>${bad ? dock('denuevo', 'again', 'Reintentar') : found ? '' : this.sola() ? dock('maquina', 'play', 'Jugar con la máquina', quiet ? round('denuevo', 'again', 'Buscar de nuevo') : '') : ''}`);
+    },
+    async seek(first) {
+      if (this.gone || K.phase != this || this.quiet) return; try { if (first) mine = await presentar(libro.red.name); const got = await pedir('busca'); if (K.phase != this || this.gone) { if (got.code) pedir('chau', { code: got.code }).catch(() => {}); return; } this.fails = 0; if (first) this.draw(); if (got.pausa) { this.pausa = true; this.draw(); return; } if (got.code) { this.meet(got.code); return; } }
+      catch (error) { if (K.phase != this || this.gone) return; this.fails = (this.fails || 0) + 1; if (this.fails > 2 || error.code != 'red') { this.fallo(error.code); return; } }
+      this.timer = setTimeout(() => this.seek(), this.t < 15 ? 3000 : 5000);
+    },
+    fallo(code) { this.bad = FALLAS[code] || FALLAS.red; this.draw(); },
+    meet(code) { if (this.found) return; clearTimeout(this.timer); this.found = code; this.draw(); sound.whistle(); K.buzz([30, 40, 30]); open(code); },
+    async contra() { if (this.asked || this.found) return; this.asked = true; clearTimeout(this.timer); sound.pop(); const node = ui.querySelector('.main'); if (node) node.classList.add('off'); try { const { code } = await pedir('maquina'); if (K.phase != this || this.gone) { pedir('chau', { code }).catch(() => {}); return; } open(code); } catch (error) { if (K.phase == this) { this.asked = false; this.fallo(error.code); } } },
+    step(dt) {
+      menu.step.call(this); if (this.bad || this.pausa || this.found || this.quiet || this.asked) return; this.t += dt; if (this.t >= 60) { this.quiet = true; clearTimeout(this.timer); this.drop(); this.draw(); return; } if (this.sola() != this.stood || (!this.sola() && this.pista() != this.told)) this.draw();
+      const secs = Math.floor(this.t); if (secs != this.shown) { this.shown = secs; const node = ui.querySelector('.count'); if (node) node.innerHTML = this.segundos(); }
+    },
+    drop() { pedir('nobusca').catch(() => {}); },
+    salir() { clearTimeout(this.timer); this.drop(); if (D) { D.mesa.chau(); D = null; } this.leave(() => start('online')); },
+    press(what) { if (this.gone) return; if (what == 'vuelve') this.salir(); if (what == 'maquina') this.contra(); if (what == 'denuevo') { sound.pop(); Object.assign(this, { bad: null, quiet: false, asked: false, fails: 0, t: 0, note: '' }); this.draw(); this.seek(true); } },
+    key(code) { if (code == 'Escape') this.press('vuelve'); if (/Enter|Space/.test(code) && this.sola()) this.press('maquina'); },
+    turn() { if (D && D.v && D.v.fase != 'espera' && !this.gone) { this.gone = true; arranca(); } },
+  };
+
   const clasico = {
     ...menu,
     enter() { stageUp(this); const { duel, name: who } = this.foe, { won, goals, run } = duel, streak = run > 1 ? `Vas ${run} seguidos` : run < -1 ? `Te ganó ${-run} seguidos` : won[0] == won[1] ? 'Están iguales' : won[0] > won[1] ? 'Vas arriba' : 'Va arriba'; show(`${bar(`Vos y ${who}`)}<div class="end road">${K.pixel ? px(`${won[0]}-${won[1]}`, { size: 5, tone: 'oro', lean: false }) : `<div class="level"><b>${won[0]}-${won[1]}</b></div>`}${line(streak)}${mood(duel)}<div class="chips2">${chip('Goles', `${goals[0]}-${goals[1]}`)}</div></div>${dock('desafia', 'play', 'Desafiar')}`); },
@@ -90,8 +122,8 @@ export const duelo = (K) => {
     enter() { stageUp(this); show(bar('Tabla')); this.load(); },
     async load() {
       let got; try { got = await pedir('tabla'); } catch { if (K.phase == this) show(`${bar('Tabla')}<div class="end road"><span class="told">${line(FALLAS.red)}</span></div>`); return; } if (K.phase != this) return;
-      const most = Math.max(3, Math.min(10, Math.floor((innerHeight - (K.wide ? 90 : 130)) / 50) - 1)), top = got.tabla.slice(0, most), { yo } = got, all = top.some((one) => one.me) || !yo || !(yo.w + yo.l) ? top : [...top.slice(0, most - 1), { ...yo, me: true }];
-      show(`${bar('Tabla')}${all.length ? `<ol class="table">${all.map((one) => `<li class="${one.me ? 'me' : ''}"><i>${text(String(one.place), one.me ? { tone: 'tinta' } : {})}</i><span>${text(one.name, one.me ? { tone: 'tinta' } : {})}</span><em>${text(division(one.level), one.me ? { tone: 'tinta' } : {})}</em><b>${text(`${one.pts}`, one.me ? { tone: 'tinta' } : {})}</b></li>`).join('')}</ol>` : `<div class="end road"><span class="told">${line('Todavía no jugó nadie')}</span></div>`}`);
+      const most = Math.max(3, Math.min(10, Math.floor((innerHeight - (K.wide ? 90 : 130)) / (K.pixel ? 62 : 50)) - 1)), top = got.tabla.slice(0, most), { yo } = got, all = top.some((one) => one.me) || !yo || !(yo.w + yo.l) ? top : [...top.slice(0, most - 1), { ...yo, me: true }];
+      show(`${bar('Tabla')}${all.length ? `<ol class="table">${all.map((one) => `<li class="${one.me ? 'me' : ''}" aria-label="${one.place}, ${one.club}, ${division(one.level)}, ${one.w} ganados, ${one.l} perdidos"><i>${text(String(one.place), one.me ? { tone: 'tinta' } : {})}</i><span>${text(one.club, one.me ? { tone: 'tinta' } : {})}</span><em>${text(one.stars ? titulos(one.stars) : `Div ${11 - one.level}`, one.me ? { tone: 'tinta' } : {})}</em><b>${text(`${one.w}-${one.l}`, one.me ? { tone: 'tinta' } : {})}</b></li>`).join('')}</ol>` : `<div class="end road"><span class="told">${line('Nadie sumó todavía')}</span></div>`}`);
     },
     press(what) { if (what == 'vuelve') this.leave(() => start('online')); },
     key(code) { if (code == 'Escape') this.press('vuelve'); },
@@ -99,19 +131,20 @@ export const duelo = (K) => {
 
   function open(code) { if (D) D.mesa.close(); D = { v: null, games: -1, turn: -1 }; const my = D; D.mesa = new Mesa(code, (v, was) => { if (D != my) return; if (!v) { D = null; if (!K.phase.gone) wipe(() => start('online'), true); return; } D.v = v; if (K.phase.turn) K.phase.turn(v, was); }); if (location.search.includes('sala=')) history.replaceState(null, '', location.pathname + location.hash); }
   function arranca() {
-    const { v } = D, foes = visita(v.rival); D.games = v.games; D.turn = -1; D.mesa.ready = -1; Object.assign(game, { us: 0, them: 0, time: 0, solo: 'duelo', watch: false, pens: null, speed: 1, shownGoal: false, drawn: game.drawn, facts: { gol: 0, ataja: 0, quite: 0, tiros: 0 }, duelo: api });
+    const { v } = D, foes = visita(v.rival); D.games = v.games; D.over = false; D.turn = -1; D.mesa.ready = -1; Object.assign(game, { us: 0, them: 0, time: 0, solo: 'duelo', watch: false, pens: null, speed: 1, shownGoal: false, drawn: game.drawn, facts: { gol: 0, ataja: 0, quite: 0, tiros: 0 }, duelo: api });
     const set = () => { if (!D) return; wipe(() => escena(), true); }; if (game.rival && game.rival.key == foes.key && game.rival.vs == libro.remera) set(); else loading((tell) => K.enlist(foes, tell)).then(set);
   }
   const showing = () => (/cruza|regate|patadaRed|vuelo|final/.test(K.phase.name) ? D.v.last : null);
   const reloj = () => { const { v, mesa } = D, left = mesa.left(); return v.fase == 'fin' ? '' : left != null && !v.chose[0] && !showing() ? String(Math.ceil(left / 1000)) : (showing() || v).set == 'penal' ? 'PEN' : `${(showing() || v).attack + 1}/6`; };
   const pinta = () => { if (!D || !D.v || D.v.fase == 'espera') return; const min = reloj(), live = D.mesa.left() != null && !D.v.chose[0], hot = D.mesa.left() != null && !D.v.chose[0] && D.mesa.left() < 3000; if (min == game.shown) return; const beep = hot && game.shown && /^[123]$/.test(min); game.shown = min; const node = ui.querySelector('.clock'); if (node) { node.innerHTML = K.pixel ? px(min, { lean: false, rim: false, deep: 0, tone: hot ? 'rojo' : 'blanco' }) : min; node.classList.toggle('hot', hot); node.classList.toggle('live', live); } if (beep) sound.tone(660, 660, 0.05, 0.06); };
-  const waits = () => (D.mesa.fails > 2 ? 'Sin señal, reintentando' : D.v.away ? `${rival().name} se fue. Esperando` : `Esperando a ${rival().name}`);
+  const waits = () => (D.mesa.fails > 2 ? 'Sin señal, reintentando' : D.v.away ? `${rival().name} se fue. Esperando` : D.v.maquina ? 'Juega la máquina' : `Esperando a ${rival().name}`);
   const tell = (phase, words) => { if (phase.told == words) return; phase.told = words; const old = ui.querySelector('.say'); if (old) old.remove(); if (words) ui.insertAdjacentHTML('beforeend', say(words)); };
-  const next = () => { const { v } = D; if (v.fase == 'espera') return false; if (v.games != D.games) { arranca(); return true; } if (v.fase == 'fin' && (v.end == 'abandono' || D.turn >= v.last.turn + 1)) { termina(); return true; } if (v.turn > D.turn) { const { last } = v, seen = last && last.turn == D.turn; D.turn = seen && v.fase == 'fin' ? v.turn : v.turn; if (!seen) { wipe(() => (D.v.fase == 'fin' ? termina(true) : escena()), true); K.phase.gone = true; return true; } start(last.stage != 'pase' ? 'patadaRed' : last.to == 2 ? 'regate' : 'cruza', { last }); return true; } return false; };
-  const termina = (now) => { if (K.phase.name == 'finRed') return; K.phase.gone = true; const go = () => start('finRed'); if (now) go(); else wipe(go, true); };
+  const next = () => { const { v } = D; if (v.fase == 'espera') return false; if (v.games != D.games) { arranca(); return true; } if (v.fase == 'fin' && (!v.last || v.end == 'abandono' || D.turn >= v.last.turn + 1)) { termina(); return true; } if (v.turn > D.turn) { const { last } = v, seen = last && last.turn == D.turn; D.turn = seen && v.fase == 'fin' ? v.turn : v.turn; if (!seen) { wipe(() => (D.v.fase == 'fin' ? termina(true) : escena()), true); K.phase.gone = true; return true; } start(last.stage != 'pase' ? 'patadaRed' : last.to == 2 ? 'regate' : 'cruza', { last }); return true; } return false; };
+  const plantado = () => D && D.v.fase == 'fin' && D.v.end == 'nunca', otro = () => { D.mesa.close(); D = null; game.duelo = null; start('busca', { note: 'El rival no llegó. Buscamos otro' }); };
+  const termina = (now) => { if (K.phase.name == 'finRed' || !D || (D.over && !now)) return; D.over = true; K.phase.gone = true; const go = () => (plantado() ? otro() : start('finRed')); if (now) go(); else wipe(go, true); };
 
   function escena() {
-    if (!D) return; const { v } = D; if (v.fase == 'fin') { start('finRed'); return; } if (v.games != D.games) { arranca(); return; } D.turn = v.turn; Object.assign(game, { us: v.score[0], them: v.score[1], wall: null }); reset(); game.duelo = api; game.shown = null; if (v.stage == 'pase') start('cruce'); else start('tiroRed'); cut();
+    if (!D) return; const { v } = D; if (v.fase == 'fin') { if (plantado()) otro(); else start('finRed'); return; } if (v.games != D.games) { arranca(); return; } D.turn = v.turn; Object.assign(game, { us: v.score[0], them: v.score[1], wall: null }); reset(); game.duelo = api; game.shown = null; if (v.stage == 'pase') start('cruce'); else start('tiroRed'); cut();
   }
   const people2 = () => { const a = side(), d = other(); game.giver = a.giver; game.foe = attacking() ? 'toledo' : a.left; game.back = d.press; return [a, d]; };
 
@@ -206,21 +239,21 @@ export const duelo = (K) => {
   const finRed = {
     ...menu,
     enter() {
-      const { v } = D, { won, season: s, duel } = v, foe = v.rival; hush(); document.body.classList.remove('cine'); K.world.calmNet(); K.world.trace(null); K.world.target.visible = false; reset(); K.tempo(1); game.us = v.score[0]; game.them = v.score[1]; const cast = won ? [team.arce, team.sosa, team.vega] : [team.toledo, team.rios, team.cabrera]; this.joy = true; stageUp(this, cast); K.world.happy = won; if (won) { sound.crowd(0.4, 3); if (K.pixel) K.world.party(0, 6, K.row(), 90); } this.draw(); this.asked = false; back = 'online';
-      if (!v.duel) this.wait = true;
+      const { v } = D, { won, season: s, duel } = v, foe = v.rival; hush(); document.body.classList.remove('cine'); K.world.calmNet(); K.world.trace(null); K.world.target.visible = false; reset(); K.tempo(1); game.us = v.score[0]; game.them = v.score[1]; const cast = won ? [team.arce, team.sosa, team.vega] : [team.toledo, team.rios, team.cabrera]; this.joy = true; this.paga = v.calle && (won || v.end != 'abandono') ? cobrar(`${v.code}-${v.games}`, won, v.score[0]) : 0; stageUp(this, cast); K.world.happy = won; if (won) { sound.crowd(0.4, 3); if (K.pixel) K.world.party(0, 6, K.row(), 90); } this.draw(); this.asked = false; back = 'online';
+      if (!v.listo) this.wait = true;
     },
     step() { this.cast.forEach((one, i) => { one.face = 0; one.state = { cheer: 1, lead: i ? 0 : 1, face: 'joy' }; }); see(this.view(), 3); },
     draw() {
-      const { v } = D, { won, season: s, duel, score: goals, end, again } = v, foe = v.rival.name, head = won ? '¡Ganaste!' : 'Perdiste', gain = !s ? '' : s.extra ? 'Hoy ya no suma puntos con este rival' : s.up ? (s.to > 10 ? '¡Ganaste la División 1!' : `¡Subís a la ${division(s.to)}!`) : s.down ? (s.to > 9 ? 'Arranca otra temporada' : `Bajás a la ${division(s.to)}`) : s.over ? 'Arranca otra temporada' : won ? `+3 puntos. Vas ${s.pts} de ${s.goal}` : `Vas ${s.pts} de ${s.goal} puntos`;
-      const lead = again[1] ? `${foe} quiere otra` : again[0] ? `Esperando a ${foe}` : v.away ? `${foe} se fue` : '';
-      show(`<div class="end road">${line(end == 'abandono' ? (won ? `${foe} abandonó` : 'Te fuiste') : `${goals[0]} a ${goals[1]}`)}${K.pixel ? big(head, won ? 'oro' : 'blanco', 4) : `<b>${head}</b>`}${duel ? `<div class="chips2" aria-label="Clásico">${chip('Vos', duel.won[0], 'we')}${chip(foe, duel.won[1], 'they')}</div>${mood(duel)}` : ''}<span class="told">${line(lead || gain || ' ')}</span></div>${again[0] ? `<div class="dock"><div class="go">${main('espera', 'again', 'Esperando', { off: true })}${round('casa', 'casa', 'Salir')}</div></div>` : dock('otra', 'again', 'Otra vez', round('casa', 'casa', 'Salir'))}`);
+      const { v } = D, { won, season: s, duel, score: goals, end, again } = v, foe = v.rival.name, head = won ? '¡Ganaste!' : 'Perdiste', gain = !s ? '' : s.extra ? FUERA[s.extra] : s.star ? '¡Campeón de la División 1!' : s.up ? `¡Subís a la ${division(s.to)}!` : s.down ? `Bajás a la ${division(s.to)}` : s.over ? `Seguís en la ${division(s.to)}` : paso(s);
+      const lead = again[1] ? `${foe} quiere otra` : again[0] ? (v.maquina ? 'Arranca otro' : `Esperando a ${foe}`) : v.away ? `${foe} se fue` : '';
+      show(`<div class="end road">${line(end == 'abandono' ? (won ? `${foe} abandonó` : 'Te fuiste') : `${goals[0]} a ${goals[1]}${v.maquina ? ' con la máquina' : v.calle ? ` con ${foe}` : ''}`)}${K.pixel ? big(head, won ? 'oro' : 'blanco', 4) : `<b>${head}</b>`}${duel ? `<div class="chips2" aria-label="Clásico">${chip('Vos', duel.won[0], 'we')}${chip(foe, duel.won[1], 'they')}</div>${mood(duel)}` : ''}${this.paga ? `<div class="purse gain" aria-label="Ganaste ${this.paga} monedas"><i class="coin"></i>${K.pixel ? px(`+${this.paga}`, { lean: false, rim: false, deep: 0, tone: 'oro' }) : `<b>+${this.paga}</b>`}</div>` : ''}${gain && lead ? line(gain) : ''}<span class="told">${line(lead || gain || ' ')}</span></div>${again[0] ? `<div class="dock"><div class="go">${main('espera', 'again', 'Esperando', { off: true })}${round('casa', 'casa', 'Salir')}</div></div>` : dock('otra', 'again', 'Otra vez', `${v.calle ? round('busca', 'mundo', 'Buscar otro rival') : ''}${round('casa', 'casa', 'Salir')}`)}`);
     },
-    turn(v, was) { if (this.gone) return; if (v.fase == 'juega') { this.gone = true; sound.whistle(); arranca(); return; } const key = [v.again, v.away, !!v.duel].join(); if (key != this.drawn) { if (v.again[1] && this.drawn && !this.rang) { this.rang = true; sound.pop(); K.buzz([30, 40, 30]); } this.drawn = key; this.draw(); } },
-    press(what) { if (this.gone) return; if (what == 'otra') { sound.pop(); D.mesa.otra(); } if (what == 'casa') { this.leave(() => { D && D.mesa.chau(); D = null; game.duelo = null; start('online'); }); } },
+    turn(v, was) { if (this.gone) return; if (v.fase == 'juega') { this.gone = true; sound.whistle(); arranca(); return; } const key = [v.again, v.away, v.listo].join(); if (key != this.drawn) { if (v.again[1] && this.drawn && !this.rang) { this.rang = true; sound.pop(); K.buzz([30, 40, 30]); } this.drawn = key; this.draw(); } },
+    press(what) { if (this.gone) return; if (what == 'otra') { sound.pop(); D.mesa.otra(); } if (/casa|busca/.test(what)) this.leave(() => { D && D.mesa.chau(); D = null; game.duelo = null; start(what == 'casa' ? 'online' : 'busca'); }); },
     key(code) { if (/Enter|Space/.test(code)) this.press('otra'); if (code == 'Escape') this.press('casa'); },
   };
 
   const api = { sigue() { if (!D) return; const { v } = D; if (v.fase == 'fin') termina(true); else escena(); }, sale() { if (D) { D.mesa.chau(); D = null; } game.duelo = null; game.wall = null; start('online'); }, reloj, get yo() { return (libro.red && libro.red.name) || 'Bola'; }, get on() { return !!D; }, get estado() { return D; } };
-  const phases = { online, nombre, cita, sala, clasico, tabla, cruce, cruza, regate, tiroRed, patadaRed, finRed };
+  const phases = { online, nombre, cita, sala, busca, clasico, tabla, cruce, cruza, regate, tiroRed, patadaRed, finRed };
   return { phases, api, kit: { menu, stageUp, deny, bar, compartir }, sondear, red, async aviso() { if (!red.listo || !conocido()) return false; try { const got = await pedir('inicio'); mine = got.yo; call = got.llamada; return !!call; } catch { return false; } }, invitado: () => { const code = new URLSearchParams(location.search).get('sala'); return code && /^[A-Za-z2-9]{5}$/.test(code) ? code.toUpperCase() : null; } };
 };

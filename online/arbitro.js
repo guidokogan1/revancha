@@ -1,5 +1,5 @@
 export const GOAL = { half: 8.6, high: 7.2 }, BALL = 0.52, ATTACKS = 6, SEASON = 10, PER_DAY = 5;
-export const TIME = { pase: 7000, tiro: 9000 }, LATE = 1500, READY = 25000, GONE = 30000;
+export const TIME = { pase: 7000, tiro: 9000 }, LATE = 1500, READY = 25000, GONE = 30000, NUNCA = 15000;
 export const REACH = { solo: 2.9, mano: 2.5, presion: 4, libre: 3.8, penal: 3.4 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k;
 
@@ -45,21 +45,34 @@ export function resolver(room, now, random) {
 }
 export function terminar(room, winner, end) { room.fase = 'fin'; room.winner = winner; room.end = end; }
 export function avanzar(room, now, random) {
-  if (room.fase != 'juega') return false;
+  if (room.fase != 'juega') return false; const bot = room.maquina, first = room.calle && bot == null && !room.turn; if (bot != null) { room.ready[bot] = true; room.seen[bot] = now; if (room.open != null) room.pick[bot] ??= pensar(room, random); }
   if (room.open == null) {
     if ((room.ready[0] && room.ready[1]) || now - room.since > READY) { room.open = now; return true; }
   } else if (room.pick.every((one) => one != null) || now > room.open + TIME[room.stage] + LATE) { resolver(room, now, random); return true; }
-  const away = room.seen.map((at) => now - at > GONE); if (away[0] != away[1]) { terminar(room, away[0] ? 1 : 0, 'abandono'); return true; }
+  const away = room.seen.map((at) => now - at > (first ? NUNCA : GONE)); if (away[0] != away[1]) { terminar(room, away[0] ? 1 : 0, first ? 'nunca' : 'abandono'); return true; }
   return false;
 }
 
-export const jugadorNuevo = (id, name) => ({ id, name, five: null, w: 0, l: 0, gf: 0, gc: 0, level: 1, played: 0, pts: 0, best: 1 });
-export const meta = (level) => Math.min(24, 10 + level * 2), piso = (level) => (level < 2 ? 0 : Math.min(12, 3 + level));
-export function temporada(man, won) {
-  const from = man.level; man.played++; if (won) man.pts += 3; const goal = meta(man.level); if (man.pts >= goal) { man.level++; man.best = Math.max(man.best, man.level); man.played = man.pts = 0; return { from, to: man.level, up: true }; }
-  if (man.played < SEASON) return { from, to: from }; const down = man.pts < piso(man.level); if (down) man.level--; man.played = man.pts = 0; return { from, to: man.level, down, over: true };
+const SUBE = [4, 5, 5, 6, 6, 7, 7, 7, 7, 8], QUEDA = [0, 2, 3, 3, 4, 4, 4, 5, 5, 6];
+export const TOPE = 10, MAQUINA = 4;
+export const jugadorNuevo = (id, name) => ({ id, name, five: null, w: 0, l: 0, gf: 0, gc: 0, level: 1, played: 0, won: 0, stars: 0, best: 1 });
+export const meta = (level) => SUBE[level - 1], piso = (level) => QUEDA[level - 1];
+export function mudar(man) {
+  if (!man || man.won != null) return man; const { pts = 0, level, ...rest } = man, now = Math.min(TOPE, level);
+  return { ...rest, level: now, best: Math.min(TOPE, man.best || now), stars: Math.max(0, level - TOPE), won: Math.min(meta(now) - 1, man.played, Math.round(pts / 3)) };
 }
-export const puntaje = (man) => man.level * 1000 + man.pts * 10 + Math.min(9, man.w);
+export function temporada(man, won) {
+  const from = man.level; man.played++; if (won) man.won++;
+  if (man.won >= meta(from)) { const star = from == TOPE; if (star) man.stars++; else man.level++; man.best = Math.max(man.best, man.level); man.played = man.won = 0; return { from, to: man.level, up: !star, star }; }
+  if (man.played < SEASON) return { from, to: from }; const down = man.won < piso(from); if (down) man.level--; man.played = man.won = 0; return { from, to: man.level, down, over: true };
+}
+export const puntaje = (man) => man.level * 1000 + Math.min(9, man.stars) * 100 + man.won * 10 + Math.min(9, man.w);
+export function pensar(room, random) {
+  const side = random() < 0.5 ? -1 : 1, atk = ataca(room) == room.maquina;
+  if (room.stage == 'pase') { const roll = random(); return roll < 0.4 ? 0 : roll < 0.8 ? 1 : 2; }
+  if (!atk) return { at: [side * (1.2 + random() * 4.8), 1.4 + random() * 3.6], bend: 0 };
+  return room.kind == 'libre' ? { at: [side * (3.5 + random() * 4.8), 3 + random() * 4], bend: side * (1 + random() * 3) } : { at: [side * (3 + random() * 5.6), 0.8 + random() * 5.8], bend: 0 };
+}
 export const claveDuelo = (a, b) => (a < b ? `d:${a}:${b}` : `d:${b}:${a}`);
 export function anotar(duel, a, b, score, winner) {
   const next = duel || { a: a < b ? a : b, won: [0, 0], goals: [0, 0], run: [0, 0], last: [] }, flip = next.a != a ? 1 : 0, w = winner ^ flip, goals = flip ? [score[1], score[0]] : [...score];

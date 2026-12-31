@@ -1,4 +1,4 @@
-import { temporada as hoy, jugadorNuevo, meta } from '../../../online/arbitro.js';
+const meta = (level) => Math.min(24, 10 + level * 2), jugadorNuevo = () => ({ level: 1, played: 0, pts: 0 }), hoy = (man, won) => { man.played++; if (won) man.pts += 3; if (man.pts >= meta(man.level)) { man.level++; man.played = man.pts = 0; } else if (man.played == 10) { if (man.pts < (man.level < 2 ? 0 : Math.min(12, 3 + man.level))) man.level--; man.played = man.pts = 0; } };
 const UP = [0, 8, 7, 7, 7, 7, 6, 6, 5, 5, 4], KEEP = [0, 6, 5, 5, 4, 4, 4, 3, 3, 2, 0];
 const choose = (p, n, k) => { let c = 1; for (let i = 0; i < k; i++) c = c * (n - i) / (i + 1); return c * p ** k * (1 - p) ** (n - k); }, least = (p, k) => { let s = 0; for (let i = k; i <= 10; i++) s += choose(p, 10, i); return s; };
 console.log('div up keep | chance up / down in one season at 45, 50, 55, 60, 70 percent'); for (let d = 10; d; d--) console.log(d, UP[d], KEEP[d], [0.45, 0.5, 0.55, 0.6, 0.7].map((p) => `${(100 * least(p, UP[d])).toFixed(0)}/${KEEP[d] ? (100 * (1 - least(p, KEEP[d]))).toFixed(0) : 0}`).join('  '));

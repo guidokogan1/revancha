@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'; const LEAN = process.argv[2] == 'lean', source = readFileSync(new URL('../../../online/servidor.js', import.meta.url), 'utf8').replace("'./arbitro.js'", "'../../../online/arbitro.js'").replace('now - sala.seen[i] < 5000', LEAN ? 'now - sala.seen[i] < 12000' : 'now - sala.seen[i] < 5000'); writeFileSync(new URL('./copia.mjs', import.meta.url), source); const { atender } = await import('./copia.mjs'), WAIT = LEAN ? 1100 : 650;
+import { readFileSync, writeFileSync } from 'node:fs'; const LEAN = process.argv[2] == 'lean', source = readFileSync(new URL('../../../online/servidor.js', import.meta.url), 'utf8').replace(/'\.\/(\w+)\.js'/g, "'../../../online/$1.js'").replace('now - sala.seen[i] < 5000', LEAN ? 'now - sala.seen[i] < 12000' : 'now - sala.seen[i] < 5000'); writeFileSync(new URL('./copia.mjs', import.meta.url), source); const { atender } = await import('./copia.mjs'), WAIT = LEAN ? 1100 : 650;
 import { randomBytes } from 'node:crypto';
 let clock = 1.8e12; Date.now = () => clock; const realST = setTimeout;
 const kv = new Map(), z = new Map(); let cost = 0, reads = {};

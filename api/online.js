@@ -12,5 +12,5 @@ export async function POST(request) {
     const text = await request.text(); if (text.length > BIG) return send(413, { error: 'pedido' }); const body = JSON.parse(text); if (!body || typeof body != 'object' || (text.length > SMALL && body.do != 'guarda')) return send(body && typeof body == 'object' ? 413 : 400, { error: 'pedido' });
     const value = await atender(db, body, request.headers.get('x-real-ip') || 'local', kept(request)), mark = body.do == 'baja' ? stamp('', 0) : /^(alta|guarda|estado)$/.test(body.do) && !value.choque ? stamp(body.secret, YEAR) : null; return send(200, value, mark && { 'set-cookie': mark });
   }
-  catch (error) { if (error.status) return send(error.status, { error: error.error }); if (error instanceof SyntaxError) return send(400, { error: 'pedido' }); console.error(error); return send(500, { error: 'servidor' }); }
+  catch (error) { if (error.status) return send(error.status, { error: error.error }); if (error instanceof SyntaxError) return send(400, { error: 'pedido' }); if (/max\b.*\b(requests|commands)|limit exceeded/i.test(error.message)) return send(503, { error: 'descansa' }); console.error(error); return send(500, { error: 'servidor' }); }
 }

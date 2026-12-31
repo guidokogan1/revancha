@@ -194,7 +194,7 @@ Step 1 of `docs/plan/plan.md`. No new rules, only where things live.
 
 - The three first screens share `LOBBY`: moving between them keeps the scene alive, without curtain or reload.
 - `fit()` measures the logo and the buttons, and the camera frames the player between them, so nothing covers the face.
-- Names: a career climbs **niveles**, online climbs **divisiones**. Online division shown = `max(1, 11 - level)`; the server still stores levels.
+- Names: a career climbs **niveles**, online climbs **divisiones**. Online division shown = `11 - level`; the server stores levels 1 to 10 and titles in `stars`.
 - The first Historia goes from the story straight to the match. "Mirar" left the menu; `JUGADA.begin('mirar')` still works for robots.
 - Leaving a quick match returns to Jugar, leaving a practice returns to Práctica.
 - Enter moves the focus to the next screen without pressing its button too. `robot.mjs LOOK SHOTS menus` walks every route.

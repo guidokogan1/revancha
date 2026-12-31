@@ -18,15 +18,27 @@ Guido, 29/12: "Dale, ahora armemos el online uno contra uno". "también tiene qu
 
 ## The universe
 
-Taken from the Seasons of FIFA 13 and 14, without packs, cards or better players: everyone plays with the same strength.
+Taken from the Seasons of FIFA 13 and 14, without packs or cards. Until step 7 of the plan everyone plays with the same strength.
 
-- **Level.** A season is 10 matches: 3 points for a win. Reach the goal (10 + 2 per level, up to 24) and you go up. A bad season takes you down.
-- **Clásico.** Every rival you met has a page with the total, the streak, the last matches and the goals. From there you challenge them again and they see it when they open the game.
-- **Global table.** By level and then points. Only the first 5 matches a day against the same rival count for the table, so two friends cannot farm it. The clásico counts them all.
+- **Divisions (31/12).** From 10 to 1. A season is ten matches and goes by wins, because no match can be drawn. You go up the moment you reach the number.
+
+| División | 10 | 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Wins to go up | 4 | 5 | 5 | 6 | 6 | 7 | 7 | 7 | 7 | 8, a title |
+| Fewer than this, down | never | 2 | 3 | 3 | 4 | 4 | 4 | 5 | 5 | 6 |
+
+- **Buscar rival.** The main button. First your own division, after 3 s two away, after 6 s anyone. At 15 s it offers the machine and keeps looking. At 60 s it stops.
+- **The machine** plays the five of another club and is called "Máquina" from the first screen to the last. It picks without seeing your choice. It counts for the season from División 10 to 7.
+- **What does not count for the season:** more than 5 matches a day with the same rival, the machine from División 6 up, and losing to someone two or more divisions above.
+- **Strangers see a club name made from two lists** (`online/apodo.js`), never what you typed. The table too. A friend who enters by your link sees your name.
+- **Leaving.** Before the first play nobody loses and the other phone looks again by itself. After it, you lose. Three times in a day and until tomorrow you only play the machine.
+- **Coins.** Half of a Historia match with no gate money, no daily cap. The search screen says it. Paid once per match (`libro.cobro`).
+- **A friend's match** counts for the clásico and nothing else: no season, no coins. Every rival you met has a page with the total, the streak, the last matches and the goals.
+- **Old accounts:** level L became division `max(1, 11 - L)`, points became wins, and levels over 10 became titles. The change happens when the server reads the player (`mudar`).
 
 ## How it is built
 
-- `online/arbitro.js`: the rules, with no network. `online/servidor.js`: the requests. `online/banco.js`: the store. `api/online.js`: the Vercel function.
+- `online/arbitro.js`: the rules and the machine (`pensar`), with no network. The queue is one hash, `cola`, read and changed by one script in `online/banco.js`, so two people can never take the same rival. `online/servidor.js`: the requests. `online/banco.js`: the store. `api/online.js`: the Vercel function.
 - `potrero/red.js`: the client. `potrero/duelo.js`: the screens and the plays.
 - The server decides everything. A phone sends its choice and gets the result, never the rival's choice before time.
 - No sockets: the phone asks again while it waits. The store is Redis over HTTPS (`KV_REST_API_URL` and `KV_REST_API_TOKEN`). Without them the game hides the Online button and the rest works the same.
@@ -59,15 +71,24 @@ node online/prueba.mjs
 node potrero/duelo.robot.mjs potrero "" http://127.0.0.1:3100 390x844 partido
 ```
 
-`partido` plays a match between two browsers, `corte` cuts the signal and closes the app, `nadie` leaves both without touching.
+`partido` plays a match between two browsers, `corte` cuts the signal and closes the app, `nadie` leaves both without touching, `calle` is Buscar rival with two phones, then alone against the machine. Each run needs its own server: two runs on one server meet each other in the queue.
+
+```bash
+node potrero/calle.estados.mjs potrero http://127.0.0.1:3100 390x844
+```
+
+`calle.estados.mjs` shows the states that are hard to reach: going up, going down, a title, three exits, no quota, a rival who never arrives.
 
 ## Not checked
 
-Two real phones on a mobile network, and how many matches a day the free store holds (the estimate is about 1,200 a month).
+Two real phones on a mobile network. How the machine feels: against a simulated player it loses 44, 60 or 64 matches of 100, depending on aim, and no person has measured it.
+
+The free store: a match between two people costs about 300 commands (measured with `docs/plan/red/gasto.mjs`), against the machine about half (estimate), a full minute searching alone about 100 (counted by hand). When the store refuses, the game says "El online descansa hasta el mes que viene".
 
 ## Next
 
-2v2 to 4v4, with a captain per team who picks the dive. Strangers only if the first is fun.
+Step 7 of the plan: your team counts, after looking at 200 real matches. Then Copa del Finde. 2v2 to 4v4 is still an idea.
+
 - **Deleting yourself:** `baja` removes the caller's own player, table row, rivals and head-to-heads. The robots call it at the end, so a check against the live site (`node potrero/duelo.robot.mjs pixel '' https://bola-futbol.vercel.app 390x844 partido`) leaves nothing in the global table. There is no button for it yet.
 - **Live since 30/12/2026** with the free Upstash Redis on the personal Vercel.
 
