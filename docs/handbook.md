@@ -370,3 +370,7 @@ Guido, 30/12: "la guía de a dónde pegarle solo aparezca en el primero o segund
 
 **R58. In attack you play, you do not choose from a menu.**
 The person drives the carrier and passes or shoots when they want. A defender's tackle is announced and beaten by reading it, never by luck, and the carrier never leaves the frame.
+Every action a person can take has something to touch on the screen: running has its button, and the grass answers a tap. A gesture nobody can see does not count as an option.
+
+**R59. The rivals stay in the play until it ends.**
+Nobody walks away so the person can shoot. Defenders close one side, come at the ball and can block or steal it, and the open side can always be read before the kick.

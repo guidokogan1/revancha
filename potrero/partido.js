@@ -71,7 +71,8 @@ export class Partido {
           one.goal = { x: hold(gx, -X + 3, X - 3), z: gz }; one.fast = run ? PACE.sprint : PACE.run;
         });
       } else {
-        const free = [...mine].sort((a, b) => gap(a, at) + (a.stun > 0 ? 20 : 0) + ((a.z - at.z) * way > 2 ? 9 : 0) - gap(b, at) - (b.stun > 0 ? 20 : 0) - ((b.z - at.z) * way > 2 ? 9 : 0)), first = free.shift();
+        const last = this.pilot && t == 1 && owner && mine.find((one) => one.role == 'fondo' && !one.dive && !(one.stun > 0)); if (last) { last.goal = { x: at.x * 0.55, z: Math.max(8, at.z * 0.56) }; last.fast = last.z > at.z - 5 ? PACE.sprint * 1.12 : PACE.sprint; last.hunts = false; }
+        const free = mine.filter((one) => one != last).sort((a, b) => gap(a, at) + (a.stun > 0 ? 20 : 0) + ((a.z - at.z) * way > 2 ? 9 : 0) - gap(b, at) - (b.stun > 0 ? 20 : 0) - ((b.z - at.z) * way > 2 ? 9 : 0)), first = free.shift();
         const lead = owner ? 0.22 : 0.1; first.goal = { x: at.x + (at.vx || 0) * lead + (0 - at.x) * 0.04, z: at.z + (at.vz || 0) * lead + (owner ? Math.sign(own - at.z) * (gap(first, at) > 6 ? 3.2 : 1.3) : 0) }; first.fast = gap(first, at) > 7 ? PACE.sprint : PACE.run; first.hunts = true;
         const danger = foes.filter((foe) => foe != owner).sort((a, b) => Math.abs(a.z - own) - Math.abs(b.z - own));
         danger.forEach((foe) => { const [one] = this.near(free, foe); if (!one) return; free.splice(free.indexOf(one), 1); const k = 0.2, z = blend(foe.z, own, k), x = blend(foe.x, at.x * 0.35, 0.22); one.goal = { x, z: blend(z, at.z + (own - at.z) * 0.32, 0.18) }; one.fast = Math.abs(one.z - own) > Math.abs(foe.z - own) ? PACE.sprint : PACE.run; one.hunts = false; });
