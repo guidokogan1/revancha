@@ -1,0 +1,7 @@
+import { career, SKILL, inHand, gapOf, mean } from './eco-red.mjs';
+const f = (x, k = 1) => x.toFixed(k), wins = (all, a, b) => f(100 * mean(all.flatMap((r) => r.log.slice(a, b).map((one) => +one.won))), 0);
+const row = (name, n) => { console.log('\n' + name); for (const [who, skill] of Object.entries(SKILL)) { const go = (style) => Array.from({ length: 150 }, (_, i) => career({ skill, style, seed: i + 1, n })), all = go('mixto'), none = go('nada'); console.log(who.padEnd(7), `gana 1-10 ${wins(all, 0, 10)}/${wins(none, 0, 10)} 11-30 ${wins(all, 10, 30)}/${wins(none, 10, 30)} 31-60 ${wins(all, 30, 60)}/${wins(none, 30, 60)} | nivel 20:${f(mean(all.map((r) => r.log[19].d)))}/${f(mean(none.map((r) => r.log[19].d)))} 50:${f(mean(all.map((r) => r.log[49].d)))}/${f(mean(none.map((r) => r.log[49].d)))} 100:${f(mean(all.map((r) => r.log[99].d)))} | compra cada ${f(mean(all.map((r) => gapOf(r, 1, 100))))} mano100 ${f(mean(all.map((r) => inHand(r, 100))))} mano400 ${f(mean(all.map((r) => inHand(r, 400))))}`); } };
+console.log('gastando bien / sin gastar'); row('plan', {});
+for (const [early, first, K] of [[0.35, 0.3, 0.024], [0.45, 0.3, 0.035], [0.45, 0.2, 0.045]]) row(`arranque +${early}, primer nivel x${first}, fuerza pesa ${K}`, { early, first, K });
+row('etapa sin sponsor ni ropa', { early: 0.45, first: 0.3, K: 0.035, from: 1e9, looks: [] });
+row('etapa sin ropa', { early: 0.45, first: 0.3, K: 0.035, looks: [] });

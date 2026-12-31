@@ -1,0 +1,27 @@
+import { readFileSync, writeFileSync } from 'node:fs'; const LEAN = process.argv[2] == 'lean', source = readFileSync(new URL('../../../online/servidor.js', import.meta.url), 'utf8').replace("'./arbitro.js'", "'../../../online/arbitro.js'").replace('now - sala.seen[i] < 5000', LEAN ? 'now - sala.seen[i] < 12000' : 'now - sala.seen[i] < 5000'); writeFileSync(new URL('./copia.mjs', import.meta.url), source); const { atender } = await import('./copia.mjs'), WAIT = LEAN ? 1100 : 650;
+import { randomBytes } from 'node:crypto';
+let clock = 1.8e12; Date.now = () => clock; const realST = setTimeout;
+const kv = new Map(), z = new Map(); let cost = 0, reads = {};
+const run = ([c, k, ...r]) => { cost += c == 'EVAL' ? 3 : 1; reads[c] = (reads[c] || 0) + 1; const set = z.get(k) || new Map(); switch (c) {
+  case 'GET': return kv.get(k) ?? null; case 'MGET': return [k, ...r].map((x) => kv.get(x) ?? null); case 'SET': if (r.includes('NX') && kv.has(k)) return null; kv.set(k, String(r[0])); return 'OK'; case 'INCR': { const n = +(kv.get(k) || 0) + 1; kv.set(k, String(n)); return n; } case 'EXPIRE': return 1; case 'DEL': kv.delete(k); return 1;
+  case 'ZADD': set.set(r[1], +r[0]); z.set(k, set); return 1; case 'ZSCORE': return set.get(r[0]) ?? null; case 'ZREVRANGE': return [...set].sort((a, b) => b[1] - a[1]).map((x) => x[0]).slice(r[0], r[1] + 1); case 'ZREVRANK': { const i = [...set].sort((a, b) => b[1] - a[1]).findIndex((x) => x[0] == r[0]); return i < 0 ? null : i; } case 'ZCARD': return set.size; case 'EVAL': { const [, key, v, value] = r; const old = kv.get(key); if (old && JSON.parse(old).v != v) return 0; kv.set(key, value); return 1; } } throw c; };
+const db = { all: async (l) => l.map(run), one: async (...c) => run(c), read: async (...k) => run(['MGET', ...k]).map((t) => (t ? JSON.parse(t) : null)), swap: async (k, v, val, s) => run(['EVAL', '', 1, k, v, JSON.stringify(val), s]) == 1 };
+db.one = async (...c) => run(c);
+const LAG = 150;
+class Phone {
+  constructor(secret, code, think) { Object.assign(this, { secret, code, think, v: null, ready: -1, fails: 0, turns: 0, shown: -1, next: clock, pick: null, readyAt: null, chooseAt: null }); }
+  pace() { const { v } = this; if (!v) return 500; if (v.fase == 'espera') return this.turns < 120 ? 1500 : 4000; if (v.fase == 'fin') return 1500; if (this.ready == v.turn && !v.ready[0]) return 60; if (v.left == null) return this.ready == v.turn ? WAIT : 4000; if (v.chose[0]) return WAIT; const left = this.limit - clock; return left > 0 ? Math.min(3500, left + 1700) : 700; }
+  take(v) { const was = this.v; this.v = v; this.turns = was && was.fase == v.fase ? this.turns + 1 : 0; if (v.left != null) this.limit = clock + v.left; if (v.fase != 'juega') return;
+    if (v.turn != this.shown) { const first = this.shown < 0; this.shown = v.turn; const l = v.last, show = first ? 1500 : l.stage == 'pase' ? (l.out ? 2300 : 1500) : 3600; this.readyAt = clock + show + (v.stage == 'pase' ? 900 : first || l.stage != 'pase' ? 1600 : 500); this.chooseAt = null; }
+    if (v.left != null && !v.chose[0] && this.chooseAt == null) this.chooseAt = clock + Math.min(this.think(v.stage), v.left - 300); }
+  async poke() { requests++; const body = this.pick != null ? { do: 'juega', turn: this.shown, pick: this.pick } : { do: 've', ...(this.ready >= 0 && { listo: this.ready }) }; const v = await atender(db, { secret: this.secret, code: this.code, ...body }, 'x'); this.pick = null; clock += 0; this.take(v); this.next = clock + LAG + this.pace(); }
+  async tick() { if (this.v && this.v.fase == 'juega') { if (this.readyAt != null && clock >= this.readyAt) { this.readyAt = null; this.ready = this.shown; this.next = clock; } if (this.chooseAt != null && clock >= this.chooseAt) { this.chooseAt = null; const v = this.v; this.pick = v.stage == 'pase' ? Math.floor(Math.random() * 3) : { at: [(Math.random() * 2 - 1) * 7.4, 1 + Math.random() * 5], bend: 0 }; this.next = clock; } } if (clock >= this.next) await this.poke(); }
+}
+let requests = 0; const N = 60, all = []; const a = randomBytes(16).toString('hex'), b = randomBytes(16).toString('hex'); await atender(db, { secret: a, do: 'alta', name: 'Ana' }, 'x'); await atender(db, { secret: b, do: 'alta', name: 'Beto' }, 'x');
+const cpu0 = process.cpuUsage(); let reqAll = 0;
+for (let g = 0; g < N; g++) {
+  kv.delete('l:x'); cost = 0; requests = 2; const think = (s) => (s == 'pase' ? 1500 + Math.random() * 3000 : 2000 + Math.random() * 4500); const { code } = await atender(db, { secret: a, do: 'crea' }, String(g)); const lobby = 0; await atender(db, { secret: b, do: 'entra', code }, 'x'); const begin = clock, p = new Phone(a, code, think), q = new Phone(b, code, think);
+  let end = null; while (!end || clock < end + 12000) { await p.tick(); await q.tick(); if (!end && p.v?.fase == 'fin' && q.v?.fase == 'fin') { end = clock; all.push({ cost, requests, secs: (end - begin) / 1000, att: p.v.attack }); } clock += 30; } all.at(-1).fin = cost - all.at(-1).cost; all.at(-1).finReq = requests - all.at(-1).requests; reqAll += requests; clock += 9e4;
+}
+const cpu = process.cpuUsage(cpu0); const avg = (k) => all.reduce((s, o) => s + o[k], 0) / N, sort = all.map((o) => o.cost).sort((x, y) => x - y);
+console.log({ commands: avg('cost').toFixed(0), p90: sort[Math.floor(N * 0.9)], requests: avg('requests').toFixed(0), seconds: avg('secs').toFixed(0), endScreen12s: avg('fin').toFixed(0), endReq: avg('finReq').toFixed(0), cpuMsPerRequest: (cpu.user / 1000 / reqAll).toFixed(2) });
