@@ -116,3 +116,22 @@ Your team counts, after looking at 200 real matches. 2v2 to 4v4 is still an idea
 - **Live since 30/12/2026** with the free Upstash Redis on the personal Vercel.
 
 - **Moving the saves (30/12):** `tools/mudanza.js` goes first in both pages. On `revancha-mu.vercel.app` it jumps to the new address with the save in the hash; the new page takes it only when it comes from the old address and is further along than what is there, and keeps the replaced one as `.antes`. It needs the redirect of the old domain switched off in Vercel. Check: `node tools/mudanza.robot.mjs` after `npm run site`.
+
+## Closing a match, and what an attacker found (01/01/2027)
+
+A match is closed in one place, `cerrar` in `online/servidor.js`. It reads the room and every record it will change, works out the result, and writes all of it in one step only if nothing changed meanwhile (`junta` in `online/banco.js`). If the store fails halfway nothing is written, and the next request that opens the room closes it.
+
+- A club is in one match at a time. `enjuego` keeps its seat for both queues; a second phone gets the same match.
+- Nobody loses a match that never started. With a friend it starts when both are there; cancelling the wait closes the room.
+- Leaving counts as at least 3-0 for the one who stayed.
+- If both lose signal, the match goes on when one returns.
+- A Copa match that ends after the champion is written does not count, and the end screen says so.
+- Searching stops being limited as if every phone had its own address: many phones share one.
+- Names are checked word by word, so surnames that contain an insult are accepted.
+
+```
+node tools/online.mjs 3100
+node online/choques.prueba.mjs 3100
+```
+
+Known and left as is: one person can create several clubs and use them to win the Copa.

@@ -45,7 +45,7 @@ export function resolver(room, now, random) {
 }
 export function terminar(room, winner, end) { room.fase = 'fin'; room.winner = winner; room.end = end; }
 export function avanzar(room, now, random) {
-  if (room.fase != 'juega') return false; const bot = room.maquina, first = room.calle && bot == null && !room.turn; if (bot != null) { room.ready[bot] = true; room.seen[bot] = now; if (room.open != null) room.pick[bot] ??= pensar(room, random); }
+  if (room.fase != 'juega') return false; const bot = room.maquina, first = bot == null && !room.turn; if (bot != null) { room.ready[bot] = true; room.seen[bot] = now; if (room.open != null) room.pick[bot] ??= pensar(room, random); }
   if (room.open == null) {
     if ((room.ready[0] && room.ready[1]) || now - room.since > READY) { room.open = now; return true; }
   } else if (room.pick.every((one) => one != null) || now > room.open + TIME[room.stage] + LATE) { resolver(room, now, random); return true; }
@@ -67,6 +67,8 @@ export function temporada(man, won) {
   if (man.played < SEASON) return { from, to: from }; const down = man.won < piso(from); if (down) man.level--; man.played = man.won = 0; return { from, to: man.level, down, over: true };
 }
 export const puntaje = (man) => man.level * 1000 + Math.min(9, man.stars) * 100 + man.won * 10 + Math.min(9, man.w);
+export const marcador = (room, i) => { const [x, y] = i ? [room.score[1], room.score[0]] : room.score; if (room.end != 'abandono') return [x, y]; const won = room.winner == i, dif = won ? x - y : y - x; return dif >= 3 ? [x, y] : won ? [3, 0] : [0, 3]; };
+export const terminados = (man) => man.fin ?? man.w + man.l;
 export function pensar(room, random) {
   const side = random() < 0.5 ? -1 : 1, atk = ataca(room) == room.maquina;
   if (room.stage == 'pase') { const roll = random(); return roll < 0.4 ? 0 : roll < 0.8 ? 1 : 2; }
