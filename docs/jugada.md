@@ -226,7 +226,7 @@ One level is a season: win 3 before losing 3, then the final. All of it lives in
 - **Sponsors** (`potrero/sponsors.js`): from level 2, each level offers two invented brands with a different deal: 0.4 M per match, 0.7 M per win, or 4 M on promotion. Copa sends you to choose when there is none. You can change it until the first match of the try is played. The brand shows on the boards of your ground.
 - **Vestuario** (`potrero/ropa.js`): 11 shirts and 7 balls. The ones for sale cost 60 coins plus 30 for each thing already owned; three shirts and one ball are only earned. They never change how you play. If your shirt looks like the rival's, the rival changes (`visten` in `liga.js`), never you.
 - **Partido rápido**: pitch, ball and players (Los míos, Flojos, Buenos, Cracks) and Jugar. The last choice is remembered. No coins and no effect on Historia.
-- **Partido del día**: one rival, ground, ball and set of chances for everybody, seeded by the local date. It appears after the first Historia story. One try, spent only when the match ends. Compartir sends the score; on a computer it copies it.
+- **Partido del día**: one rival, ground, ball and set of chances for everybody, seeded by the local date. It appears after the first Historia story. One try: leaving or reloading keeps the score and the minute, and the same match goes on from there. Compartir sends the score; on a computer it copies it.
 - **Difficulty of `NIVEL`**: 0.25 Cracks, 0.65 Buenos, 0.95 Flojos. The first values (0.12, 0.3, 0.5) let bots win 100% with any of them. Now, over 13 to 16 matches each: novato 93%, 92%, 6%; casual 100%, 100%, 87%. An earlier run of 10 matches at 0.6 gave novato 40%, so read these as a slope.
 - **Economy**: `viva.mjs RUNS MATCHES no|azar|fijo|triunfo|ascenso ropa` signs a deal and buys clothes. A normal player wins 68% in the long run with sponsors and 64% without; the three deals end within a few points of each other.
 - **Robots**: `robot.mjs LOOK '' club` (shop, sponsor, pay) and `dia` (one try, share, changing the look inside a quick match).
@@ -243,3 +243,12 @@ One level is a season: win 3 before losing 3, then the final. All of it lives in
 - **After a defeat** a cone button opens the group you needed most: goals against, missed tackles or missed shots.
 - **Robots:** `node potrero/practica.robot.mjs LOOK 390x844 SHOTS tiros,pases` plays every drill (demo and three good ones) and checks the layout; `node potrero/repite.robot.mjs LOOK SIZE SHOTS` checks the rewind, the lengths and the door after a defeat; `bots.mjs NAMES N LEVEL SECONDS MINUTES` takes a match length.
 - Win rates with robots at level 1 after this: novato 67 %, casual 96 %. Not measured with people.
+
+## QA round: a new player, every screen, the back button (01/01/2027)
+
+- **A match left half way goes on:** `ancla` writes `libro.curso` (score, minute, what is left, penalties) at each change in Historia and in Partido del día; `retoma` reads it when the same match opens again. Historia says "Quedó 0 a 1" and the button says Seguir. Leaving used to erase a defeat. It is not part of the cloud copy. Partido rápido starts over.
+- **Back button or gesture of the phone:** in a match it opens the pause, in a menu it goes back one screen, on the home it leaves.
+- **Double tap:** a second tap on the same spot within 320 ms of a new menu screen is ignored. A tap anywhere else counts.
+- **Plastilina, bodies next to the camera:** who is hidden for a shot stays hidden until the play ends. Before, defenders vanished and came back in the middle of it. After a goal, a passer who is behind the scorer does not run across the camera.
+- **Retro text:** dark plates only behind notes (`.nota`), never behind titles. A note of several lines is one block (`.renglon`).
+- **Robots:** `node potrero/sigue.robot.mjs LOOK SIZE SHOTS` checks leaving, reloading, penalties, back and double tap. Robots wait 340 ms before each tap, like a person.

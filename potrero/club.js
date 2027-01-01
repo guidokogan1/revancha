@@ -6,7 +6,7 @@ const WHY = { ...FALLAS, codigo: 'Ese código no va. Pedí otro.', club: 'Ese cl
 
 export const club = (K, { menu, stageUp, deny, bar, compartir }) => {
   const { ui, px, big, show, main, dock, start, sound, extra, door } = K, line = (text) => K.line(text);
-  const ask = (text) => (K.pixel ? K.wrap(text.toUpperCase(), 2).map((row) => px(row, { size: 2, tone: 'oro' })).join('') : `<b class="ask">${text}</b>`);
+  const ask = (text) => (K.pixel ? K.wrap(text.toUpperCase(), K.wide ? 3 : 2).map((row) => px(row, { size: K.wide ? 3 : 2, tall: K.wide ? 5 : 4, tone: 'oro' })).join('') : `<b class="ask">${text}</b>`);
   const page = (title, note, foot) => show(`${bar('')}<div class="end road salvo">${ask(title)}<span class="told" role="status" aria-label="${note}">${line(note)}</span></div>${foot}`);
   const coins = (one) => `${one.coins} ${one.coins == 1 ? 'moneda' : 'monedas'}`, level = (one) => `Nivel ${one.level}`;
   const hace = (at) => { const mins = Math.max(0, Math.round((Date.now() - at) / 60000)); return mins < 2 ? 'recién' : mins < 60 ? `hace ${mins} min` : mins < 1440 ? `hace ${Math.round(mins / 60)} h` : `hace ${Math.round(mins / 1440)} ${Math.round(mins / 1440) == 1 ? 'día' : 'días'}`; };

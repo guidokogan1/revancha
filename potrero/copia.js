@@ -7,7 +7,7 @@ const firma = (one) => [one.level, one.step, one.w, one.l, one.obras, one.coins,
 export const empezado = (one = libro) => one.level > 1 || one.step > 0 || one.won > 0 || one.round > 0 || one.step > 0;
 export const copia = { choque: null, get hecha() { return !!(libro.copia && libro.copia.v); }, get sucia() { return empezado() && (!libro.copia || libro.copia.sum != firma(libro)); } };
 const mark = () => (libro.copia ||= { v: 0, de: hex(), sum: '' });
-const bare = () => { const { red: a, copia: b, lost, sound, ...rest } = libro; return rest; };
+const bare = () => { const { red: a, copia: b, lost, sound, curso, ...rest } = libro; return rest; };
 const note = () => { try { localStorage.setItem(KEY, JSON.stringify(libro)); } catch { libro.lost = true; } };
 export const hasta = async (test) => { while (!test()) await new Promise((done) => setTimeout(done, 300)); };
 let timer = 0, last = -1e9, going = null, away = 0;

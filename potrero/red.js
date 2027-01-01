@@ -12,7 +12,7 @@ async function mandar(what, data = {}, { secret, keepalive = false } = {}) {
 export const conocido = () => !!(libro.red && libro.red.name);
 export const sondear = async () => { if (!web) return false; try { const reply = await fetch(URL0, { cache: 'no-store', signal: AbortSignal.timeout(6000) }); red.listo = reply.ok && (await reply.json()).listo === true; } catch { red.listo = false; } return red.listo; };
 export const presentar = async (name) => { const { yo } = await pedir('alta', { name, five: cinco() }); libro.red.name = yo.name; guardar(); return yo; };
-export const FALLAS = { red: 'Sin señal. Probá de nuevo.', servidor: 'Falló algo. Probá de nuevo.', nombre: 'Probá con otro nombre.', sala: 'Esa sala ya no existe.', llena: 'Esa sala está completa.', pausa: 'Muchos intentos. Esperá un rato.', ocupada: 'Probá de nuevo.', descansa: 'El online descansa hasta el mes que viene.', apagado: 'El online está apagado. Probá más tarde.', registro: 'Tu club no está online. Volvé a entrar.' };
+export const FALLAS = { red: 'Sin señal. Probá de nuevo.', servidor: 'Falló algo. Probá de nuevo.', nombre: 'Probá con otro nombre.', sala: 'Ese partido ya no existe.', llena: 'Ese partido ya está completo.', pausa: 'Muchos intentos. Esperá un rato.', ocupada: 'Probá de nuevo.', descansa: 'El online descansa hasta el mes que viene.', apagado: 'El online está apagado. Probá más tarde.', registro: 'Tu club no está online. Volvé a entrar.' };
 
 export class Mesa {
   constructor(code, news) { this.code = code; this.news = news; this.v = null; this.pick = null; this.ready = -1; this.fails = 0; this.open = true; this.turns = 0; this.poke(); }
