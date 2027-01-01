@@ -266,6 +266,7 @@ Rules are added one at a time. When a new rule clashes with an old one, ask whic
 - **Why:** Guido, 26/12: "quiero que agregues tmb un modo de prueba de okey proba pegarle al arco en diferentes escenarios así voy testeand eso, lo mismo para pases y lo mismo para atajadas".
 - **Status:** Guido's request; the list of situations is a proposal.
 - **Check:** `drill-qa` (every situation asks for a gesture and ends with a result).
+Since 01/01/2027: you watch it once, do it three times, the third without help. In a match the game may say what happened, never what to do; the instructions show twice ever and leave.
 
 **R36. It is tested with human hands, and nothing covers the ball.**
 - **What:** the robots draw like people: careful, quick, clumsy and curling thumbs, with a tremble, an arc and uneven speed. While aiming and while the ball flies, no body covers the ball, the target or the keeper, and the ball never leaves the frame.

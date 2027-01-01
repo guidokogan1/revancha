@@ -43,7 +43,7 @@ export class Partido {
     const { wind } = one, { ball } = this, { mate, high } = wind; one.wind = null; if (ball.owner != one) return;
     if (wind.shot) { this.fly(one, wind.shot); return; }
     const lost = this.loses(one.t) && this.fresh > 0.9 && this.near(this.side(1 - one.t).filter((foe) => !foe.gk && gap(foe, one) > 6), this.lead(one, mate))[0], to = lost ? this.lead(one, lost) : this.lead(one, mate), dx = to.x - ball.x, dz = to.z - ball.z, d = Math.hypot(dx, dz) || 1, speed = high ? hold(d * 1.05, 22, 36) : hold(d * 0.95 + 14, 24, 40);
-    Object.assign(ball, { owner: null, to: mate, spot: to, last: one.t, from: one, free: 0.18, vx: (dx / d) * speed, vz: (dz / d) * speed, vy: high ? (38 * d) / speed / 2 : 1.5 }); mate.meet = to; this.on('pase', { one, mate, high });
+    Object.assign(ball, { owner: null, to: mate, spot: to, last: one.t, from: one, free: 0.18, vx: (dx / d) * speed, vz: (dz / d) * speed, vy: high ? (38 * d) / speed / 2 : 1.5 }); mate.meet = to; if (this.pilot && one.t == 0) one.pared = 1.5; this.on('pase', { one, mate, high });
   }
   shoot(one, corner = false) { const far = this.ahead(1 - one.t, one.z), gz = one.t ? L : 0, side = corner || this.random() < 0.5 ? -1 : 1, x = side * (corner ? 6 : 3.4 + this.random() * 5.6), y = 0.8 + this.random() * 5.2; one.wind = { t: 0.2, shot: { x, y, z: gz, far, corner } }; one.act = { k: 'kick', w: 0.2, how: 'shot', power: 1, left: 0.7 }; one.face = Math.atan2(x - one.x, gz - one.z); }
   fly(one, { x, y, z, corner }) {
@@ -54,8 +54,8 @@ export class Partido {
     this.time += dt; this.fresh += dt; if (this.pause > 0) { this.pause -= dt; this.men.forEach((one) => { one.vx *= 0.8; one.vz *= 0.8; }); this.seat(dt); return; }
     const { ball, men } = this, { owner } = ball, loose = !owner && !ball.shot && !ball.dead && !ball.corner && !ball.goal, slow = Math.hypot(ball.vx, ball.vz) < 8;
     if (loose && ball.to && !ball.sure && slow && ball.y < 1.6) ball.to = ball.spot = null; const has = owner ? owner.t : ball.to ? ball.to.t : loose && slow ? -1 : ball.last;
-    men.forEach((one) => { one.cool -= dt; one.stun -= dt; if (one.wind) { one.wind.t -= dt; if (one.wind.t <= 0) this.release(one); } if (one.act && one.act.left != null) { one.act.left -= dt; if (one.act.left <= 0) one.act = null; } });
-    this.plan(has); men.forEach((one) => this.steer(one, dt)); this.apart(dt); this.flight(dt); this.seat(dt); if (ball.owner) this.decide(ball.owner, dt); this.duel(dt);
+    men.forEach((one) => { one.cool -= dt; one.stun -= dt; if (one.pared > 0) one.pared -= dt; if (one.wind) { one.wind.t -= dt; if (one.wind.t <= 0) this.release(one); } if (one.act && one.act.left != null) { one.act.left -= dt; if (one.act.left <= 0) one.act = null; } });
+    this.plan(has); if (this.guion) this.guion(this, dt); men.forEach((one) => this.steer(one, dt)); this.apart(dt); this.flight(dt); this.seat(dt); if (ball.owner) this.decide(ball.owner, dt); this.duel(dt);
   }
   plan(has) {
     const { ball, men } = this, { owner } = ball, at = owner || (ball.to && ball.spot) || ball;
@@ -65,6 +65,7 @@ export class Partido {
       if (has == t) {
         mine.forEach((one) => {
           if (one == owner) return; if (one == ball.to) { const go = ball.spot, late = ball.y < 1.6 && (gap(one, ball) < 9 || Math.hypot(ball.vx, ball.vz) < 14); one.goal = late ? { x: ball.x + ball.vx * 0.12, z: ball.z + ball.vz * 0.12 } : go; one.fast = PACE.sprint; return; }
+          if (one.pared > 0 && this.pilot && t == 0) { one.goal = { x: hold(one.x * 0.9, -X + 3, X - 3), z: Math.max(14, one.z - 14) }; one.fast = PACE.sprint; return; }
           const { x, deep, width } = ROLE[one.role], wave = Math.sin(this.time * 0.9 + one.phase), run = Math.sin(this.time * 0.55 + one.phase * 1.7) > 0.35 ? 9 : 0; let gx = x * (0.82 + 0.18 * wave) + (width == 1 ? 0 : -at.x * 0.45 + wave * 6), gz = at.z - way * deep + way * (one.role == 'fondo' ? 0 : run);
           if (width == 1 && Math.sign(x) == Math.sign(at.x) && Math.abs(at.x) > 12 && owner) { gx *= 0.45; gz += way * 9; }
           gz = t ? hold(gz, 18, L - 11) : hold(gz, 11, L - 18); const [foe, d] = this.near(foes, { x: gx, z: gz }); if (d < 5) { gx += Math.sign(gx - foe.x || 1) * (5 - d); gz += way * 2; }
@@ -72,7 +73,7 @@ export class Partido {
         });
       } else {
         const last = this.pilot && t == 1 && owner && mine.find((one) => one.role == 'fondo' && !one.dive && !(one.stun > 0)); if (last) { last.goal = { x: at.x * 0.55, z: Math.max(8, at.z * 0.56) }; last.fast = last.z > at.z - 5 ? PACE.sprint * 1.12 : PACE.sprint; last.hunts = false; }
-        const free = mine.filter((one) => one != last).sort((a, b) => gap(a, at) + (a.stun > 0 ? 20 : 0) + ((a.z - at.z) * way > 2 ? 9 : 0) - gap(b, at) - (b.stun > 0 ? 20 : 0) - ((b.z - at.z) * way > 2 ? 9 : 0)), first = free.shift();
+        const free = mine.filter((one) => one != last).sort((a, b) => gap(a, at) + (a.stun > 0 ? 20 : 0) + ((a.z - at.z) * way > 2 ? 9 : 0) - gap(b, at) - (b.stun > 0 ? 20 : 0) - ((b.z - at.z) * way > 2 ? 9 : 0)), first = free.shift(); if (!first) return;
         const lead = owner ? 0.22 : 0.1; first.goal = { x: at.x + (at.vx || 0) * lead + (0 - at.x) * 0.04, z: at.z + (at.vz || 0) * lead + (owner ? Math.sign(own - at.z) * (gap(first, at) > 6 ? 3.2 : 1.3) : 0) }; first.fast = gap(first, at) > 7 ? PACE.sprint : PACE.run; first.hunts = true;
         const danger = foes.filter((foe) => foe != owner).sort((a, b) => Math.abs(a.z - own) - Math.abs(b.z - own));
         danger.forEach((foe) => { const [one] = this.near(free, foe); if (!one) return; free.splice(free.indexOf(one), 1); const k = 0.2, z = blend(foe.z, own, k), x = blend(foe.x, at.x * 0.35, 0.22); one.goal = { x, z: blend(z, at.z + (own - at.z) * 0.32, 0.18) }; one.fast = Math.abs(one.z - own) > Math.abs(foe.z - own) ? PACE.sprint : PACE.run; one.hunts = false; });
@@ -123,7 +124,7 @@ export class Partido {
     const man = ball.owner; if (man && man.t == 0 && !man.gk) { const [thief, room] = this.near(this.side(1).filter((one) => !one.gk && !one.dive && !(one.stun > 0)), man); this.squeeze = Math.max(0, (this.squeeze || 0) + (thief && room < DRIVE.tight ? dt : -dt * 1.5)); if (this.squeeze > DRIVE.hug * (pilot.quick ? 1.25 : 1)) { this.squeeze = 0; man.wind = null; man.stun = 0.7; this.give(thief); thief.think = 0.7; this.on('robo', { one: thief, from: man }); return; } }
     for (const foe of this.side(1)) {
       const { owner } = ball, mine = owner && owner.t == 0 && !owner.gk; if (foe.gk) continue;
-      if (foe.dive) { foe.dive.left -= dt; if (mine && Math.min(gap(foe, ball), gap(foe, owner)) < 1.5) { foe.dive = null; owner.wind = null; owner.stun = 0.9; this.give(foe); foe.think = 0.7; this.on('robo', { one: foe, from: owner, slide: true }); return; } if (foe.dive.left <= 0) { foe.dive = null; foe.stun = DRIVE.stun; foe.cool = 1.6; if (mine) { this.burst = 0.9; this.squeeze = 0; this.on('gambeta', { one: owner, foe }); } } continue; }
+      if (foe.dive) { foe.dive.left -= dt; if (mine && !this.seguro && Math.min(gap(foe, ball), gap(foe, owner)) < 1.5) { foe.dive = null; owner.wind = null; owner.stun = 0.9; this.give(foe); foe.think = 0.7; this.on('robo', { one: foe, from: owner, slide: true }); return; } if (foe.dive.left <= 0) { foe.dive = null; foe.stun = DRIVE.stun; foe.cool = 1.6; if (mine) { this.burst = 0.9; this.squeeze = 0; this.on('gambeta', { one: owner, foe }); } } continue; }
       if (foe.tell != null) { foe.tell -= dt; if (!mine) foe.tell = null; else if (foe.tell <= 0) { foe.tell = null; const dx = foe.mark[0] - foe.x, dz = foe.mark[1] - foe.z, d = Math.hypot(dx, dz) || 1; foe.dive = { x: dx / d, z: dz / d, left: hold(d / 24 + 0.1, 0.18, 0.36) }; foe.act = { k: 'slide', left: 1 }; this.on('barrida', { one: foe }); } continue; }
       if (!mine || foe.cool > 0 || foe.stun > 0 || this.wait > 0 || gap(foe, owner) > DRIVE.reach) continue; const lead = pilot.tell + 0.16; foe.tell = pilot.tell; foe.mark = [owner.x + owner.vx * lead + Math.sin(owner.face) * 0.8, owner.z + owner.vz * lead + Math.cos(owner.face) * 0.8]; this.wait = DRIVE.wait;
     }

@@ -92,7 +92,7 @@ Every step ships alone, leaves the game working and is balanced with only what i
 | 3 (done, 31/12) | **Historia and Estadio together.** Named levels, 3 wins and a final, new prices and ceilings, the road of works. Old saves convert, with one notice: "Cambió la escala. Tu equipo vale lo mismo." | The heart. Separated, the money does not balance: without works a weak player buys every 7 matches. Together, without sponsors or looks, every 2 to 3 |
 | 4 (done, 31/12) | **Sponsors, Vestuario, Partido rápido** with pitch, ball and players. Partido del día | The second destination for the coins |
 | 5 (done, 31/12) | **Online:** divisions and Buscar rival, still with equal teams. How it ended: `docs/online.md` | Half of what Guido asked. Needs no crowd |
-| 6 | **Práctica** in six groups; then help leaves the matches; Repetir la jugada; 2 and 3 minutes | First a place to learn, then demand |
+| 6 (built 01/01/2027) | **Práctica** in six groups; then help leaves the matches; Repetir la jugada; 2 and 3 minutes | First a place to learn, then demand |
 | 7 | **Your team counts online**, after looking at 200 real matches. Copa del Finde. Decide on the Carnet | Needs people |
 
 ## What nobody knows yet

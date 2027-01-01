@@ -189,14 +189,15 @@ Step 1 of `docs/plan/plan.md`. No new rules, only where things live.
 |---|---|---|
 | Inicio (`inicio`) | Jugar, Mi club; Seguir Historia once a career has started; look and sound | none |
 | Jugar (`modos`) | Historia (main, names the next rival), Partido rápido, Online if there is a server, Práctica | Inicio |
-| Práctica (`practica`) | Atajar, Quitar, Atacar, Córner, Tiro libre | Jugar |
+| Práctica (`practica`) | Tiros, Pases, Gambeta, Quites, Atajadas, Pelota parada, each with its progress | Jugar |
+| A group (`grupo`) | its drills, a check on the ones you know | Práctica |
 | Mi club (`equipo`) | Equipo, Fichajes, coins | where you came from |
 
 - The three first screens share `LOBBY`: moving between them keeps the scene alive, without curtain or reload.
 - `fit()` measures the logo and the buttons, and the camera frames the player between them, so nothing covers the face.
 - Names: a career climbs **niveles**, online climbs **divisiones**. Online division shown = `11 - level`; the server stores levels 1 to 10 and titles in `stars`.
 - The first Historia goes from the story straight to the match. "Mirar" left the menu; `JUGADA.begin('mirar')` still works for robots.
-- Leaving a quick match returns to Jugar, leaving a practice returns to Práctica.
+- Leaving a quick match returns to Jugar, leaving a practice returns to its group.
 - Enter moves the focus to the next screen without pressing its button too. `robot.mjs LOOK SHOTS menus` walks every route.
 
 ## Historia and Estadio (31/12)
@@ -229,3 +230,16 @@ One level is a season: win 3 before losing 3, then the final. All of it lives in
 - **Difficulty of `NIVEL`**: 0.25 Cracks, 0.65 Buenos, 0.95 Flojos. The first values (0.12, 0.3, 0.5) let bots win 100% with any of them. Now, over 13 to 16 matches each: novato 93%, 92%, 6%; casual 100%, 100%, 87%. An earlier run of 10 matches at 0.6 gave novato 40%, so read these as a slope.
 - **Economy**: `viva.mjs RUNS MATCHES no|azar|fijo|triunfo|ascenso ropa` signs a deal and buys clothes. A normal player wins 68% in the long run with sponsors and 64% without; the three deals end within a few points of each other.
 - **Robots**: `robot.mjs LOOK '' club` (shop, sponsor, pay) and `dia` (one try, share, changing the look inside a quick match).
+
+## Práctica, help, rewind and length (01/01/2027, plan step 6)
+
+- **`potrero/practica.js`** holds the 6 groups and 18 drills, and the referee of a drill (`D`, in `game.drill`). A drill reuses the match phases; `advance()` hands the result to `D.sigue`. To add a drill: one row in `GRUPOS` (name, line, icon, how it opens, what counts as good) and, if it needs a new setup, one entry in `SET` or `scene`.
+- **Flow:** "Mirá" plays by itself with a hand, a tap skips it. Then three good ones. The third is "Sin ayuda"; after three misses in a row the help comes back. A miss costs nothing and says why. The end is "Ya la tenés": Siguiente, Otra vez (harder each time), Ver ejercicios. Only a check is saved, in `libro.practica`.
+- **The demo is a ghost finger:** `D.actua` sends the same touches a person would, so it can never show a gesture the game does not accept. In the demo a shot on target always goes in.
+- **Two new plays, in matches too.** *Pared*: after you pass, the passer sprints ahead for 1.5 s, so passing back finds them behind the defender. *Cortar el pase* (`potrero/corte.js`): the rival turns their body to one of two receivers and passes; slide to that side. About one in three tackles of a match is now this.
+- **Help in a match:** rings and instructions appear the first two times you do each gesture, ever (`K.ayuda(what)` reads `libro.seen`), then they are gone. Learning a drill switches its help off too. What replaces them is the body: before a tackle the rival pushes the ball 1.7 further away for a moment; the kicker opens their body to the side of the shot.
+- **Repetir la jugada:** Historia only, once per match, free, never sold. Offered on a goal against or a shot of yours that did not go in; it leaves by itself after 2.6 s and the clock waits. `foto()` saves the state when a play opens; the `moviola` phase runs the tape backwards and restores it. The retry is drawn again, so it is not the same shot twice. After a missed tackle the retry is the save.
+- **Duración:** 1, 2 or 3 minutes in Partido rápido (`libro.quick.min`). `LAST` is set per match and the list of plays is built once per minute, so the rival keeps attacking. When you lead by more than three in a long match the rival pushes harder.
+- **After a defeat** a cone button opens the group you needed most: goals against, missed tackles or missed shots.
+- **Robots:** `node potrero/practica.robot.mjs LOOK 390x844 SHOTS tiros,pases` plays every drill (demo and three good ones) and checks the layout; `node potrero/repite.robot.mjs LOOK SIZE SHOTS` checks the rewind, the lengths and the door after a defeat; `bots.mjs NAMES N LEVEL SECONDS MINUTES` takes a match length.
+- Win rates with robots at level 1 after this: novato 67 %, casual 96 %. Not measured with people.

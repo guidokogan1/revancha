@@ -143,7 +143,7 @@ export const menus = (K) => {
     down: equipo.down, move: equipo.move, up: equipo.up, cancel: equipo.cancel, key: equipo.key,
   };
 
-  const ROWS = [['sede', 'Cancha', [[-1, 'Sorpresa'], ...SEDES.map((name, i) => [i, name])]], ['pelota', 'Pelota', PELOTAS.map(({ id, name }) => [id, name])], ['men', 'Jugadores', Object.entries(NIVEL).map(([id, { name }]) => [id, name])]];
+  const ROWS = [['min', 'Duración', [[1, '1 minuto'], [2, '2 minutos'], [3, '3 minutos']]], ['sede', 'Cancha', [[-1, 'Sorpresa'], ...SEDES.map((name, i) => [i, name])]], ['pelota', 'Pelota', PELOTAS.map(({ id, name }) => [id, name])], ['men', 'Jugadores', Object.entries(NIVEL).map(([id, { name }]) => [id, name])]];
   const rapido = {
     enter() { reset(); hush(); K.wantTempo(1); game.rapido = null; field(); this.t = 0; this.pick = { ...libro.quick, pelota: libro.quick.pelota || libro.pelota }; this.look(); this.draw(); see(this.view()); cut(); },
     look() { const { sede } = this.pick; K.world.place(sede < 0 ? propia() : llena(sede), null); K.world.pelota(pelota(this.pick.pelota)); ball.mesh.scale.setScalar(K.pixel ? 2.4 : 2); },
@@ -157,7 +157,7 @@ export const menus = (K) => {
     press(what) {
       if (this.gone) return; sound.wake(); sound.pop(); if (what == 'vuelve') { this.gone = true; wipe(() => { start('modos'); }); return; }
       if (what == 'juega') { this.gone = true; Object.assign(libro.quick, this.pick); libro.quick.pelota = this.pick.pelota == libro.pelota ? '' : this.pick.pelota; guardar(); wipe(() => start('largada', { pick: { ...this.pick } })); return; }
-      const [, key, way] = what.match(/^(\w+)([+-])$/) || [], row = ROWS.find(([id]) => id == key); if (!row) return; const ids = row[2].map(([id]) => id), at = ids.indexOf(this.pick[key]); this.pick[key] = ids[(at + (way == '+' ? 1 : ids.length - 1)) % ids.length]; if (key != 'men') this.look(); this.draw(); if (K.keyed()) ui.querySelector(`[data-do="${what}"]`).focus({ preventScroll: true });
+      const [, key, way] = what.match(/^(\w+)([+-])$/) || [], row = ROWS.find(([id]) => id == key); if (!row) return; const ids = row[2].map(([id]) => id), at = ids.indexOf(this.pick[key]); this.pick[key] = ids[(at + (way == '+' ? 1 : ids.length - 1)) % ids.length]; if (!/men|min/.test(key)) this.look(); this.draw(); if (K.keyed()) ui.querySelector(`[data-do="${what}"]`).focus({ preventScroll: true });
     },
     key(code) { if (code == 'Escape') this.press('vuelve'); if (code == 'Enter') this.press('juega'); },
   };

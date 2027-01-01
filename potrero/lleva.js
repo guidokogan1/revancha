@@ -6,9 +6,9 @@ const NEAR = 46, FACE = 15, SLOW = 0.06;
 export const lleva = (K) => ({
   enter() {
     const { sim, game } = K, { owner } = sim.ball; K.easeTempo(SLOW); K.sound.pop(); K.buzz(8);
-    Object.assign(this, { mates: sim.side(0).filter((one) => !one.gk), man: null, dir: null, goal: null, path: null, keys: new Set(), run: 0, still: 0, lessons: K.libro.seen.correr || 0 });
+    Object.assign(this, { mates: sim.side(0).filter((one) => !one.gk), man: null, dir: null, goal: null, path: null, keys: new Set(), run: 0, still: 0, lessons: K.game.drill ? 9 : K.libro.seen.correr || 0 });
     sim.want = 'yo'; sim.pilot = { dir: null, tell: clamp(0.4 - K.hard('atk', owner.id) * 0.14, 0.2, 0.4) }; sim.wait = 0.7; this.take(owner); game.alone = true; game.giver = K.others(0, [owner.id])[0];
-    this.text = this.lessons < 2 ? 'Tocá el pasto para correr' : ''; this.draw();
+    this.text = K.game.drill || this.lessons < 2 ? 'Tocá el pasto para correr' : ''; this.draw();
   },
   draw() {
     K.show(K.score() + (this.text ? K.say(this.text) : '') + this.mates.map((one, i) => `<button class="spot" data-do="pase${i}" aria-label="Pasarle a ${K.CAST[one.id].name}"><i></i></button>`).join('') + `<button class="patea anda" data-do="corre" aria-label="Correr para adelante">${K.sign('correr')}</button><i class="destino"></i><button class="patea" data-do="patea" aria-label="Patear">${K.sign('atacar')}</button><div class="ojo">!</div>`);
@@ -17,18 +17,20 @@ export const lleva = (K) => ({
   teach(text) { if (this.lessons > 1 || this.text == text || this.over) return; this.text = text; this.draw(); },
   take(one) { this.man = one; this.goal = null; this.lead = one.id; K.sim.pilot.quick = K.habil(one.id); this.tags = null; },
   step(dt, real) {
-    const { sim, game } = K, { ball, pilot } = sim, { owner } = ball, dir = this.keys.size ? this.arrows() : this.dir || this.course(); pilot.dir = dir;
+    const { sim, game } = K, { ball, pilot } = sim; if (this.ya) { pilot.dir = null; K.easeTempo(0.9); sim.tick(dt); K.live(); this.ya.left -= real; if (this.ya.left < 0 && !this.gone) { this.gone = true; sim.suelta(); K.advance(this.ya.tail); } return; }
+    const { owner } = ball, dir = this.keys.size ? this.arrows() : this.dir || this.course(); pilot.dir = dir;
     const moving = !!dir || !owner || !!owner.wind || this.over; if (dir) this.run += real; this.still = moving ? 0 : this.still + real;
     K.easeTempo(this.over ? 1 : moving ? (sim.men.some((one) => one.tell != null) ? 0.72 : 1.12) : clamp((this.still - 2.5) * 0.08, SLOW, 0.4)); if (!game.solo) game.time = Math.min(K.LAST, game.time + dt * 0.5);
-    sim.tick(dt); K.live(); if (this.over) { this.over += dt; if (this.over > 0.85 && !this.gone) { this.gone = true; sim.suelta(); K.advance({ kind: 'robada', mine: true, why: this.why, foe: this.foe }); } return; }
+    sim.tick(dt); K.live(); if (game.drill && !this.over) { game.drill.mira(this); if (this.ya) return; } if (this.over) { this.over += dt; if (this.over > 0.85 && !this.gone) { this.gone = true; sim.suelta(); K.advance({ kind: 'robada', mine: true, why: this.why, foe: this.foe, suelto: true }); } return; }
     const now = ball.owner; if (now && now.t == 1) { this.lost(now); return; }
     if (now && now.t == 0 && !now.gk && now != this.man) { game.giver = this.man.id; game.alone = false; this.take(now); K.sound.step(); K.buzz(8); }
-    if (now == this.man && now.z < FACE && !now.wind) { this.shoot(); return; }
+    if (now == this.man && now.z < FACE && this.near() && !now.wind) { this.shoot(); return; }
     if (this.lessons < 2) { if (this.near()) this.teach('Pateá cuando quieras'); else if (this.run > 1.1) this.teach('Tocá a uno para pasarla'); }
   },
-  lost(foe) { this.over = 0.001; this.foe = foe.id; this.why = K.sim.cut ? 'pase' : 'quite'; K.sim.cut = false; K.shout(this.why == 'pase' ? '¡La cortaron!' : '¡Te la sacó!', 'rojo'); K.sound.crowd(0.1, 1.2); K.buzz(40); this.text = ''; K.name(); K.show(K.score()); this.spots = []; this.boot = null; this.goal = null; this.learn(); },
-  learn() { if (this.run > 0.6 || !K.game.alone) { K.libro.seen.correr = this.lessons + 1; K.guardar(); } },
-  near() { const { man } = this; return K.sim.ball.owner == man && man.z < NEAR && !man.wind; },
+  lost(foe) { this.over = 0.001; this.foe = foe.id; this.why = K.sim.cut ? 'pase' : 'quite'; K.sim.cut = false; K.shout(this.why == 'pase' ? '¡La cortaron!' : '¡Te la sacó!', 'rojo'); K.sound.crowd(0.1, 1.2); K.buzz(40); this.text = ''; K.name(); K.show(K.score() + (K.game.drill ? K.say(K.game.drill.nota({ kind: 'robada' })) : '')); this.spots = []; this.boot = null; this.goal = null; this.learn(); },
+  cierra(tail, ok) { this.ya = { tail, left: 0.9 }; this.dir = this.goal = null; this.keys.clear(); K.name(); K.shout(ok ? '¡Bien!' : 'Casi', ok ? 'oro' : 'rojo'); if (ok) K.sound.crowd(0.15, 1.2); K.show(K.score() + K.say(K.game.drill.nota(tail))); this.spots = []; this.boot = null; },
+  learn() { if (K.game.drill) return; if (this.run > 0.6 || !K.game.alone) { K.libro.seen.correr = this.lessons + 1; K.guardar(); } },
+  near() { const { man } = this; if (K.game.drill && K.game.drill.one.id != 'encarar') return false; return K.sim.ball.owner == man && man.z < NEAR && !man.wind; },
   shoot() { if (this.over || this.gone || !this.near()) return; this.gone = true; const { man } = this; K.sim.suelta(); this.learn(); K.sound.pop(); K.buzz(12); K.tempo(1); K.teeUp(man); },
   pass(i) {
     const { sim } = K, mate = this.mates[i], { man } = this; if (this.over || !mate || mate == man || sim.ball.owner != man || man.wind) return;
