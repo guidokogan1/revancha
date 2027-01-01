@@ -48,7 +48,7 @@ Simulated careers, 200 each, before that change: a purchase every 3.6 / 2.7 / 1.
 - **Buscar rival:** 15 seconds looking for a person; then an offer to play the team of a real club, driven by the machine, and it says so. That counts for the season only from División 10 to 7.
 - **Season:** ten matches, up or down by wins.
 - **Invitar a un amigo:** today's link, equal teams, counts for the clásico, pays no coins.
-- **Copa del Finde:** 7 matches at most, only people, when about 20 play in a week.
+- **Copa del Finde:** 7 matches at most, only people. Built open from the first day, after 3 online matches (`docs/online.md`).
 - Turn based, as now. No rewinds, no chat; strangers see a club name built from lists.
 - Free store: about 40 to 50 online matches a day for everybody together. 100 a day is about USD 2 a month.
 
@@ -93,7 +93,7 @@ Every step ships alone, leaves the game working and is balanced with only what i
 | 4 (done, 31/12) | **Sponsors, Vestuario, Partido rápido** with pitch, ball and players. Partido del día | The second destination for the coins |
 | 5 (done, 31/12) | **Online:** divisions and Buscar rival, still with equal teams. How it ended: `docs/online.md` | Half of what Guido asked. Needs no crowd |
 | 6 (built 01/01/2027) | **Práctica** in six groups; then help leaves the matches; Repetir la jugada; 2 and 3 minutes | First a place to learn, then demand |
-| 7 | **Your team counts online**, after looking at 200 real matches. Copa del Finde. Decide on the Carnet | Needs people |
+| 7 (Copa built 01/01/2027) | **Copa del Finde**. The Carnet waits, see `plata.md`. **Your team counts online** still needs 200 real matches | Needs people |
 
 ## What nobody knows yet
 

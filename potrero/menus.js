@@ -121,7 +121,7 @@ export const menus = (K) => {
   };
 
   const vestuario = {
-    enter() { reset(); hush(); K.paint(true); this.turn = 0; this.tab = 'remera'; this.i = REMERAS.indexOf(remera(libro.remera)); this.first = !libro.seen.vestuario; libro.seen.vestuario = true; guardar(); K.wantTempo(1); this.draw(); cut(); },
+    enter() { reset(); hush(); K.paint(true); this.turn = 0; this.tab = this.ver || 'remera'; this.i = this.ver ? PELOTAS.findIndex((one) => one.id == 'copera') : REMERAS.indexOf(remera(libro.remera)); this.first = !libro.seen.vestuario; libro.seen.vestuario = true; guardar(); K.wantTempo(1); this.draw(); cut(); },
     list() { return this.tab == 'remera' ? REMERAS : PELOTAS; },
     draw(mood = 'smile') {
       const list = this.list(), one = (this.one = list[this.i]), shirt = this.tab == 'remera', { arce } = team; this.since = 0; this.mood = mood; this.star = arce;

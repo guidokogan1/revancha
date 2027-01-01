@@ -36,6 +36,19 @@ Taken from the Seasons of FIFA 13 and 14, without packs or cards. Until step 7 o
 - **A friend's match** counts for the clásico and nothing else: no season, no coins. Every rival you met has a page with the total, the streak, the last matches and the goals.
 - **Old accounts:** level L became division `max(1, 11 - L)`, points became wins, and levels over 10 became titles. The change happens when the server reads the player (`mudar`).
 
+## Copa del Finde (01/01/2027)
+
+Saturday and Sunday, 18 to 23 h in Argentina. The phone shows the hour in its own time. Up to 7 matches, equal teams, people only.
+
+- **Who enters:** anyone with 3 online matches in the divisions, the machine included. The plan said "one finished season", which can be ten matches: too long a door with few people.
+- **It is open from the first day.** The plan waited for 20 people a week. With an empty queue the screen says so, never offers the machine, and the closed screen's main button invites a friend.
+- **Order:** matches won, goal difference, goals, and who got there first.
+- **The same rival** twice per weekend at most, and the second time only after 12 s of waiting. Two friends cannot hand each other the Copa.
+- **It does not touch the divisions.** It pays coins like any match with a stranger. Leaving loses it; a rival who never arrives costs nothing. A match that starts before 23 counts.
+- **Champion:** the first of the table, half an hour after Sunday's close, if at least 4 clubs played. The title is written once, the first time anyone opens the Copa after that; if nobody opens it for a week, that title is lost.
+- **Prize:** the ball "De la Copa", which cannot be bought, and a count of titles. The shirt patch of the plan is not built.
+- **Built in** `online/finde.js` (window, order), `busca` with `copa: true` and `finde` in `online/servidor.js`, the queue `cola:copa`, and the `finde` screen in `potrero/duelo.js`. Records last 30 days.
+
 ## How it is built
 
 - `online/arbitro.js`: the rules and the machine (`pensar`), with no network. The queue is one hash, `cola`, read and changed by one script in `online/banco.js`, so two people can never take the same rival. `online/servidor.js`: the requests. `online/banco.js`: the store. `api/online.js`: the Vercel function.
@@ -71,6 +84,16 @@ node online/prueba.mjs
 node potrero/duelo.robot.mjs potrero "" http://127.0.0.1:3100 390x844 partido
 ```
 
+```bash
+node online/finde.prueba.mjs
+```
+
+```bash
+node potrero/finde.robot.mjs pixel http://127.0.0.1:3100 390x844
+```
+
+Both test the Copa and move the local server's clock through `/reloj`, which exists only in `tools/online.mjs`. They need a fresh server. `finde.robot.mjs LOOK URL SIZE SHOTS real` plays one whole Copa match.
+
 `partido` plays a match between two browsers, `corte` cuts the signal and closes the app, `nadie` leaves both without touching, `calle` is Buscar rival with two phones, then alone against the machine. Each run needs its own server: two runs on one server meet each other in the queue.
 
 ```bash
@@ -87,7 +110,7 @@ The free store: a match between two people costs about 300 commands (measured wi
 
 ## Next
 
-Step 7 of the plan: your team counts, after looking at 200 real matches. Then Copa del Finde. 2v2 to 4v4 is still an idea.
+Your team counts, after looking at 200 real matches. 2v2 to 4v4 is still an idea.
 
 - **Deleting yourself:** `baja` removes the caller's own player, table row, rivals and head-to-heads. The robots call it at the end, so a check against the live site (`node potrero/duelo.robot.mjs pixel '' https://bola-futbol.vercel.app 390x844 partido`) leaves nothing in the global table. There is no button for it yet.
 - **Live since 30/12/2026** with the free Upstash Redis on the personal Vercel.

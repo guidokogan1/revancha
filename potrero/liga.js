@@ -49,7 +49,7 @@ export const NIVEL = { mios: { name: 'Los míos' }, flojos: { name: 'Flojos', ha
 const mio = (one, book) => (one.gana ? one.listo(book) : one == REMERAS[0] || one == PELOTAS[0] || book.tiene.includes(one.id));
 export const KEY = 'bola-futbol';
 const START = OURS.map((slot) => ({ id: slot, slot, n: 50 }));
-const VACIO = { level: 1, step: 0, w: 0, l: 0, racha: 0, anio: 0, obras: 0, coins: 60, won: 0, best: 1, espina: null, remera: 'siempre', pelota: 'clasica', tiene: [], sponsor: null, dia: null, quick: { sede: -1, pelota: '', men: 'mios', min: 1 } };
+const VACIO = { level: 1, step: 0, w: 0, l: 0, racha: 0, anio: 0, obras: 0, coins: 60, won: 0, copas: 0, best: 1, espina: null, remera: 'siempre', pelota: 'clasica', tiene: [], sponsor: null, dia: null, quick: { sede: -1, pelota: '', men: 'mios', min: 1 } };
 export const blank = () => ({ v: 2, ...VACIO, tiene: [], quick: { ...VACIO.quick }, squad: START.map((one) => ({ ...one })), five: Object.fromEntries(OURS.map((slot) => [slot, slot])), market: null, round: 0, seen: {}, practica: {}, sound: true, last: null, first: null, vote: null, why: [], cobro: null, red: null, copia: null, potrero: { played: 0, time: 0 }, pixel: { played: 0, time: 0 } });
 const VIEJO = { all: (level) => Math.min(6, 2 + level), mean: (level) => 46 + (level - 1) * 5 + Math.min(6, 2 + level) - 1, worth: (one) => Math.round((12 + Math.max(0, one.n - 48) * 2.2) * 0.5) };
 export const convertir = (old) => {

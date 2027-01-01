@@ -20,6 +20,7 @@ export const PELOTAS = [
   { id: 'estrellada', name: 'Estrellada', mode: 2, hide: '#f7ead0', patch: '#7a3fc0' },
   { id: 'rayo', name: 'Rayo', mode: 1, hide: '#23222e', patch: '#ffcf1f', third: '#23222e' },
   { id: 'dorada', name: 'De oro', mode: 2, hide: '#ffc42e', patch: '#fff6d8', gana: 'Ganá 5 finales', listo: (one) => one.won > 4 },
+  { id: 'copera', name: 'De la Copa', mode: 2, hide: '#2f58c8', patch: '#ffcf1f', gana: 'Ganá la Copa del Finde', listo: (one) => one.copas > 0 },
 ];
 export const remera = (id) => REMERAS.find((one) => one.id == id) || REMERAS[0], pelota = (id) => PELOTAS.find((one) => one.id == id) || PELOTAS[0];
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));

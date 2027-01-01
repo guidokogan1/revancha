@@ -189,6 +189,8 @@ Reference: the median mobile game keeps [about 22% the next day, under 4% at day
 
 ## 6. Order, with thresholds
 
+**Decision, 01/01/2027: the Carnet waits.** Nothing is sold and no page announces it. Step 0 is not finished: the game does not count players yet, so no threshold below can be read. What the first sale needs (Vercel Pro, accountant, lawyer, email recovery) costs more than it would bring at today's size. Guido can overturn it.
+
 Thresholds are mine **[G]**, set near the best quarter of mobile games. Change them when there is real data.
 
 | Step | Build | Go on only if |

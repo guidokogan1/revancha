@@ -17,7 +17,7 @@ createServer(async (req, res) => { if (req.headers.authorization != `Bearer ${to
 Object.assign(process.env, { KV_REST_API_URL: `http://127.0.0.1:${store}`, KV_REST_API_TOKEN: token });
 const { GET, POST } = await import('../api/online.js'); let calls = 0;
 createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x'); if (url.pathname == '/llamadas') { res.end(String(calls)); return; }
+  const url = new URL(req.url, 'http://x'); if (url.pathname == '/reloj') { process.env.COPA_CORRE = String(Date.parse(url.searchParams.get('a')) - Date.now()); res.end('listo'); return; } if (url.pathname == '/llamadas') { res.end(String(calls)); return; }
   if (url.pathname == '/api/online') { calls++; const reply = req.method == 'GET' ? await GET() : await POST(new Request('http://x/api/online', { method: 'POST', body: await read(req), headers: { 'x-real-ip': req.headers['x-real-ip'] || 'local', cookie: req.headers.cookie || '' } })); const mark = reply.headers.get('set-cookie'); res.writeHead(reply.status, { 'content-type': 'application/json', ...(mark && { 'set-cookie': mark }) }).end(await reply.text()); return; }
   if (url.pathname != '/') { res.writeHead(404).end(); return; } res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(readFileSync(new URL('../dist/potrero.html', import.meta.url)));
 }).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}`));
