@@ -1,13 +1,13 @@
 import * as T from 'three';
 import { clamp } from '../src/gfx/core.js';
 
-const NEAR = 46, FACE = 15, SLOW = 0.06;
+const NEAR = 38, FACE = 15, SLOW = 0.06, WAIT = 0.3, TALL = 5, TOUCH = 50;
 
 export const lleva = (K) => ({
   enter() {
     const { sim, game } = K, { owner } = sim.ball; K.easeTempo(SLOW); K.sound.pop(); K.buzz(8);
-    Object.assign(this, { mates: sim.side(0).filter((one) => !one.gk), man: null, dir: null, goal: null, path: null, keys: new Set(), run: 0, still: 0, lessons: K.game.drill ? 9 : K.libro.seen.correr || 0 });
-    sim.want = 'yo'; sim.pilot = { dir: null, tell: clamp(0.4 - K.hard('atk', owner.id) * 0.14, 0.2, 0.4) }; sim.wait = 0.7; this.take(owner); game.alone = true; game.giver = K.others(0, [owner.id])[0];
+    Object.assign(this, { mates: sim.side(0).filter((one) => !one.gk), man: null, dir: null, goal: null, path: null, keys: new Set(), run: 0, still: 1, lessons: K.game.drill ? 9 : K.libro.seen.correr || 0 });
+    sim.want = 'yo'; const level = K.hard('atk', owner.id); sim.pilot = { dir: null, tell: clamp(0.52 - level * 0.06, 0.44, 0.52), miss: clamp(3.4 - level * 0.7, 2.4, 3.4) }; sim.wait = WAIT; this.take(owner); game.alone = true; game.giver = K.others(0, [owner.id])[0];
     this.text = K.game.drill || this.lessons < 2 ? 'Tocá el pasto para correr' : ''; this.draw();
   },
   draw() {
@@ -20,7 +20,7 @@ export const lleva = (K) => ({
     const { sim, game } = K, { ball, pilot } = sim; if (this.ya) { pilot.dir = null; K.easeTempo(0.9); sim.tick(dt); K.live(); this.ya.left -= real; if (this.ya.left < 0 && !this.gone) { this.gone = true; sim.suelta(); K.advance(this.ya.tail); } return; }
     const { owner } = ball, dir = this.keys.size ? this.arrows() : this.dir || this.course(); pilot.dir = dir;
     const moving = !!dir || !owner || !!owner.wind || this.over; if (dir) this.run += real; this.still = moving ? 0 : this.still + real;
-    K.easeTempo(this.over ? 1 : moving ? (sim.men.some((one) => one.tell != null) ? 0.72 : 1.12) : clamp((this.still - 2.5) * 0.08, SLOW, 0.4)); if (!game.solo) game.time = Math.min(K.LAST, game.time + dt * 0.5);
+    K.easeTempo(this.over ? 1 : moving ? (sim.men.some((one) => one.tell != null) ? 0.9 : 1.08) : Math.max(0.7 - this.still * 1.7, clamp((this.still - 2.5) * 0.08, SLOW, 0.4))); if (!game.solo) game.time = Math.min(K.LAST, game.time + dt * 0.5);
     sim.tick(dt); K.live(); if (game.drill && !this.over) { game.drill.mira(this); if (this.ya) return; } if (this.over) { this.over += dt; if (this.over > 0.85 && !this.gone) { this.gone = true; sim.suelta(); K.advance({ kind: 'robada', mine: true, why: this.why, foe: this.foe, suelto: true }); } return; }
     const now = ball.owner; if (now && now.t == 1) { this.lost(now); return; }
     if (now && now.t == 0 && !now.gk && now != this.man) { game.giver = this.man.id; game.alone = false; this.take(now); K.sound.step(); K.buzz(8); }
@@ -51,18 +51,21 @@ this.legs.classList.toggle('va', !!(this.goal && this.goal.arco));
   course() { const { goal, man } = this; if (!goal || K.sim.ball.owner != man) return null; const dx = (goal.arco ? man.x * 0.35 : goal.x) - man.x, dz = goal.z - man.z, d = Math.hypot(dx, dz); if (d < 1.2) { this.goal = null; return null; } return [dx / d, dz / d]; },
   ground(x, y) { const { camera } = K.world, ray = new T.Vector3((x / K.W) * 2 - 1, 1 - (y / K.H) * 2, 0.5).unproject(camera).sub(camera.position), k = -camera.position.y / ray.y; return k > 0 ? { x: clamp(camera.position.x + ray.x * k, -28, 28), z: clamp(camera.position.z + ray.z * k, 0, 100) } : { arco: true, z: 0 }; },
   arrows() { const { keys } = this, x = (keys.has('ArrowRight') || keys.has('KeyD')) - (keys.has('ArrowLeft') || keys.has('KeyA')), y = (keys.has('ArrowDown') || keys.has('KeyS')) - (keys.has('ArrowUp') || keys.has('KeyW')); return x || y ? this.toward(x, y) : null; },
-  tap(x, y) {
-    const { man } = this, best = this.mates.map((one, i) => { const [a, b] = K.project(one.x, 2.4, one.z); return [one == man ? 1e9 : Math.hypot(a - x, b - y), i]; }).sort((a, b) => a[0] - b[0])[0], [left, top] = K.project(-10, 8, 0), [right, low] = K.project(10, 0, 0);
-    if (this.near() && x > Math.min(left, right) && x < Math.max(left, right) && y > top - 10 && y < low + 12 && best[0] > 34) { this.shoot(); return; } if (best[0] < 56) { this.pass(best[1]); return; } this.goal = this.ground(x, y); K.sound.pop();
+  grab(x, y) {
+    const { man } = this; return this.mates.map((one, i) => { if (one == man) return [1e9, i]; const [a, b] = K.project(one.x, TALL, one.z), [c, d] = K.project(one.x, 0, one.z), k = clamp(((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 || 1), 0, 1); return [Math.hypot(a + (c - a) * k - x, b + (d - b) * k - y), i]; }).sort((p, q) => p[0] - q[0])[0];
+  },
+  tap(x, y, first) {
+    const { man } = this, now = this.grab(x, y), held = first && first[0] < now[0] ? first : now, best = this.mates.map((one, i) => { const [a, b] = K.project(one.x, 2.4, one.z); return [one == man ? 1e9 : Math.hypot(a - x, b - y), i]; }).sort((a, b) => a[0] - b[0])[0], [left, top] = K.project(-10, 8, 0), [right, low] = K.project(10, 0, 0);
+    if (this.near() && x > Math.min(left, right) && x < Math.max(left, right) && y > top - 10 && y < low + 12 && best[0] > 34) { this.shoot(); return; } if (held[0] < TOUCH) { this.pass(held[1]); return; } this.goal = this.ground(x, y); K.sound.pop();
   },
   press(what) { if (what == 'patea') this.shoot(); else if (what == 'corre') { this.goal = { arco: true, z: 0 }; K.sound.pop(); K.buzz(8); } else this.pass(+what.slice(4)); },
   touch(x, y, what) { if (what) this.press(what); else this.tap(x, y); },
-  down(x, y) { this.path = [x, y]; this.born = K.now; },
+  down(x, y) { this.path = [x, y]; this.born = K.now; this.first = this.grab(x, y); },
   move(x, y) {
-    if (!this.path) return; const dx = x - this.path[0], dy = y - this.path[1], d = Math.hypot(dx, dy); if (d < (this.dir ? 7 : 13)) return;
+    if (!this.path) return; const dx = x - this.path[0], dy = y - this.path[1], d = Math.hypot(dx, dy); if (d < (this.dir ? 7 : this.first[0] < TOUCH ? 30 : 13)) return;
     this.goal = null; this.dir = this.toward(dx, dy); if (d > 54) this.path = [x - (dx / d) * 54, y - (dy / d) * 54];
   },
-  up() { const { path, dir } = this; this.path = this.dir = null; if (path && !dir) this.tap(...path); },
+  up() { const { path, dir } = this; this.path = this.dir = null; if (path && !dir) this.tap(...path, this.first); },
   cancel() { this.path = this.dir = this.goal = null; this.keys.clear(); },
   key(code) {
     if (/^Arrow|^Key[WASD]$/.test(code)) { this.goal = null; this.keys.add(code); return; } if (code == 'Space') this.shoot();

@@ -15,7 +15,7 @@ const GRASS = `vec3 pitch(vec2 p) {
 export class Noche extends Escena {
   static async load() { return {}; }
   constructor(canvas) {
-    super(canvas, { antialias: false }); this.step = 1 / 13; this.pixel = true; canvas.style.imageRendering = 'pixelated'; const { scene } = this; scene.background = new T.Color('#120d1c');
+    super(canvas, { antialias: false }); this.step = 1 / 20; this.pixel = true; canvas.style.imageRendering = 'pixelated'; const { scene } = this; scene.background = new T.Color('#120d1c');
     const sun = new T.DirectionalLight('#ffffff', 3.3); sun.position.set(-26, 40, 22); scene.add(sun); this.sun = sun;
     this.stage = 3; this.kind = { value: 3 }; this.floor(); this.twin(() => this.goal()); this.stands();
     const puff = sheet(8, 8, (x) => { x.fillStyle = '#fff'; x.fillRect(2, 0, 4, 8); x.fillRect(0, 2, 8, 4); x.fillRect(1, 1, 6, 6); });

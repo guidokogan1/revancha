@@ -5,7 +5,7 @@ const ROLE = { fondo: { x: 0, deep: 24, width: 0 }, izq: { x: -19, deep: 4, widt
 const PACE = { jog: 9.5, run: 16.5, sprint: 20.5, push: 46, turn: 62 };
 export const SPOTS = { fondo: [0, 30], izq: [-17, 12], der: [17, 12], punta: [0, 3.2] };
 
-const DRIVE = { turn: 1.3, quick: 2, hug: 0.8, tight: 2.3, stun: 1, wait: 0.5, reach: 6.5 };
+const DRIVE = { turn: 1.3, quick: 2, hug: 0.8, tight: 2.3, stun: 1, wait: 0.2, reach: 6.5, side: 1.6 };
 
 export class Partido {
   constructor(sides, { random = Math.random, on = () => {} } = {}) {
@@ -119,14 +119,16 @@ export class Partido {
     }
   }
   suelta() { this.pilot = null; this.men.forEach((one) => { one.tell = null; one.dive = null; }); }
+  spotAhead(one, lead) { return [one.x + one.vx * lead + Math.sin(one.face) * 0.8, one.z + one.vz * lead + Math.cos(one.face) * 0.8]; }
+  reread(foe, owner) { const [x, z, a, b] = foe.line, to = this.spotAhead(owner, 0.14), off = Math.abs((to[0] - x) * b - (to[1] - z) * a); if (off < DRIVE.side) foe.mark = to; const miss = this.pilot.miss || 0, turn = this.random() * 6.283, far = miss * Math.sqrt(this.random()); foe.mark = [foe.mark[0] + Math.cos(turn) * far, foe.mark[1] + Math.sin(turn) * far]; }
   tackle(dt) {
     const { ball, pilot } = this; this.wait = (this.wait || 0) - dt; this.burst = (this.burst || 0) - dt;
     const man = ball.owner; if (man && man.t == 0 && !man.gk) { const [thief, room] = this.near(this.side(1).filter((one) => !one.gk && !one.dive && !(one.stun > 0)), man); this.squeeze = Math.max(0, (this.squeeze || 0) + (thief && room < DRIVE.tight ? dt : -dt * 1.5)); if (this.squeeze > DRIVE.hug * (pilot.quick ? 1.25 : 1)) { this.squeeze = 0; man.wind = null; man.stun = 0.7; this.give(thief); thief.think = 0.7; this.on('robo', { one: thief, from: man }); return; } }
     for (const foe of this.side(1)) {
       const { owner } = ball, mine = owner && owner.t == 0 && !owner.gk; if (foe.gk) continue;
       if (foe.dive) { foe.dive.left -= dt; if (mine && !this.seguro && Math.min(gap(foe, ball), gap(foe, owner)) < 1.5) { foe.dive = null; owner.wind = null; owner.stun = 0.9; this.give(foe); foe.think = 0.7; this.on('robo', { one: foe, from: owner, slide: true }); return; } if (foe.dive.left <= 0) { foe.dive = null; foe.stun = DRIVE.stun; foe.cool = 1.6; if (mine) { this.burst = 0.9; this.squeeze = 0; this.on('gambeta', { one: owner, foe }); } } continue; }
-      if (foe.tell != null) { foe.tell -= dt; if (!mine) foe.tell = null; else if (foe.tell <= 0) { foe.tell = null; const dx = foe.mark[0] - foe.x, dz = foe.mark[1] - foe.z, d = Math.hypot(dx, dz) || 1; foe.dive = { x: dx / d, z: dz / d, left: hold(d / 24 + 0.1, 0.18, 0.36) }; foe.act = { k: 'slide', left: 1 }; this.on('barrida', { one: foe }); } continue; }
-      if (!mine || foe.cool > 0 || foe.stun > 0 || this.wait > 0 || gap(foe, owner) > DRIVE.reach) continue; const lead = pilot.tell + 0.16; foe.tell = pilot.tell; foe.mark = [owner.x + owner.vx * lead + Math.sin(owner.face) * 0.8, owner.z + owner.vz * lead + Math.cos(owner.face) * 0.8]; this.wait = DRIVE.wait;
+      if (foe.tell != null) { foe.tell -= dt; if (!mine) foe.tell = null; else if (foe.tell <= 0) { foe.tell = null; this.reread(foe, owner); const dx = foe.mark[0] - foe.x, dz = foe.mark[1] - foe.z, d = Math.hypot(dx, dz) || 1; foe.dive = { x: dx / d, z: dz / d, left: hold(d / 24 + 0.1, 0.18, 0.36) }; foe.act = { k: 'slide', left: 1 }; this.on('barrida', { one: foe }); } continue; }
+      if (!mine || foe.cool > 0 || foe.stun > 0 || this.wait > 0 || gap(foe, owner) > DRIVE.reach) continue; const lead = pilot.tell + 0.16; foe.tell = pilot.tell; foe.mark = this.spotAhead(owner, lead); foe.line = [owner.x, owner.z, Math.sin(owner.face), Math.cos(owner.face)]; this.wait = DRIVE.wait + pilot.tell;
     }
   }
   apart(dt) { const { men } = this; for (let i = 0; i < men.length; i++) for (let j = i + 1; j < men.length; j++) { const a = men[i], b = men[j]; if (a.dive || b.dive) continue; const d = gap(a, b), room = a.t == b.t ? 4 : 2.3; if (d < room && d > 0.01) { const k = ((room - d) * Math.min(1, dt * (d < 2 ? 14 : 5))) / 2 / d, x = (b.x - a.x) * k, z = (b.z - a.z) * k; a.x -= x; a.z -= z; b.x += x; b.z += z; } } }

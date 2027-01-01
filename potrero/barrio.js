@@ -241,7 +241,7 @@ const SHARP = 1, stock = new Map();
 export function cuerpo(look, number, names) {
   const key = JSON.stringify([look.barrio, look.cara || 0, look.cuerpo || 0, look.barba || 0, look.guantes || 0, look.bigote || 0, number]); if (stock.has(key)) return stock.get(key);
   const id = Object.fromEntries(names.map((name, i) => [name, i])), all = { position: [], normal: [], aux: [], weft: [], bone: [], weight: [] }, index = [], ranges = []; let fit;
-  [SHARP, 1.7].forEach((coarse) => {
+  [SHARP, 1.7, 3].forEach((coarse) => {
     const from = index.length, list = partsOf(look, number, id, coarse), near = list.map((one) => one.shape); fit = list.fit;
     const whole = (close, x, y, z, most) => { let d = most; for (const f of close) if (off(f.box, x, y, z) < d * d) { d = Math.min(d, f(x, y, z)); if (d <= 0) return 0; } return d; };
     list.forEach(({ region, make, weigh, side }) => {
@@ -259,7 +259,7 @@ export function cuerpo(look, number, names) {
   });
   const shape = new T.BufferGeometry(); [['position', 3], ['normal', 3], ['aux', 3], ['weft', 2]].forEach(([name, size]) => shape.setAttribute(name, new T.Float32BufferAttribute(all[name], size)));
   shape.setAttribute('skinIndex', new T.Uint8BufferAttribute(all.bone, 4)); shape.setAttribute('skinWeight', new T.Float32BufferAttribute(all.weight, 4)); shape.setIndex(index);
-  shape.userData = { parts: { full: ranges[0], mid: ranges[0], low: ranges[1] }, fit }; stock.set(key, shape); return shape;
+  shape.userData = { parts: { full: ranges[0], mid: ranges[1], low: ranges[2] }, fit }; stock.set(key, shape); return shape;
 }
 
 const pose = (brow, mouth, shut = [0, 0], wide = 1) => ({ left: brow[0], right: brow[1] || brow[0], mouth, shut, wide });

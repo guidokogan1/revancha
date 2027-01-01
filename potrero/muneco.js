@@ -34,6 +34,8 @@ function print(kit, number) {
   return map;
 }
 
+const SHOWN = 420;
+
 export class Muneco extends Player {
   constructor(look, kit, number, keeper = false, fine = true) {
     super({ seed: 11, face: 0, beard: 0, boots: kit.boots, dorsal: number, ...look, beard3: (look.face3 || {}).beard || 0 }, kit, number, keeper, fine);
@@ -44,6 +46,14 @@ export class Muneco extends Player {
     this.athlete = true;
     this.sunk = 0;
     this.squash = { v: 0, x: 0 };
+    if (look.barrio && !LOOK.pixel) this.detail(fine);
+  }
+  detail(fine) {
+    const { geometry } = this.body, { parts } = geometry.userData, at = new T.Vector3();
+    this.body.onBeforeRender = this.shell.onBeforeRender = (renderer, _scene, camera) => {
+      const tall = (renderer.domElement.height * 5) / (2 * camera.position.distanceTo(this.group.getWorldPosition(at)) * Math.tan((camera.fov * Math.PI) / 360));
+      this.close = fine && tall > SHOWN; geometry.setDrawRange(...parts[this.close ? 'full' : 'mid']);
+    };
   }
   dress(look, kit, number) {
     if (look.barrio && !LOOK.pixel) { this.model(look); return; }

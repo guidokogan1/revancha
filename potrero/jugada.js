@@ -65,7 +65,7 @@ function move(one, dt, real) {
   if (one.act && one.settled && !m) one.act = null;
   if (m && m.k == 'dive' && m.after > 0.34 && !one.landed) { one.landed = true; if (eye.who != one.name) world.dust(p.x, p.z, pixel ? 5 : 14, 1); sound.thud(); }
   if (!m) one.landed = false;
-  one.real = freeze(one); one.beat += dt; const pace = m && (m.k == 'dive' || (m.k == 'kick' && m.after < 0.25)) ? 1 / 24 : pixel && Math.hypot(one.vx || 0, one.vz || 0) > 6 ? 1 / 20 : world.step;
+  one.real = freeze(one); one.beat += dt; const pace = m && (m.k == 'dive' || (m.k == 'kick' && m.after < 0.25)) ? 1 / 24 : pixel && Math.hypot(one.vx || 0, one.vz || 0) > 6 ? 1 / 30 : world.step;
   if (one.beat >= pace || !one.seen) { one.beat = pace ? one.beat % pace : 0; one.seen = one.real; } else thaw(one, one.seen);
   shadow(one);
 }
@@ -189,6 +189,7 @@ function reset() {
   Object.assign(ball, { x: 1.4, y: R, z: 82.2, vx: 0, vy: 0, vz: 0, free: false, netted: false, last: null }); world.calmNet(); world.happy = false; world.heat = 0; world.mode = 0; world.trace(null); world.target.visible = world.mark.visible = false; eye.who = null; wantTempo = tempo = 1; tape = null; name(); hush(); body.classList.remove('cine');
 }
 
+let paso = 1 / 60; const glide = (speed) => 1 - Math.exp(-paso * speed);
 const live = () => {
   const { ball: b } = sim, { owner } = b, has = owner && !owner.gk ? owner.id : null;
   sim.men.forEach((man) => {
@@ -198,7 +199,7 @@ const live = () => {
   });
   if (owner) dribble(team[owner.id], owner.gk ? 1.2 : 1.5); else { ball.free = false; Object.assign(ball, { x: b.x, y: b.y, z: b.z }); if (b.shot) { trail(); } }
   if (game.tagged != has && phase.name == 'juego') { game.tagged = has; if (has) name(has); else name(); }
-  const lead = owner ? (owner.t ? 5 : -7) : 0, view = eye.track || (eye.track = { x: ball.x, z: ball.z }); view.x += (ball.x - view.x) * 0.1; view.z += (ball.z + lead - view.z) * 0.08; if (phase.name == 'lleva') { const at = owner && owner.t == 0 ? owner : b, all = [at, ...sim.side(0).filter((one) => !one.gk && one != at && Math.abs(one.z - at.z) < 34 && one.z < at.z + 9)], x = all.map((one) => one.x), x0 = Math.min(...x), x1 = Math.max(...x), near = clamp((x1 - x0 + 14) / reach(), wide ? (roomy() ? 1 : pixel ? 1.15 : 1.25) : 1.25, wide ? (roomy() ? 1.15 : pixel ? 1.35 : 1.5) : 1.6), half = reach() * near * 0.5 - (wide ? 14 : pixel ? 10 : 8.5); view.near = lerp(view.near || near, near, 0.04); const goal = clamp((x0 + x1) / 2, at.x - half, at.x + half); view.mid = clamp(lerp(view.mid ?? at.x, goal, 0.07), at.x - half - 1.5, at.x + half + 1.5); see(encuadra(tele(view.mid, clamp(view.z - (wide ? (pixel ? 13 : 3) : 6), pixel && wide ? 14 : 20, 86), view.near), at.x, at.z), 9); return; } view.near = null; view.mid = null; see(follow(view.x, view.z, phase.name == 'inicio' ? 1.15 : 1), 6);
+  const lead = owner ? (owner.t ? 5 : -7) : 0, view = eye.track || (eye.track = { x: ball.x, z: ball.z }); view.x += (ball.x - view.x) * glide(6.3); view.z += (ball.z + lead - view.z) * glide(5); if (phase.name == 'lleva') { const at = owner && owner.t == 0 ? owner : b, all = [at, ...sim.side(0).filter((one) => !one.gk && one != at && Math.abs(one.z - at.z) < 34 && one.z < at.z + 9)], x = all.map((one) => one.x), x0 = Math.min(...x), x1 = Math.max(...x), near = clamp((x1 - x0 + 14) / reach(), wide ? (roomy() ? 1 : pixel ? 1.15 : 1.25) : 1.25, wide ? (roomy() ? 1.15 : pixel ? 1.35 : 1.5) : 1.6), half = reach() * near * 0.5 - (wide ? 14 : pixel ? 10 : 8.5); view.near = lerp(view.near || near, near, glide(2.45)); const goal = clamp((x0 + x1) / 2, at.x - half, at.x + half); view.mid = clamp(lerp(view.mid ?? at.x, goal, glide(4.35)), at.x - half - 1.5, at.x + half + 1.5); see(encuadra(tele(view.mid, clamp(view.z - (wide ? (pixel ? 13 : 3) : 6), pixel && wide ? 14 : 20, 86), view.near), at.x, at.z), 9); return; } view.near = null; view.mid = null; see(follow(view.x, view.z, phase.name == 'inicio' ? 1.15 : 1), 6);
 };
 const tied = () => !game.solo && !game.watch && game.us == game.them && !game.pens;
 const TURNS = [['arce', 'sosa', 'luna', 'paz'], ['toledo', 'rios', 'ledesma', 'cabrera']];
@@ -608,7 +609,7 @@ function after({ kind, mine, hero, gk, shot }) {
 
 function tick(real) {
   if (later) { const go = later; later = null; go(); }
-  now += real; veil(false); tempo += (wantTempo - tempo) * (1 - Math.exp(-real * (wantTempo < tempo ? 16 : 9))); let dt = real * tempo;
+  paso = real; now += real; veil(false); tempo += (wantTempo - tempo) * (1 - Math.exp(-real * (wantTempo < tempo ? 16 : 9))); let dt = real * tempo;
   if (phase.play) { phase.play(real); } else {
     clock += lobby() || phase.name == 'tiro' ? real : dt; phase.step(dt, real); if (game.drill) game.drill.actua(dt, real); dt = real * tempo; crew().forEach((one) => move(one, dt, real)); roll(dt);
     if (tape && (phase.reel || /planta|patada|vuelo|final/.test(phase.name) || (phase.name == 'tiro' && !phase.full)) && tape.length < 900) { const t = (tape.t = (tape.t ?? -dt) + dt); tape.push({ t, ball: [ball.x, ball.y, ball.z], turn: ball.turn.clone(), who: crew().map((one) => ({ pose: one.seen, at: one.body.group.position.clone() })) }); }
@@ -651,7 +652,7 @@ addEventListener('resize', resize);
 
 Promise.all([document.fonts.load('700 8px Silkscreen', 'REV¡'), document.fonts.load('700 20px Chapa', 'R')]).finally(async () => {
   const probe = RED.sondear(), key = llega(), quiet = () => !busy && lobby() && !phase.gone; if (RED.invitado()) await probe; else if (key && key != (libro.red && libro.red.key)) llegado = await traer(key).then((got) => ['elige', got], (error) => ['trae', { nota: error.code == 'club' ? 'Ese club no está' : 'Sin señal. Abrí el link de nuevo.' }]); else probe.then((on) => { if (on && quiet()) phase.draw(); }); probe.then(() => { vigilar(quiet); recuperar().then(async (got) => { if (!got) return; await hasta(quiet); if (!going()) wipe(() => start('elige', { ...got, vuelve: true })); }); mirar(quiet).then(async () => { if (!copia.choque) return; await hasta(quiet); if (copia.choque) wipe(() => start('elige', { choque: true })); }); }); sound.on = libro.sound !== false; stop.innerHTML = icon('pausa'); drawMute(); await mount(/pixel|potrero/.test(location.hash) ? location.hash.slice(1) : libro.last || (Math.random() < 0.5 ? 'pixel' : 'potrero'));
-  let last = performance.now(), slow = 0.016, eased = last; const loop = (time) => { const real = Math.min(0.045, Math.max(0, (time - last) / 1000)); last = time; if (!held && !busy && !paused) { if (real < 0.045) slow += (real - slow) * 0.03; if (slow > 0.023 && time - eased > 2000 && !pixel && world.ratio > 0.8) { eased = time; world.ratio = Math.max(0.8, world.ratio - 0.3); world.size(W, H); } tick(real); world.draw(); if (!/inicio|modos|practica|grupo|lograda|voto|equipo|estadio|vestuario|sponsor|rapido|dia|miclub|copa|cuento|guarda|codigo|trae|elige|online|nombre|cita|sala|busca|clasico|tabla|finde|finRed/.test(phase.name)) own().time += real; } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  let last = performance.now(), slow = 0.016, eased = last; const loop = (time) => { const gone = Math.max(0, (time - last) / 1000), real = Math.min(0.066, gone); last = time; if (!held && !busy && !paused) { if (gone < 0.3) slow += (Math.min(0.1, gone) - slow) * 0.05; if (slow > 0.021 && time - eased > 1000 && !pixel && world.ratio > 0.8) { eased = time; world.ratio = Math.max(0.8, world.ratio - 0.3); world.size(W, H); } tick(real); world.draw(); if (!/inicio|modos|practica|grupo|lograda|voto|equipo|estadio|vestuario|sponsor|rapido|dia|miclub|copa|cuento|guarda|codigo|trae|elige|online|nombre|cita|sala|busca|clasico|tabla|finde|finRed/.test(phase.name)) own().time += real; } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   window.JUGADA = { start: (...all) => start(...all), sim: () => sim, tick, mount, game, begin, draw: () => world.draw(), tally, SHOT, GOAL, ball, eye, project, team: () => team, world: () => world, busy: () => busy, asking: () => asking, duelo: () => RED.api, phase: () => phase, clock: () => clock, hold: (on) => { held = pinned = on; }, liga, libro, enlist, spot, open, hard, rivalOf, info: () => world.renderer.info.render };
 });
 let atras = false; addEventListener('pointerup', () => { if (atras) return; atras = true; history.pushState({ bola: 1 }, ''); }, true);
