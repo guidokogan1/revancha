@@ -126,6 +126,8 @@ A match is closed in one place, `cerrar` in `online/servidor.js`. It reads the r
 - Leaving counts as at least 3-0 for the one who stayed.
 - If both lose signal, the match goes on when one returns.
 - A Copa match that ends after the champion is written does not count, and the end screen says so.
+- **Vercel's filter in the middle of a match (01/01/2027):** it can answer 403 with a page of its own. That used to read as "the room is gone" and threw the player out. Now only an answer from our server closes a room. If the filter insists, the page reloads once a minute at most, so the browser passes the check, and comes back to the same match. The firewall keeps its default settings.
+- **A reload comes back to the room:** `enSala` keeps the code for the tab until the match ends, so a phone that drops the tab while you send the link, or a reload, returns to it. Tested by `duelo.robot.mjs LOOK SHOTS BASE SIZE filtro`.
 - Searching stops being limited as if every phone had its own address: many phones share one.
 - Names are checked word by word, so surnames that contain an insult are accepted.
 

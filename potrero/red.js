@@ -14,6 +14,10 @@ export const sondear = async () => { if (!web) return false; try { const reply =
 export const presentar = async (name) => { const { yo } = await pedir('alta', { name, five: cinco() }); libro.red.name = yo.name; guardar(); return yo; };
 export const FALLAS = { red: 'Sin señal. Probá de nuevo.', servidor: 'Falló algo. Probá de nuevo.', nombre: 'Probá con otro nombre.', sala: 'Ese partido ya no existe.', llena: 'Ese partido ya está completo.', pausa: 'Muchos intentos. Esperá un rato.', ocupada: 'Probá de nuevo.', descansa: 'El online descansa hasta el mes que viene.', apagado: 'El online está apagado. Probá más tarde.', registro: 'Tu club no está online. Volvé a entrar.' };
 
+const nota = (name, value) => { try { if (value) sessionStorage.setItem(name, value); else if (value === null) sessionStorage.removeItem(name); return sessionStorage.getItem(name); } catch { return null; } };
+export const enSala = (code) => nota('bola-sala', code);
+const recarga = () => { if (Date.now() - Number(nota('bola-filtro') || 0) < 60000) return; nota('bola-filtro', String(Date.now())); location.reload(); };
+
 export class Mesa {
   constructor(code, news) { this.code = code; this.news = news; this.v = null; this.pick = null; this.ready = -1; this.fails = 0; this.open = true; this.turns = 0; this.poke(); }
   pace() {
@@ -25,7 +29,7 @@ export class Mesa {
   async poke() {
     clearTimeout(this.timer); if (!this.open) return; if (this.busy) { this.again = true; return; } this.busy = true;
     try { const { pick } = this; this.take(pick ? await pedir('juega', { code: this.code, ...pick }) : await pedir('ve', { code: this.code, ...(this.ready >= 0 && { listo: this.ready }) })); if (this.pick == pick) this.pick = null; this.fails = 0; }
-    catch (error) { if (error.status == 404 || error.status == 403 || /^(descansa|apagado)$/.test(error.code)) { this.close(); this.news(null); return; } if (error.status == 400) this.pick = null; this.fails++; }
+    catch (error) { if (error.code != 'red' && (error.status == 404 || error.status == 403 || /^(descansa|apagado)$/.test(error.code))) { this.close(); this.news(null); return; } if (error.status == 400) this.pick = null; this.fails++; if (error.code == 'red' && error.status == 403 && this.fails > 1) recarga(); }
     finally { this.busy = false; } if (!this.open) return; if (this.again || this.pick) { this.again = false; this.timer = setTimeout(() => this.poke(), this.fails ? 500 : 0); return; } const wait = this.pace(); if (wait) this.timer = setTimeout(() => this.poke(), wait);
   }
   estoy(turn) { if (this.ready == turn) return; this.ready = turn; this.poke(); }
